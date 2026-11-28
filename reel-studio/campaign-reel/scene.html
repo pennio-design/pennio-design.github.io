@@ -121,7 +121,7 @@ function render(t){
   /* PM House before and after: the old mark on "2024", the rebuild on "Then I rebuilt it" */
   var ba=t-B(C.ba), bo=1-seg(t,B(C.pm)-.15,B(C.pm)); $('ba').style.opacity=seg(ba,0,.2)*bo;
   pop($('baOld'),seg(ba,.1,.5),30); pop($('baOldL'),seg(ba,.4,.7),16);
-  var nw=seg(ba,1.75,2.15); pop($('baNew'),nw,30); pop($('baNewL'),seg(ba,2.1,2.4),16);
+  var nw=seg(ba,2.3,2.7); pop($('baNew'),nw,30); pop($('baNewL'),seg(ba,2.65,2.95),16);
   /* work cards */
   WK.forEach(function(w){
     var el=$(w.id), a=t-w.t0, d=w.t1-w.t0;
