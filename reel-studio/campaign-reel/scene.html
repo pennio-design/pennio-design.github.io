@@ -140,5 +140,6 @@ function render(t){
   var h=$('pill'); pop(h,seg(e,.3,.7),26); h.style.transform+=' scale('+(1+.02*Math.sin(e*5)*seg(e,.7,1.0))+')';
   pop($('url'),seg(e,1.0,1.4),18); pop($('url2'),seg(e,1.3,1.7),18); pop($('no'),seg(t,B(C.no),B(C.no)+.4),18);
 }
+window.CUES=[C.wall,C.ba,C.pm,C.pa,C.cta,C.pill,C.end]; /* beats, for audio-orig.py */
 window.render=render; window.DURATION=C.end*BT; render(0);
 </script></body></html>

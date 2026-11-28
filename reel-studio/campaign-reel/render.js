@@ -13,8 +13,14 @@ else execFileSync('python3', [path.join(__dirname, 'audio.py'), tmpWav], { stdio
   const dur = await p.evaluate(() => window.DURATION), frames = Math.round(dur * FPS);
   /* voice-over: a scene may export window.VO = [{f:'voice/line-1.wav', t:seconds}]; with MUSIC the lines are mixed over the track, which ducks under the voice */
   const vo = await p.evaluate(() => window.VO || null);
-  if (process.env.MUSIC && vo && vo.length) {
-    const args = ['-y', '-loglevel', 'error', '-ss', process.env.MUSIC_START || '0', '-t', String(dur), '-i', process.env.MUSIC];
+  /* ORIGINAL=1: compose the original soundtrack (audio-orig.py) from the scene's cues instead of using a licensed MUSIC file */
+  let musicFile = process.env.MUSIC, musicStart = process.env.MUSIC_START || '0';
+  if (process.env.ORIGINAL) {
+    const cues = await p.evaluate(() => window.CUES), orig = path.join(os.tmpdir(), 'pennio-orig.wav');
+    execFileSync('python3', [path.join(__dirname, 'audio-orig.py'), orig, ...cues.map(String)], { stdio: 'inherit' }); musicFile = orig; musicStart = '0';
+  }
+  if (musicFile && vo && vo.length) {
+    const args = ['-y', '-loglevel', 'error', '-ss', musicStart, '-t', String(dur), '-i', musicFile];
     vo.forEach(v => args.push('-i', path.join(__dirname, v.f)));
     const parts = vo.map((v, i) => `[${i + 1}:a]adelay=${Math.round(v.t * 1000)}|${Math.round(v.t * 1000)},aformat=channel_layouts=stereo[v${i}]`);
     parts.push(vo.map((v, i) => `[v${i}]`).join('') + `amix=inputs=${vo.length}:normalize=0:dropout_transition=0,apad=whole_dur=${dur}[vo]`, '[vo]asplit[vo1][vo2]',
@@ -24,7 +30,7 @@ else execFileSync('python3', [path.join(__dirname, 'audio.py'), tmpWav], { stdio
     execFileSync('ffmpeg', args, { stdio: 'inherit' });
   }
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-i', tmpWav,
-    '-t', String(dur), '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-movflags', '+faststart', '-af', (process.env.MUSIC ? 'volume=0.85,alimiter=limit=0.9:level=false' : 'lowpass=f=14000,volume=0.62'), '-c:a', 'aac', '-b:a', '224k', out], { stdio: ['pipe', 'inherit', 'inherit'] });
+    '-t', String(dur), '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-movflags', '+faststart', '-af', ((process.env.MUSIC || process.env.ORIGINAL) ? 'volume=0.85,alimiter=limit=0.9:level=false' : 'lowpass=f=14000,volume=0.62'), '-c:a', 'aac', '-b:a', '224k', out], { stdio: ['pipe', 'inherit', 'inherit'] });
   for (let i = 0; i < frames; i++) {
     await p.evaluate(t => window.render(t), i / FPS);
     const buf = await p.screenshot({ type: 'jpeg', quality: 94 });
