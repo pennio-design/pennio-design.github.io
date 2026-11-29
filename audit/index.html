@@ -214,14 +214,14 @@
   @media (prefers-reduced-motion: reduce) { .bc-slide, .bc-slide.back { animation: none; } }
   .bc-meta { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange-ink); }
   .bc-meta span { color: var(--grey-3); }
-  .bc-q { font-size: clamp(1.5rem, 5.6vw, 2.2rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.14; margin: 10px 0 0; outline: none; }
+  .bc-q { font-size: clamp(1.9rem, 7.4vw, 2.7rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.14; margin: 10px 0 0; outline: none; }
   .bc-vis { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-width: 0; }
   .bc-vis img.pic { max-width: 100%; max-height: clamp(170px, 32vh, 640px); width: auto; height: auto; border-radius: 18px; display: block; background: var(--surface); }
   .bc-cap { font-size: 0.78rem; color: var(--grey-3); text-align: center; }
   @media (min-width: 880px) {
     .bc-slide { grid-template-columns: 1.1fr 0.9fr; gap: 64px; }
     .bc-slide .bc-vis { order: 2; } .bc-slide .bc-text { order: 1; }
-    .bc-q { font-size: clamp(2rem, 3.1vw, 3rem); }
+    .bc-q { font-size: clamp(2.4rem, 4vw, 3.9rem); }
     .bc-vis img.pic { max-height: 64vh; }
   }
   .bc-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px 6vw calc(14px + env(safe-area-inset-bottom)); max-width: 1240px; width: 100%; margin: 0 auto; }
@@ -403,23 +403,23 @@ function trackLead(band) { if (typeof fbq !== 'undefined') fbq('track', 'Lead', 
 (function () {
   const GROUPS = [
     { n: '01', t: 'The look', pic: ['/audit/img/jojo-mosaic.webp','Jójò Jewels identity'], intro: 'What a customer decides about your price before you have said a word. Five questions on whether your flyers, labels, posts and shop front look like one business or five.', q: [
-      { t: "Our logo would still make sense with the name taken off it, and it would not fit a competitor's business just as well.", v: { src: '/marks/ghett-inside.webp', alt: 'A mark with no name on it', cap: 'A mark I built, shown without its name.' } },
-      { t: "We chose our colours and typefaces for a reason we can say out loud, not because they looked good on a moodboard.", v: { src: '/audit/img/jojo-palette.webp', alt: 'Four colours: Forest, Gold, Sage, Chalk', cap: 'Jójò Jewels: Forest, Gold, Sage, Chalk.' } },
-      { t: "Someone who saw our flyer, then our Instagram, then our packaging, then our shop front, would know it was the same business without being told.", v: { src: '/audit/img/jojo-mosaic.webp', alt: 'Jójò Jewels identity on a logo card, a bag, a billboard, a box and a photograph', cap: 'Jójò Jewels: one identity on the bag, the billboard, the box and the photograph.' } },
-      { t: "Anyone we hire to make a flyer, a label or a post could open our files today and know what is allowed, without asking us.", v: { src: '/audit/img/pm-construction.webp', alt: 'The PM House mark drawn on a grid with its construction lines', cap: 'PM House: the rules are drawn into the mark.' } },
-      { t: "Nothing we currently use was made by copying a competitor's layout and putting our name on it.", v: { src: '/marks/lumiere.webp', alt: 'A mark drawn for one business', cap: 'A mark drawn for one business only.' } } ] },
+      { t: "Our logo works without the name, and would not suit a competitor.", v: { src: '/marks/ghett-inside.webp', alt: 'A mark with no name on it', cap: 'A mark I built, shown without its name.' } },
+      { t: "We can say why we chose our colours and typefaces.", v: { src: '/audit/img/jojo-palette.webp', alt: 'Four colours: Forest, Gold, Sage, Chalk', cap: 'Jójò Jewels: Forest, Gold, Sage, Chalk.' } },
+      { t: "Our flyer, Instagram, packaging and shop front look like one business.", v: { src: '/audit/img/jojo-mosaic.webp', alt: 'Jójò Jewels identity on a logo card, a bag, a billboard, a box and a photograph', cap: 'Jójò Jewels: one identity on the bag, the billboard, the box and the photograph.' } },
+      { t: "Someone we hire could make a flyer or a post from our files without asking us.", v: { src: '/audit/img/pm-construction.webp', alt: 'The PM House mark drawn on a grid with its construction lines', cap: 'PM House: the rules are drawn into the mark.' } },
+      { t: "Nothing we use was copied from a competitor.", v: { src: '/marks/lumiere.webp', alt: 'A mark drawn for one business', cap: 'A mark drawn for one business only.' } } ] },
     { n: '02', t: 'The page', pic: ['/audit/img/pm-tee.webp','PM House T-shirt on a street'], intro: 'What happens in the first five seconds after someone actually arrives. Five questions on whether the site says what you sell and gives them something they can check.', q: [
-      { t: "A stranger can tell what we sell and who it is for within five seconds on our homepage.", v: { src: '/audit/img/gazel.webp', alt: 'A black gift box with a mark on it, on a cardboard box', cap: 'Gazel Boîte: you can see what it is for.' } },
-      { t: "There is at least one thing on the site a customer can check: a named client, a finished job, a photograph of real work.", v: { src: '/audit/img/pm-tee.webp', alt: 'A woman in a PM House T-shirt on a street', cap: 'PM House: real work, on a real person.' } },
-      { t: "The page loads and works on a cheap phone on mobile data, which is how most of our customers will see it.", v: { phone: '/jojo-jewels-brand-identity.webp', cap: 'Check it on the phone your customers use.' } },
-      { t: "Nothing on the site is a placeholder, a dead link, or a “coming soon” that has been sitting there over a month.", v: { html: '<div class="bc-soon"><b>Coming soon</b><span>Page not found</span></div>', cap: 'The page a customer finds when it is not finished.' } },
-      { t: "There is one obvious next step, and it is the same one on every page.", v: { html: '<div class="bc-pill">Take the free Brand Check</div>', cap: 'One next step, the same everywhere.' } } ] },
+      { t: "A stranger knows what we sell within five seconds of our homepage.", v: { src: '/audit/img/gazel.webp', alt: 'A black gift box with a mark on it, on a cardboard box', cap: 'Gazel Boîte: you can see what it is for.' } },
+      { t: "Our site shows something a customer can check: a named client, a finished job, real work.", v: { src: '/audit/img/pm-tee.webp', alt: 'A woman in a PM House T-shirt on a street', cap: 'PM House: real work, on a real person.' } },
+      { t: "Our page loads fast on a cheap phone on mobile data.", v: { phone: '/jojo-jewels-brand-identity.webp', cap: 'Check it on the phone your customers use.' } },
+      { t: "Our site has no placeholders, dead links or old “coming soon” pages.", v: { html: '<div class="bc-soon"><b>Coming soon</b><span>Page not found</span></div>', cap: 'The page a customer finds when it is not finished.' } },
+      { t: "Every page has the same one obvious next step.", v: { html: '<div class="bc-pill">Take the free Brand Check</div>', cap: 'One next step, the same everywhere.' } } ] },
     { n: '03', t: 'The price', pic: ['/oju-gbooro/portrait.webp','Portrait for Ojú Gbooro'], intro: 'Whether the business can hold its number when someone pushes back. Five questions on what happens the moment a customer asks you for a discount.', q: [
-      { t: "We can say our price out loud without adding a reason, an apology, or a discount in the same sentence.", v: { src: '/jojo-jewels-brand-identity.webp', alt: 'Jójò Jewels brand image', cap: 'Jójò Jewels.' } },
-      { t: "We have raised our price in the last 18 months and kept the customers we wanted to keep.", v: { src: '/audit/img/pm-poster.webp', alt: 'A PM House poster on a wall in an office', cap: 'PM House.' } },
-      { t: "We know who we are not for, and we turn those enquiries down instead of dropping the price to win them.", v: { src: '/oju-gbooro/portrait.webp', alt: 'Portrait for Ojú Gbooro', cap: 'Ojú Gbooro, my own work.' } },
-      { t: "Our headline makes a claim someone could argue with, rather than resting on quality, excellence, or passion.", v: { html: '<div class="bc-claim">I make good businesses look <em>as good as they are.</em></div>', cap: 'A claim someone could argue with.' } },
-      { t: "With our name removed from our last five posts, a regular customer could still tell it was us.", v: { src: '/audit/img/pm-sculpture.webp', alt: 'The PM House mark as a large blue sculpture in a hall', cap: 'PM House: you know it without reading a word.' } } ] }
+      { t: "We say our price with no apology and no discount attached.", v: { src: '/jojo-jewels-brand-identity.webp', alt: 'Jójò Jewels brand image', cap: 'Jójò Jewels.' } },
+      { t: "We raised our price in the last 18 months and kept the customers we wanted.", v: { src: '/audit/img/pm-poster.webp', alt: 'A PM House poster on a wall in an office', cap: 'PM House.' } },
+      { t: "We turn down the wrong customers instead of cutting our price.", v: { src: '/oju-gbooro/portrait.webp', alt: 'Portrait for Ojú Gbooro', cap: 'Ojú Gbooro, my own work.' } },
+      { t: "Our headline makes a claim someone could argue with.", v: { html: '<div class="bc-claim">I make good businesses look <em>as good as they are.</em></div>', cap: 'A claim someone could argue with.' } },
+      { t: "A regular customer would know our last five posts were ours without the name.", v: { src: '/audit/img/pm-sculpture.webp', alt: 'The PM House mark as a large blue sculpture in a hall', cap: 'PM House: you know it without reading a word.' } } ] }
   ];
   const BANDS = [
     { min: 12, t: 'You look like what you charge.', x: 'If you want to charge more than this, the next move is the offer and the proof, not the brand.' },
