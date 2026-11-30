@@ -3533,12 +3533,13 @@ expShare.onclick=async()=>{
 /* ---------- voice: load, slice, enhance ---------- */
 const wave=document.getElementById("wave"), vmeta=document.getElementById("vmeta"), vprev=document.getElementById("vprev");
 let currentAudio=null;
+const VOICE_MAX_SEC=180; /* longest voice take or import the Voice room keeps: three minutes (was one) */
 async function loadVoice(bytes,name,fromRestore){
   if(!fromRestore){ tight={on:false,strength:tight.strength,onsets:[],sig:"",busy:false,cache:new Map(),report:null}; const sw=document.getElementById('swTight'); if(sw){ sw.classList.remove('on'); sw.setAttribute('aria-checked','false'); } const tn=document.getElementById('tightNote'); if(tn) tn.textContent=tightText(); }
   ensureAudio();
   currentAudio={name, bytes:bytes.slice(0)};
   rawBuf=await new Promise((res,rej)=>{ const p=ac.decodeAudioData(bytes.slice(0),res,rej); if(p&&p.then) p.then(res,rej); });
-  if(rawBuf.duration>60) rawBuf=trim(rawBuf,60);
+  if(rawBuf.duration>VOICE_MAX_SEC) rawBuf=trim(rawBuf,VOICE_MAX_SEC);
   vmeta.textContent="Enhancing…";
   proBuf=await enhance(rawBuf);
   slices=findSlices(proBuf);
@@ -4411,7 +4412,7 @@ document.getElementById("wdrum").onclick=()=>{
 };
 
 /* ---------- record from the microphone (works on pennio's own site) ---------- */
-const vrec=document.getElementById("vrec"); function setRecLabel(on,sec){ vrec.innerHTML=on?'<span class="rl-dot" aria-hidden="true">■</span><span class="rl-time">'+sec+'s</span>':'<span class="rl-dot" aria-hidden="true">●</span><span class="rl-word">Record</span>'; vrec.setAttribute("aria-label",on?"Stop recording":"Record"); vrec.classList.toggle("is-rec",!!on); }
+const vrec=document.getElementById("vrec"); function setRecLabel(on,sec){ vrec.innerHTML=on?'<span class="rl-dot" aria-hidden="true">■</span><span class="rl-time">'+(sec>=60? Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0') : sec+'s')+'</span>':'<span class="rl-dot" aria-hidden="true">●</span><span class="rl-word">Record</span>'; vrec.setAttribute("aria-label",on?"Stop recording":"Record"); vrec.classList.toggle("is-rec",!!on); }
 let mrec=null, mchunks=[], mstream=null, mtimer=null, mstart=0;
 const recOpts=document.getElementById("recOpts"), latEl=document.getElementById("lat"), latV=document.getElementById("latV"), countEl=document.getElementById("countin");
 if(!inClaude && navigator.mediaDevices && window.MediaRecorder){ vrec.style.display=""; recOpts.hidden=false; }
@@ -4483,7 +4484,7 @@ vrec.onclick=async()=>{
     };
     mstart=Date.now();
     npUpdate();
-    mtimer=setInterval(()=>{ const s=Math.floor((Date.now()-mstart)/1000); setRecLabel(true,s); if(s>=60) mrec.stop(); },250);
+    mtimer=setInterval(()=>{ const s=Math.floor((Date.now()-mstart)/1000); setRecLabel(true,s); if(s>=VOICE_MAX_SEC) mrec.stop(); },250);
   }catch(e){ const blocked=e&&(e.name==="NotAllowedError"||e.name==="NotReadableError"); if(!blocked){ vrec.style.display="none"; recOpts.hidden=true; } toast(micMessage(e)); }
 };
 /* measure the round trip: play clicks through the speaker, hear them on the mic */
