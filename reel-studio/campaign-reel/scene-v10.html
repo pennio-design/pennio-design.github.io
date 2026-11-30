@@ -78,17 +78,17 @@ var BT=.75; /* one beat at 80 BPM, the music track's tempo */
 var HB=false, s=0;
 function B(n){return n*BT}
 /* cut 10: pain, agitation, solution, in Paul's own voice (voice10/: hook, agitation and turn from the 30 November recording; the rest reused from voice/) */
-var A0=9, T0=33;
-var C={ l3:T0, wall:40.5, ba:43.5, pm:49, jo:49, gz:49, pa:49, my:67, cta:69.5, pill:69.5, no:72.5, end:75.5 };
+var A0=9, T0=27;
+var C={ l3:T0, wall:32, ba:35, pm:40.5, jo:40.5, gz:40.5, pa:40.5, my:58.5, cta:61, pill:61, no:64, end:67 };
 var ST=[
- {b0:0,   b1:4.5,  top:500, size:128, h:'Ever panicked before hitting <b>send?</b>'},
- {b0:4.5, b1:A0,   top:500, size:112, h:'Even though what you sell is <b>good.</b>'},
+ {b0:0,   b1:4.5,  top:500, size:128, h:'Ever panicked before hitting <b>send,</b>'},
+ {b0:4.5, b1:A0,   top:500, size:112, h:'even though you know what you sell is <b>good?</b>'},
  {b0:A0,  b1:12,   top:520, size:140, h:'That panic <b>costs you.</b>'},
  {b0:12,  b1:16,   top:520, size:128, h:'The big client goes <b>quiet.</b>'},
- {b0:16,  b1:23.5, top:470, size:108, h:'The order goes to someone who looks more <b>established.</b>'},
+ {b0:16,  b1:23.5, top:470, size:104, h:'The order goes to someone who simply looks more <b>established.</b>'},
  {b0:23.5,b1:T0,   top:500, size:120, h:'And you know your work is <b>better.</b>'},
- {b0:T0,  b1:35.5, top:560, size:140, h:'It is not your <b>product.</b>'},
- {b0:35.5,b1:C.wall,top:560, size:150, h:'It is <b>how it looks.</b>'},
+ {b0:T0,  b1:29.5, top:560, size:140, h:'It\u2019s not your <b>product.</b>'},
+ {b0:29.5,b1:C.wall,top:560, size:150, h:'It\u2019s <b>how it looks.</b>'},
  {b0:C.my-2.5, b1:C.my, top:360, size:112, h:'I build <b>expressive</b> brands.'},
  {b0:C.my, b1:C.cta, top:360, size:112, h:'I do the work <b>myself.</b>'}
 ].map(function(x){ x.t0=B(x.b0); x.t1=B(x.b1); return x; });
@@ -144,10 +144,10 @@ function render(t){
 /* the work behind the marks: each identity with the rules that hold it together. Pictures are exact crops of the portfolio pages
    (aspect kept); palette names and colours are sampled from Paul's own palette swatches; rule lines are the portfolio's wording. */
 var SYS=[
- {b0:49,b1:54.5,eye:'PM House · the rules',title:'Same idea, <b>rebuilt.</b>',img:'/audit/img/pm-construction.webp',ar:652/401,rules:['One stroke weight.','Every corner clipped at 45°.','Every gap the same 8 units.'],sw:[['Blueprint Indigo','#2b1fa7'],['Night Shift','#110e39'],['Site Amber','#f5a51c'],['Drafting Paper','#f7f3ea'],['Grid Lilac','#dcd8f3']]},
- {b0:54.5,b1:58,eye:'Jójò Jewels · the system',title:'One mark, <b>four surfaces.</b>',img:'/audit/img/jojo-mosaic.webp',ar:1,rules:[],sw:[['Forest','#0e3b2e'],['Gold','#c9a949'],['Sage','#dde5be'],['Chalk','#e3e3e5']]},
- {b0:58,b1:61.5,eye:'Gazel Boîte · the system',title:'The identity <b>system.</b>',img:'work/gazel-system.png',ar:1251/700,rules:[],sw:[['Ink','#161511'],['Parchment','#f7f3ea'],['Kraft','#b78b5e'],['Clay','#a84d32'],['Sand','#e8dbc8']]},
- {b0:61.5,b1:64.5,eye:'Tabitha House · the rules',title:'Every way to <b>set it.</b>',img:'work/tabitha-set.png',ar:1744/708,rules:[],sw:[]}
+ {b0:40.5,b1:46,eye:'PM House · the rules',title:'Same idea, <b>rebuilt.</b>',img:'/audit/img/pm-construction.webp',ar:652/401,rules:['One stroke weight.','Every corner clipped at 45°.','Every gap the same 8 units.'],sw:[['Blueprint Indigo','#2b1fa7'],['Night Shift','#110e39'],['Site Amber','#f5a51c'],['Drafting Paper','#f7f3ea'],['Grid Lilac','#dcd8f3']]},
+ {b0:46,b1:49.5,eye:'Jójò Jewels · the system',title:'One mark, <b>four surfaces.</b>',img:'/audit/img/jojo-mosaic.webp',ar:1,rules:[],sw:[['Forest','#0e3b2e'],['Gold','#c9a949'],['Sage','#dde5be'],['Chalk','#e3e3e5']]},
+ {b0:49.5,b1:53,eye:'Gazel Boîte · the system',title:'The identity <b>system.</b>',img:'work/gazel-system.png',ar:1251/700,rules:[],sw:[['Ink','#161511'],['Parchment','#f7f3ea'],['Kraft','#b78b5e'],['Clay','#a84d32'],['Sand','#e8dbc8']]},
+ {b0:53,b1:56,eye:'Tabitha House · the rules',title:'Every way to <b>set it.</b>',img:'work/tabitha-set.png',ar:1744/708,rules:[],sw:[]}
 ];
 var lum=function(h){var n=parseInt(h.slice(1),16),r=(n>>16)/255,g=(n>>8&255)/255,b=(n&255)/255;return .2126*r+.7152*g+.0722*b;};
 SYS.forEach(function(S,i){
