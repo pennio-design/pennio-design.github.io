@@ -79,7 +79,7 @@ var HB=false, s=0;
 function B(n){return n*BT}
 /* cut 10: pain, agitation, solution, in Paul's own voice (voice10/: hook, agitation and turn from the 30 November recording; the rest reused from voice/) */
 var A0=9, T0=33;
-var C={ l3:T0, wall:40.5, ba:44.5, pm:50, jo:50, gz:50, pa:50, my:52.5, cta:55, pill:55, no:58, end:61 };
+var C={ l3:T0, wall:40.5, ba:43.5, pm:49, jo:49, gz:49, pa:49, my:67, cta:69.5, pill:69.5, no:72.5, end:75.5 };
 var ST=[
  {b0:0,   b1:4.5,  top:500, size:128, h:'Ever panicked before hitting <b>send?</b>'},
  {b0:4.5, b1:A0,   top:500, size:112, h:'Even though what you sell is <b>good.</b>'},
@@ -116,7 +116,7 @@ function render(t){
   for(var i=0;i<ST.length;i++) statement(i,t);
   /* mark wall: nine tiles, one every half beat */
   var wa=t-B(C.wall), wo=1-seg(t,B(C.ba)-.15,B(C.ba)); $('wall').style.opacity=seg(wa,0,.25)*wo;
-  var gi=$('grid').children; for(var q=0;q<gi.length;q++){ var p=eo(seg(wa,.1+q*.24,.1+q*.24+.3)); gi[q].style.opacity=p; gi[q].style.transform='scale('+(.82+.18*p)+')'; }
+  var gi=$('grid').children; for(var q=0;q<gi.length;q++){ var p=eo(seg(wa,.05+q*.17,.05+q*.17+.28)); gi[q].style.opacity=p; gi[q].style.transform='scale('+(.82+.18*p)+')'; }
   $('grid').style.transform='scale('+(1+.03*seg(wa,0,4.5))+')';
   /* PM House before and after: the old mark on "2024", the rebuild on "Then I rebuilt it" */
   var ba=t-B(C.ba), bo=1-seg(t,B(C.pm)-.15,B(C.pm)); $('ba').style.opacity=seg(ba,0,.2)*bo;
@@ -140,6 +140,40 @@ function render(t){
   var h=$('pill'); pop(h,seg(e,.3,.7),26); h.style.transform+=' scale('+(1+.02*Math.sin(e*5)*seg(e,.7,1.0))+')';
   pop($('url'),seg(e,1.0,1.4),18); pop($('url2'),seg(e,1.3,1.7),18); pop($('no'),seg(t,B(C.no),B(C.no)+.4),18);
 }
+
+/* the work behind the marks: each identity with the rules that hold it together. Pictures are exact crops of the portfolio pages
+   (aspect kept); palette names and colours are sampled from Paul's own palette swatches; rule lines are the portfolio's wording. */
+var SYS=[
+ {b0:49,b1:54.5,eye:'PM House · the rules',title:'Same idea, <b>rebuilt.</b>',img:'/audit/img/pm-construction.webp',ar:652/401,rules:['One stroke weight.','Every corner clipped at 45°.','Every gap the same 8 units.'],sw:[['Blueprint Indigo','#2b1fa7'],['Night Shift','#110e39'],['Site Amber','#f5a51c'],['Drafting Paper','#f7f3ea'],['Grid Lilac','#dcd8f3']]},
+ {b0:54.5,b1:58,eye:'Jójò Jewels · the system',title:'One mark, <b>four surfaces.</b>',img:'/audit/img/jojo-mosaic.webp',ar:1,rules:[],sw:[['Forest','#0e3b2e'],['Gold','#c9a949'],['Sage','#dde5be'],['Chalk','#e3e3e5']]},
+ {b0:58,b1:61.5,eye:'Gazel Boîte · the system',title:'The identity <b>system.</b>',img:'work/gazel-system.png',ar:1251/700,rules:[],sw:[['Ink','#161511'],['Parchment','#f7f3ea'],['Kraft','#b78b5e'],['Clay','#a84d32'],['Sand','#e8dbc8']]},
+ {b0:61.5,b1:64.5,eye:'Tabitha House · the rules',title:'Every way to <b>set it.</b>',img:'work/tabitha-set.png',ar:1744/708,rules:[],sw:[]}
+];
+var lum=function(h){var n=parseInt(h.slice(1),16),r=(n>>16)/255,g=(n>>8&255)/255,b=(n&255)/255;return .2126*r+.7152*g+.0722*b;};
+SYS.forEach(function(S,i){
+  var el=document.createElement('div'); el.className='sys'; el.style.cssText='position:absolute;inset:0;opacity:0';
+  var w=Math.min(888,760*S.ar), h=w/S.ar, top=380, html='<div style="position:absolute;left:96px;top:190px;font-size:30px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#F26522">'+S.eye+'</div>'+
+    '<div style="position:absolute;left:96px;right:96px;top:240px;font-size:84px;font-weight:800;letter-spacing:-.035em;line-height:1">'+S.title.replace(/<b>(.*?)<\/b>/g,'<span class="or">$1</span>')+'</div>'+
+    '<div class="sys-pic" style="position:absolute;left:96px;top:'+top+'px;width:'+w+'px;height:'+h+'px;border-radius:22px;overflow:hidden;background:#111"><img src="'+S.img+'" style="width:100%;height:100%;object-fit:cover;display:block"></div>';
+  var y=top+h+44;
+  S.rules.forEach(function(r){ html+='<div class="sys-r" style="position:absolute;left:96px;right:96px;top:'+y+'px;font-size:50px;font-weight:700;letter-spacing:-.02em;opacity:0">'+r+'</div>'; y+=72; });
+  if(S.sw.length){ var cw=(888-(S.sw.length-1)*10)/S.sw.length; if(S.rules.length) y+=12;
+    S.sw.forEach(function(c,k){ html+='<div class="sys-c" style="position:absolute;left:'+(96+k*(cw+10))+'px;top:'+y+'px;width:'+cw+'px;height:150px;border-radius:14px;background:'+c[1]+';opacity:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)"><span style="position:absolute;left:14px;bottom:12px;font-size:'+(cw<180?22:26)+'px;font-weight:600;color:'+(lum(c[1])>.5?'#111':'#fff')+'">'+c[0]+'</span></div>'; }); }
+  el.innerHTML=html; $('root').appendChild(el); S.el=el;
+  /* a title that wraps to two lines pushes everything under it down, so it never runs into the picture */
+  var th=el.children[1].offsetHeight, dy=Math.max(0,240+th+44-top);
+  if(dy) el.querySelectorAll('.sys-pic,.sys-r,.sys-c').forEach(function(n){ n.style.top=(parseFloat(n.style.top)+dy)+'px'; });
+});
+function sysRender(t){
+  SYS.forEach(function(S){ var a=t-B(S.b0), on=t>=B(S.b0)&&t<B(S.b1);
+    if(!on){ S.el.style.opacity=0; return; }
+    S.el.style.opacity=seg(a,0,.25)*(1-seg(t,B(S.b1)-.15,B(S.b1)));
+    var pic=S.el.querySelector('.sys-pic'); pic.style.transform='translateY('+((1-eo(seg(a,0,.35)))*40)+'px) scale('+(1+.03*seg(a,0,B(S.b1-S.b0)))+')';
+    S.el.querySelectorAll('.sys-r').forEach(function(r,k){ pop(r,seg(a,.5+k*.55,.85+k*.55),24); });
+    S.el.querySelectorAll('.sys-c').forEach(function(c,k){ pop(c,seg(a,.35+k*.12,.65+k*.12),20); });
+  });
+}
+var _render0=render; render=function(t){ _render0(t); sysRender(t); };
 window.CUES=[C.wall,C.ba,C.pm,C.pa,C.cta,C.pill,C.end]; /* beats, for audio-orig.py */
 window.render=render; window.DURATION=C.end*BT; render(0);
 </script></body></html>
