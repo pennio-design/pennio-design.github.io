@@ -511,6 +511,7 @@ canvas#wave{border-color:var(--line);border-radius:14px;background:var(--off)}
 .tours b{display:block;font-size:14px;font-weight:500}.tours small{display:block;font-size:12px;color:var(--tt);margin-top:2px}
 .tours .ok{font-size:12px;color:var(--ts);flex:none}
 .hero-go{margin-top:12px}
+.reclen-row{flex-wrap:wrap;gap:8px}.reclen-row .seg{display:inline-flex;gap:6px}.reclen-row .seg button{min-height:44px;min-width:64px;padding:0 12px;border-radius:6px;border:1px solid var(--border);color:var(--ts)}.reclen-row .seg button.on{border-color:var(--tp);color:var(--tp);background:var(--surface-2)}
 .vstyle{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;align-items:center;flex:1 1 100%;scrollbar-width:none;margin-top:4px}
 .vstyle::-webkit-scrollbar{display:none}
 .vstyle span{font-size:12px;color:var(--ts);flex:none;margin-right:4px}
@@ -1528,6 +1529,7 @@ body.auth-locked>*:not(#authGate):not(script):not(style){display:none!important}
       <div class="sw-row"><button class="sw on" id="swCount" role="switch" aria-checked="true"><i></i></button><span><b>Count-in</b> one bar of 4, 3, 2, 1 before the beat</span></div>
       <div class="sw-row"><button class="sw" id="swBeat" role="switch" aria-checked="false"><i></i></button><span><b>Beat in the count-in</b> hear the groove from the first count, not only the clicks</span></div>
       <div class="sw-row"><button class="sw on" id="swClick" role="switch" aria-checked="true"><i></i></button><span><b>Click</b> a tick on every beat while you record</span></div>
+      <div class="sw-row reclen-row"><span><b>Take length</b> recording stops by itself at</span><div class="seg" id="recLen" role="group" aria-label="Take length"><button type="button" data-s="60">1 min</button><button type="button" data-s="180" class="on">3 min</button><button type="button" data-s="300">5 min</button></div></div>
       <div class="lat">
         <label>Delay fix <b id="latV">auto</b></label>
         <input type="range" id="lat" min="0" max="400" value="80" aria-label="Recording delay fix in milliseconds">
@@ -3533,13 +3535,15 @@ expShare.onclick=async()=>{
 /* ---------- voice: load, slice, enhance ---------- */
 const wave=document.getElementById("wave"), vmeta=document.getElementById("vmeta"), vprev=document.getElementById("vprev");
 let currentAudio=null;
-const VOICE_MAX_SEC=180; /* longest voice take or import the Voice room keeps: three minutes (was one) */
+const VOICE_IMPORT_MAX_SEC=300; /* an imported file is kept up to five minutes */
+let VOICE_MAX_SEC=180; /* a live take stops by itself here; the singer picks 1, 3 or 5 minutes under Take length, remembered on this device */
+try{ const v=+localStorage.getItem("ps.recLen"); if([60,180,300].includes(v)) VOICE_MAX_SEC=v; }catch(e){}
 async function loadVoice(bytes,name,fromRestore){
   if(!fromRestore){ tight={on:false,strength:tight.strength,onsets:[],sig:"",busy:false,cache:new Map(),report:null}; const sw=document.getElementById('swTight'); if(sw){ sw.classList.remove('on'); sw.setAttribute('aria-checked','false'); } const tn=document.getElementById('tightNote'); if(tn) tn.textContent=tightText(); }
   ensureAudio();
   currentAudio={name, bytes:bytes.slice(0)};
   rawBuf=await new Promise((res,rej)=>{ const p=ac.decodeAudioData(bytes.slice(0),res,rej); if(p&&p.then) p.then(res,rej); });
-  if(rawBuf.duration>VOICE_MAX_SEC) rawBuf=trim(rawBuf,VOICE_MAX_SEC);
+  if(rawBuf.duration>VOICE_IMPORT_MAX_SEC) rawBuf=trim(rawBuf,VOICE_IMPORT_MAX_SEC);
   vmeta.textContent="Enhancing…";
   proBuf=await enhance(rawBuf);
   slices=findSlices(proBuf);
@@ -4416,6 +4420,8 @@ const vrec=document.getElementById("vrec"); function setRecLabel(on,sec){ vrec.i
 let mrec=null, mchunks=[], mstream=null, mtimer=null, mstart=0;
 const recOpts=document.getElementById("recOpts"), latEl=document.getElementById("lat"), latV=document.getElementById("latV"), countEl=document.getElementById("countin");
 if(!inClaude && navigator.mediaDevices && window.MediaRecorder){ vrec.style.display=""; recOpts.hidden=false; }
+{ const rl=document.getElementById("recLen"); if(rl){ const paint=()=>rl.querySelectorAll("button").forEach(b=>b.classList.toggle("on",+b.dataset.s===VOICE_MAX_SEC)); paint();
+  rl.addEventListener("click",e=>{ const b=e.target.closest("button[data-s]"); if(!b) return; VOICE_MAX_SEC=+b.dataset.s; try{ localStorage.setItem("ps.recLen",String(VOICE_MAX_SEC)); }catch(err){} paint(); toast("Takes now stop at "+b.textContent+"."); }); } }
 const savedRecSet=lsGet("ps.recSet")||{}; const recSet=Object.assign({over:true,count:true,click:true,beat:false},savedRecSet); if(!savedRecSet.countInBeatDefaultV2){ recSet.beat=false; recSet.countInBeatDefaultV2=true; lsSet("ps.recSet",recSet); } function bindSwitch(id,key){ const b=document.getElementById(id); const paint=()=>{ b.classList.toggle("on",recSet[key]); b.setAttribute("aria-checked",recSet[key]); }; paint(); b.onclick=()=>{ recSet[key]=!recSet[key]; lsSet("ps.recSet",recSet); paint(); }; }
 bindSwitch("swOver","over"); bindSwitch("swCount","count"); bindSwitch("swClick","click"); bindSwitch("swBeat","beat");
 /* delay fix: measured round trip, or an estimate until measured */
