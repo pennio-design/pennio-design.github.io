@@ -1657,7 +1657,7 @@ body.auth-locked>*:not(#authGate):not(script):not(style){display:none!important}
     <div class="voice-top">
       <label class="btn primary file" id="vfileLbl">Add voice file<input type="file" id="vfile" accept="audio/*"></label>
       <div class="seg" id="ab"><button data-k="raw">Before</button><button data-k="pro" class="on">Enhanced</button></div>
-      <div class="vstyle" id="vstyle" aria-label="Voice style"><span>Voice style</span><button data-s="natural">Natural</button><button data-s="studio" class="on">Studio</button><button data-s="radio">Radio</button><button data-s="afro">Afro vocal</button><button data-s="hall">Hall</button></div>
+      <div class="vstyle" id="vstyle" aria-label="Voice style"><span>Voice style</span><button data-s="natural" class="on">Natural</button><button data-s="studio">Studio</button><button data-s="radio">Radio</button><button data-s="afro">Afro vocal</button><button data-s="hall">Hall</button></div>
       <button class="btn" id="vprev" disabled>Preview</button>
       <button type="button" class="btn" id="vpBeat" aria-pressed="false" title="Listen back with the beat playing under your voice">With beat</button>
       <button class="btn" id="vdel" disabled hidden>Delete recording</button>
@@ -3578,7 +3578,7 @@ document.getElementById("vfile").onchange=async e=>{
   e.target.value="";
 };
 function trim(b,sec){ const n=Math.floor(sec*b.sampleRate); const o=ac.createBuffer(b.numberOfChannels,n,b.sampleRate); for(let c=0;c<b.numberOfChannels;c++) o.getChannelData(c).set(b.getChannelData(c).subarray(0,n)); return o; }
-function impulse(ctx,sec){ const n=Math.floor(sec*ctx.sampleRate), b=ctx.createBuffer(2,n,ctx.sampleRate); for(let c=0;c<2;c++){const d=b.getChannelData(c); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2);} return b; }
+function impulse(ctx,sec){ const sr=ctx.sampleRate, n=Math.floor(sec*sr), pre=Math.floor(.015*sr), b=ctx.createBuffer(2,n,sr); for(let c=0;c<2;c++){ const d=b.getChannelData(c); let seed=1234567+c*7654321, lp=0; const rnd=()=>{ seed=(seed*1103515245+12345)>>>0; return seed/4294967296*2-1; }; for(let i=pre;i<n;i++){ const t=(i-pre)/(n-pre), a=.2+.72*t; lp+=(1-a)*(rnd()-lp); d[i]=lp*Math.pow(1-t,3)*(1.6+2.4*t); } } return b; } /* damped and seeded: the top end dies away faster than the body, like a real room, and every render is identical */
 /* ---------- voice clean-up: noise removal, levelling, then a voice style ---------- */
 function fft(re,im){ const n=re.length; for(let i=1,j=0;i<n;i++){ let bit=n>>1; for(;j&bit;bit>>=1) j^=bit; j^=bit; if(i<j){ let t=re[i]; re[i]=re[j]; re[j]=t; t=im[i]; im[i]=im[j]; im[j]=t; } }
   for(let len=2;len<=n;len<<=1){ const ang=-2*Math.PI/len, wr=Math.cos(ang), wi=Math.sin(ang);
@@ -3595,7 +3595,7 @@ function detectHum(x,sr){
   const bin=sr/N, ratioAt=f=>{ const k=Math.round(f/bin); if(k<4||k>=N/2-4) return 0; let pk=0; for(let d=-2;d<=2;d++) pk=Math.max(pk,P[k+d]);
     const nb=[]; for(let d=10;d<=60;d++){ if(k-d>=0) nb.push(P[k-d]); if(k+d<N/2) nb.push(P[k+d]); } if(nb.length<10) return 0; nb.sort((a,b)=>a-b); return pk/(nb[nb.length>>1]+1e-18); };
   let bf=0, bs=0; for(const f0 of [50,60]){ let sum=0; for(let h=1;h<=4;h++) sum+=Math.log(Math.max(1e-6,ratioAt(f0*h))); if(sum>bs){ bs=sum; bf=f0; } }
-  const mean=Math.exp(bs/4); if(mean<6) return null;
+  const mean=Math.exp(bs/4); if(mean<16) return null; /* real mains hum stands 12 dB or more above its neighbours; a weaker match is usually the voice itself, and notching it thins a low voice */
   const freqs=[]; for(let h=1;h<=10;h++){ const f=bf*h; if(f>sr/2-100) break; if(ratioAt(f)>=5) freqs.push(f); }
   return freqs.length? {base:bf,freqs,db:+(10*Math.log10(mean)).toFixed(1)} : null;
 }
@@ -3617,7 +3617,7 @@ async function denoise(b){
     if(f%400===399) await new Promise(r=>setTimeout(r,0)); }
   // noise profile: per bin, the quiet end of what the recording holds (works with or without pauses)
   // noise profile: average power of the quietest fifth of the recording, per frequency
-  const ord=[...Array(F).keys()].sort((p,q)=>energy[p]-energy[q]), quiet=ord.slice(0,Math.max(4,Math.floor(F*.2))), noise=new Float32Array(B);
+  const ord=[...Array(F).keys()].sort((p,q)=>energy[p]-energy[q]), quiet=ord.slice(0,Math.max(4,Math.floor(F*.1))), noise=new Float32Array(B);
   for(let k=0;k<B;k++){ let s=0; for(const f of quiet) s+=mags[f*B+k]*mags[f*B+k]; noise[k]=Math.sqrt(s/quiet.length)+1e-9; }
   let quietE=0; for(const f of quiet) quietE+=energy[f]; quietE/=quiet.length;
   /* sibilance: frames where the 5 to 10 kHz energy is far above what this voice's own vowels carry get that band eased down, so "s" does not stick out */
@@ -3628,11 +3628,11 @@ async function denoise(b){
   const k0=Math.floor(100*N/sr), k1=Math.floor(4000*N/sr), flux=new Float32Array(F);
   for(let f=1;f<F;f++){ let s=0; for(let k=k0;k<k1;k++){ const d=Math.log(1+mags[f*B+k]/noise[k])-Math.log(1+mags[(f-1)*B+k]/noise[k]); if(d>0) s+=d; } flux[f]=s; }
   // spectral gate with smoothing, so speech stays natural and the hiss goes
-  const G=new Float32Array(B), floor=.1, y=new Float32Array(n+N), wsum=new Float32Array(n+N);
+  const G=new Float32Array(B), floor=.2, y=new Float32Array(n+N), wsum=new Float32Array(n+N);
   /* decision-directed a-priori SNR with a log-spectral-amplitude gain: speech keeps its detail and the leftover hiss does not twinkle */
-  const prevS=new Float32Array(B), DDA=.9;
+  const prevS=new Float32Array(B), DDA=.96;
   for(let f=0;f<F;f++){
-    const floorF=energy[f]<quietE*3? .03 : floor; /* quieter in the gaps between phrases, as before inside them */
+    const floorF=energy[f]<quietE*3? .08 : floor; /* quieter in the gaps between phrases, as before inside them */
     const wantEss=(energy[f]>quietE*6&&ratio[f]>essThr)? Math.max(.3,Math.pow(essThr/ratio[f],.9)) : 1; ess= wantEss<ess? wantEss : ess*.7+wantEss*.3;
     for(let k=0;k<B;k++){ const m=mags[f*B+k], gam=(m*m)/(noise[k]*noise[k]+1e-18), xi=Math.max(.003,DDA*prevS[k]+(1-DDA)*Math.max(gam-1,0)), vv=Math.max(1e-3,xi/(1+xi)*gam); let g=Math.min(1,Math.max(floorF,xi/(1+xi)*Math.exp(.5*expInt1(vv)))); prevS[k]=g*g*gam; if(ess<1&&k>=h0-8&&k<=h1+8){ const edge=Math.min(1,Math.min(k-(h0-8),(h1+8)-k)/8); g*=1-(1-ess)*Math.max(0,edge); } G[k]= g>G[k]? g : G[k]*.55+g*.45; }
     for(let k=0;k<B;k++){ const g=(k>0&&k<B-1)? (G[k-1]+2*G[k]+G[k+1])/4 : G[k]; const m=mags[f*B+k]*g, ph=phs[f*B+k]; re[k]=m*Math.cos(ph); im[k]=m*Math.sin(ph); if(k>0&&k<N/2){ re[N-k]=re[k]; im[N-k]=-im[k]; } }
@@ -3644,19 +3644,19 @@ async function denoise(b){
   // levelling: bring quiet and loud phrases together, without lifting the gaps
   const w=Math.floor(sr*.05), rms=[]; for(let i=0;i<n;i+=w){ let e=0; for(let j=i;j<Math.min(n,i+w);j++) e+=y[j]*y[j]; rms.push(Math.sqrt(e/w)+1e-9); }
   const sorted=rms.slice().sort((p,q)=>p-q), loud=sorted[Math.floor(sorted.length*.9)], gate=Math.max(loud*.1, sorted[Math.floor(sorted.length*.2)]*3);
-  let gs=1; const gains=rms.map(v=>{ const tgt= v<gate? Math.max(.35,v/gate) : Math.min(3,Math.max(.6,loud*.7/v)); gs= tgt<gs? gs*.6+tgt*.4 : gs*.85+tgt*.15; return gs; });
+  let gs=1; const gains=rms.map(v=>{ const tgt= v<gate? Math.max(.5,v/gate) : Math.min(2,Math.max(.7,loud*.7/v)); gs= tgt<gs? gs*.6+tgt*.4 : gs*.85+tgt*.15; return gs; });
   const out=new Float32Array(n); for(let i=0;i<n;i++){ const q=i/w, a=Math.floor(q), t=q-a, g=(gains[a]||1)*(1-t)+(gains[a+1]||gains[a]||1)*t; out[i]=y[i]*g; }
   ensureAudio(); const res=ac.createBuffer(1,n,sr); res.getChannelData(0).set(out);
   return {buf:res, flux, hop:H/sr, noiseDb: 20*Math.log10(1/floor), hum};
 }
 const VSTYLES={
-  natural:{n:"Natural",hp:80,mud:-2,pres:2,air:1.5,ess:-2,th:-24,ra:2.5,rev:0,wet:0},
-  studio:{n:"Studio",hp:85,mud:-3.5,pres:3.5,air:3,ess:-3,th:-22,ra:3.2,rev:1.1,wet:.12},
-  radio:{n:"Radio",hp:130,mud:-2,pres:5,air:0,ess:-3,th:-28,ra:5,rev:0,wet:0,lp:8500},
-  afro:{n:"Afro vocal",hp:90,mud:-3,pres:4,air:4,ess:-3,th:-22,ra:3.5,rev:1.4,wet:.14,dl:.11,dlw:.12},
-  hall:{n:"Hall",hp:85,mud:-3,pres:2.5,air:3,ess:-2.5,th:-22,ra:3,rev:2.6,wet:.28}
+  natural:{n:"Natural",hp:75,mud:-1.5,pres:1.5,air:.5,ess:-3.5,th:-20,ra:2,rev:0,wet:0},
+  studio:{n:"Studio",hp:80,mud:-2.5,pres:2.5,air:1.5,ess:-3.5,th:-22,ra:2.6,rev:1,wet:.08},
+  radio:{n:"Radio",hp:130,mud:-2,pres:4,air:0,ess:-3.5,th:-26,ra:4,rev:0,wet:0,lp:8500},
+  afro:{n:"Afro vocal",hp:85,mud:-2.5,pres:3,air:2,ess:-3.5,th:-22,ra:2.8,rev:1.3,wet:.1,dl:.11,dlw:.1},
+  hall:{n:"Hall",hp:80,mud:-2.5,pres:2,air:1.5,ess:-3,th:-22,ra:2.6,rev:2.4,wet:.2}
 };
-let vstyle="studio", cleanCache=null;
+let vstyle="natural", cleanCache=null;
 async function styleVoice(clean,key){
   const P=VSTYLES[key]||VSTYLES.studio, sr=clean.sampleRate, OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
   const oc=new OC(2,clean.length+Math.floor(sr*(P.rev?P.rev+.4:.3)),sr);
@@ -4776,7 +4776,7 @@ async function openProject(rec,keepSitting){
   LAY.drum=false; renderLayers(); setN(st.n||16); markPresets(-1);
   hist.length=0; undoBtn.disabled=true; redoStack.length=0; redoBtn.disabled=true;
   restoring=false;
-  if(rec.audio&&rec.audio.bytes){ vmeta.textContent="Loading your recording…"; try{ vstyle=VSTYLES[st.vstyle]? st.vstyle : "studio"; document.querySelectorAll("#vstyle button").forEach(x=>x.classList.toggle("on",x.dataset.s===vstyle)); await loadVoice(rec.audio.bytes,rec.audio.name,true); setEnhanced(st.useEnhanced!==false); }catch(e){ vmeta.textContent="The saved recording could not be loaded."; } }
+  if(rec.audio&&rec.audio.bytes){ vmeta.textContent="Loading your recording…"; try{ vstyle=VSTYLES[st.vstyle]? st.vstyle : "natural"; document.querySelectorAll("#vstyle button").forEach(x=>x.classList.toggle("on",x.dataset.s===vstyle)); await loadVoice(rec.audio.bytes,rec.audio.name,true); setEnhanced(st.useEnhanced!==false); }catch(e){ vmeta.textContent="The saved recording could not be loaded."; } }
   lsSet("ps.current",currentId); kvSet("current",currentId);
   if(!keepSitting){ startSitting(); if(rec.state) checkpoint("Opened"); }
 }
