@@ -48,6 +48,12 @@
 "@context": "https://schema.org",
 "@type": "FAQPage",
 "mainEntity": [
+{ "@type": "Question", "name": "What's a brand?", "acceptedAnswer": { "@type": "Answer", "text": "It's what people expect from you before they have bought anything: how you look, how you sound, how you price. A brand is a promise people can see." } },
+{ "@type": "Question", "name": "Isn't that just a logo?", "acceptedAnswer": { "@type": "Answer", "text": "No. The logo is the signature. The brand is everything it signs: your colours, your type, your photos, your packaging and the way you write." } },
+{ "@type": "Question", "name": "So what's a logo?", "acceptedAnswer": { "@type": "Answer", "text": "A mark people learn to trust. It's how they find you again in a crowded feed or on a busy shelf." } },
+{ "@type": "Question", "name": "Why do you need one?", "acceptedAnswer": { "@type": "Answer", "text": "Because a shape is quicker to spot than a name. Without one, every post and every flyer starts from zero." } },
+{ "@type": "Question", "name": "When should you get one?", "acceptedAnswer": { "@type": "Answer", "text": "When you know what you sell and who it's for. Before you spend on ads or print packaging. Not before." } },
+{ "@type": "Question", "name": "And then?", "acceptedAnswer": { "@type": "Answer", "text": "A logo alone won't hold. It needs rules: which colours, which type, and how it sits on every surface, so anyone who makes a flyer or a post for you gets it right. That's what I build." } },
 { "@type": "Question", "name": "What do you actually do?", "acceptedAnswer": { "@type": "Answer", "text": "I build brand identities: the name, the logo, the colours, the fonts, and the rules for using them. I build websites on top of that. I do not do one-off logos." } },
 { "@type": "Question", "name": "How much does it cost?", "acceptedAnswer": { "@type": "Answer", "text": "Brand identity starts at \u20a6350,000. With a website built on it, the pair starts at \u20a6650,000. A website on its own starts at \u20a6250,000 for a landing page, and online stores and larger sites are priced after the call. You get a written price before any work starts." } },
 { "@type": "Question", "name": "I am just starting. Is this too early?", "acceptedAnswer": { "@type": "Answer", "text": "No, if you have done your homework. Brilla launched with every asset ready before it opened, which is the easiest time to get a brand right. Before we start I will ask who buys, why they would pick you over the next option, and what you will charge. If you are still testing whether the idea works, do that first." } },
@@ -383,6 +389,24 @@ body { background: var(--bg); color: var(--fg); font-family: 'Inter', system-ui,
 .proof-modal-inner h3 { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 4px; }
 .proof-modal-inner .proof-category { margin-bottom: 0; }
 .proof-modal-inner p.proof-modal-desc { font-size: 0.88rem; font-weight: 300; line-height: 1.65; color: var(--grey-4); margin: 16px 0 24px; }
+/* "So you want to build a brand?": six plain questions, large type, the answer beside the question on wide screens */
+.section-primer { background: var(--bg); padding: 110px 5vw; border-top: 1px solid var(--line-dark); }
+.primer-wrap { max-width: 1100px; margin: 0 auto; }
+.primer-header { margin-bottom: 56px; }
+.primer-eyebrow { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--orange-ink); margin-bottom: 14px; }
+.primer-header h2 { font-size: clamp(2.2rem, 5vw, 4rem); font-weight: 800; line-height: 1.04; letter-spacing: -0.035em; }
+.primer-header p { margin-top: 16px; font-size: 1.05rem; font-weight: 300; color: var(--grey-4); max-width: 520px; line-height: 1.6; }
+.primer-item { display: grid; grid-template-columns: 64px 1fr 1.1fr; gap: 28px; align-items: start; padding: 36px 0; border-top: 1px solid var(--line-dark); }
+.primer-item:last-of-type { border-bottom: 1px solid var(--line-dark); }
+.primer-n { font-size: 0.9rem; font-weight: 700; color: var(--orange-ink); font-variant-numeric: tabular-nums; padding-top: 8px; }
+.primer-q { font-size: clamp(1.6rem, 2.8vw, 2.4rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; margin: 0; }
+.primer-a p { font-size: 1.05rem; font-weight: 300; line-height: 1.7; color: var(--grey-4); margin: 0; }
+.primer-fig { margin: 20px 0 0; max-width: 420px; }
+.primer-fig img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid rgba(var(--fg-rgb),0.08); }
+.primer-fig figcaption { font-size: 0.78rem; color: var(--grey-4); margin-top: 8px; line-height: 1.5; }
+.primer-cta { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; margin-top: 40px; }
+.primer-link { color: var(--fg); font-size: 0.95rem; min-height: 44px; display: inline-flex; align-items: center; }
+@media (max-width: 760px) { .section-primer { padding: 80px 5vw; } .primer-item { grid-template-columns: 1fr; gap: 10px; padding: 28px 0; } .primer-n { padding-top: 0; } }
 .section-faq { background: var(--bg); padding: 110px 5vw; border-top: 1px solid var(--line-dark); }
 .faq-wrap { max-width: 780px; margin: 0 auto; }
 .faq-header { margin-bottom: 56px; }
@@ -611,6 +635,23 @@ It looks small because <em>nothing matches.</em>
 <div class="insight-body">
 Your logo, your flyers, your labels, your shop front and your posts were made by different people at different times, and none of them were told what the others looked like. The customer feels the gap even when she cannot name it. She thinks the business is not sure of itself, so she expects to pay less.
 </div>
+</div>
+</section>
+
+<section class="section-primer" id="primer" aria-labelledby="primer-title">
+<div class="primer-wrap">
+<div class="primer-header reveal">
+<div class="primer-eyebrow">Before you start</div>
+<h2 id="primer-title">So you want to build a brand?</h2>
+<p>Six questions I get asked before anything else, answered plainly.</p>
+</div>
+<div class="primer-item reveal"><div class="primer-n">01</div><h3 class="primer-q">What's a brand?</h3><div class="primer-a"><p>It's what people expect from you before they have bought anything: how you look, how you sound, how you price. A brand is a promise people can see.</p></div></div>
+<div class="primer-item reveal"><div class="primer-n">02</div><h3 class="primer-q">Isn't that just a logo?</h3><div class="primer-a"><p>No. The logo is the signature. The brand is everything it signs: your colours, your type, your photos, your packaging and the way you write.</p><figure class="primer-fig"><img src="/audit/img/jojo-mosaic.webp" alt="Jójò Jewels: one identity on a bag, a billboard, a box and a photograph" width="597" height="597" loading="lazy" decoding="async"><figcaption>Jójò Jewels: one identity on a bag, a billboard, a box and a photograph</figcaption></figure></div></div>
+<div class="primer-item reveal"><div class="primer-n">03</div><h3 class="primer-q">So what's a logo?</h3><div class="primer-a"><p>A mark people learn to trust. It's how they find you again in a crowded feed or on a busy shelf.</p></div></div>
+<div class="primer-item reveal"><div class="primer-n">04</div><h3 class="primer-q">Why do you need one?</h3><div class="primer-a"><p>Because a shape is quicker to spot than a name. Without one, every post and every flyer starts from zero.</p></div></div>
+<div class="primer-item reveal"><div class="primer-n">05</div><h3 class="primer-q">When should you get one?</h3><div class="primer-a"><p>When you know what you sell and who it's for. Before you spend on ads or print packaging. Not before.</p></div></div>
+<div class="primer-item reveal"><div class="primer-n">06</div><h3 class="primer-q">And then?</h3><div class="primer-a"><p>A logo alone won't hold. It needs rules: which colours, which type, and how it sits on every surface, so anyone who makes a flyer or a post for you gets it right. That's what I build.</p><figure class="primer-fig"><img src="/audit/img/pm-construction.webp" alt="PM House: the mark drawn on its grid, with the rules built into it" width="652" height="401" loading="lazy" decoding="async"><figcaption>PM House: the mark drawn on its grid, with the rules built into it</figcaption></figure></div></div>
+<div class="primer-cta reveal"><a class="btn btn-cta" href="/audit/#start">Take the free Brand Check</a><a class="primer-link" href="#work">See the rules in my work &rarr;</a></div>
 </div>
 </section>
 
