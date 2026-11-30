@@ -1668,12 +1668,14 @@ body.auth-locked>*:not(#authGate):not(script):not(style){display:none!important}
       <button class="btn primary" id="vbeat" disabled>Make a beat from my voice</button>
       <button class="btn" id="vtap" disabled>Tap along</button>
       <span class="tight-row" id="tightRow"><button class="sw" id="swTight" role="switch" aria-checked="false" aria-label="Tighten voice to the beat"><i></i></button><b>Tighten</b><span class="seg" id="tightAmt" aria-label="How much to tighten"><button data-a="0.5">Light</button><button data-a="0.8" class="on">Firm</button><button data-a="1">Full</button></span></span>
+      <span class="tight-row magic-row" id="magicRow"><b>Auto-tune</b><span class="seg" id="tuneAmt" aria-label="Auto-tune strength"><button data-t="0" class="on">Off</button><button data-t="0.5">Light</button><button data-t="1">Full</button></span><button class="sw" id="swDouble" role="switch" aria-checked="false" aria-label="Double the voice"><i></i></button><b>Double</b><button class="sw" id="swHarm" role="switch" aria-checked="false" aria-label="Add a harmony"><i></i></button><b>Harmony</b></span>
       <button class="btn" id="dawHumBeat" type="button" disabled title="Select a passage on a Playlist clip first, then hum along to it">Hum to beat</button>
     </div>
     <div class="take" id="take" hidden>
       <div class="tk"><b>Your recording</b> <span id="takeLen"></span><small>Not happy with it? Press Record again to replace it, or delete it. The beat stays.</small></div>
       <button class="btn" id="takeDel">Delete</button>
     </div>
+    <small id="magicNote" class="tight-note">Auto-tune, Double and Harmony are off.</small>
     <small id="tightNote" class="tight-note">Off: your voice plays exactly as recorded.</small>
     <canvas id="wave" width="900" height="192"></canvas>
     <div class="vmeta" id="vmeta">No recording yet. The Vox lane stays silent until you add one.</div>
@@ -2200,7 +2202,32 @@ let curMeta={kind:"", group:""};
 let rawBuf=null, proBuf=null, useEnhanced=true, slices=[], chopOrder=[...Array(16).keys()];
 /* Tighten to the beat: the voice played back and exported is a copy with each entry moved onto the grid (studio/voicetight.js) */
 let tight={on:false,strength:.8,onsets:[],sig:"",busy:false,cache:new Map(),report:null};
-function vbuf(){ const b=useEnhanced && proBuf ? proBuf : rawBuf; return tight.on&&b? (tight.cache.get(b)||b) : b; }
+function vbufDry(){ const b=useEnhanced && proBuf ? proBuf : rawBuf; return tight.on&&b? (tight.cache.get(b)||b) : b; }
+/* Voice magic (studio/voicemagic.js, run in a worker): auto-tune to the song's key, a double and a diatonic harmony, made from the
+   voice as it already plays (enhanced, tightened). Until the processed copy is ready the plain voice plays, so nothing ever goes silent. */
+const magic={tune:0,double:false,harm:false,cache:null,sig:"",busy:false,report:null,worker:null,seq:0};
+const magicOn=()=>magic.tune>0||magic.double||magic.harm;
+function magicSig(b){ return [magic.tune,magic.double,magic.harm,H.key,H.scale,bufId(b),b&&b.length].join("|"); }
+function vbuf(){ const b=vbufDry(); if(!b||!magicOn()) return b; const c=magic.cache; return c&&c.src===b&&c.sig===magicSig(b)? c.buf : b; }
+function magicText(){ if(!magicOn()) return "Auto-tune, Double and Harmony are off."; const r=magic.report; if(magic.busy||!r) return "Working on your voice…";
+  const keyN=KEYN[H.key]+" "+H.scale, parts=[];
+  if(magic.tune>0) parts.push(r.notes? "Auto-tune ("+(magic.tune>=1?"full":"light")+") in "+keyN+": "+r.notes+" notes, typically "+r.centsBefore+" cents off before, about "+r.centsAfter+" after" : "Auto-tune found no steady notes to tune");
+  if(magic.harm) parts.push("harmony a third above, in "+keyN); if(magic.double) parts.push("double on both sides");
+  return parts.join("; ")+"."; }
+async function rebuildMagic(){
+  if(magic.busy||!magicOn()) return; const b=vbufDry(); if(!b||!window.Worker) return;
+  const sig=magicSig(b); if(magic.cache&&magic.cache.sig===sig&&magic.cache.src===b) return;
+  magic.busy=true; const id=++magic.seq; const el=document.getElementById("magicNote"); if(el) el.textContent=magicText();
+  try{
+    magic.worker=magic.worker||new Worker("/studio/voicemagic-worker.js");
+    const x=b.getChannelData(0).slice(0);
+    const res=await new Promise((ok,no)=>{ const w=magic.worker; const h=e=>{ if(!e.data||e.data.id!==id) return; w.removeEventListener("message",h); e.data.error? no(new Error(e.data.error)) : ok(e.data); }; w.addEventListener("message",h); w.postMessage({id,x,sr:b.sampleRate,opts:{key:H.key,scale:H.scale,tune:magic.tune,harmony:magic.harm,double:magic.double}},[x.buffer]); });
+    if(id===magic.seq){ ensureAudio(); const nb=ac.createBuffer(2,res.L.length,b.sampleRate); nb.getChannelData(0).set(res.L); nb.getChannelData(1).set(res.R);
+      magic.cache={src:b,sig,buf:nb}; magic.report=res.report; if(playing&&restartTracks) restartTracks(); try{ warmSoon(); }catch(e){} }
+  }catch(e){ console.warn("voice magic",e); magic.report=null; }
+  magic.busy=false; const n=document.getElementById("magicNote"); if(n) n.textContent=magicText();
+}
+setInterval(()=>{ if(magicOn()) rebuildMagic(); },600);
 function tightSig(){ return [tight.on,tight.strength,+bpmEl.value,+swEl.value,N,vocalOffset,vocalNudge,tight.onsets.length,tight.onsets[0]||0,rawBuf&&rawBuf.length,proBuf&&proBuf.length].join("|"); }
 async function rebuildTight(){
   if(tight.busy) return; const T=window.PennioVoiceTight; if(!T||!tight.on||!rawBuf||!tight.onsets.length) return;
@@ -3422,11 +3449,12 @@ const bufIds=new WeakMap(); let bufSeq=0; const bufId=b=>b?(bufIds.get(b)||(bufI
 function exportKey(matchOn){
   const sn=snap(); delete sn.mix; /* the mix is keyed below in a normalised form */
   return JSON.stringify({s:sn,g:gainsV,fx:Object.keys(gainsV).map(k=>{ const f=stripFx[k]||{}; return [+f.pan||0,f.eq?1:0,f.comp?1:0,f.rev?1:0,f.echo?1:0]; }),solo:[...soloed],mute:muted,on:LANES.map(l=>laneOn(l.id)),rich:SOUND.rich,lite:PERF.lite,bars:expBars,drum:expDrum,match:matchOn,master:masterOn(),
-    buf:[bufId(rawBuf),bufId(proBuf),bufId(drumBuf)],enh:useEnhanced,sl:slices,tight:[tight.on,tight.strength,tight.sig]});
+    buf:[bufId(rawBuf),bufId(proBuf),bufId(drumBuf)],enh:useEnhanced,sl:slices,tight:[tight.on,tight.strength,tight.sig],magic:[magic.tune,magic.double,magic.harm,magic.cache&&magic.cache.sig]});
 }
 /* render, match, check and encode: the slow part. With a run it reports every stage; without one it works quietly in the background. */
 async function prepareMix(isMp3,matchOn,run){
   if(tight.on){ for(let i=0;i<40&&(tight.busy||tight.sig!==tightSig());i++){ if(!tight.busy) rebuildTight(); await new Promise(r=>setTimeout(r,150)); } }
+  if(magicOn()){ for(let i=0;i<120&&(magic.busy||!(magic.cache&&magic.cache.sig===magicSig(vbufDry())));i++){ if(!magic.busy) rebuildMagic(); await new Promise(r=>setTimeout(r,150)); } }
   const R=window.PennioRender, TARGET=-14, fmt=isMp3?"mp3":"wav", st=(n,l,f)=>run? run.stage(n,l,f) : f();
   const key=exportKey(matchOn), hit=(expCache.v&&expCache.key===key&&Date.now()-expCache.t<600000)?expCache.v:null;
   let buf, lufsBefore=null, lufs=null, info="", fixed=false, metrics=null;
@@ -3762,6 +3790,11 @@ function drawWave(){
   slices.forEach((s,i)=>{ const x=s.start/b.duration*W; c.fillRect(x,0,1.5,H); c.font="18px Inter"; c.fillText(String(i+1),x+4,20); });
 }
 document.querySelectorAll("#vstyle button").forEach(b=>b.onclick=()=>setVoiceStyle(b.dataset.s));
+function paintMagic(){ document.querySelectorAll("#tuneAmt button").forEach(x=>x.classList.toggle("on",+x.dataset.t===magic.tune));
+  [["swDouble","double"],["swHarm","harm"]].forEach(([id,k])=>{ const e=document.getElementById(id); if(e){ e.classList.toggle("on",!!magic[k]); e.setAttribute("aria-checked",String(!!magic[k])); } });
+  const n=document.getElementById("magicNote"); if(n) n.textContent=magicText(); }
+document.querySelectorAll("#tuneAmt button").forEach(b=>b.onclick=()=>{ magic.tune=+b.dataset.t; paintMagic(); saveSoon(); rebuildMagic(); if(magic.tune>0&&!rawBuf) toast("Record or add a voice first."); });
+[["swDouble","double"],["swHarm","harm"]].forEach(([id,k])=>{ const e=document.getElementById(id); if(e) e.onclick=()=>{ magic[k]=!magic[k]; paintMagic(); saveSoon(); rebuildMagic(); }; });
 /* what went wrong with the microphone, in plain words, and what to do about it */
 function micMessage(e){ const n=e&&e.name; return n==="NotAllowedError"? "I cannot reach your microphone yet. Allow access in your browser's site settings, then press Record again. Nothing has been recorded." : n==="NotFoundError"? "I cannot find a microphone. Plug one in or check your device's input, or use Add voice file." : n==="NotReadableError"? "Another app seems to be using the microphone. Close it and press Record again." : "The microphone is not available here. You can use Add voice file instead."; }
 function setEnhanced(on){ const was=Preview.active(); useEnhanced=on; document.querySelectorAll("#ab button").forEach(x=>x.classList.toggle("on",(x.dataset.k==="pro")===on)); drawWave(); saveSoon(); if(was) Preview.play(vbuf(),{name:"Your voice · "+(on&&proBuf?"Enhanced":"Before")}); }
@@ -4808,7 +4841,7 @@ const kvSet=(k,v)=>tx("kv","readwrite",st=>st.put(v,k));
 const allProjects=()=>tx("projects","readonly",st=>st.getAll());
 function lsGet(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
-function stateNow(){ banks[bank]=pattern; return {fx:stripFx, bank, banks, shown:[...shownRows], pattern, chopOrder, bpm:+bpmEl.value, sw:+swEl.value, n:N, muted, gains:gainsV, tune:tuneV, lay:LAY, nudge:vocalNudge, ddBase, uduBase, vocalOffset, useEnhanced, vstyle, harm:H, tight:{on:tight.on,strength:tight.strength,onsets:tight.onsets.map(t=>Math.round(t*1000)/1000)}}; }
+function stateNow(){ banks[bank]=pattern; return {fx:stripFx, bank, banks, shown:[...shownRows], pattern, chopOrder, bpm:+bpmEl.value, sw:+swEl.value, n:N, muted, gains:gainsV, tune:tuneV, lay:LAY, nudge:vocalNudge, ddBase, uduBase, vocalOffset, useEnhanced, vstyle, harm:H, magic:{tune:magic.tune,double:magic.double,harm:magic.harm}, tight:{on:tight.on,strength:tight.strength,onsets:tight.onsets.map(t=>Math.round(t*1000)/1000)}}; }
 function saveSoon(withAudio){
   if(window.__expCache) window.__expCache.v=null;
   if(!ready||restoring) return;
@@ -4852,6 +4885,7 @@ async function openProject(rec,keepSitting){
   vprev.disabled=true; document.getElementById("vbeat").disabled=true; document.getElementById("toDrum").disabled=true; document.getElementById("vdel").disabled=true;
   vmeta.textContent="No recording yet. The Vox lane stays silent until you add one.";
   Object.assign(H,{key:9,scale:"minor",prog:0}, st.harm||{}); renderHarm();
+  { const mg=st.magic||{}; magic.tune=[0,.5,1].includes(+mg.tune)? +mg.tune : 0; magic.double=!!mg.double; magic.harm=!!mg.harm; magic.cache=null; magic.report=null; try{ paintMagic(); }catch(e){} }
   LAY.drum=false; renderLayers(); setN(st.n||16); markPresets(-1);
   hist.length=0; undoBtn.disabled=true; redoStack.length=0; redoBtn.disabled=true;
   restoring=false;
@@ -6402,6 +6436,7 @@ window.PennioStudioProgress={begin(label="Working",description="Your work is bei
 <script src="/studio/credits.js" defer></script>
 <script src="/studio/reel.js" defer></script>
 <script src="/studio/voicetight.js" defer></script>
+<script src="/studio/voicemagic.js" defer></script>
 <script src="/studio/collab.js" defer></script>
 <script src="/studio/voicebeat.js" defer></script>
 <script src="/studio/daw.js" defer></script>
@@ -7320,6 +7355,7 @@ body.studio-chrome:not(.studio-shell) .hright{margin-left:auto}
 .dh-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:rgba(242,101,34,.16);color:var(--orange-ink,#F26522);font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 .dh-profile{justify-self:start;min-height:44px;padding:0;font-size:13px;font-weight:700;color:#BC440B;text-decoration:underline;background:none;border:0;cursor:pointer}
 .tight-row{display:inline-flex;align-items:center;gap:10px;min-height:44px}.tight-row b{font-size:13px;white-space:nowrap}#tightAmt{display:none}.tight-row:has(.sw.on) #tightAmt{display:inline-flex}
+.magic-row #tuneAmt{display:inline-flex}.magic-row{flex-wrap:wrap}
 .tight-note{display:block;margin:2px 0 4px;font-size:11px;color:var(--ts,#a9a39b);line-height:1.3}
 @media (max-height:520px){.tight-note{display:none}}
 .dh-empty{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:18px;border:1px dashed var(--border);border-radius:16px}.dh-empty p{margin:0;font-size:13px;color:var(--ts);max-width:46ch}
