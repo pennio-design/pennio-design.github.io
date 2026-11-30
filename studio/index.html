@@ -1676,6 +1676,15 @@ body.auth-locked>*:not(#authGate):not(script):not(style){display:none!important}
       <button class="btn" id="takeDel">Delete</button>
     </div>
     <small id="magicNote" class="tight-note">Auto-tune, Double and Harmony are off.</small>
+    <div class="song-row" id="songRow" aria-label="Song recorder">
+      <span class="song-pos" id="songPos">Song 0:00 / 3:00</span>
+      <button type="button" class="btn" id="songBack" title="Go back four bars to redo a part">&#8630; 4 bars</button>
+      <button type="button" class="btn" id="songStart" title="Go to the start of the song">Start</button>
+      <span class="tight-row"><button class="sw" id="swAdlib" role="switch" aria-checked="false" aria-label="Record adlibs on top"><i></i></button><b>Adlib layer</b></span>
+      <button type="button" class="btn" id="songNew" title="Clear the song and start again">New song</button>
+    </div>
+    <small class="tight-note" id="songNote">Record sings from the song position over the beat. Tap again to pause; Record carries on from there. Go back to redo a part.</small>
+    <div class="take-list" id="takeList" hidden></div>
     <small id="tightNote" class="tight-note">Off: your voice plays exactly as recorded.</small>
     <canvas id="wave" width="900" height="192"></canvas>
     <div class="vmeta" id="vmeta">No recording yet. The Vox lane stays silent until you add one.</div>
@@ -4521,12 +4530,75 @@ document.getElementById("wdrum").onclick=()=>{
 };
 
 /* ---------- record from the microphone (works on pennio's own site) ---------- */
+/* ---------- song recorder: sing a whole song at your own pace ----------
+   The voice is one timeline lined up with the beat (sample 0 = bar 1). Record sings from the song position with the beat starting at
+   that bar; tapping again pauses, keeping what was sung; Record carries on from the bar where you stopped. Going back and recording
+   replaces only the part sung again. The adlib layer records on top instead. Every recording is kept as a take, scored for tuning,
+   timing and clipping, and any take can be put back. The assembled song goes through the usual voice chain (clean, style, tighten, magic). */
+const song={main:null,adlib:null,sr:0,pos:0,adlibMode:false,takes:[],seq:0,on:false};
+const barSec=()=>N*stepDur();
+const fmtT=t=>{ t=Math.max(0,Math.round(t)); return Math.floor(t/60)+":"+String(t%60).padStart(2,"0"); };
+function songLen(){ const m=song.main?song.main.length:0, a=song.adlib?song.adlib.length:0; return song.sr? Math.max(m,a)/song.sr : 0; }
+function paintSong(liveSec){
+  const el=document.getElementById("songPos"); if(!el) return;
+  const at=liveSec!=null? liveSec : song.pos; el.textContent="Song "+fmtT(at)+" / "+fmtT(VOICE_MAX_SEC)+" · bar "+(Math.floor(at/barSec()+1e-6)+1);
+  const sw=document.getElementById("swAdlib"); if(sw){ sw.classList.toggle("on",song.adlibMode); sw.setAttribute("aria-checked",String(song.adlibMode)); }
+  if(liveSec==null) renderTakes();
+}
+function writeInto(layer,startSmp,data){
+  const need=startSmp+data.length, cap=Math.floor(VOICE_IMPORT_MAX_SEC*song.sr);
+  let arr=song[layer]; if(!arr||arr.length<need){ const n=new Float32Array(Math.min(cap,need)); if(arr) n.set(arr.subarray(0,Math.min(arr.length,n.length))); arr=n; }
+  const X=Math.min(256,data.length>>2), end=Math.min(arr.length,need);
+  for(let i=startSmp;i<end;i++){ const k=i-startSmp; let w=1; if(k<X) w=k/X; else if(end-i<X) w=(end-i)/X; arr[i]=arr[i]*(1-w)+data[k]*w; }
+  song[layer]=arr;
+}
+async function rebuildSongVoice(name){
+  if(!song.main&&!song.adlib) return;
+  const len=Math.max(song.main?song.main.length:0,song.adlib?song.adlib.length:0); ensureAudio();
+  const buf=ac.createBuffer(1,len,song.sr), d=buf.getChannelData(0);
+  for(let i=0;i<len;i++){ const v=(song.main&&i<song.main.length?song.main[i]:0)+(song.adlib&&i<song.adlib.length?song.adlib[i]*.8:0); d[i]=v>1?1:v<-1?-1:v; }
+  await loadVoice(wav(buf).buffer,name||"Song",false);
+  vocalOffset=0; vocalNudge=0; LAY.full=true; LAY.vox=false; song.on=true; renderLayers(); saveSoon();
+}
+/* score a take: how far its notes sit from the key (cents), how far its entries sit from the 16th-note grid (ms), and clipping */
+function scoreTake(tk){
+  const sr=song.sr, x=tk.data, out={cents:null,ms:null,clip:0};
+  let clip=0; for(let i=0;i<x.length;i++) if(x[i]>.985||x[i]<-.985) clip++; out.clip=clip;
+  try{ const VM=window.PennioVoiceMagic; if(VM){ const an=VM.track(x,sr), ns=VM.notes(an); if(ns.length>=2){ const e=ns.map(n=>Math.abs(n.midi-VM.nearestInKey(n.midi,H.key,H.scale))*100).sort((a,b)=>a-b); out.cents=Math.round(e[e.length>>1]); } } }catch(e){}
+  const hop=Math.round(sr*.01), en=[]; for(let i=0;i+hop<=x.length;i+=hop){ let e=0; for(let j=i;j<i+hop;j++) e+=x[j]*x[j]; en.push(Math.sqrt(e/hop)); }
+  const srt=en.slice().sort((a,b)=>a-b), gate=Math.max(1e-4,srt[Math.floor(srt.length*.6)]*.8), step=stepDur(), dist=[];
+  for(let k=3;k<en.length;k++){ if(en[k]>gate&&en[k-1]<=gate&&en[k-3]<gate*.6){ const t=tk.start+k*.01, g=(t%step), d=Math.min(g,step-g); dist.push(d*1000); k+=8; } }
+  if(dist.length>=3){ dist.sort((a,b)=>a-b); out.ms=Math.round(dist[dist.length>>1]); }
+  out.score=(out.cents!=null?out.cents:25)+(out.ms!=null?out.ms*.8:20)+Math.min(40,clip/20);
+  return out;
+}
+function bestInGroup(tk){ const mine=song.takes.filter(t=>t.layer===tk.layer&&Math.min(t.end,tk.end)-Math.max(t.start,tk.start)>.5*Math.min(t.end-t.start,tk.end-tk.start)); const scored=mine.filter(t=>t.s); return scored.length? scored.reduce((a,b)=>a.s.score<=b.s.score?a:b) : null; }
+function takeWhy(s){ const p=[]; if(s.cents!=null) p.push("in tune within "+s.cents+" cents"); if(s.ms!=null) p.push("on the beat within "+s.ms+" ms"); p.push(s.clip>40?"some clipping":"no clipping"); return p.join(", "); }
+function renderTakes(){
+  const el=document.getElementById("takeList"); if(!el) return;
+  if(!song.takes.length){ el.hidden=true; el.innerHTML=""; return; } el.hidden=false; el.innerHTML="";
+  song.takes.slice(-12).reverse().forEach(tk=>{
+    const best=tk.s&&bestInGroup(tk)===tk&&song.takes.filter(t=>t.layer===tk.layer&&Math.min(t.end,tk.end)-Math.max(t.start,tk.start)>0).length>1;
+    const row=document.createElement("div"); row.className="take-item";
+    row.innerHTML='<b></b><small></small><button type="button" class="btn">Use</button>';
+    row.querySelector("b").innerHTML=(best?'<span class="star" aria-label="best take">★ </span>':'')+(tk.layer==="adlib"?"Adlib ":"Take ")+tk.n+" · "+fmtT(tk.start)+" to "+fmtT(tk.end);
+    row.querySelector("small").textContent=tk.s? (best?"Best of these: ":"")+takeWhy(tk.s) : "Measuring…";
+    row.querySelector("button").onclick=async()=>{ pushHist(); writeInto(tk.layer,Math.round(tk.start*song.sr),tk.data); await rebuildSongVoice(); toast((tk.layer==="adlib"?"Adlib ":"Take ")+tk.n+" is back in the song."); };
+    el.appendChild(row);
+  });
+}
 const vrec=document.getElementById("vrec"); function setRecLabel(on,sec){ vrec.innerHTML=on?'<span class="rl-dot" aria-hidden="true">■</span><span class="rl-time">'+(sec>=60? Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0') : sec+'s')+'</span>':'<span class="rl-dot" aria-hidden="true">●</span><span class="rl-word">Record</span>'; vrec.setAttribute("aria-label",on?"Stop recording":"Record"); vrec.classList.toggle("is-rec",!!on); }
 let mrec=null, mchunks=[], mstream=null, mtimer=null, mstart=0;
 const recOpts=document.getElementById("recOpts"), latEl=document.getElementById("lat"), latV=document.getElementById("latV"), countEl=document.getElementById("countin");
 if(!inClaude && navigator.mediaDevices && window.MediaRecorder){ vrec.style.display=""; recOpts.hidden=false; }
 { const rl=document.getElementById("recLen"); if(rl){ const paint=()=>rl.querySelectorAll("button").forEach(b=>b.classList.toggle("on",+b.dataset.s===VOICE_MAX_SEC)); paint();
   rl.addEventListener("click",e=>{ const b=e.target.closest("button[data-s]"); if(!b) return; VOICE_MAX_SEC=+b.dataset.s; try{ localStorage.setItem("ps.recLen",String(VOICE_MAX_SEC)); }catch(err){} paint(); toast("Takes now stop at "+b.textContent+"."); }); } }
+document.getElementById("songBack").onclick=()=>{ song.pos=Math.max(0,(Math.floor(song.pos/barSec()+1e-6)-4)*barSec()); paintSong(); toast("Record now starts at bar "+(Math.floor(song.pos/barSec()+1e-6)+1)+" and replaces only what you sing again."); };
+document.getElementById("songStart").onclick=()=>{ song.pos=0; paintSong(); toast("Record now starts at the top of the song."); };
+document.getElementById("swAdlib").onclick=()=>{ song.adlibMode=!song.adlibMode; paintSong(); toast(song.adlibMode?"Adlib layer on: Record adds on top of your vocal.":"Adlib layer off: Record sings the main vocal."); };
+setTimeout(()=>{ try{ paintSong(); }catch(e){} },0);
+window.PennioSong={ state:()=>({pos:+song.pos.toFixed(2),len:+songLen().toFixed(2),bar:+barSec().toFixed(3),adlib:song.adlibMode,raw:rawBuf?+rawBuf.duration.toFixed(2):0,offset:vocalOffset,takes:song.takes.map(t=>({n:t.n,layer:t.layer,start:+t.start.toFixed(2),end:+t.end.toFixed(2),s:t.s||null}))}) };
+document.getElementById("songNew").onclick=async()=>{ if(!song.main&&!song.adlib&&!rawBuf){ toast("The song is already empty."); return; } if(!confirm("Clear the whole song and its takes? The beat stays.")) return; song.main=null; song.adlib=null; song.takes=[]; song.pos=0; song.seq=0; song.on=false; await deleteRecording(); paintSong(); };
 const savedRecSet=lsGet("ps.recSet")||{}; const recSet=Object.assign({over:true,count:true,click:true,beat:false},savedRecSet); if(!savedRecSet.countInBeatDefaultV2){ recSet.beat=false; recSet.countInBeatDefaultV2=true; lsSet("ps.recSet",recSet); } function bindSwitch(id,key){ const b=document.getElementById(id); const paint=()=>{ b.classList.toggle("on",recSet[key]); b.setAttribute("aria-checked",recSet[key]); }; paint(); b.onclick=()=>{ recSet[key]=!recSet[key]; lsSet("ps.recSet",recSet); paint(); }; }
 bindSwitch("swOver","over"); bindSwitch("swCount","count"); bindSwitch("swClick","click"); bindSwitch("swBeat","beat");
 /* delay fix: measured round trip, or an estimate until measured */
@@ -4550,8 +4622,10 @@ function recordStart(stream){
   });
 }
 let recBeatStart=null;
+let songB0=0, prevRaw=null, prevOff=0;
 vrec.onclick=async()=>{
   if(mrec&&mrec.state==="recording"){ mrec.stop(); return; }
+  prevRaw=rawBuf; prevOff=vocalOffset+vocalNudge/-1000;
   ensureAudio();
   try{
     if(playing) stop();
@@ -4569,7 +4643,8 @@ vrec.onclick=async()=>{
     if(recSet.over){
       recClick=recSet.click;
       recBeatStart=tStart-t0;
-      if(beatIn) start(tStart-lead,0,1); else start(tStart);
+      songB0=Math.max(0,Math.floor(song.pos/barSec()+1e-6)); if(songB0*barSec()>=VOICE_MAX_SEC-1){ songB0=0; song.pos=0; }
+      if(beatIn) start(tStart-lead,songB0,1); else start(tStart,songB0);
       setTimeout(()=>{ if(mrec&&mrec.state==="recording" && ac.state!=="running") toast("Your phone paused the sound when the mic opened. Stop, tap play once, then Record again."); },900);
     }else{
       recClick=false;
@@ -4582,7 +4657,27 @@ vrec.onclick=async()=>{
       try{
         pushHist();
         const takeName="Recording "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
-        await loadVoice(await blob.arrayBuffer(),takeName,false);
+        const ab=await blob.arrayBuffer();
+        if(over){
+          /* song mode: place what was just sung on the song timeline at the bar it started on */
+          ensureAudio(); const dec=await new Promise((res,rej)=>{ const pr=ac.decodeAudioData(ab.slice(0),res,rej); if(pr&&pr.then) pr.then(res,rej); });
+          const sr=dec.sampleRate; if(song.sr&&song.sr!==sr){ song.main=null; song.adlib=null; song.takes=[]; } song.sr=sr;
+          /* a voice already in the session (an earlier take, or a song reopened later) becomes the start of the song, lined up as it plays */
+          if(!song.main&&!song.adlib&&prevRaw&&prevRaw.sampleRate===sr){ const sk=Math.round(Math.max(0,prevOff)*sr), d0=prevRaw.getChannelData(0); song.main=d0.slice(sk,sk+Math.floor(VOICE_IMPORT_MAX_SEC*sr)); }
+          const mono=new Float32Array(dec.length); for(let c=0;c<dec.numberOfChannels;c++){ const d=dec.getChannelData(c); for(let i=0;i<d.length;i++) mono[i]+=d[i]/dec.numberOfChannels; }
+          const skip=Math.max(0,Math.round((recBeatStart+(latMs!=null?latMs:+latEl.value)/1000)*sr)), startSec=songB0*barSec();
+          const room=Math.max(0,Math.floor((VOICE_MAX_SEC-startSec)*sr)), data=mono.slice(skip,skip+room);
+          if(data.length<sr*.3){ toast("That was too short to keep. Record again."); if(playing) stop(); return; }
+          const layer=song.adlibMode?"adlib":"main"; writeInto(layer,Math.round(startSec*sr),data);
+          const tk={n:++song.seq,layer,start:startSec,end:startSec+data.length/sr,data}; song.takes.push(tk); if(song.takes.length>24) song.takes.shift();
+          song.pos=Math.min(VOICE_MAX_SEC,tk.end);
+          await rebuildSongVoice(takeName);
+          window.dispatchEvent(new CustomEvent("pennio:voice-take",{detail:{blob,name:takeName}}));
+          paintSong(); setTimeout(()=>{ try{ tk.s=scoreTake(tk); }catch(e){ console.warn('take score',e); } renderTakes(); },30);
+          toast((layer==="adlib"?"Adlib kept":"Kept")+" "+fmtT(tk.start)+" to "+fmtT(tk.end)+". Record carries on from bar "+(Math.floor(song.pos/barSec()+1e-6)+1)+", or go back to redo a part.");
+          nudgeAfterRecording(); return;
+        }
+        await loadVoice(ab,takeName,false);
         /* the Playlist keeps every take as its own clip, so the one Record button feeds both the voice engine and the arrangement */
         window.dispatchEvent(new CustomEvent("pennio:voice-take",{detail:{blob,name:takeName}}));
         if(over){
@@ -4595,7 +4690,7 @@ vrec.onclick=async()=>{
     };
     mstart=Date.now();
     npUpdate();
-    mtimer=setInterval(()=>{ const s=Math.floor((Date.now()-mstart)/1000); setRecLabel(true,s); if(s>=VOICE_MAX_SEC) mrec.stop(); },250);
+    mtimer=setInterval(()=>{ const el=(Date.now()-mstart)/1000; if(recBeatStart!=null){ const at=songB0*barSec()+Math.max(0,el-(recSet.count?4*beatDur():0)-.25); setRecLabel(true,Math.floor(at)); paintSong(at); if(at>=VOICE_MAX_SEC) mrec.stop(); } else { const s2=Math.floor(el); setRecLabel(true,s2); if(s2>=VOICE_MAX_SEC) mrec.stop(); } },250);
   }catch(e){ const blocked=e&&(e.name==="NotAllowedError"||e.name==="NotReadableError"); if(!blocked){ vrec.style.display="none"; recOpts.hidden=true; } toast(micMessage(e)); }
 };
 /* measure the round trip: play clicks through the speaker, hear them on the mic */
@@ -7356,6 +7451,8 @@ body.studio-chrome:not(.studio-shell) .hright{margin-left:auto}
 .dh-profile{justify-self:start;min-height:44px;padding:0;font-size:13px;font-weight:700;color:#BC440B;text-decoration:underline;background:none;border:0;cursor:pointer}
 .tight-row{display:inline-flex;align-items:center;gap:10px;min-height:44px}.tight-row b{font-size:13px;white-space:nowrap}#tightAmt{display:none}.tight-row:has(.sw.on) #tightAmt{display:inline-flex}
 .magic-row #tuneAmt{display:inline-flex}.magic-row{flex-wrap:wrap}
+.song-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 2px}.song-row .btn{min-height:44px}.song-pos{font-variant-numeric:tabular-nums;font-size:13px;font-weight:600;min-width:150px}
+.take-list{display:grid;gap:6px;margin:6px 0 8px}.take-item{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:12px}.take-item b{font-size:13px}.take-item .star{color:var(--tp)}.take-item small{flex:1 1 180px;color:var(--ts)}.take-item .btn{min-height:40px}
 .tight-note{display:block;margin:2px 0 4px;font-size:11px;color:var(--ts,#a9a39b);line-height:1.3}
 @media (max-height:520px){.tight-note{display:none}}
 .dh-empty{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:18px;border:1px dashed var(--border);border-radius:16px}.dh-empty p{margin:0;font-size:13px;color:var(--ts);max-width:46ch}
