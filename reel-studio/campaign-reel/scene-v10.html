@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>PENNIO campaign reel, cut 10</title>
+<!-- 1080 x 1920, about 32 s, 80 BPM (beat = 0.75 s), with Paul's own voice-over. ?v=b swaps the hook for "Customers ask for a discount before they ask what you do."
+     Every picture is shown at its own aspect ratio (data-ar) and never cropped to a frame. The voice lines are in voice/ (cleaned takes); window.VO lists when each starts,
+     and render.js mixes them over the music. No scarcity, no price, no metric. Facts: Brand Check is free, 15 questions, score first. -->
+<style>
+@font-face{font-family:'Inter';font-weight:400;src:url('/fonts/inter-400.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-weight:500;src:url('/fonts/inter-500.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-weight:600;src:url('/fonts/inter-600.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-weight:800;src:url('/fonts/inter-800.woff2') format('woff2')}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#050505;width:1080px;height:1920px;overflow:hidden}
+#root{position:relative;width:1080px;height:1920px;background:#050505;color:#fff;font-family:'Inter',system-ui,sans-serif;overflow:hidden}
+#glow{position:absolute;left:-200px;right:-200px;bottom:-500px;height:1100px;background:radial-gradient(closest-side,rgba(242,101,34,.28),rgba(242,101,34,0))}
+.or{color:#F26522}
+.st{position:absolute;left:96px;right:96px;font-weight:800;letter-spacing:-.035em;line-height:1.03;opacity:0}
+.st .w{display:inline-block}
+#tag{position:absolute;left:96px;top:190px;font-size:30px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.7);opacity:0}
+.work{position:absolute;left:0;top:0;width:1080px;height:1920px;opacity:0}
+.pic{position:absolute;left:96px;top:250px;width:888px;height:960px;border-radius:30px;overflow:hidden;background:#111}
+.pic .in{position:absolute;inset:0;transform-origin:50% 40%}
+.pic img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+.grid2{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:8px;background:#050505}
+.grid2 img{position:static;width:100%;height:100%;min-height:0}
+.nm{position:absolute;left:96px;top:1250px;font-weight:800;font-size:76px;letter-spacing:-.035em;line-height:1}
+.ds{position:absolute;left:96px;right:96px;top:1346px;font-weight:500;font-size:38px;line-height:1.28;color:rgba(255,255,255,.78)}
+#wall{position:absolute;left:0;top:0;width:1080px;height:1920px;opacity:0}
+#wcap{position:absolute;left:96px;right:96px;top:300px;font-weight:800;font-size:78px;letter-spacing:-.035em;line-height:1.04}
+#grid{position:absolute;left:96px;top:600px;width:888px;display:grid;grid-template-columns:repeat(3,280px);gap:24px}
+#grid img{width:280px;height:280px;border-radius:28px;display:block;opacity:0}
+#ba{position:absolute;left:0;top:0;width:1080px;height:1920px;opacity:0}
+.bapic{position:absolute;left:96px;width:888px;border-radius:24px;overflow:hidden;background:#fff}
+.bapic img{display:block;width:100%;height:100%;object-fit:cover}
+.balab{position:absolute;left:96px;font-weight:600;font-size:40px;letter-spacing:.02em}
+#paul{position:absolute;left:96px;top:790px;width:600px;height:800px;border-radius:30px;overflow:hidden;opacity:0}
+#paul img{width:100%;height:100%;object-fit:cover;object-position:50% 16%;display:block}
+#paulcap{position:absolute;left:30px;bottom:24px;font-weight:600;font-size:36px;text-shadow:0 2px 14px rgba(0,0,0,.8)}
+#logo{position:absolute;left:96px;top:300px;width:150px;height:150px;border-radius:34px;opacity:0}
+.pill{position:absolute;left:96px;top:1000px;background:#F26522;color:#050505;font-weight:800;font-size:56px;letter-spacing:-.02em;padding:30px 52px;border-radius:999px;opacity:0}
+.fine{position:absolute;left:96px;font-weight:500;font-size:42px;color:rgba(255,255,255,.7);opacity:0}
+</style></head>
+<body>
+<div id="root">
+<div id="glow"></div>
+<div id="stage"></div>
+<div id="tag">Selected work</div>
+
+<div id="wall"><div id="wcap">Marks I built <span class="or">for founders.</span></div><div id="grid">
+<img src="/marks/ghett-inside.webp" alt=""><img src="/marks/jojo-jewels.webp" alt=""><img src="/marks/pm-house.webp" alt="">
+<img src="/marks/marom.webp" alt=""><img src="/logo.png" alt=""><img src="/marks/richard-philip-adeoye.webp" alt="">
+<img src="/marks/lumiere.webp" alt=""><img src="/marks/hustleplug.webp" alt=""><img src="/marks/gazel-boite.webp" alt=""></div></div>
+
+<div id="ba">
+ <div class="bapic" id="baOld" style="top:260px;height:521px"><img src="work/pm-old.png" alt=""></div><div class="balab" id="baOldL" style="top:802px">April 2024</div>
+ <div class="bapic" id="baNew" style="top:930px;height:476px"><img src="work/pm-new.png" alt=""></div><div class="balab or" id="baNewL" style="top:1428px">Rebuilt</div>
+</div>
+
+<div class="work" id="w0" data-ar="1.1429"><div class="pic"><div class="in grid2"><img src="work/pm-1.jpg" alt=""><img src="work/pm-2.jpg" alt=""><img src="work/pm-3.jpg" alt=""><img src="work/pm-4.jpg" alt=""></div></div><div class="nm">PM House</div><div class="ds">I drew its first mark in 2024 and rebuilt it as a Gantt chart that spells PM.</div></div>
+<div class="work" id="w1" data-ar="1"><div class="pic"><div class="in"><img src="/jojo-jewels-brand-identity.webp" alt=""></div></div><div class="nm">Jójò Jewels</div><div class="ds">Fine jewellery that looks owned, not assembled.</div></div>
+<div class="work" id="w2" data-ar="0.6759"><div class="pic"><div class="in"><img src="work/gazel.jpg" alt=""></div></div><div class="nm">Gazel Boîte</div><div class="ds">Custom packaging that feels like the gift before the gift.</div></div>
+
+<div id="paul"><img src="/paul-oyatowo.webp" alt=""><div id="paulcap">Paul Oyatowo</div></div>
+
+<img id="logo" src="/logo.png" alt="">
+<div class="pill" id="pill">Take the free Brand Check</div>
+<div class="fine" id="url" style="top:1170px">15 questions. You see your score first.</div>
+<div class="fine" id="url2" style="top:1250px;color:#F26522;font-weight:600">pennio.agency/audit</div>
+<div class="fine" id="no" style="top:1390px;color:#fff;font-size:48px;font-weight:600">No deadline. No pressure.</div>
+</div>
+<script>
+var clamp=function(x,a,b){return Math.min(b,Math.max(a,x))};
+var seg=function(t,a,b){return clamp((t-a)/(b-a),0,1)};
+var eo=function(x){return 1-Math.pow(1-x,3)};
+var $=function(id){return document.getElementById(id)};
+function pop(el,p,dy){el.style.opacity=p;el.style.transform='translateY('+((1-eo(p))*(dy===undefined?34:dy))+'px)'}
+var BT=.75; /* one beat at 80 BPM, the music track's tempo */
+var HB=false, s=0;
+function B(n){return n*BT}
+/* cut 10: pain, agitation, solution, in Paul's own voice (voice10/: hook, agitation and turn from the 30 November recording; the rest reused from voice/) */
+var A0=9, T0=33;
+var C={ l3:T0, wall:40.5, ba:44.5, pm:50, jo:50, gz:50, pa:50, my:52.5, cta:55, pill:55, no:58, end:61 };
+var ST=[
+ {b0:0,   b1:4.5,  top:500, size:128, h:'Ever panicked before hitting <b>send?</b>'},
+ {b0:4.5, b1:A0,   top:500, size:112, h:'Even though what you sell is <b>good.</b>'},
+ {b0:A0,  b1:12,   top:520, size:140, h:'That panic <b>costs you.</b>'},
+ {b0:12,  b1:16,   top:520, size:128, h:'The big client goes <b>quiet.</b>'},
+ {b0:16,  b1:23.5, top:470, size:108, h:'The order goes to someone who looks more <b>established.</b>'},
+ {b0:23.5,b1:T0,   top:500, size:120, h:'And you know your work is <b>better.</b>'},
+ {b0:T0,  b1:35.5, top:560, size:140, h:'It is not your <b>product.</b>'},
+ {b0:35.5,b1:C.wall,top:560, size:150, h:'It is <b>how it looks.</b>'},
+ {b0:C.my-2.5, b1:C.my, top:360, size:112, h:'I build <b>expressive</b> brands.'},
+ {b0:C.my, b1:C.cta, top:360, size:112, h:'I do the work <b>myself.</b>'}
+].map(function(x){ x.t0=B(x.b0); x.t1=B(x.b1); return x; });
+window.VO=[{f:'voice10/hook.wav',t:.15},{f:'voice10/agit.wav',t:B(A0)+.05},{f:'voice10/turn.wav',t:B(T0)+.05},
+ {f:'voice/line-4.wav',t:B(C.wall)+.05},{f:'voice/line-5.wav',t:B(C.ba)+.05},
+ {f:'voice/line-6.wav',t:B(C.my-2.5)+.05},{f:'voice/line-7.wav',t:B(C.my)+.05},{f:'voice/line-9.wav',t:B(C.pill)+.05}];
+var WK=[];
+var stage=$('stage'), els=ST.map(function(x){var d=document.createElement('div');d.className='st';d.style.top=x.top+'px';d.style.fontSize=x.size+'px';
+  d.innerHTML=x.h.replace(/<b>(.*?)<\/b>/g,'<span class="or">$1</span>');stage.appendChild(d);return d;});
+els.forEach(function(d){var walk=function(n){ if(n.nodeType===3){ var f=document.createDocumentFragment(); n.textContent.split(/(\s+)/).forEach(function(p){ if(/^\s+$/.test(p)||!p){ f.appendChild(document.createTextNode(p)); } else { var w=document.createElement('span'); w.className='w'; w.textContent=p; f.appendChild(w);} }); n.parentNode.replaceChild(f,n); } else if(n.childNodes){ Array.prototype.slice.call(n.childNodes).forEach(walk); } }; Array.prototype.slice.call(d.childNodes).forEach(walk); });
+/* every picture keeps its own aspect ratio: the box is sized from data-ar (width/height of the source), never cropped to a fixed frame */
+Array.prototype.forEach.call(document.querySelectorAll('.work'),function(el){
+  var ar=parseFloat(el.getAttribute('data-ar')),w=Math.min(888,1100*ar),h=w/ar,pic=el.querySelector('.pic');
+  pic.style.width=w+'px';pic.style.height=h+'px';
+  el.querySelector('.nm').style.top=(250+h+40)+'px'; el.querySelector('.ds').style.top=(250+h+40+96)+'px';
+});
+function statement(i,t){
+  var x=ST[i],d=els[i],ws=d.querySelectorAll('.w'),a=t-x.t0,out=1-seg(t,x.t1-.15,x.t1);
+  if(t<x.t0||t>=x.t1){ d.style.opacity=0; return; }
+  d.style.opacity=out;
+  for(var k=0;k<ws.length;k++){ var p=seg(a,k*.12,k*.12+.28); ws[k].style.opacity=p; ws[k].style.transform='translateY('+((1-eo(p))*40)+'px)'; }
+}
+function render(t){
+  $('glow').style.opacity=.5+.3*Math.sin(t*2.6)+.25*seg(t,B(C.cta),B(C.cta)+.3);
+  for(var i=0;i<ST.length;i++) statement(i,t);
+  /* mark wall: nine tiles, one every half beat */
+  var wa=t-B(C.wall), wo=1-seg(t,B(C.ba)-.15,B(C.ba)); $('wall').style.opacity=seg(wa,0,.25)*wo;
+  var gi=$('grid').children; for(var q=0;q<gi.length;q++){ var p=eo(seg(wa,.1+q*.24,.1+q*.24+.3)); gi[q].style.opacity=p; gi[q].style.transform='scale('+(.82+.18*p)+')'; }
+  $('grid').style.transform='scale('+(1+.03*seg(wa,0,4.5))+')';
+  /* PM House before and after: the old mark on "2024", the rebuild on "Then I rebuilt it" */
+  var ba=t-B(C.ba), bo=1-seg(t,B(C.pm)-.15,B(C.pm)); $('ba').style.opacity=seg(ba,0,.2)*bo;
+  pop($('baOld'),seg(ba,.1,.5),30); pop($('baOldL'),seg(ba,.4,.7),16);
+  var nw=seg(ba,2.3,2.7); pop($('baNew'),nw,30); pop($('baNewL'),seg(ba,2.65,2.95),16);
+  /* work cards */
+  WK.forEach(function(w){
+    var el=$(w.id), a=t-w.t0, d=w.t1-w.t0;
+    if(t<w.t0||t>=w.t1){ el.style.opacity=0; return; }
+    var inn=eo(seg(a,0,.3)), out=1-seg(t,w.t1-.12,w.t1);
+    el.style.opacity=inn*out;
+    el.querySelector('.pic').style.transform='translateY('+((1-inn)*40)+'px)';
+    el.querySelector('.in').style.transform='scale('+(1+.06*seg(a,0,d))+')';
+    pop(el.querySelector('.nm'),seg(a,.25,.55),20); pop(el.querySelector('.ds'),seg(a,.45,.8),20);
+  });
+  $('tag').style.opacity=seg(t,B(C.pm),B(C.pm)+.3)*(1-seg(t,B(C.pa)-.15,B(C.pa)));
+  var pin=seg(t,B(C.my-2.5)+.3,B(C.my-2.5)+.8), pl=pin*(1-seg(t,B(C.cta)-.2,B(C.cta))); $('paul').style.opacity=pl; $('paul').style.transform='translateY('+((1-eo(pin))*40)+'px)';
+  /* close */
+  var e=t-B(C.pill);
+  pop($('logo'),seg(e,0,.4),24);
+  var h=$('pill'); pop(h,seg(e,.3,.7),26); h.style.transform+=' scale('+(1+.02*Math.sin(e*5)*seg(e,.7,1.0))+')';
+  pop($('url'),seg(e,1.0,1.4),18); pop($('url2'),seg(e,1.3,1.7),18); pop($('no'),seg(t,B(C.no),B(C.no)+.4),18);
+}
+window.CUES=[C.wall,C.ba,C.pm,C.pa,C.cta,C.pill,C.end]; /* beats, for audio-orig.py */
+window.render=render; window.DURATION=C.end*BT; render(0);
+</script></body></html>
