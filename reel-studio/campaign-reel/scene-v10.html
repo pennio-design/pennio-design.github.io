@@ -86,9 +86,9 @@ var ST=[
  {b0:A0,  b1:12,   top:520, size:140, h:'That panic <b>costs you.</b>'},
  {b0:12,  b1:16,   top:520, size:128, h:'The big client goes <b>quiet.</b>'},
  {b0:16,  b1:23.5, top:470, size:104, h:'The order goes to someone who simply looks more <b>established.</b>'},
- {b0:23.5,b1:T0,   top:500, size:120, h:'And you know your work is <b>better.</b>'},
- {b0:T0,  b1:29.5, top:560, size:140, h:'It\u2019s not your <b>product.</b>'},
- {b0:29.5,b1:C.wall,top:560, size:150, h:'It\u2019s <b>how it looks.</b>'},
+ {b0:23.5,b1:T0,   top:700, size:136, h:'And you know your work is <b>better.</b>'},
+ {b0:T0,  b1:29.5, top:330, size:120, h:'It\u2019s not your <b>product.</b>'},
+ {b0:29.5,b1:C.wall,top:330, size:120, h:'It\u2019s <b>how it looks.</b>'},
  {b0:C.my-2.5, b1:C.my, top:360, size:112, h:'I build <b>expressive</b> brands.'},
  {b0:C.my, b1:C.cta, top:360, size:112, h:'I do the work <b>myself.</b>'}
 ].map(function(x){ x.t0=B(x.b0); x.t1=B(x.b1); return x; });
@@ -173,7 +173,18 @@ function sysRender(t){
     S.el.querySelectorAll('.sys-c').forEach(function(c,k){ pop(c,seg(a,.35+k*.12,.65+k*.12),20); });
   });
 }
-var _render0=render; render=function(t){ _render0(t); sysRender(t); };
+/* the turn as a picture: a real product (Tabitha House), then the camera moves in on the label, the part that was designed */
+(function(){ var el=document.createElement('div'); el.id='prod'; el.style.cssText='position:absolute;left:96px;top:620px;width:888px;height:888px;border-radius:26px;overflow:hidden;opacity:0;box-shadow:0 30px 80px rgba(0,0,0,.5)';
+  el.innerHTML='<img src="/tabitha-house-of-fragrance-brand-identity.webp" style="width:100%;height:100%;display:block;transform-origin:48% 52%">'; $('root').appendChild(el); })();
+var prodImg=null;
+function prodRender(t){ var el=$('prod'); prodImg=prodImg||el.querySelector('img'); var a=t-B(T0), on=t>=B(T0)&&t<B(C.wall);
+  if(!on){ el.style.opacity=0; return; }
+  el.style.opacity=seg(a,0,.3)*(1-seg(t,B(C.wall)-.2,B(C.wall)));
+  el.style.transform='translateY('+((1-eo(seg(a,0,.4)))*40)+'px)';
+  var z=1+.04*seg(a,0,B(29.5-T0))+1.1*eo(seg(t,B(29.5),B(29.5)+.9)); prodImg.style.transform='scale('+z+')'; }
+/* the emotional line pushes in slowly */
+function betterRender(t){ var i=ST.findIndex(function(x){return x.b0===23.5;}); if(i<0) return; var d=els[i]; if(t>=ST[i].t0&&t<ST[i].t1){ d.style.transform='scale('+(1+.05*seg(t,ST[i].t0,ST[i].t1))+')'; d.style.transformOrigin='0 50%'; } }
+var _render0=render; render=function(t){ _render0(t); sysRender(t); prodRender(t); betterRender(t); };
 window.CUES=[C.wall,C.ba,C.pm,C.pa,C.cta,C.pill,C.end]; /* beats, for audio-orig.py */
 window.render=render; window.DURATION=C.end*BT; render(0);
 </script></body></html>
