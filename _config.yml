@@ -15,4 +15,5 @@ exclude:
   - campaign
   - reel-studio
   - branch-archive
+  - work/first-blurr/logo/src
   - _config.yml
