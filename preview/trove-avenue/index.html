@@ -41,6 +41,8 @@
 html{-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,-apple-system,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:inherit}
+.nav-logo{color:var(--fg);text-decoration:none}
+.nav-logo svg path{fill:currentColor}
 .theme-toggle{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;background:none;border:1px solid var(--line-dark);border-radius:4px;color:var(--fg);cursor:pointer}
 .theme-toggle svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 .theme-toggle .icon-moon{display:none}
@@ -50,8 +52,8 @@ a{color:inherit}
 .wrap{max-width:1120px;margin:0 auto;padding:0 16px}
 @media(min-width:768px){.wrap{padding:0 32px}}
 .label{display:inline-block;font-size:.75rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--orange-ink)}
-section{padding:72px 0}
-@media(min-width:768px){section{padding:112px 0}}
+section{padding:56px 0}
+@media(min-width:768px){section{padding:88px 0}}
 
 /* Note */
 .note{padding-top:48px}
@@ -61,7 +63,7 @@ section{padding:72px 0}
 .note .sig span{color:var(--muted)}
 
 /* What a new customer sees */
-.h2{font-size:clamp(1.6rem,4.4vw,2.6rem);font-weight:600;letter-spacing:-.025em;line-height:1.12;margin:14px 0 40px;max-width:22ch}
+.h2{font-size:clamp(1.6rem,4.4vw,2.6rem);font-weight:600;letter-spacing:-.025em;line-height:1.12;margin:14px 0 28px;max-width:22ch}
 .seen{display:grid;gap:16px}
 @media(min-width:900px){.seen{grid-template-columns:repeat(2,1fr)}}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:18px}
@@ -250,17 +252,17 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
 
 <section class="note">
 <div class="wrap">
-<span class="label">A private preview for Pearl Ohagwa</span>
-<h1>Your store is already ahead of your website.</h1>
-<p>I looked at The Trove Avenue the way a new customer finds it: Instagram first, then the website, then the photos of Chief Collins Street. The store is warm stone, soft arches and one calm teal. The website feels like a different shop. Below is what it looks like when the two match. Nothing here is live, and this page is not listed anywhere.</p>
+<span class="label">For Pearl Ohagwa</span>
+<h1>Your store is ahead of your website.</h1>
+<p>The Lekki store is warm stone, soft arches and one calm teal. The website feels like another shop. Here is what it looks like when they match.</p>
 <p class="sig">Paul Oyatowo <span>&middot; PENNIO</span></p>
 </div>
 </section>
 
 <section aria-labelledby="seen-h">
 <div class="wrap">
-<span class="label">What a new customer sees</span>
-<h2 class="h2" id="seen-h">Two small gaps between the shop and the screen.</h2>
+<span class="label">What I noticed</span>
+<h2 class="h2" id="seen-h">Two small gaps.</h2>
 <div class="seen">
 <article class="card">
 <span class="n">01</span>
@@ -271,7 +273,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
 </div>
 </div>
 <h3>Two teals.</h3>
-<p>The teal in your mark is calm. The website header is brighter and louder. Side by side they read as two shops. I'd keep yours and retire the other.</p>
+<p>Your mark's teal is calm. The site's is louder. Keep yours.</p>
 </article>
 <article class="card">
 <span class="n">02</span>
@@ -280,7 +282,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
 <div><small>Your website</small><span class="v-serif">Welcome To Trove Avenue</span></div>
 </div>
 <h3>Two voices in type.</h3>
-<p>Your mark speaks in clean, upright capitals. The website switches to a classic serif. The mark already has the right voice, so the site should use it.</p>
+<p>Your mark speaks in clean capitals. The site switches to a serif. Let the site sound like the mark.</p>
 </article>
 </div>
 </div>
@@ -290,9 +292,8 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
 <div class="wrap">
 <div class="concept-head">
 <span class="label">The concept</span>
-<h2 class="h2" id="concept-h">The Trove Avenue, the way the store feels.</h2>
-<p>A homepage and a fragrance page drawn from your own mark, your teal and the arches on your shelves. Tap the scent families below; it works.</p>
-<p class="small">The fragrances, prices and notes are taken from your own shop page.</p>
+<h2 class="h2" id="concept-h">The site, the way the store feels.</h2>
+<p>Your photos, products and prices. Tap a scent family; it works.</p>
 </div>
 
 <div class="frame" aria-label="Concept homepage for The Trove Avenue">
@@ -311,7 +312,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
 <div>
 <span class="tv-eyebrow">Lekki Phase 1 &middot; Victoria Island</span>
 <h2>Scent, chosen with you.</h2>
-<p>Fine fragrance, home scent, skincare and gifts. Come into the store, or tell us who it's for and we'll choose with you on WhatsApp.</p>
+<p>Fine fragrance, home scent and gifts. Visit us, or tell us who it's for on WhatsApp.</p>
 <div class="tv-ctas">
 <a class="tv-btn solid" href="#finder">Find your scent</a>
 <a class="tv-btn" href="#visit">Visit the store</a>
@@ -330,7 +331,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
 <div class="tv-in tv-sec" id="finder">
 <span class="tv-eyebrow">The fragrance room</span>
 <h3>What do you like to wear?</h3>
-<p class="lede">Pick a feeling. We'll show you where to start, and a person, not a bot, takes it from there.</p>
+<p class="lede">Pick a feeling. A person, not a bot, takes it from there.</p>
 <div class="tv-chips" role="group" aria-label="Scent family">
 <button class="tv-chip" type="button" data-f="fresh" aria-pressed="true">Fresh</button>
 <button class="tv-chip" type="button" data-f="floral" aria-pressed="false">Floral</button>
@@ -362,7 +363,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
 <span class="tv-eyebrow">Who shops here</span>
 <p class="quote">&ldquo;Trove Avenue. Don&rsquo;t play.&rdquo;</p>
 <p class="names">Davido</p>
-<p>Don Jazzy and Cubana Chief Priest shop here too, with the 105,000 people who follow the store.</p>
+<p>Don Jazzy and Cubana Chief Priest shop here too.</p>
 </div>
 </div>
 
@@ -385,7 +386,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
 <div>
 <span class="tv-eyebrow">Visit</span>
 <h3>Come and smell it first.</h3>
-<p class="lede">Perfume is easier to choose in person. We're in Lekki and on Victoria Island.</p>
+<p class="lede">Perfume is easier to choose in person.</p>
 </div>
 <div class="visit-photo arch"><img class="photo" src="https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=900/AoPJZxRGgQF2lNZy/img_4577-YbNJ9nw3VeFPRxxb.JPG" srcset="https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=600/AoPJZxRGgQF2lNZy/img_4577-YbNJ9nw3VeFPRxxb.JPG 600w, https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=900/AoPJZxRGgQF2lNZy/img_4577-YbNJ9nw3VeFPRxxb.JPG 900w, https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=1200/AoPJZxRGgQF2lNZy/img_4577-YbNJ9nw3VeFPRxxb.JPG 1200w" sizes="(min-width:860px) 300px, 70vw" alt="The Trove Avenue sign and arched shelves inside the Lekki store" loading="lazy" decoding="async"></div>
 <div class="addr">
@@ -401,8 +402,8 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
 
 <section aria-labelledby="sys-h" style="padding-top:0">
 <div class="wrap">
-<span class="label">The system behind it</span>
-<h2 class="h2" id="sys-h">Three decisions, made once.</h2>
+<span class="label">The system</span>
+<h2 class="h2" id="sys-h">Three decisions.</h2>
 <div class="sys">
 <article class="card wide">
 <span class="n">Shape</span>
@@ -410,7 +411,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
 <div class="arch" style="background:#CBBFB1"></div><div class="arch" style="background:#7FD8D2"></div><div class="arch" style="background:#1C1D1D"></div>
 </div>
 <h3>The arch from your shelves.</h3>
-<p>Your store frames the bottles in arches. On the site, the same arch frames every product, so the screen and the room feel like one place.</p>
+<p>The arch from your shelves frames every product online.</p>
 </article>
 <article class="card wide">
 <span class="n">Colour</span>
@@ -421,7 +422,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
 <button class="pc" type="button" data-hex="#CBBFB1" style="background:#CBBFB1;color:#1C1D1D"><b>Greige</b><code>#CBBFB1</code>The shelves</button>
 <button class="pc" type="button" data-hex="#1C1D1D" style="background:#1C1D1D;color:#F3EFE9"><b>Ink</b><code>#1C1D1D</code>Words</button>
 </div>
-<p>One teal instead of two, on the warm stone of the store. No gold: the bottles bring their own. Tap a colour to copy it.</p>
+<p>One teal on the store's warm stone. No gold: the bottles bring their own.</p>
 </article>
 <article class="card wide">
 <span class="n">Type</span>
@@ -430,7 +431,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
 <div><span class="ts-h">Scent, chosen with you.</span><small>Headlines, light</small></div>
 <div><span class="ts-b">Jasmine, saffron, amberwood, cedar.</span><small>Reading, regular</small></div>
 </div>
-<p>One clean sans in three weights, in the same upright voice as your mark. The perfume houses keep their own logos; your name stays quiet beside them.</p>
+<p>One clean sans, three weights, in your mark's voice.</p>
 </article>
 </div>
 </div>
@@ -438,11 +439,11 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
 
 <section aria-labelledby="mark-h" style="padding-top:0">
 <div class="wrap">
-<span class="label">One more thing: the monogram</span>
-<h2 class="h2" id="mark-h">Your monogram is meant to say T and A.</h2>
+<span class="label">The monogram</span>
+<h2 class="h2" id="mark-h">Your monogram reads A, then T.</h2>
 <div class="mk-now">
 <img src="current-mark.webp" width="220" height="210" alt="The current The Trove Avenue monogram: a tall A with a T inside it">
-<p>Read the way the eye reads, it says A, then T. The A is the outer shape and the T sits inside it, so the A is seen first. Below are two directions where the T comes first. Both are sketches to talk over, not finished marks.</p>
+<p>The A is the outer shape, so it is seen first. Two sketches where the T leads.</p>
 </div>
 <div class="mks">
 <article class="mk">
@@ -454,7 +455,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
 <div class="mk-tiny"><svg class="mono" viewBox="0 0 100 120" fill="none" stroke="#1D6B66" stroke-width="3.2" aria-hidden="true"><path d="M37 20H63M50 20V31M25 106V55A24 24 0 0 1 75 55V106M25 78H75"/></svg></div>
 </div>
 <h3>The T is the stopper.</h3>
-<p>Read top to bottom: the stopper and neck make the T, and the arched bottle with its label line makes the A. T, then A. It is a perfume bottle and one of your store's arches in one shape, drawn in one even line, so it says what you sell before anyone reads the name.</p>
+<p>The stopper is the T, the arched bottle is the A. What you sell and your store's arch, in one line.</p>
 </article>
 <article class="mk">
 <span class="n">B</span>
@@ -477,7 +478,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
 <path d="M37.08 69.56V53.92A12.92 12.92 0 0 1 62.92 53.92V69.56" stroke-width="2.2"/></svg></div>
 </div>
 <h3>The avenue.</h3>
-<p>No letters at all. Four arches in a row, the way your shelves frame the bottles, seen down their length like an avenue. It holds up on a bag, a box seal or a small avatar, and the name beside it does the reading.</p>
+<p>Four arches from your shelves, seen down an avenue. The name beside it does the reading.</p>
 </article>
 </div>
 </div>
@@ -485,9 +486,9 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
 
 <section class="close" aria-labelledby="close-h" style="padding-top:0">
 <div class="wrap">
-<span class="label">If this feels right</span>
-<h2 id="close-h">The mark, the colours and the type first, then the site.</h2>
-<p>That's the order I'd work in. The first part takes days, not months, and it fixes what a new customer notices first. A 20-minute call is enough to know whether we should do it together.</p>
+<span class="label">Next</span>
+<h2 id="close-h">Mark and colours first. Then the site.</h2>
+<p>A 20-minute call will tell us if it's worth doing together.</p>
 <div class="ctas">
 <a class="btn btn-cta" href="mailto:paul@pennio.agency?subject=The%20Trove%20Avenue%20preview">Email Paul</a>
 <a class="btn btn-line" href="/#work">See my work</a>
