@@ -188,6 +188,32 @@ section{padding:72px 0}
 .arch-demo{display:flex;gap:10px;align-items:flex-end;max-width:420px}
 .arch-demo .arch{flex:1;aspect-ratio:3/4}
 
+
+/* Monogram concepts */
+.mk-now{display:grid;gap:20px;align-items:center;margin-bottom:24px}
+@media(min-width:720px){.mk-now{grid-template-columns:160px 1fr;gap:32px}}
+.mk-now img{width:100%;max-width:160px;height:auto;border-radius:14px;display:block}
+.mk-now p{color:var(--muted);max-width:36rem}
+.mks{display:grid;gap:16px}
+@media(min-width:900px){.mks{grid-template-columns:1fr 1fr}}
+.mk{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:18px}
+.mk .n{font-size:.8rem;color:var(--muted)}
+.mk h3{font-size:1.2rem;font-weight:600;letter-spacing:-.01em}
+.mk p{color:var(--muted);font-size:.97rem}
+.mk-hero{background:#F3EFE9;border-radius:10px;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center}
+.mk-hero svg{width:46%;height:auto}
+.mk-use{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:10px}
+.mk-use>div{border-radius:10px;aspect-ratio:1;display:flex;align-items:center;justify-content:center}
+.mk-avatar{background:#7FD8D2}
+.mk-avatar svg{width:52%;height:auto;background:transparent}
+.mk-use .mk-avatar{border-radius:50%;width:84%;justify-self:center;align-self:center}
+.mk-bag{background:#7FD8D2;flex-direction:column;gap:8px;aspect-ratio:auto!important}
+.mk-bag-mark{width:34%}
+.mk-bag-mark svg{width:100%;height:auto;display:block}
+.mk-bag span{font-size:.5rem;letter-spacing:.24em;color:#fff;font-weight:500;white-space:nowrap}
+@media(max-width:560px){.mk-bag span{font-size:.4rem;letter-spacing:.14em}}
+.mk-tiny{background:#F3EFE9}
+.mk-tiny svg{width:22px;height:22px}
 /* Close */
 .close h2{font-size:clamp(1.8rem,5vw,3rem);font-weight:600;letter-spacing:-.03em;line-height:1.1;max-width:20ch;margin:14px 0 20px}
 .close p{color:var(--muted);max-width:36rem}
@@ -408,10 +434,57 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
 </div>
 </section>
 
+<section aria-labelledby="mark-h" style="padding-top:0">
+<div class="wrap">
+<span class="label">One more thing: the monogram</span>
+<h2 class="h2" id="mark-h">Your monogram is meant to say T and A.</h2>
+<div class="mk-now">
+<img src="current-mark.webp" width="220" height="210" alt="The current The Trove Avenue monogram: a tall A with a T inside it">
+<p>Read the way the eye reads, it says A, then T. The A is the outer shape and the T sits inside it, so the A is seen first. Below are two directions where the T comes first. Both are sketches to talk over, not finished marks.</p>
+</div>
+<div class="mks">
+<article class="mk">
+<span class="n">A</span>
+<div class="mk-hero"><svg viewBox="0 0 100 100" fill="#1D6B66" aria-hidden="true"><rect x="14" y="10" width="72" height="6"/><rect x="47.4" y="16" width="5.2" height="16"/><path d="M47.4 32H52.6L27 90H24.2Z"/><path d="M47.4 32H52.6L79.5 90H70.8Z"/><path d="M35.6 70H68.2L69.3 72.6H34.5Z"/></svg></div>
+<div class="mk-use">
+<div class="mk-avatar"><svg viewBox="0 0 100 100" fill="#FFFFFF" aria-hidden="true"><rect x="14" y="10" width="72" height="6"/><rect x="47.4" y="16" width="5.2" height="16"/><path d="M47.4 32H52.6L27 90H24.2Z"/><path d="M47.4 32H52.6L79.5 90H70.8Z"/><path d="M35.6 70H68.2L69.3 72.6H34.5Z"/></svg></div>
+<div class="mk-bag"><div class="mk-bag-mark"><svg viewBox="0 0 100 100" fill="#FFFFFF" aria-hidden="true"><rect x="14" y="10" width="72" height="6"/><rect x="47.4" y="16" width="5.2" height="16"/><path d="M47.4 32H52.6L27 90H24.2Z"/><path d="M47.4 32H52.6L79.5 90H70.8Z"/><path d="M35.6 70H68.2L69.3 72.6H34.5Z"/></svg></div><span>THE TROVE AVENUE</span></div>
+<div class="mk-tiny"><svg viewBox="0 0 100 100" fill="#1D6B66" aria-hidden="true"><rect x="14" y="10" width="72" height="6"/><rect x="47.4" y="16" width="5.2" height="16"/><path d="M47.4 32H52.6L27 90H24.2Z"/><path d="M47.4 32H52.6L79.5 90H70.8Z"/><path d="M35.6 70H68.2L69.3 72.6H34.5Z"/></svg></div>
+</div>
+<h3>The T stands on the A.</h3>
+<p>The bar comes first and its stem becomes the point of the A: T, then A, top to bottom. It keeps the fine, high-contrast drawing of the mark you have, so customers see a correction, not a new logo.</p>
+</article>
+<article class="mk">
+<span class="n">B</span>
+<div class="mk-hero"><svg viewBox="0 0 100 100" fill="none" stroke="#1D6B66" aria-hidden="true"><path d="M12.00 92.00V46.00A38.00 38.00 0 0 1 88.00 46.00V92.00" stroke-width="4.2"/>
+<path d="M23.40 81.80V49.60A26.60 26.60 0 0 1 76.60 49.60V81.80" stroke-width="3.4"/>
+<path d="M31.38 74.66V52.12A18.62 18.62 0 0 1 68.62 52.12V74.66" stroke-width="2.7"/>
+<path d="M37.08 69.56V53.92A12.92 12.92 0 0 1 62.92 53.92V69.56" stroke-width="2.2"/></svg></div>
+<div class="mk-use">
+<div class="mk-avatar"><svg viewBox="0 0 100 100" fill="none" stroke="#FFFFFF" aria-hidden="true"><path d="M12.00 92.00V46.00A38.00 38.00 0 0 1 88.00 46.00V92.00" stroke-width="4.2"/>
+<path d="M23.40 81.80V49.60A26.60 26.60 0 0 1 76.60 49.60V81.80" stroke-width="3.4"/>
+<path d="M31.38 74.66V52.12A18.62 18.62 0 0 1 68.62 52.12V74.66" stroke-width="2.7"/>
+<path d="M37.08 69.56V53.92A12.92 12.92 0 0 1 62.92 53.92V69.56" stroke-width="2.2"/></svg></div>
+<div class="mk-bag"><div class="mk-bag-mark"><svg viewBox="0 0 100 100" fill="none" stroke="#FFFFFF" aria-hidden="true"><path d="M12.00 92.00V46.00A38.00 38.00 0 0 1 88.00 46.00V92.00" stroke-width="4.2"/>
+<path d="M23.40 81.80V49.60A26.60 26.60 0 0 1 76.60 49.60V81.80" stroke-width="3.4"/>
+<path d="M31.38 74.66V52.12A18.62 18.62 0 0 1 68.62 52.12V74.66" stroke-width="2.7"/>
+<path d="M37.08 69.56V53.92A12.92 12.92 0 0 1 62.92 53.92V69.56" stroke-width="2.2"/></svg></div><span>THE TROVE AVENUE</span></div>
+<div class="mk-tiny"><svg viewBox="0 0 100 100" fill="none" stroke="#1D6B66" aria-hidden="true"><path d="M12.00 92.00V46.00A38.00 38.00 0 0 1 88.00 46.00V92.00" stroke-width="4.2"/>
+<path d="M23.40 81.80V49.60A26.60 26.60 0 0 1 76.60 49.60V81.80" stroke-width="3.4"/>
+<path d="M31.38 74.66V52.12A18.62 18.62 0 0 1 68.62 52.12V74.66" stroke-width="2.7"/>
+<path d="M37.08 69.56V53.92A12.92 12.92 0 0 1 62.92 53.92V69.56" stroke-width="2.2"/></svg></div>
+</div>
+<h3>The avenue.</h3>
+<p>No letters at all. Four arches in a row, the way your shelves frame the bottles, seen down their length like an avenue. It holds up on a bag, a box seal or a small avatar, and the name beside it does the reading.</p>
+</article>
+</div>
+</div>
+</section>
+
 <section class="close" aria-labelledby="close-h" style="padding-top:0">
 <div class="wrap">
 <span class="label">If this feels right</span>
-<h2 id="close-h">The colours and the type first, then the site.</h2>
+<h2 id="close-h">The mark, the colours and the type first, then the site.</h2>
 <p>That's the order I'd work in. The first part takes days, not months, and it fixes what a new customer notices first. A 20-minute call is enough to know whether we should do it together.</p>
 <div class="ctas">
 <a class="btn btn-cta" href="mailto:paul@pennio.agency?subject=The%20Trove%20Avenue%20preview">Email Paul</a>
