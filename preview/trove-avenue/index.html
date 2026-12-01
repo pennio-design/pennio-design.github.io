@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https://assets.zyrosite.com https://cdn.zyrosite.com; connect-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -115,14 +115,8 @@ section{padding:72px 0}
 
 /* The arch: lifted from the shelves in the Lekki store */
 .arch{position:relative;border-radius:999px 999px 6px 6px;overflow:hidden;aspect-ratio:3/4}
-.hero-arch{width:min(100%,400px);justify-self:center;background:radial-gradient(120% 70% at 50% 18%,#BFEAE6 0%,var(--tv-teal) 46%,#5FB9B2 100%)}
-.ring{position:absolute;left:50%;top:15%;width:62%;aspect-ratio:1/.36;transform:translateX(-50%);border:5px solid #1C1D1D;border-radius:50%;opacity:.88}
-.ring::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:5px solid transparent;border-top-color:rgba(255,255,255,.9);transform:rotate(-8deg);opacity:.5}
-.shelf{position:absolute;left:12%;right:12%;height:2px;background:rgba(28,29,29,.22)}
-.bottles{position:absolute;left:14%;right:14%;display:flex;align-items:flex-end;justify-content:space-between}
-.bottles i{display:block;width:12%;background:rgba(243,239,233,.85);border-radius:3px 3px 2px 2px}
-.bottles i:nth-child(2n){background:rgba(28,29,29,.55)}
-.bottles i:nth-child(3n){background:rgba(203,191,177,.95)}
+.hero-arch{width:min(100%,420px);justify-self:center;background:var(--tv-greige)}
+.arch img.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block}
 
 .tv-houses{border-top:1px solid rgba(28,29,29,.1);border-bottom:1px solid rgba(28,29,29,.1);padding:22px 0}
 .tv-houses .tv-in{display:flex;flex-wrap:wrap;gap:10px 30px;align-items:center;justify-content:center}
@@ -139,9 +133,8 @@ section{padding:72px 0}
 .tv-product{display:grid;gap:32px;align-items:center}
 @media(min-width:860px){.tv-product{grid-template-columns:.8fr 1.2fr;gap:56px}}
 .p-arch{width:min(100%,340px);justify-self:center;display:flex;align-items:center;justify-content:center;transition:background .5s var(--ease)}
-.p-bottle{width:34%;aspect-ratio:1/1.5;border-radius:10px 10px 8px 8px;background:rgba(243,239,233,.92);box-shadow:inset 0 -18px 0 rgba(28,29,29,.06);position:relative;display:flex;align-items:center;justify-content:center;transition:transform .5s var(--ease)}
-.p-bottle::before{content:"";position:absolute;top:-16%;left:32%;right:32%;height:16%;background:var(--tv-ink);border-radius:3px 3px 0 0}
-.p-bottle span{font-size:.5rem;letter-spacing:.2em;text-transform:uppercase;color:var(--tv-ink);text-align:center;padding:0 6px;line-height:1.5}
+.p-img{width:86%;max-height:72%;object-fit:contain;mix-blend-mode:multiply;margin-top:18%;transition:opacity .25s}
+.p-img.out{opacity:0}
 .p-house{font-size:.74rem;letter-spacing:.2em;text-transform:uppercase;color:var(--tv-teal-deep);font-weight:600}
 .p-name{font-size:clamp(2rem,5.6vw,3.4rem);font-weight:300;letter-spacing:-.035em;line-height:1.05;margin:10px 0 6px}
 .p-meta{color:var(--tv-ink-2);font-size:.9rem}
@@ -163,13 +156,15 @@ section{padding:72px 0}
 .tv-two{display:grid;gap:16px;margin-top:36px}
 @media(min-width:720px){.tv-two{grid-template-columns:1fr 1fr}}
 .tile{background:#EAE4DC;border-radius:16px;padding:22px;display:grid;gap:18px}
-.tile .arch{aspect-ratio:auto;height:clamp(160px,24vw,240px);width:min(100%,260px);border-radius:999px 999px 6px 6px}
+.tile .arch{aspect-ratio:auto;height:clamp(220px,30vw,300px);width:min(100%,260px);background:var(--tv-greige);border-radius:999px 999px 6px 6px}
 .tile h4{font-size:1.15rem;font-weight:500;letter-spacing:-.01em}
 .tile p{color:var(--tv-ink-2);font-size:.92rem}
 
 .tv-visit{display:grid;gap:28px;border-top:1px solid rgba(28,29,29,.1)}
 @media(min-width:860px){.tv-visit{grid-template-columns:1fr 1fr;align-items:end}}
 .addr{display:grid;gap:18px}
+.visit-photo{width:min(100%,300px);aspect-ratio:3/4;background:var(--tv-greige)}
+@media(min-width:860px){.tv-visit{grid-template-columns:1fr auto 1fr}}
 .addr div{border-left:2px solid var(--tv-teal);padding-left:14px}
 .addr b{display:block;font-weight:500}
 .addr span{color:var(--tv-ink-2);font-size:.92rem}
@@ -294,13 +289,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
 <a class="tv-btn" href="#visit">Visit the store</a>
 </div>
 </div>
-<div class="arch hero-arch" aria-hidden="true">
-<span class="ring"></span>
-<span class="shelf" style="bottom:36%"></span>
-<span class="bottles" style="bottom:36%"><i style="height:44px"></i><i style="height:30px"></i><i style="height:52px"></i><i style="height:36px"></i><i style="height:46px"></i></span>
-<span class="shelf" style="bottom:12%"></span>
-<span class="bottles" style="bottom:12%"><i style="height:34px"></i><i style="height:48px"></i><i style="height:28px"></i><i style="height:42px"></i><i style="height:32px"></i></span>
-</div>
+<div class="arch hero-arch"><img class="photo" src="https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=900/AoPJZxRGgQF2lNZy/img_5436-AVLaNW9wEBc8KBbz.jpg" srcset="https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=600/AoPJZxRGgQF2lNZy/img_5436-AVLaNW9wEBc8KBbz.jpg 600w, https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=900/AoPJZxRGgQF2lNZy/img_5436-AVLaNW9wEBc8KBbz.jpg 900w, https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=1200/AoPJZxRGgQF2lNZy/img_5436-AVLaNW9wEBc8KBbz.jpg 1200w" sizes="(min-width:860px) 420px, 90vw" alt="Inside The Trove Avenue in Lekki: the ring light, the arched niches and the shelves of fragrance" fetchpriority="high" decoding="async"></div>
 </div>
 
 <div class="tv-houses">
@@ -321,7 +310,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
 <button class="tv-chip" type="button" data-f="warm" aria-pressed="false">Warm and sweet</button>
 </div>
 <div class="tv-product">
-<div class="arch p-arch" id="pArch" aria-hidden="true"><div class="p-bottle"><span id="pLabel">Original Vetiver</span></div></div>
+<div class="arch p-arch" id="pArch"><img id="pImg" class="p-img" src="https://cdn.zyrosite.com/cdn-ecommerce/store_01JYRJF860ZGG9EBMZG6820YV4%2Fassets%2F1751552940043-creedoriginalvetiverbottle.webp" alt="Creed Original Vetiver, bottle and box" decoding="async"></div>
 <div class="p-fade" id="pBody" aria-live="polite">
 <span class="p-house" id="pHouse">Creed</span>
 <p class="p-name" id="pName">Original Vetiver</p>
@@ -354,11 +343,11 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
 <h3>For the home, and for someone else.</h3>
 <div class="tv-two">
 <div class="tile">
-<div class="arch" style="background:linear-gradient(180deg,#D9D0C5,#CBBFB1)" aria-hidden="true"></div>
+<div class="arch"><img class="photo" src="https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=900/AoPJZxRGgQF2lNZy/img_4578-YrDJN1wPWBfGRM2Z.JPG" srcset="https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=600/AoPJZxRGgQF2lNZy/img_4578-YrDJN1wPWBfGRM2Z.JPG 600w, https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=900/AoPJZxRGgQF2lNZy/img_4578-YrDJN1wPWBfGRM2Z.JPG 900w, https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=1200/AoPJZxRGgQF2lNZy/img_4578-YrDJN1wPWBfGRM2Z.JPG 1200w" sizes="(min-width:720px) 260px, 80vw" alt="Diffusers and fragrance on the marble counter in the store" loading="lazy" decoding="async"></div>
 <div><h4>Home scent</h4><p>Diffusers from Dr. Vranjes Firenze, chosen by the room they're for.</p></div>
 </div>
 <div class="tile">
-<div class="arch" style="background:linear-gradient(180deg,#A9E3DE,#7FD8D2)" aria-hidden="true"></div>
+<div class="arch"><img class="photo" src="https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=900/AoPJZxRGgQF2lNZy/img_5433-Y4LvpobL83tyw3b6.jpg" srcset="https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=600/AoPJZxRGgQF2lNZy/img_5433-Y4LvpobL83tyw3b6.jpg 600w, https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=900/AoPJZxRGgQF2lNZy/img_5433-Y4LvpobL83tyw3b6.jpg 900w, https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=1200/AoPJZxRGgQF2lNZy/img_5433-Y4LvpobL83tyw3b6.jpg 1200w" sizes="(min-width:720px) 260px, 80vw" alt="The gifts wall in the store" loading="lazy" decoding="async"></div>
 <div><h4>Gifts</h4><p>Gift packages, ready to give.</p></div>
 </div>
 </div>
@@ -370,6 +359,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
 <h3>Come and smell it first.</h3>
 <p class="lede">Perfume is easier to choose in person. We're in Lekki and on Victoria Island.</p>
 </div>
+<div class="visit-photo arch"><img class="photo" src="https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=900/AoPJZxRGgQF2lNZy/img_4577-YbNJ9nw3VeFPRxxb.JPG" srcset="https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=600/AoPJZxRGgQF2lNZy/img_4577-YbNJ9nw3VeFPRxxb.JPG 600w, https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=900/AoPJZxRGgQF2lNZy/img_4577-YbNJ9nw3VeFPRxxb.JPG 900w, https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=1200/AoPJZxRGgQF2lNZy/img_4577-YbNJ9nw3VeFPRxxb.JPG 1200w" sizes="(min-width:860px) 300px, 70vw" alt="The Trove Avenue sign and arched shelves inside the Lekki store" loading="lazy" decoding="async"></div>
 <div class="addr">
 <div><b>Lekki Phase 1</b><span>No. 1 Chief Collins Street, Lagos</span></div>
 <div><b>Victoria Island</b><span>Lagos</span></div>
@@ -437,10 +427,10 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
 <script>
 (function(){
   var F={
-    fresh:{h:'Creed',n:'Original Vetiver',m:'Eau de Parfum \u00b7 100 ml',p:'\u20a6879,000',t:'Citrus',r:'Green vetiver',b:'Warm woods',bg:'radial-gradient(120% 80% at 50% 20%,#D8F1EE,#7FD8D2)'},
-    floral:{h:'Frederic Malle',n:'Portrait of a Lady',m:'Eau de Parfum',p:'\u20a6860,000',t:'Turkish rose',r:'Patchouli, incense',b:'Musk',bg:'radial-gradient(120% 80% at 50% 20%,#EBD3D3,#B9868C)'},
-    woody:{h:'Creed',n:'Tabarome Mill\u00e9sime',m:'Eau de Parfum \u00b7 100 ml',p:'\u20a6690,000',t:'Citrus',r:'Tobacco',b:'Sandalwood',bg:'radial-gradient(120% 80% at 50% 20%,#8F8A84,#3A3836)'},
-    warm:{h:'KAYALI',n:'Oudgasm Vanilla | 36',m:'Eau de Parfum \u00b7 30 ml',p:'\u20a6320,000',t:'',r:'Creamy vanilla',b:'Oud',bg:'radial-gradient(120% 80% at 50% 20%,#EAD3AE,#B98A4E)'}
+    fresh:{i:'https://cdn.zyrosite.com/cdn-ecommerce/store_01JYRJF860ZGG9EBMZG6820YV4%2Fassets%2F1751552940043-creedoriginalvetiverbottle.webp',h:'Creed',n:'Original Vetiver',m:'Eau de Parfum \u00b7 100 ml',p:'\u20a6879,000',t:'Citrus',r:'Green vetiver',b:'Warm woods',bg:'linear-gradient(180deg,#E4F5F3,#BFE9E5)'},
+    floral:{i:'https://cdn.zyrosite.com/cdn-ecommerce/store_01JYRJF860ZGG9EBMZG6820YV4%2Fassets%2F1751552557933-portraitofaladybottle.jpg',h:'Frederic Malle',n:'Portrait of a Lady',m:'Eau de Parfum',p:'\u20a6860,000',t:'Turkish rose',r:'Patchouli, incense',b:'Musk',bg:'linear-gradient(180deg,#F5E8E6,#EBD3D1)'},
+    woody:{i:'https://cdn.zyrosite.com/cdn-ecommerce/store_01JYRJF860ZGG9EBMZG6820YV4%2Fassets%2F1751552762919-creedtabaronemillesimebottle.jpg',h:'Creed',n:'Tabarome Mill\u00e9sime',m:'Eau de Parfum \u00b7 100 ml',p:'\u20a6690,000',t:'Citrus',r:'Tobacco',b:'Sandalwood',bg:'linear-gradient(180deg,#EFEAE2,#DCD3C7)'},
+    warm:{i:'https://cdn.zyrosite.com/cdn-ecommerce/store_01JYRJF860ZGG9EBMZG6820YV4%2Fassets%2F1751558253157-oudgasmbottle2.jpg',h:'KAYALI',n:'Oudgasm Vanilla | 36',m:'Eau de Parfum \u00b7 30 ml',p:'\u20a6320,000',t:'',r:'Creamy vanilla',b:'Oud',bg:'linear-gradient(180deg,#F4EADB,#E6D4B8)'}
   };
   var $=function(id){return document.getElementById(id)};
   var body=$('pBody'),arch=$('pArch'),chips=document.querySelectorAll('.tv-chip');
@@ -449,12 +439,12 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:va
     var f=F[k];if(!f)return;
     chips.forEach(function(c){c.setAttribute('aria-pressed',String(c.getAttribute('data-f')===k))});
     arch.style.background=f.bg;
-    var put=function(){$('pHouse').textContent=f.h;$('pName').textContent=f.n;$('pLabel').textContent=f.n;$('pMeta').textContent=f.m;$('pPrice').textContent=f.p;$('nTop').textContent=f.t;$('rTop').hidden=!f.t;$('nHeart').textContent=f.r;$('nBase').textContent=f.b;body.classList.remove('out')};
+    var im=$('pImg');var put=function(){im.src=f.i;im.alt=f.h+' '+f.n+', bottle and box';im.classList.remove('out');$('pHouse').textContent=f.h;$('pName').textContent=f.n;$('pMeta').textContent=f.m;$('pPrice').textContent=f.p;$('nTop').textContent=f.t;$('rTop').hidden=!f.t;$('nHeart').textContent=f.r;$('nBase').textContent=f.b;body.classList.remove('out')};
     if(reduce){put();return}
-    body.classList.add('out');setTimeout(put,180);
+    body.classList.add('out');im.classList.add('out');setTimeout(put,180);
   }
   chips.forEach(function(c){c.addEventListener('click',function(){show(c.getAttribute('data-f'))})});
-  show('fresh');
+  show('fresh');Object.keys(F).forEach(function(k){var x=new Image();x.src=F[k].i});
   var toast=$('toast'),tt;
   document.querySelectorAll('.pc').forEach(function(p){p.addEventListener('click',function(){
     var hex=p.getAttribute('data-hex');
