@@ -33,6 +33,19 @@ def ice(z):
 def zoom(img,z):
     if abs(z-1)<1e-3: return img
     w,h=int(W*z),int(H*z); r=img.resize((w,h),Image.LANCZOS); return r.crop(((w-W)//2,(h-H)//2,(w-W)//2+W,(h-H)//2+H))
+
+from PIL import ImageDraw
+def card(path,maxw=960,maxh=1500,rot=0,z=1.0):
+    im=Image.open(path).convert('RGB')
+    s=min(maxw/im.width,maxh/im.height)*z
+    r=im.resize((int(im.width*s),int(im.height*s)),Image.LANCZOS)
+    m=Image.new('L',r.size,0); ImageDraw.Draw(m).rounded_rectangle([0,0,r.width-1,r.height-1],radius=28,fill=255)
+    rr=r.convert('RGBA'); rr.putalpha(m)
+    if rot: rr=rr.rotate(rot,expand=True,resample=Image.BICUBIC)
+    out=GLOW.copy()
+    sh=Image.new('RGBA',rr.size,(0,0,0,0)); sh.putalpha(rr.getchannel('A').filter(ImageFilter.GaussianBlur(28)).point(lambda v:int(v*.6)))
+    x=(W-rr.width)//2; y=(H-rr.height)//2
+    out.paste((0,0,0),(x+24,y+36),sh); out.paste(rr,(x,y),rr); return out
 TINT=[(23,75,255),(255,22,140),(215,255,0)]
 def ghost(img,k):   # the Blurr cut: three tinted copies trailing to the left, fading over 4 frames
     if k>=4: return img
@@ -62,6 +75,13 @@ S(52,lambda i,n: canframe('electric-citrus','#090909',0.9+0.1*i/n,rot=-8+4*i/n))
 S(BF*2,lambda i,n: ice(1+0.06*i/n),True)
 S(BF,lambda i,n: cover('/home/user/pennio-design.github.io/work/first-blurr/img/lineup.webp',1.0+0.05*i/n,ox=.5-.15*i/n),True)
 S(BF,lambda i,n: cover('/home/user/pennio-design.github.io/work/first-blurr/img/ice-can.webp',1.0+0.05*i/n),True)
+# 6 mockups: every concept render, as framed cards on the lit set (8 beats)
+S(BF*2,lambda i,n: card('/home/user/pennio-design.github.io/work/first-blurr/img/billboard.webp',1000,1500,0,1.35+0.35*i/n),True)
+S(BF,lambda i,n: card('/home/user/pennio-design.github.io/work/first-blurr/img/billboard-artwork.webp',1000,1500,-3,1.2+0.05*i/n),True)
+S(BF,lambda i,n: card('/home/user/pennio-design.github.io/work/first-blurr/img/banner.webp',1000,1500,3,1.15+0.06*i/n),True)
+S(BF*2,lambda i,n: card('/home/user/pennio-design.github.io/work/first-blurr/img/in-hand.webp',760,1300,-2,1+0.05*i/n),True)
+S(BF,lambda i,n: card('/home/user/pennio-design.github.io/work/first-blurr/img/party.webp',900,1300,2,1+0.04*i/n),True)
+S(BF,lambda i,n: card('/home/user/pennio-design.github.io/work/first-blurr/img/tee.webp',800,1300,-2,1+0.04*i/n),True)
 # 6 flipbook climax: cans on quarter beats, ground flipping with them
 order=(fl*4)[:16]; gr=['#090909','#174BFF','#FF168C','#D7FF00']
 for k,f in enumerate(order):
