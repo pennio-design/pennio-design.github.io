@@ -68,7 +68,7 @@ for k,f in enumerate(order):
     S([4,4,4,3][k%4],lambda i,n,f=f,k=k: canframe(f,gr[k%4] if gr[k%4]!=col[f] else '#090909',0.95,rot=[-6,0,6,0][k%4]),k%4==0)
 # 7 end: logo, then B mark
 S(BF*3,lambda i,n: zoom(Image.open(A+'build-10.png').convert('RGB'),1.0+0.04*i/n),True)
-S(BF*2+60,lambda i,n: (lambda im,f: Image.blend(Image.new('RGB',(W,H),(9,9,9)),im,f))(zoom(Image.open(A+'B-black.png').convert('RGB'),1+0.025*i/n), min(1,max(0,(n-i)/36))),True)
+S(BF*3,lambda i,n: (lambda im,f: Image.blend(Image.new('RGB',(W,H),(9,9,9)),im,f))(zoom(Image.open(A+'B-black.png').convert('RGB'),1+0.025*i/n), min(1,max(0,(n-i)/8))),True)
 total=sum(s[0] for s in shots); print('frames',total,'seconds',total/FPS)
 cuts=[];f0=0
 for n,_,_ in shots: cuts.append(f0/FPS); f0+=n

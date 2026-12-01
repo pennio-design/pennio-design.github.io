@@ -44,5 +44,8 @@ for b in range(4,BEATS):
             put(kick(),tb,1.2); put(bass(55,3.4),tb)
             for k,(dt,g) in enumerate([(0,1.4),(.375,.55),(.75,.32),(1.125,.18),(1.5,.1)]): put(stab(prog[0][1],2.6),tb+dt,g)
 for t0 in eval(open('cuts.txt').read()): put(tick(),t0,0.9)
+# seamless loop: 32 beats exactly; whatever rings past the end is mixed back into the start
+LOOP=int(round(32*BT*SR))
+tail=out[LOOP:].copy(); out=out[:LOOP]; out[:len(tail)]+=tail
 out/=np.max(np.abs(out))*1.15
 w=wave.open('music.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((out*32767).astype(np.int16).tobytes()); w.close()
