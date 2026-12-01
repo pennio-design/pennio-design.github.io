@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://connect.facebook.net; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.facebook.com https://*.facebook.net; media-src 'self'; connect-src 'self' https://formsubmit.co https://*.facebook.com https://*.facebook.net; frame-src https://*.facebook.com; form-action 'self' https://formsubmit.co; base-uri 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>First Blurr: brand concept | PENNIO</title>
+<meta name="description" content="A brand concept for a Nigerian energy drink: the idea, the voice, the wordmark, the Blurr Effect and the cans.">
+<link rel="canonical" href="https://pennio.agency/work/first-blurr/">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#050505">
+<meta property="og:title" content="First Blurr: brand concept | PENNIO">
+<meta property="og:description" content="Make everywhere First Blurr. A brand concept for a Nigerian energy drink.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pennio.agency/work/first-blurr/">
+<meta property="og:image" content="https://pennio.agency/work/first-blurr/img/billboard.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="First Blurr: brand concept | PENNIO">
+<meta name="twitter:description" content="Make everywhere First Blurr. A brand concept for a Nigerian energy drink.">
+<meta name="twitter:image" content="https://pennio.agency/work/first-blurr/img/billboard.webp">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "CreativeWork", "name": "First Blurr brand concept", "creator": {"@type": "Person", "name": "Paul Oyatowo"}, "description": "A brand concept for a Nigerian energy drink: the idea, the voice, the wordmark, the Blurr Effect and the cans.", "url": "https://pennio.agency/work/first-blurr/"}</script>
+<link rel="preload" href="/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<style>/* Inter, hosted on this domain so it loads on slow or blocked networks. */@font-face{font-family:'Inter';font-style:normal;font-weight:300;font-display:swap;src:url('/fonts/inter-300.woff2') format('woff2')}@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/inter-400.woff2') format('woff2')}@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url('/fonts/inter-500.woff2') format('woff2')}@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url('/fonts/inter-600.woff2') format('woff2')}@font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/inter-700.woff2') format('woff2')}@font-face{font-family:'Inter';font-style:normal;font-weight:800;font-display:swap;src:url('/fonts/inter-800.woff2') format('woff2')}</style>
+<script>
+/* Applies the stored theme before first paint; a deferred script would flash. */
+(function(){try{if(localStorage.getItem('pennio-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}})();
+</script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  /* Brand constants - identical in both themes */
+  --orange: #F26522;
+  --orange-dark:#D9561B;
+  --white: #FFFFFF;   /* literal: text on an orange fill */
+  --black: #050505;   /* literal */
+
+  /* Page roles. Channel tokens let alpha values follow the theme. */
+  --fg-rgb: 255,255,255;
+  --bg-rgb: 5,5,5;
+  --bg: #050505;
+  --bg-2: #0A0A0A;
+  --fg: #FFFFFF;
+  --surface: #121212;
+  --surface-2: #1A1A1A;
+
+  /* Inverted sections: deliberately the opposite of the page, which is what
+     keeps the dark/light rhythm working in either theme. */
+  --invert-bg: #FFFFFF;
+  --invert-bg-2: #F8F8F8;
+  --invert-fg: #000000;
+  --invert-muted: #666666;
+  --invert-border: rgba(0,0,0,0.09);
+  --invert-fg-rgb: 0,0,0;
+  /* Semantic colours come in two flavours: one for the page, one for the
+     inverted sections, because those two surfaces move in opposite directions. */
+  --danger: #FF8A65;   /* on page-coloured surfaces */
+  --ok-inv: #1A7A3C;   /* inside an inverted section */
+  --warn-inv: #B04020;
+  --capacity-fg: #5A2800;
+  --orange-ink-page: #F26522;   /* 6.46:1 on the dark page */
+  --orange-ink-inv: #BC440B;    /* >=4.5:1 on every light ground in use */
+  --orange-ink: var(--orange-ink-page);
+
+  /* Legacy names kept as aliases so existing declarations follow the theme. */
+  --off-black: var(--bg-2);
+  --off-white: var(--invert-bg-2);
+  --text-dark: var(--invert-fg);
+  --text-muted: var(--invert-muted);
+  --line-dark: rgba(var(--fg-rgb),0.09);
+  --line-light: var(--invert-border);
+  --grey-3: rgba(var(--fg-rgb),0.50);
+  --grey-4: rgba(var(--fg-rgb),0.60);
+  --grey-5: rgba(var(--fg-rgb),0.85);
+  --glass-bg: rgba(var(--fg-rgb),0.035);
+  --glass-bdr: rgba(var(--fg-rgb),0.08);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+:root[data-theme="light"] {
+  --fg-rgb: 5,5,5;
+  --bg-rgb: 248,248,248;
+  --bg: #F8F8F8;
+  --bg-2: #FFFFFF;
+  --fg: #050505;
+  --surface: #FFFFFF;
+  --surface-2: #F0F0F0;
+
+  --invert-bg: #0A0A0A;
+  --invert-bg-2: #121212;
+  --invert-fg: #FFFFFF;
+  --invert-muted: rgba(255,255,255,0.60);
+  --invert-border: rgba(255,255,255,0.10);
+  --invert-fg-rgb: 255,255,255;
+  --danger: #B04020;
+  --ok-inv: #4CC97F;
+  --warn-inv: #FF8A65;
+  --capacity-fg: #FFD3BE;
+  --orange-ink-page: #BC440B;
+  --orange-ink-inv: #F26522;
+  /* Dark ink needs more weight than light ink to clear AA on a light ground. */
+  --grey-3: rgba(var(--fg-rgb),0.62);
+  --grey-4: rgba(var(--fg-rgb),0.72);
+}
+html { color-scheme: dark; scroll-behavior: smooth; }
+:root[data-theme="light"] { color-scheme: light; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .nav-logo svg { animation: none !important; } }
+body { background: var(--bg); color: var(--fg); font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 6vw; }
+.site-nav { height: 72px; padding: 0 5vw; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line-dark); }
+.nav-logo { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--fg); min-height: 44px; }
+.nav-logo svg { width: 18px; animation: breathe 3.6s ease-in-out infinite; }
+.nav-logo svg path { fill: currentColor; }
+@keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+.nav-wordmark { font-size: 0.88rem; font-weight: 600; letter-spacing: -0.02em; }
+.nav-wordmark span { color: var(--orange-ink); }
+.nav-actions { display: flex; align-items: center; gap: 14px; }
+.nav-back { font-size: 0.78rem; color: var(--grey-4); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.nav-back:hover { color: var(--fg); }
+.theme-toggle { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; background: none; border: 1px solid var(--line-dark); border-radius: 4px; color: var(--fg); cursor: pointer; }
+.theme-toggle:hover { border-color: var(--grey-4); background: rgba(var(--fg-rgb),0.06); }
+.theme-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.theme-toggle .icon-moon { display: none; }
+:root[data-theme="light"] .theme-toggle .icon-sun { display: none; }
+:root[data-theme="light"] .theme-toggle .icon-moon { display: block; }
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.label { display: block; font-size: 0.65rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--grey-4); margin-bottom: 16px; }
+.hero { padding: 88px 0 72px; }
+h1 { font-size: clamp(2.2rem, 5vw, 3.8rem); font-weight: 700; line-height: 1.05; letter-spacing: -0.035em; max-width: 14em; margin-bottom: 22px; }
+.lede { font-size: 1.08rem; font-weight: 300; line-height: 1.65; color: var(--grey-4); max-width: 34em; margin-bottom: 32px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 12px 24px; background: var(--orange); color: var(--white); font: inherit; font-size: 0.85rem; font-weight: 600; text-decoration: none; border: 0; border-radius: 4px; cursor: pointer; transition: background-color 0.2s ease; }
+.btn:hover { background: var(--orange-dark); }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.price-note { margin-top: 14px; font-size: 0.8rem; color: var(--grey-4); }
+.section { padding: 72px 0; border-top: 1px solid var(--line-dark); }
+h2 { font-size: clamp(1.6rem, 3vw, 2.3rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.12; margin-bottom: 28px; max-width: 16em; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.card { background: var(--glass-bg); border: 1px solid var(--glass-bdr); border-radius: 8px; padding: 28px; }
+.card .n { font-size: 0.65rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--orange-ink); margin-bottom: 14px; display: block; }
+.card h3 { font-size: 1.1rem; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 10px; }
+.card p { font-size: 0.92rem; font-weight: 300; line-height: 1.65; color: var(--grey-4); }
+.fit { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.fit ul { list-style: none; }
+.fit li { font-size: 0.92rem; font-weight: 300; line-height: 1.6; color: var(--grey-5); padding: 14px 0; border-top: 1px solid var(--line-dark); }
+.fit h3 { font-size: 0.65rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--grey-4); margin-bottom: 8px; }
+.form-wrap { max-width: 560px; }
+.field { margin-bottom: 16px; }
+.field label { display: block; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--grey-3); margin-bottom: 7px; }
+.field input, .field textarea { width: 100%; min-height: 44px; background: rgba(var(--fg-rgb),0.04); border: 1px solid rgba(var(--fg-rgb),0.12); border-radius: 6px; padding: 12px 14px; font: inherit; font-size: 0.92rem; color: var(--fg); }
+.field input:focus, .field textarea:focus { border-color: var(--orange-ink); outline: none; }
+.field textarea { min-height: 110px; resize: vertical; }
+.form-alert { display: none; font-size: 0.8rem; color: var(--danger); border: 1px solid var(--error-line, rgba(255,138,101,0.25)); background: rgba(255,138,101,0.08); border-radius: 6px; padding: 10px 12px; margin-bottom: 14px; }
+.form-alert.show { display: block; }
+.fine { font-size: 0.78rem; color: var(--grey-4); line-height: 1.6; margin-top: 14px; }
+.done { display: none; border: 1px solid var(--glass-bdr); background: var(--glass-bg); border-radius: 8px; padding: 32px; }
+.done h3 { font-size: 1.3rem; font-weight: 600; margin-bottom: 10px; }
+.done p { font-size: 0.95rem; font-weight: 300; line-height: 1.65; color: var(--grey-4); }
+details { border-top: 1px solid var(--line-dark); }
+summary { cursor: pointer; padding: 18px 0; font-size: 1rem; font-weight: 500; min-height: 44px; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+details p { font-size: 0.95rem; font-weight: 300; line-height: 1.7; color: var(--grey-4); padding: 0 0 20px; max-width: 40em; }
+footer { padding: 32px 0; border-top: 1px solid var(--line-dark); font-size: 0.78rem; color: var(--grey-3); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
+footer a { color: var(--grey-4); }
+@media (max-width: 860px) { .grid3, .fit { grid-template-columns: 1fr; } .hero { padding: 56px 0 48px; } .section { padding: 52px 0; } }
+</style>
+<link rel="stylesheet" href="/site-nav.css">
+<style>
+/* First Blurr: brand colours are literals; they belong to the concept and do not flip with the theme */
+.cs{--fb-black:#090909;--fb-blue:#174BFF;--fb-pink:#FF168C;--fb-acid:#D7FF00;--fb-white:#F5F5F2}
+.cs-wrap{max-width:1100px;margin:0 auto;padding:0 5vw}
+.cs-eyebrow{font-size:.72rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--orange-ink,#F26522);margin-bottom:14px;display:block}
+.cs h2{font-size:clamp(2rem,4.6vw,3.6rem);font-weight:800;line-height:1.04;letter-spacing:-.035em}
+.cs p.cs-lede{font-size:1.08rem;font-weight:300;line-height:1.7;color:rgba(var(--fg-rgb),.72);max-width:620px;margin-top:16px}
+.cs-sec{padding:110px 0;border-top:1px solid rgba(var(--fg-rgb),.08)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* hero */
+.fb-hero{background:var(--fb-black);color:var(--fb-white);padding:96px 0 72px;overflow:hidden;position:relative}
+.fb-hero::before{content:"";position:absolute;inset:-20% -10%;background:radial-gradient(40% 50% at 80% 30%,rgba(23,75,255,.35),transparent 70%),radial-gradient(35% 45% at 15% 80%,rgba(255,22,140,.25),transparent 70%);pointer-events:none}
+.fb-hero .cs-wrap{position:relative}
+.fb-hero .cs-eyebrow{color:var(--fb-acid)}
+.wm{display:block;width:100%;height:auto;overflow:visible}
+.fb-hero .wm{margin:10px 0 8px}
+.wm .gh1,.wm .gh2{transition:transform 1.1s cubic-bezier(.22,1,.36,1)}
+.fb-hero .wm .gh1{transform:translateX(26px)}.fb-hero .wm .gh2{transform:translateX(52px)}
+.fb-hero:not(.on) .wm .gh1,.fb-hero:not(.on) .wm .gh2{transform:none}
+.fb-hero p{font-size:clamp(1.05rem,1.6vw,1.3rem);font-weight:300;line-height:1.6;max-width:600px;margin-top:18px;color:rgba(245,245,242,.86)}
+.facts{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:28px;font-size:.85rem;color:rgba(245,245,242,.7)}
+.facts b{color:var(--fb-white);font-weight:600}
+/* before / after cards */
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:40px;max-width:760px}
+.ba div{border-radius:16px;padding:26px;min-height:150px;display:flex;flex-direction:column;justify-content:flex-end}
+.ba .b0{background:rgba(var(--fg-rgb),.05);border:1px solid rgba(var(--fg-rgb),.1)}
+.ba .b1{background:var(--fb-blue);color:#fff;box-shadow:10px 0 0 var(--fb-pink),20px 0 0 rgba(215,255,0,.8)}
+.ba b{font-size:1.2rem;font-weight:800;letter-spacing:-.02em;text-transform:uppercase}
+.ba span{font-size:.92rem;margin-top:6px;opacity:.85}
+.line{margin-top:32px;font-size:clamp(1.4rem,3.4vw,2.2rem);font-weight:800;letter-spacing:-.02em}
+.line em{font-style:normal;text-shadow:.05em 0 0 rgba(23,75,255,.85),.1em 0 0 rgba(255,22,140,.7)}
+/* wordmark grounds */
+.grounds{display:grid;gap:14px;margin-top:40px}
+@media(min-width:860px){.grounds{grid-template-columns:2fr 1fr}}
+.gr{border-radius:18px;padding:44px 7%;display:flex;align-items:center;justify-content:center;min-height:200px}
+.gr-black{background:var(--fb-black);grid-row:span 2}
+.gr-white{background:var(--fb-white)}
+.gr-blue{background:var(--fb-blue)}
+.gr .wm .gh1{transform:translateX(26px)}.gr .wm .gh2{transform:translateX(52px)}
+.sizes{display:flex;align-items:flex-end;gap:28px;margin-top:22px;flex-wrap:wrap}
+.sizes .wm{width:auto}
+.sizes small{display:block;font-size:.78rem;color:rgba(var(--fg-rgb),.6);margin-top:6px}
+.sizes .wm .gh1{transform:translateX(26px)}.sizes .wm .gh2{transform:translateX(52px)}
+/* blurr effect demo */
+.fx{background:var(--fb-black);color:var(--fb-white);border-top:0}
+.fx .cs-eyebrow{color:var(--fb-acid)}.fx p.cs-lede{color:rgba(245,245,242,.8)}
+.stage{position:relative;height:min(64vh,520px);margin-top:36px;border-radius:20px;overflow:hidden;background:radial-gradient(60% 70% at 50% 45%,#16163a,#090909 70%)}
+.stage .can{position:absolute;left:50%;top:50%;height:86%;width:auto;transform:translate(calc(-50% + var(--dx,0px)),-50%);transition:transform .08s linear,filter .08s linear,opacity .08s}
+.stage .gc{opacity:0}
+.fx-ctl{display:flex;align-items:center;gap:16px;margin-top:20px;font-size:.85rem;color:rgba(245,245,242,.75)}
+.fx-ctl input{flex:1;accent-color:var(--fb-pink);min-height:44px}
+.fx-ctl b{color:var(--fb-white);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:.78rem}
+/* palette */
+.pal{display:grid;grid-template-columns:2fr 1.4fr 1fr 1fr .8fr;gap:12px;margin-top:40px}
+.sw{background:none;border:0;padding:0;text-align:left;color:var(--fg);font:inherit;cursor:pointer}
+.sw-chip{display:block;height:200px;border-radius:14px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(var(--fg-rgb),.12);transition:transform .25s cubic-bezier(.22,1,.36,1)}
+.sw:hover .sw-chip{transform:translateY(-6px)}
+.sw-name{display:block;margin-top:10px;font-weight:600;font-size:.95rem}
+.sw-hex{display:block;font-size:.8rem;color:rgba(var(--fg-rgb),.6);font-variant-numeric:tabular-nums}
+.sw-role{display:block;font-size:.8rem;color:rgba(var(--fg-rgb),.75)}
+.sw:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+/* cans */
+.lineup{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,2vw,28px);margin-top:44px;align-items:end;padding:44px clamp(12px,4vw,48px) 28px;border-radius:20px;background:linear-gradient(180deg,rgba(var(--fg-rgb),.03),rgba(var(--fg-rgb),.08))}
+.lu{margin:0;text-align:center}
+.lu .can{width:100%;height:auto;display:block;filter:drop-shadow(0 18px 18px rgba(0,0,0,.35))}
+.lu figcaption{font-size:clamp(.62rem,1.6vw,.85rem);margin-top:12px;color:rgba(var(--fg-rgb),.75)}
+.fine{font-size:.85rem;color:rgba(var(--fg-rgb),.6);margin-top:16px;max-width:620px;line-height:1.6}
+/* posters */
+.posters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:40px}
+@media(min-width:900px){.posters{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.pst{aspect-ratio:4/5;border-radius:14px;padding:8%;display:flex;flex-direction:column;justify-content:space-between;container-type:inline-size;overflow:hidden;background:var(--fb-black);color:var(--fb-white)}
+.pst p{font-size:15cqw;font-weight:800;line-height:.9;letter-spacing:-.03em;text-transform:uppercase;transform:scaleX(.84);transform-origin:left top;width:119%}
+.pst em{font-style:normal;color:var(--a);text-shadow:.05em 0 0 var(--g1),.1em 0 0 var(--g2)}
+.pst .wm{width:52%}
+.pst .wm .gh1{transform:translateX(26px)}.pst .wm .gh2{transform:translateX(52px)}
+.pst small{font-size:3.4cqw;letter-spacing:.14em;text-transform:uppercase;opacity:.7;font-weight:600}
+.pst.blue{background:var(--fb-blue)}
+/* campaigns, guardrails */
+.grid4{display:grid;gap:14px;margin-top:40px}
+@media(min-width:760px){.grid4{grid-template-columns:repeat(2,1fr)}}
+.cp{border:1px solid rgba(var(--fg-rgb),.12);border-radius:16px;padding:26px}
+.cp b{display:block;font-size:1.15rem;font-weight:800;letter-spacing:-.01em;text-transform:uppercase}
+.cp span{display:block;margin-top:8px;color:rgba(var(--fg-rgb),.72);font-weight:300;line-height:1.6}
+.rails{list-style:none;margin-top:36px;max-width:720px}
+.rails li{padding:16px 0;border-top:1px solid rgba(var(--fg-rgb),.1);font-size:1.05rem;font-weight:400}
+.rails li::before{content:"\00D7";display:inline-block;width:1.6em;color:var(--fb-pink);font-weight:800}
+/* cta */
+.cs-cta .btns{display:flex;flex-wrap:wrap;gap:14px;margin-top:28px}
+.cs-btn{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border-radius:999px;font-weight:700;font-size:.95rem;text-decoration:none}
+.cs-btn.pri{background:var(--orange,#F26522);color:#fff}
+.cs-btn.sec{border:1px solid rgba(var(--fg-rgb),.25);color:var(--fg)}
+[data-reveal]{opacity:0;transform:translateY(24px);transition:opacity .8s cubic-bezier(.22,1,.36,1),transform .8s cubic-bezier(.22,1,.36,1)}
+[data-reveal].in{opacity:1;transform:none}
+.cs-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--fg);color:var(--bg);padding:12px 18px;border-radius:999px;font-size:.9rem;font-weight:600;opacity:0;transition:opacity .25s,transform .25s;z-index:50;pointer-events:none}
+.cs-toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:760px){.cs-sec{padding:80px 0}.ba{grid-template-columns:1fr}.pal{grid-template-columns:repeat(2,1fr)}.pal .sw:first-child{grid-column:1/-1}.sw-chip{height:120px}.gr{min-height:150px;padding:32px 6%}}
+@media (prefers-reduced-motion:reduce){[data-reveal]{opacity:1;transform:none;transition:none}.wm .gh1,.wm .gh2{transition:none}.fb-hero:not(.on) .wm .gh1{transform:translateX(26px)}.fb-hero:not(.on) .wm .gh2{transform:translateX(52px)}.sw-chip,.stage .can{transition:none}}
+</style>
+</head>
+<body>
+<nav class="site-nav" data-site-nav aria-label="Site">
+<a href="/" class="nav-logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 81.67 102.67" aria-hidden="true">
+<path d="M38.02,0.00 41.03,0.00 41.03,0.13 47.19,0.39 47.19,0.52 50.73,1.05 50.73,1.18 51.26,1.18 51.26,1.31 51.65,1.31 51.65,1.44 52.04,1.44 52.83,1.84 54.40,2.10 54.93,2.49 56.63,3.02 57.02,3.41 57.68,3.54 57.81,3.80 58.20,3.80 61.88,5.64 62.40,6.16 62.92,6.29 63.45,6.82 64.37,7.21 65.15,8.00 65.41,8.00 66.07,8.65 66.33,8.65 67.77,10.09 68.04,10.09 68.30,10.62 68.69,10.75 70.92,12.98 70.92,13.24 71.58,13.76 71.58,14.03 72.36,14.55 72.62,15.21 73.15,15.60 73.15,15.86 73.54,16.12 73.54,16.39 73.94,16.65 73.94,16.91 74.33,17.17 74.33,17.44 74.98,18.09 75.64,19.40 76.03,19.66 76.03,20.06 76.43,20.45 76.56,21.11 76.82,21.24 76.95,21.76 77.21,21.89 77.74,22.94 77.74,23.33 78.26,24.12 78.26,24.51 78.65,24.91 79.18,26.74 79.44,26.87 79.83,28.58 79.97,28.58 79.97,29.10 80.23,29.50 80.23,30.02 80.49,30.28 80.75,32.12 81.01,32.38 81.01,33.17 81.15,33.17 81.15,33.95 81.28,33.95 81.28,35.13 81.41,35.13 81.41,36.31 81.54,36.31 81.54,38.41 81.67,38.41 81.54,45.49 81.41,45.49 81.41,46.28 81.28,46.28 81.01,48.90 80.75,49.16 80.75,49.95 80.62,49.95 80.49,50.99 80.36,50.99 80.36,51.39 80.23,51.39 80.23,51.78 79.83,52.57 79.57,54.01 78.65,55.84 78.65,56.24 78.26,56.76 78.26,57.29 77.21,59.38 76.95,59.52 76.95,59.91 76.69,60.04 76.16,61.48 75.77,61.74 75.38,62.66 74.85,63.19 74.72,63.71 74.46,63.71 74.46,64.10 73.94,64.50 73.41,65.55 72.76,66.07 72.76,66.33 72.10,66.86 72.10,67.12 70.79,68.43 70.79,68.69 68.95,70.53 68.69,70.53 68.69,70.79 68.30,70.92 68.17,71.31 67.91,71.31 67.64,71.71 66.86,72.10 66.46,72.62 66.20,72.62 65.94,73.02 65.15,73.41 64.76,73.94 64.50,73.94 64.37,74.20 63.97,74.20 63.84,74.59 62.66,75.12 62.53,75.38 62.27,75.38 61.35,76.16 59.78,76.82 59.65,77.08 59.25,77.08 59.12,77.34 58.60,77.61 58.20,77.61 58.07,77.87 57.55,78.13 56.37,78.39 56.11,78.65 55.71,78.65 55.32,79.05 54.14,79.31 53.49,79.70 52.96,79.70 52.96,79.83 51.65,80.10 51.26,80.36 49.42,80.62 49.42,80.75 48.50,80.88 48.50,81.01 45.88,81.28 45.88,81.41 45.10,81.41 45.10,81.54 43.65,81.54 43.65,81.67 42.74,81.67 42.74,81.80 41.16,81.67 41.16,62.01 41.56,61.61 43.92,61.48 43.92,61.35 46.80,60.83 48.11,60.17 49.29,59.91 49.42,59.65 49.81,59.65 50.21,59.25 51.26,58.86 51.52,58.47 51.91,58.47 52.04,58.20 52.57,58.07 52.83,57.68 53.49,57.42 54.27,56.50 54.53,56.50 55.06,55.84 55.32,55.84 55.32,55.58 56.76,54.27 56.76,54.01 57.29,53.62 57.29,53.35 57.68,53.09 57.94,52.44 58.34,52.17 58.34,51.91 58.60,51.78 58.73,51.26 58.99,51.13 58.99,50.73 59.25,50.60 59.78,49.55 59.78,49.16 60.30,48.37 60.30,47.85 60.70,47.32 60.70,46.67 60.83,46.67 61.22,44.83 61.35,44.83 61.35,43.65 61.48,43.65 61.48,42.74 61.61,42.74 61.48,38.02 61.35,38.02 61.22,36.44 61.09,36.44 61.09,35.92 60.96,35.92 60.96,35.39 60.70,35.00 60.43,33.69 60.17,33.56 59.65,31.72 59.25,31.33 58.47,29.63 57.68,28.84 57.42,28.18 56.63,27.66 56.37,27.00 54.27,24.91 53.62,24.65 52.96,23.86 52.57,23.86 51.52,22.94 50.47,22.42 50.08,22.42 49.95,22.15 49.16,21.76 48.77,21.76 47.98,21.24 46.41,20.97 46.01,20.71 45.23,20.71 44.96,20.45 44.18,20.45 44.18,20.32 43.39,20.32 43.39,20.19 41.03,20.19 41.03,20.06 26.22,20.06 26.22,20.19 20.19,20.19 20.06,20.32 19.93,20.58 19.93,21.37 20.06,21.37 19.93,21.63 19.93,75.90 20.06,75.90 20.06,76.43 20.45,76.56 20.58,76.82 20.97,76.82 22.02,77.34 22.42,77.74 22.81,77.74 23.60,78.26 23.99,78.26 24.12,78.52 24.51,78.52 24.65,78.79 25.43,78.92 27.00,79.70 27.53,79.70 27.66,79.97 28.84,80.23 29.10,80.49 30.15,80.62 30.54,80.88 31.33,80.88 31.33,81.01 31.86,81.01 32.38,81.28 33.30,81.28 33.82,81.54 34.87,81.54 34.87,81.67 38.80,82.06 38.80,82.19 40.25,82.19 40.64,82.59 40.64,102.12 40.51,102.25 37.49,102.25 37.49,102.12 36.18,102.12 36.18,101.99 34.48,101.99 34.48,101.86 31.99,101.73 31.99,101.60 31.33,101.60 31.33,101.46 28.84,101.20 28.84,101.07 27.66,100.94 27.27,100.68 26.61,100.68 26.22,100.42 25.17,100.28 24.78,100.02 24.25,100.02 23.86,99.76 23.33,99.76 23.33,99.63 20.97,98.97 20.71,98.71 20.19,98.71 19.93,98.45 19.14,98.32 18.61,97.93 17.83,97.79 17.70,97.53 17.17,97.53 16.39,97.01 15.99,97.01 14.68,96.22 13.63,95.96 13.50,95.70 12.72,95.43 12.58,95.17 12.19,95.17 12.06,94.91 11.54,94.78 10.75,94.12 9.44,93.60 8.91,93.07 8.52,93.07 7.87,92.42 6.55,91.76 6.16,91.24 5.90,91.24 5.77,90.98 5.37,90.98 4.98,90.45 4.33,90.19 3.02,89.01 2.36,88.75 1.97,88.22 1.18,87.83 0.13,86.78 0.13,80.49 0.00,80.49 0.13,35.79 0.26,35.79 0.52,33.82 0.66,33.82 1.57,29.63 1.97,28.84 1.97,28.32 2.23,28.05 2.49,26.87 2.88,26.35 3.28,25.04 3.67,24.51 3.67,24.12 4.59,22.29 4.85,22.15 4.85,21.76 5.11,21.63 5.37,20.84 5.64,20.71 6.03,19.66 6.69,18.88 6.82,18.35 7.21,18.09 7.34,17.57 8.13,16.78 8.13,16.52 8.78,15.86 8.78,15.60 9.44,15.08 9.44,14.81 12.72,11.54 12.72,11.27 12.98,11.27 13.90,10.23 14.16,10.23 14.55,9.70 14.81,9.70 15.21,9.18 15.47,9.18 15.86,8.65 16.12,8.65 16.91,7.87 17.57,7.60 17.96,7.08 19.79,6.16 19.93,5.90 20.45,5.77 21.24,5.11 21.89,4.98 22.15,4.59 22.55,4.59 24.12,3.67 24.78,3.54 25.17,3.15 25.96,3.02 26.48,2.62 27.66,2.36 28.58,1.84 30.28,1.44 30.28,1.31 30.81,1.31 30.81,1.18 31.33,1.18 31.33,1.05 31.86,1.05 31.86,0.92 32.38,0.92 32.38,0.79 33.17,0.79 33.17,0.66 34.61,0.52 34.61,0.39 35.26,0.39 35.26,0.26 38.02,0.13Z" fill="white"/>
+</svg><span class="nav-wordmark">PENNIO<span>.</span></span></a>
+<span class="nav-actions"><button class="theme-toggle" id="themeToggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to light theme">
+<svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.4M12 19v2.4M4.4 4.4l1.7 1.7M17.9 17.9l1.7 1.7M2.6 12h2.4M19 12h2.4M4.4 19.6l1.7-1.7M17.9 6.1l1.7-1.7"/></svg>
+<svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1z"/></svg>
+</button><a href="/" class="nav-back">&larr; pennio.agency</a></span>
+</nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<clipPath id="fbClip"><path d="M8 40 Q8 22 26 22 H94 Q112 22 112 40 V346 Q112 362 96 362 H24 Q8 362 8 346 Z"/></clipPath>
+<linearGradient id="fbSheen" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".05"/><stop offset=".16" stop-color="#fff" stop-opacity=".28"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset=".9" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>
+<linearGradient id="fbLid" x1="0" x2="1"><stop offset="0" stop-color="#7d7d80"/><stop offset=".3" stop-color="#e6e6e8"/><stop offset=".6" stop-color="#9a9a9e"/><stop offset="1" stop-color="#5c5c60"/></linearGradient>
+</defs></svg>
+<main class="cs">
+<section class="fb-hero" id="fbHero"><div class="cs-wrap">
+<span class="cs-eyebrow">Brand concept · Energy drink · Nigeria</span>
+<h1><span class="sr">First Blurr</span><svg class="wm" viewBox="0 -12 1090 214" role="img" aria-label="First Blurr"><g class="gh2" opacity=".55"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#FF168C">R</tspan></text></g><g class="gh1" opacity=".75"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#174BFF">R</tspan></text></g><g fill="#F5F5F2"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif">FIRST BLURR</text></g></svg></h1>
+<p>An energy drink built around the moment a night changes. I wrote the idea and the voice, and drew the identity and the cans.</p>
+<div class="facts"><span><b>Idea</b> Make everywhere First Blurr</span><span><b>For</b> 18 to 28</span><span><b>Feel</b> Controlled chaos</span></div>
+</div></section>
+
+<section class="cs-sec"><div class="cs-wrap" data-reveal>
+<span class="cs-eyebrow">The idea</span><h2>Make everywhere First Blurr.</h2>
+<p class="cs-lede">The brand walks into an ordinary place and changes its energy. A regular evening becomes an event. A gathering becomes the story people tell tomorrow.</p>
+<div class="ba"><div class="b0"><b>Before Blurr</b><span>The room as it was.</span></div><div class="b1"><b>After Blurr</b><span>The same room, switched on.</span></div></div>
+<p class="line">The line to repeat: <em>everywhere go first blurr.</em></p>
+</div></section>
+
+<section class="cs-sec"><div class="cs-wrap" data-reveal>
+<span class="cs-eyebrow">The wordmark</span><h2>The last R is already moving.</h2>
+<p class="cs-lede">Heavy, compressed capitals with one intervention: the final R leaves a trail in blue and pink. The name reads first; the trail is the brand.</p>
+<div class="grounds">
+<div class="gr gr-black"><svg class="wm" viewBox="0 -12 1090 214" role="img" aria-label="First Blurr"><g class="gh2" opacity=".55"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#FF168C">R</tspan></text></g><g class="gh1" opacity=".75"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#174BFF">R</tspan></text></g><g fill="#F5F5F2"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif">FIRST BLURR</text></g></svg></div>
+<div class="gr gr-white"><svg class="wm" viewBox="0 -12 1090 214" role="img" aria-label="First Blurr"><g class="gh2" opacity=".55"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#FF168C">R</tspan></text></g><g class="gh1" opacity=".75"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#174BFF">R</tspan></text></g><g fill="#090909"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif">FIRST BLURR</text></g></svg></div>
+<div class="gr gr-blue"><svg class="wm" viewBox="0 -12 1090 214" role="img" aria-label="First Blurr"><g class="gh2" opacity=".55"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#090909">R</tspan></text></g><g class="gh1" opacity=".75"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#FF168C">R</tspan></text></g><g fill="#F5F5F2"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif">FIRST BLURR</text></g></svg></div>
+</div>
+<div class="sizes"><div><svg class="wm" style="height:40px" viewBox="0 -12 1090 214" role="img" aria-label="First Blurr"><g class="gh2" opacity=".55"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#FF168C">R</tspan></text></g><g class="gh1" opacity=".75"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#174BFF">R</tspan></text></g><g fill="currentColor"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif">FIRST BLURR</text></g></svg><small>Signage</small></div><div><svg class="wm" style="height:18px" viewBox="0 -12 1090 214" role="img" aria-label="First Blurr"><g class="gh2" opacity=".55"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#FF168C">R</tspan></text></g><g class="gh1" opacity=".75"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#174BFF">R</tspan></text></g><g fill="currentColor"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif">FIRST BLURR</text></g></svg><small>Social avatar</small></div><div><svg class="wm" style="height:10px" viewBox="0 -12 1090 214" role="img" aria-label="First Blurr"><g class="gh2" opacity=".55"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#FF168C">R</tspan></text></g><g class="gh1" opacity=".75"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#174BFF">R</tspan></text></g><g fill="currentColor"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif">FIRST BLURR</text></g></svg><small>Small print</small></div></div>
+</div></section>
+
+<section class="cs-sec fx"><div class="cs-wrap" data-reveal>
+<span class="cs-eyebrow">The signature</span><h2>The Blurr Effect.</h2>
+<p class="cs-lede">One subject in several places at once, as if the picture sped up. Same angle, same colours, every time, so it belongs to First Blurr and nobody else. Drag to switch it on.</p>
+<div class="stage" id="stage">
+<div class="gc" data-k="3"><svg class="can" viewBox="0 0 120 380" role="img" aria-label="First Blurr Electric Citrus can">
+<g clip-path="url(#fbClip)">
+<rect x="8" y="22" width="104" height="340" fill="#090909"/>
+<polygon points="8,250 112,186 112,362 8,362" fill="#D7FF00"/>
+<g transform="translate(72,318) rotate(-90)"><g transform="translate(18,0)" opacity=".5"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#174BFF">R</tspan></text></g><g transform="translate(9,0)" opacity=".75"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#FF168C">R</tspan></text></g><g fill="#F5F5F2"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif">FIRST BLURR</text></g></g>
+<text x="60" y="346" text-anchor="middle" font-size="7.2" font-weight="700" letter-spacing=".8" fill="#090909" font-family="Inter,system-ui,sans-serif">ELECTRIC CITRUS</text>
+<text x="60" y="44" text-anchor="middle" font-size="6.2" font-weight="600" letter-spacing=".9" fill="#F5F5F2" fill-opacity=".7" font-family="Inter,system-ui,sans-serif">ENERGY DRINK · 250 ML</text>
+<rect x="8" y="22" width="104" height="340" fill="url(#fbSheen)"/>
+</g>
+<rect x="18" y="6" width="84" height="20" rx="7" fill="url(#fbLid)"/>
+<rect x="12" y="356" width="96" height="10" rx="5" fill="url(#fbLid)"/>
+</svg></div><div class="gc" data-k="2"><svg class="can" viewBox="0 0 120 380" role="img" aria-label="First Blurr Electric Citrus can">
+<g clip-path="url(#fbClip)">
+<rect x="8" y="22" width="104" height="340" fill="#090909"/>
+<polygon points="8,250 112,186 112,362 8,362" fill="#FF168C"/>
+<g transform="translate(72,318) rotate(-90)"><g transform="translate(18,0)" opacity=".5"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#174BFF">R</tspan></text></g><g transform="translate(9,0)" opacity=".75"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#174BFF">R</tspan></text></g><g fill="#F5F5F2"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif">FIRST BLURR</text></g></g>
+<text x="60" y="346" text-anchor="middle" font-size="7.2" font-weight="700" letter-spacing=".8" fill="#F5F5F2" font-family="Inter,system-ui,sans-serif">ELECTRIC CITRUS</text>
+<text x="60" y="44" text-anchor="middle" font-size="6.2" font-weight="600" letter-spacing=".9" fill="#F5F5F2" fill-opacity=".7" font-family="Inter,system-ui,sans-serif">ENERGY DRINK · 250 ML</text>
+<rect x="8" y="22" width="104" height="340" fill="url(#fbSheen)"/>
+</g>
+<rect x="18" y="6" width="84" height="20" rx="7" fill="url(#fbLid)"/>
+<rect x="12" y="356" width="96" height="10" rx="5" fill="url(#fbLid)"/>
+</svg></div><div class="gc" data-k="1"><svg class="can" viewBox="0 0 120 380" role="img" aria-label="First Blurr Electric Citrus can">
+<g clip-path="url(#fbClip)">
+<rect x="8" y="22" width="104" height="340" fill="#090909"/>
+<polygon points="8,250 112,186 112,362 8,362" fill="#FF168C"/>
+<g transform="translate(72,318) rotate(-90)"><g transform="translate(18,0)" opacity=".5"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#174BFF">R</tspan></text></g><g transform="translate(9,0)" opacity=".75"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#174BFF">R</tspan></text></g><g fill="#F5F5F2"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif">FIRST BLURR</text></g></g>
+<text x="60" y="346" text-anchor="middle" font-size="7.2" font-weight="700" letter-spacing=".8" fill="#F5F5F2" font-family="Inter,system-ui,sans-serif">ELECTRIC CITRUS</text>
+<text x="60" y="44" text-anchor="middle" font-size="6.2" font-weight="600" letter-spacing=".9" fill="#F5F5F2" fill-opacity=".7" font-family="Inter,system-ui,sans-serif">ENERGY DRINK · 250 ML</text>
+<rect x="8" y="22" width="104" height="340" fill="url(#fbSheen)"/>
+</g>
+<rect x="18" y="6" width="84" height="20" rx="7" fill="url(#fbLid)"/>
+<rect x="12" y="356" width="96" height="10" rx="5" fill="url(#fbLid)"/>
+</svg></div>
+<svg class="can" viewBox="0 0 120 380" role="img" aria-label="First Blurr Electric Citrus can">
+<g clip-path="url(#fbClip)">
+<rect x="8" y="22" width="104" height="340" fill="#090909"/>
+<polygon points="8,250 112,186 112,362 8,362" fill="#174BFF"/>
+<g transform="translate(72,318) rotate(-90)"><g transform="translate(18,0)" opacity=".5"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#D7FF00">R</tspan></text></g><g transform="translate(9,0)" opacity=".75"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#FF168C">R</tspan></text></g><g fill="#F5F5F2"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif">FIRST BLURR</text></g></g>
+<text x="60" y="346" text-anchor="middle" font-size="7.2" font-weight="700" letter-spacing=".8" fill="#F5F5F2" font-family="Inter,system-ui,sans-serif">ELECTRIC CITRUS</text>
+<text x="60" y="44" text-anchor="middle" font-size="6.2" font-weight="600" letter-spacing=".9" fill="#F5F5F2" fill-opacity=".7" font-family="Inter,system-ui,sans-serif">ENERGY DRINK · 250 ML</text>
+<rect x="8" y="22" width="104" height="340" fill="url(#fbSheen)"/>
+</g>
+<rect x="18" y="6" width="84" height="20" rx="7" fill="url(#fbLid)"/>
+<rect x="12" y="356" width="96" height="10" rx="5" fill="url(#fbLid)"/>
+</svg>
+</div>
+<div class="fx-ctl"><b>Before</b><input id="fxR" type="range" min="0" max="100" value="0" aria-label="Blurr Effect strength"><b>After</b></div>
+</div></section>
+
+<section class="cs-sec"><div class="cs-wrap" data-reveal>
+<span class="cs-eyebrow">Colour</span><h2>Black first. Blue leads.</h2>
+<p class="cs-lede">Five colours, ranked, not equal. Black is the ground, blue the main energy, pink the second, acid green the interruption. Tap one to copy it.</p>
+<div class="pal"><button class="sw" type="button" data-hex="#090909" data-name="Blurr Black" style="--c:#090909"><span class="sw-chip"></span><span class="sw-name">Blurr Black</span><span class="sw-hex">#090909</span><span class="sw-role">The ground</span></button><button class="sw" type="button" data-hex="#174BFF" data-name="Electric Blue" style="--c:#174BFF"><span class="sw-chip"></span><span class="sw-name">Electric Blue</span><span class="sw-hex">#174BFF</span><span class="sw-role">Leads</span></button><button class="sw" type="button" data-hex="#FF168C" data-name="Voltage Pink" style="--c:#FF168C"><span class="sw-chip"></span><span class="sw-name">Voltage Pink</span><span class="sw-hex">#FF168C</span><span class="sw-role">Second</span></button><button class="sw" type="button" data-hex="#D7FF00" data-name="Acid Flash" style="--c:#D7FF00"><span class="sw-chip"></span><span class="sw-name">Acid Flash</span><span class="sw-hex">#D7FF00</span><span class="sw-role">The interruption</span></button><button class="sw" type="button" data-hex="#F5F5F2" data-name="Static White" style="--c:#F5F5F2"><span class="sw-chip"></span><span class="sw-name">Static White</span><span class="sw-hex">#F5F5F2</span><span class="sw-role">Contrast</span></button></div>
+</div></section>
+
+<section class="cs-sec"><div class="cs-wrap" data-reveal>
+<span class="cs-eyebrow">The can</span><h2>Five flavours, one can.</h2>
+<p class="cs-lede">Wordmark, colour block and the Blurr Effect: you know it from across the room, and the flavour is still clear.</p>
+<div class="lineup"><figure class="lu"><svg class="can" viewBox="0 0 120 380" role="img" aria-label="First Blurr Electric Citrus can">
+<g clip-path="url(#fbClip)">
+<rect x="8" y="22" width="104" height="340" fill="#090909"/>
+<polygon points="8,250 112,186 112,362 8,362" fill="#174BFF"/>
+<g transform="translate(72,318) rotate(-90)"><g transform="translate(18,0)" opacity=".5"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#D7FF00">R</tspan></text></g><g transform="translate(9,0)" opacity=".75"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#FF168C">R</tspan></text></g><g fill="#F5F5F2"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif">FIRST BLURR</text></g></g>
+<text x="60" y="346" text-anchor="middle" font-size="7.2" font-weight="700" letter-spacing=".8" fill="#F5F5F2" font-family="Inter,system-ui,sans-serif">ELECTRIC CITRUS</text>
+<text x="60" y="44" text-anchor="middle" font-size="6.2" font-weight="600" letter-spacing=".9" fill="#F5F5F2" fill-opacity=".7" font-family="Inter,system-ui,sans-serif">ENERGY DRINK · 250 ML</text>
+<rect x="8" y="22" width="104" height="340" fill="url(#fbSheen)"/>
+</g>
+<rect x="18" y="6" width="84" height="20" rx="7" fill="url(#fbLid)"/>
+<rect x="12" y="356" width="96" height="10" rx="5" fill="url(#fbLid)"/>
+</svg><figcaption>Electric Citrus</figcaption></figure><figure class="lu"><svg class="can" viewBox="0 0 120 380" role="img" aria-label="First Blurr Midnight Berry can">
+<g clip-path="url(#fbClip)">
+<rect x="8" y="22" width="104" height="340" fill="#090909"/>
+<polygon points="8,250 112,186 112,362 8,362" fill="#FF168C"/>
+<g transform="translate(72,318) rotate(-90)"><g transform="translate(18,0)" opacity=".5"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#174BFF">R</tspan></text></g><g transform="translate(9,0)" opacity=".75"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#174BFF">R</tspan></text></g><g fill="#F5F5F2"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif">FIRST BLURR</text></g></g>
+<text x="60" y="346" text-anchor="middle" font-size="7.2" font-weight="700" letter-spacing=".8" fill="#F5F5F2" font-family="Inter,system-ui,sans-serif">MIDNIGHT BERRY</text>
+<text x="60" y="44" text-anchor="middle" font-size="6.2" font-weight="600" letter-spacing=".9" fill="#F5F5F2" fill-opacity=".7" font-family="Inter,system-ui,sans-serif">ENERGY DRINK · 250 ML</text>
+<rect x="8" y="22" width="104" height="340" fill="url(#fbSheen)"/>
+</g>
+<rect x="18" y="6" width="84" height="20" rx="7" fill="url(#fbLid)"/>
+<rect x="12" y="356" width="96" height="10" rx="5" fill="url(#fbLid)"/>
+</svg><figcaption>Midnight Berry</figcaption></figure><figure class="lu"><svg class="can" viewBox="0 0 120 380" role="img" aria-label="First Blurr Overload Mango can">
+<g clip-path="url(#fbClip)">
+<rect x="8" y="22" width="104" height="340" fill="#090909"/>
+<polygon points="8,250 112,186 112,362 8,362" fill="#FFC400"/>
+<g transform="translate(72,318) rotate(-90)"><g transform="translate(18,0)" opacity=".5"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#174BFF">R</tspan></text></g><g transform="translate(9,0)" opacity=".75"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#FF168C">R</tspan></text></g><g fill="#F5F5F2"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif">FIRST BLURR</text></g></g>
+<text x="60" y="346" text-anchor="middle" font-size="7.2" font-weight="700" letter-spacing=".8" fill="#090909" font-family="Inter,system-ui,sans-serif">OVERLOAD MANGO</text>
+<text x="60" y="44" text-anchor="middle" font-size="6.2" font-weight="600" letter-spacing=".9" fill="#F5F5F2" fill-opacity=".7" font-family="Inter,system-ui,sans-serif">ENERGY DRINK · 250 ML</text>
+<rect x="8" y="22" width="104" height="340" fill="url(#fbSheen)"/>
+</g>
+<rect x="18" y="6" width="84" height="20" rx="7" fill="url(#fbLid)"/>
+<rect x="12" y="356" width="96" height="10" rx="5" fill="url(#fbLid)"/>
+</svg><figcaption>Overload Mango</figcaption></figure><figure class="lu"><svg class="can" viewBox="0 0 120 380" role="img" aria-label="First Blurr Static Apple can">
+<g clip-path="url(#fbClip)">
+<rect x="8" y="22" width="104" height="340" fill="#090909"/>
+<polygon points="8,250 112,186 112,362 8,362" fill="#D7FF00"/>
+<g transform="translate(72,318) rotate(-90)"><g transform="translate(18,0)" opacity=".5"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#174BFF">R</tspan></text></g><g transform="translate(9,0)" opacity=".75"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#FF168C">R</tspan></text></g><g fill="#F5F5F2"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif">FIRST BLURR</text></g></g>
+<text x="60" y="346" text-anchor="middle" font-size="7.2" font-weight="700" letter-spacing=".8" fill="#090909" font-family="Inter,system-ui,sans-serif">STATIC APPLE</text>
+<text x="60" y="44" text-anchor="middle" font-size="6.2" font-weight="600" letter-spacing=".9" fill="#F5F5F2" fill-opacity=".7" font-family="Inter,system-ui,sans-serif">ENERGY DRINK · 250 ML</text>
+<rect x="8" y="22" width="104" height="340" fill="url(#fbSheen)"/>
+</g>
+<rect x="18" y="6" width="84" height="20" rx="7" fill="url(#fbLid)"/>
+<rect x="12" y="356" width="96" height="10" rx="5" fill="url(#fbLid)"/>
+</svg><figcaption>Static Apple</figcaption></figure><figure class="lu"><svg class="can" viewBox="0 0 120 380" role="img" aria-label="First Blurr Voltage Pineapple can">
+<g clip-path="url(#fbClip)">
+<rect x="8" y="22" width="104" height="340" fill="#090909"/>
+<polygon points="8,250 112,186 112,362 8,362" fill="#FF6A13"/>
+<g transform="translate(72,318) rotate(-90)"><g transform="translate(18,0)" opacity=".5"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#174BFF">R</tspan></text></g><g transform="translate(9,0)" opacity=".75"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#FF168C">R</tspan></text></g><g fill="#F5F5F2"><text x="0" y="0" font-size="40" font-weight="800" textLength="250" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif">FIRST BLURR</text></g></g>
+<text x="60" y="346" text-anchor="middle" font-size="7.2" font-weight="700" letter-spacing=".8" fill="#F5F5F2" font-family="Inter,system-ui,sans-serif">VOLTAGE PINEAPPLE</text>
+<text x="60" y="44" text-anchor="middle" font-size="6.2" font-weight="600" letter-spacing=".9" fill="#F5F5F2" fill-opacity=".7" font-family="Inter,system-ui,sans-serif">ENERGY DRINK · 250 ML</text>
+<rect x="8" y="22" width="104" height="340" fill="url(#fbSheen)"/>
+</g>
+<rect x="18" y="6" width="84" height="20" rx="7" fill="url(#fbLid)"/>
+<rect x="12" y="356" width="96" height="10" rx="5" fill="url(#fbLid)"/>
+</svg><figcaption>Voltage Pineapple</figcaption></figure></div>
+<p class="fine">Proposed flavours, not confirmed formulas. Every can keeps room for ingredients, nutrition, caffeine content and responsible-use text.</p>
+</div></section>
+
+<section class="cs-sec"><div class="cs-wrap" data-reveal>
+<span class="cs-eyebrow">The voice</span><h2>Short, Nigerian, never forced.</h2>
+<p class="cs-lede">Nigerian expressions go in when they make a line more natural. Never to sound young.</p>
+<div class="posters"><div class="pst " style="--a:#F5F5F2;--g1:#174BFF;--g2:#FF168C"><small>First Blurr</small><p>Lagos, who gave you <em>this energy?</em></p><svg class="wm" viewBox="0 -12 1090 214" role="img" aria-label="First Blurr"><g class="gh2" opacity=".55"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#FF168C">R</tspan></text></g><g class="gh1" opacity=".75"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#174BFF">R</tspan></text></g><g fill="#F5F5F2"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif">FIRST BLURR</text></g></svg></div><div class="pst " style="--a:#FF168C;--g1:#174BFF;--g2:#D7FF00"><small>First Blurr</small><p>Your soft life has a <em>plot twist.</em></p><svg class="wm" viewBox="0 -12 1090 214" role="img" aria-label="First Blurr"><g class="gh2" opacity=".55"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#FF168C">R</tspan></text></g><g class="gh1" opacity=".75"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#174BFF">R</tspan></text></g><g fill="#F5F5F2"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif">FIRST BLURR</text></g></svg></div><div class="pst " style="--a:#D7FF00;--g1:#174BFF;--g2:#FF168C"><small>First Blurr</small><p>Normal is temporarily <em>unavailable.</em></p><svg class="wm" viewBox="0 -12 1090 214" role="img" aria-label="First Blurr"><g class="gh2" opacity=".55"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#FF168C">R</tspan></text></g><g class="gh1" opacity=".75"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#174BFF">R</tspan></text></g><g fill="#F5F5F2"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif">FIRST BLURR</text></g></svg></div><div class="pst blue" style="--a:#D7FF00;--g1:#FF168C;--g2:#090909"><small>First Blurr</small><p>You are now entering <em>Blurr Mode.</em></p><svg class="wm" viewBox="0 -12 1090 214" role="img" aria-label="First Blurr"><g class="gh2" opacity=".55"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#FF168C">R</tspan></text></g><g class="gh1" opacity=".75"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif"><tspan fill-opacity="0">FIRST BLUR</tspan><tspan fill="#174BFF">R</tspan></text></g><g fill="#F5F5F2"><text x="0" y="172" font-size="200" font-weight="800" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Inter,system-ui,sans-serif">FIRST BLURR</text></g></svg></div></div>
+</div></section>
+
+<section class="cs-sec"><div class="cs-wrap" data-reveal>
+<span class="cs-eyebrow">Campaigns</span><h2>Four ways in.</h2>
+<div class="grid4">
+<div class="cp"><b>Before Blurr / After Blurr</b><span>A Lagos apartment, a campus hangout, a football viewing centre, a roadside food spot. Same place, switched on.</span></div>
+<div class="cp"><b>Everywhere go first blurr</b><span>People send their own moments. The best ones become the brand's feed.</span></div>
+<div class="cp"><b>Detty December</b><span>DJ partnerships, street-to-nightlife content and a limited December can.</span></div>
+<div class="cp"><b>Blurr Mode</b><span>A room you walk into: music, light and the effect at full size.</span></div>
+</div>
+</div></section>
+
+<section class="cs-sec"><div class="cs-wrap" data-reveal>
+<span class="cs-eyebrow">The guardrails</span><h2>What it never does.</h2>
+<ul class="rails">
+<li>Trade legibility for distortion.</li>
+<li>Let neon become its only asset.</li>
+<li>Invent slang.</li>
+<li>Sell energy through risky behaviour.</li>
+<li>Say the drink replaces sleep, food or water.</li>
+<li>Claim performance or health benefits.</li>
+</ul>
+</div></section>
+
+<section class="cs-sec cs-cta"><div class="cs-wrap" data-reveal>
+<span class="cs-eyebrow">Your turn</span><h2>Want a brand people repeat?</h2><p class="cs-lede">I build expressive brands: the idea, the words and the look, with rules anyone on your team can follow.</p>
+<div class="btns"><a class="cs-btn pri" href="/audit/#start">Take the free Brand Check</a><a class="cs-btn sec" href="/#apply">Book a call</a></div>
+</div></section>
+</main>
+<div class="cs-toast" id="csToast" role="status" aria-live="polite"></div>
+
+
+<footer><div class="wrap"><span>&copy; 2026 PENNIO. I make good businesses look as good as they are.</span><a href="mailto:contact@pennio.agency">contact@pennio.agency</a></div></footer>
+
+<!-- Meta Pixel: deferred so it never blocks first paint -->
+<script defer>
+window.addEventListener('load', function () {
+  !function(f,b,e,v,n,t,s)
+  {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+  n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+  if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+  n.queue=[];t=b.createElement(e);t.async=!0;
+  t.src=v;s=b.getElementsByTagName(e)[0];
+  s.parentNode.insertBefore(t,s)}(window, document,'script',
+  'https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init', '1288692886314507');
+  fbq('track', 'PageView');
+});
+</script>
+<noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=1288692886314507&ev=PageView&noscript=1"/></noscript>
+<script src="/theme.js" defer></script>
+<script src="/typography.js" defer></script>
+<script src="/source.js" defer></script>
+<script>
+(function(){
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var io='IntersectionObserver' in window? new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } }); },{threshold:.15}) : null;
+  document.querySelectorAll('[data-reveal]').forEach(function(el){ io? io.observe(el) : el.classList.add('in'); });
+  /* hero: the trail slides out of the last R once the page is in */
+  var hero=document.getElementById('fbHero');
+  requestAnimationFrame(function(){ setTimeout(function(){ hero.classList.add('on'); }, reduce?0:350); });
+  /* the Blurr Effect: ghosts spread behind the can as the slider moves */
+  var r=document.getElementById('fxR'), st=document.getElementById('stage');
+  var main=st.querySelector(':scope > .can'), gs=[].slice.call(st.querySelectorAll('.gc'));
+  function set(){ var v=r.value/100;
+    gs.forEach(function(g){ var k=+g.getAttribute('data-k'), c=g.querySelector('.can');
+      g.style.opacity=v? 1:0;
+      c.style.setProperty('--dx',(-k*v*42)+'%');
+      c.style.opacity=(0.7-k*0.16)*Math.min(1,v*1.6);
+      c.style.filter=reduce?'none':'blur('+(k*v*2.2).toFixed(1)+'px)'; });
+    main.style.setProperty('--dx',(v*36)+'%'); }
+  r.addEventListener('input',set); set();
+  /* tap a colour to copy it */
+  var toast=document.getElementById('csToast'), tt;
+  function say(t){ toast.textContent=t; toast.classList.add('on'); clearTimeout(tt); tt=setTimeout(function(){ toast.classList.remove('on'); },1600); }
+  document.querySelectorAll('.sw').forEach(function(b){ b.addEventListener('click',function(){ var hx=b.getAttribute('data-hex'), name=b.getAttribute('data-name');
+    var done=function(){ say(name+' '+hx+' copied'); }; if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(hx).then(done,function(){ say(name+' is '+hx); }); else say(name+' is '+hx); }); });
+})();
+</script>
+</body>
+</html>
