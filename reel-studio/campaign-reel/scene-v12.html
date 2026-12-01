@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>PENNIO campaign reel, cut 12</title>
+<!-- CUT 12: cut 11 re-voiced from Paul's 1 December recording (voice11/, one file per sentence); the text of each statement starts with its own sentence, timed in seconds (s0, s1), not beats. "Marks I built for founders." is still voice/line-4.
+     CUT 11: cut 10 with the work shown in use. The flat mark wall became a montage of the marks on real things, and each identity now shows its rules and then where people meet it (billboards, packaging, merch, bottles). All pictures are exact crops of Paul's portfolio pages or his supplied PM House renders, at their own aspect.
+     1080 x 1920, about 32 s, 80 BPM (beat = 0.75 s), with Paul's own voice-over. ?v=b swaps the hook for "Customers ask for a discount before they ask what you do."
+     Every picture is shown at its own aspect ratio (data-ar) and never cropped to a frame. The voice lines are in voice/ (cleaned takes); window.VO lists when each starts,
+     and render.js mixes them over the music. No scarcity, no price, no metric. Facts: Brand Check is free, 15 questions, score first. -->
+<style>
+@font-face{font-family:'Inter';font-weight:400;src:url('/fonts/inter-400.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-weight:500;src:url('/fonts/inter-500.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-weight:600;src:url('/fonts/inter-600.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-weight:800;src:url('/fonts/inter-800.woff2') format('woff2')}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#050505;width:1080px;height:1920px;overflow:hidden}
+#root{position:relative;width:1080px;height:1920px;background:#050505;color:#fff;font-family:'Inter',system-ui,sans-serif;overflow:hidden}
+#glow{position:absolute;left:-200px;right:-200px;bottom:-500px;height:1100px;background:radial-gradient(closest-side,rgba(242,101,34,.28),rgba(242,101,34,0))}
+.or{color:#F26522}
+.st{position:absolute;left:96px;right:96px;font-weight:800;letter-spacing:-.035em;line-height:1.03;opacity:0}
+.st .w{display:inline-block}
+#tag{position:absolute;left:96px;top:190px;font-size:30px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.7);opacity:0}
+.work{position:absolute;left:0;top:0;width:1080px;height:1920px;opacity:0}
+.pic{position:absolute;left:96px;top:250px;width:888px;height:960px;border-radius:30px;overflow:hidden;background:#111}
+.pic .in{position:absolute;inset:0;transform-origin:50% 40%}
+.pic img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+.grid2{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:8px;background:#050505}
+.grid2 img{position:static;width:100%;height:100%;min-height:0}
+.nm{position:absolute;left:96px;top:1250px;font-weight:800;font-size:76px;letter-spacing:-.035em;line-height:1}
+.ds{position:absolute;left:96px;right:96px;top:1346px;font-weight:500;font-size:38px;line-height:1.28;color:rgba(255,255,255,.78)}
+#wall{position:absolute;left:0;top:0;width:1080px;height:1920px;opacity:0}
+#wcap{position:absolute;left:96px;right:96px;top:300px;font-weight:800;font-size:78px;letter-spacing:-.035em;line-height:1.04}
+.mt{position:absolute;left:0;top:0;width:1080px;height:1920px;opacity:0}
+.mtp{position:absolute;left:96px;border-radius:28px;overflow:hidden;background:#111;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.mtp img{width:100%;height:100%;display:block}
+.mtl{position:absolute;left:96px;font-weight:600;font-size:40px;color:rgba(255,255,255,.8)}
+#ba{position:absolute;left:0;top:0;width:1080px;height:1920px;opacity:0}
+.bapic{position:absolute;left:96px;width:888px;border-radius:24px;overflow:hidden;background:#fff}
+.bapic img{display:block;width:100%;height:100%;object-fit:cover}
+.balab{position:absolute;left:96px;font-weight:600;font-size:40px;letter-spacing:.02em}
+#paul{position:absolute;left:96px;top:790px;width:600px;height:800px;border-radius:30px;overflow:hidden;opacity:0}
+#paul img{width:100%;height:100%;object-fit:cover;object-position:50% 16%;display:block}
+#paulcap{position:absolute;left:30px;bottom:24px;font-weight:600;font-size:36px;text-shadow:0 2px 14px rgba(0,0,0,.8)}
+#logo{position:absolute;left:96px;top:300px;width:150px;height:150px;border-radius:34px;opacity:0}
+.pill{position:absolute;left:96px;top:1000px;background:#F26522;color:#050505;font-weight:800;font-size:56px;letter-spacing:-.02em;padding:30px 52px;border-radius:999px;opacity:0}
+.fine{position:absolute;left:96px;font-weight:500;font-size:42px;color:rgba(255,255,255,.7);opacity:0}
+</style></head>
+<body>
+<div id="root">
+<div id="glow"></div>
+<div id="stage"></div>
+<div id="tag">Selected work</div>
+
+<div id="wall"><div id="wcap">Marks I built <span class="or">for founders.</span></div><div class="mt" data-ar="1.7877"><div class="mtp"><img src="/work/pm-house/img/billboard.webp" alt=""></div><div class="mtl">PM House</div></div><div class="mt" data-ar="1.0000"><div class="mtp"><img src="/jojo-jewels-brand-identity.webp" alt=""></div><div class="mtl">Jójò Jewels</div></div><div class="mt" data-ar="0.6778"><div class="mtp"><img src="work/tabitha-hand.jpg" alt=""></div><div class="mtl">Tabitha House</div></div><div class="mt" data-ar="0.6769"><div class="mtp"><img src="work/gazel-hand.jpg" alt=""></div><div class="mtl">Gazel Boîte</div></div><div class="mt" data-ar="0.6778"><div class="mtp"><img src="work/mita-tote.jpg" alt=""></div><div class="mtl">Money in the Air</div></div></div>
+
+<div id="ba">
+ <div class="bapic" id="baOld" style="top:260px;height:521px"><img src="work/pm-old.png" alt=""></div><div class="balab" id="baOldL" style="top:802px">April 2024</div>
+ <div class="bapic" id="baNew" style="top:930px;height:476px"><img src="work/pm-new.png" alt=""></div><div class="balab or" id="baNewL" style="top:1428px">Rebuilt</div>
+</div>
+
+<div class="work" id="w0" data-ar="1.1429"><div class="pic"><div class="in grid2"><img src="work/pm-1.jpg" alt=""><img src="work/pm-2.jpg" alt=""><img src="work/pm-3.jpg" alt=""><img src="work/pm-4.jpg" alt=""></div></div><div class="nm">PM House</div><div class="ds">I drew its first mark in 2024 and rebuilt it as a Gantt chart that spells PM.</div></div>
+<div class="work" id="w1" data-ar="1"><div class="pic"><div class="in"><img src="/jojo-jewels-brand-identity.webp" alt=""></div></div><div class="nm">Jójò Jewels</div><div class="ds">Fine jewellery that looks owned, not assembled.</div></div>
+<div class="work" id="w2" data-ar="0.6759"><div class="pic"><div class="in"><img src="work/gazel.jpg" alt=""></div></div><div class="nm">Gazel Boîte</div><div class="ds">Custom packaging that feels like the gift before the gift.</div></div>
+
+<div id="paul"><img src="/paul-oyatowo.webp" alt=""><div id="paulcap">Paul Oyatowo</div></div>
+
+<img id="logo" src="/logo.png" alt="">
+<div class="pill" id="pill">Take the free Brand Check</div>
+<div class="fine" id="url" style="top:1170px">15 questions. You see your score first.</div>
+<div class="fine" id="url2" style="top:1250px;color:#F26522;font-weight:600">pennio.agency/audit</div>
+<div class="fine" id="no" style="top:1390px;color:#fff;font-size:48px;font-weight:600">No deadline. No pressure.</div>
+</div>
+<script>
+var clamp=function(x,a,b){return Math.min(b,Math.max(a,x))};
+var seg=function(t,a,b){return clamp((t-a)/(b-a),0,1)};
+var eo=function(x){return 1-Math.pow(1-x,3)};
+var $=function(id){return document.getElementById(id)};
+function pop(el,p,dy){el.style.opacity=p;el.style.transform='translateY('+((1-eo(p))*(dy===undefined?34:dy))+'px)'}
+var BT=.75; /* one beat at 80 BPM, the music track's tempo */
+var HB=false, s=0;
+function B(n){return n*BT}
+/* cut 10: pain, agitation, solution, in Paul's own voice (voice10/: hook, agitation and turn from the 30 November recording; the rest reused from voice/) */
+var A0=9, T0=24, TL=19.85; /* TL: when "how it looks" starts, the camera moves in on the label then */
+var C={ l3:T0, wall:29, ba:32, pm:37.5, jo:37.5, gz:37.5, pa:37.5, my:60, cta:62.5, pill:62.5, no:66.5, end:69.5 };
+var ST=[
+ {s0:.05,  s1:3.65,  top:500, size:128, h:'Ever panicked before hitting <b>send,</b>'},
+ {s0:3.65, s1:6.25,  top:500, size:112, h:'even though you know what you sell is <b>good?</b>'},
+ {s0:6.25, s1:8.3,   top:520, size:140, h:'That panic <b>costs you.</b>'},
+ {s0:8.3,  s1:10.6,  top:520, size:128, h:'The big client goes <b>quiet.</b>'},
+ {s0:10.6, s1:15.0,  top:470, size:104, h:'The order goes to someone who simply looks more <b>established.</b>'},
+ {s0:15.0, s1:B(T0), top:700, size:136, h:'And you know your work is <b>better.</b>', better:1},
+ {s0:B(T0),s1:TL,    top:330, size:120, h:'It\u2019s not your <b>product.</b>'},
+ {s0:TL,   s1:B(C.wall), top:330, size:120, h:'It\u2019s <b>how it looks.</b>'},
+ {b0:C.my-2.5, b1:C.my, top:360, size:112, h:'I build <b>expressive</b> brands.'},
+ {b0:C.my, b1:C.cta, top:360, size:112, h:'I do the work <b>myself.</b>'}
+].map(function(x){ x.t0=x.s0!==undefined?x.s0:B(x.b0); x.t1=x.s1!==undefined?x.s1:B(x.b1); return x; });
+var V='voice11/';
+window.VO=[{f:V+'hook1.wav',t:.15},{f:V+'hook2.wav',t:3.75},{f:V+'a1.wav',t:6.35},{f:V+'a2.wav',t:8.4},{f:V+'a3.wav',t:10.7},{f:V+'a4.wav',t:15.1},
+ {f:V+'t1.wav',t:B(T0)+.05},{f:V+'t2.wav',t:TL},{f:'voice/line-4.wav',t:B(C.wall)+.05},
+ {f:V+'ba1.wav',t:B(C.ba)+.05},{f:V+'ba2.wav',t:B(C.ba)+2.25},
+ {f:V+'my1.wav',t:B(C.my-2.5)+.05},{f:V+'my2.wav',t:B(C.my)+.05},{f:V+'cta1.wav',t:B(C.pill)+.05},{f:V+'cta2.wav',t:B(C.pill)+1.95}];
+var WK=[];
+var stage=$('stage'), els=ST.map(function(x){var d=document.createElement('div');d.className='st';d.style.top=x.top+'px';d.style.fontSize=x.size+'px';
+  d.innerHTML=x.h.replace(/<b>(.*?)<\/b>/g,'<span class="or">$1</span>');stage.appendChild(d);return d;});
+els.forEach(function(d){var walk=function(n){ if(n.nodeType===3){ var f=document.createDocumentFragment(); n.textContent.split(/(\s+)/).forEach(function(p){ if(/^\s+$/.test(p)||!p){ f.appendChild(document.createTextNode(p)); } else { var w=document.createElement('span'); w.className='w'; w.textContent=p; f.appendChild(w);} }); n.parentNode.replaceChild(f,n); } else if(n.childNodes){ Array.prototype.slice.call(n.childNodes).forEach(walk); } }; Array.prototype.slice.call(d.childNodes).forEach(walk); });
+Array.prototype.forEach.call(document.querySelectorAll('.mt'),function(el){
+  var ar=parseFloat(el.getAttribute('data-ar')),w=Math.min(ar>1.05?1000:888,1100*ar),h=w/ar,top=Math.round(520+(1800-520-h-90)/2);
+  var p=el.querySelector('.mtp'); p.style.width=w+'px'; p.style.height=h+'px'; p.style.top=top+'px'; p.style.left=((1080-w)/2)+'px';
+  el.querySelector('.mtl').style.top=(top+h+34)+'px'; el.querySelector('.mtl').style.left=Math.max(40,(1080-w)/2)+'px';
+});
+/* every picture keeps its own aspect ratio: the box is sized from data-ar (width/height of the source), never cropped to a fixed frame */
+Array.prototype.forEach.call(document.querySelectorAll('.work'),function(el){
+  var ar=parseFloat(el.getAttribute('data-ar')),w=Math.min(888,1100*ar),h=w/ar,pic=el.querySelector('.pic');
+  pic.style.width=w+'px';pic.style.height=h+'px';
+  el.querySelector('.nm').style.top=(250+h+40)+'px'; el.querySelector('.ds').style.top=(250+h+40+96)+'px';
+});
+function statement(i,t){
+  var x=ST[i],d=els[i],ws=d.querySelectorAll('.w'),a=t-x.t0,out=1-seg(t,x.t1-.15,x.t1);
+  if(t<x.t0||t>=x.t1){ d.style.opacity=0; return; }
+  d.style.opacity=out;
+  for(var k=0;k<ws.length;k++){ var p=seg(a,k*.12,k*.12+.28); ws[k].style.opacity=p; ws[k].style.transform='translateY('+((1-eo(p))*40)+'px)'; }
+}
+function render(t){
+  $('glow').style.opacity=.5+.3*Math.sin(t*2.6)+.25*seg(t,B(C.cta),B(C.cta)+.3);
+  for(var i=0;i<ST.length;i++) statement(i,t);
+  /* mark wall: nine tiles, one every half beat */
+  var wa=t-B(C.wall), wo=1-seg(t,B(C.ba)-.15,B(C.ba)); $('wall').style.opacity=seg(wa,0,.25)*wo;
+  /* the marks in use: one picture per 0.6 beat, hard cuts on the music, each at its own aspect */
+  var mts=document.querySelectorAll('.mt'), mlen=B(.6);
+  for(var q=0;q<mts.length;q++){ var m0=.15+q*mlen, on=wa>=m0&&(q==mts.length-1||wa<m0+mlen), p=eo(seg(wa,m0,m0+.22));
+    mts[q].style.opacity=on?1:0; mts[q].firstChild.style.transform='scale('+(.94+.06*p+.03*seg(wa,m0,m0+mlen))+')'; }
+  /* PM House before and after: the old mark on "2024", the rebuild on "Then I rebuilt it" */
+  var ba=t-B(C.ba), bo=1-seg(t,B(C.pm)-.15,B(C.pm)); $('ba').style.opacity=seg(ba,0,.2)*bo;
+  pop($('baOld'),seg(ba,.1,.5),30); pop($('baOldL'),seg(ba,.4,.7),16);
+  var nw=seg(ba,2.3,2.7); pop($('baNew'),nw,30); pop($('baNewL'),seg(ba,2.65,2.95),16);
+  /* work cards */
+  WK.forEach(function(w){
+    var el=$(w.id), a=t-w.t0, d=w.t1-w.t0;
+    if(t<w.t0||t>=w.t1){ el.style.opacity=0; return; }
+    var inn=eo(seg(a,0,.3)), out=1-seg(t,w.t1-.12,w.t1);
+    el.style.opacity=inn*out;
+    el.querySelector('.pic').style.transform='translateY('+((1-inn)*40)+'px)';
+    el.querySelector('.in').style.transform='scale('+(1+.06*seg(a,0,d))+')';
+    pop(el.querySelector('.nm'),seg(a,.25,.55),20); pop(el.querySelector('.ds'),seg(a,.45,.8),20);
+  });
+  $('tag').style.opacity=seg(t,B(C.pm),B(C.pm)+.3)*(1-seg(t,B(C.pa)-.15,B(C.pa)));
+  var pin=seg(t,B(C.my-2.5)+.3,B(C.my-2.5)+.8), pl=pin*(1-seg(t,B(C.cta)-.2,B(C.cta))); $('paul').style.opacity=pl; $('paul').style.transform='translateY('+((1-eo(pin))*40)+'px)';
+  /* close */
+  var e=t-B(C.pill);
+  pop($('logo'),seg(e,0,.4),24);
+  var h=$('pill'); pop(h,seg(e,.3,.7),26); h.style.transform+=' scale('+(1+.02*Math.sin(e*5)*seg(e,.7,1.0))+')';
+  pop($('url'),seg(e,1.9,2.3),18); pop($('url2'),seg(e,2.4,2.8),18); pop($('no'),seg(t,B(C.no),B(C.no)+.4),18);
+}
+
+/* the work behind the marks: each identity with the rules that hold it together. Pictures are exact crops of the portfolio pages
+   (aspect kept); palette names and colours are sampled from Paul's own palette swatches; rule lines are the portfolio's wording. */
+var SYS=[
+ {b0:37.5,b1:40.5,eye:'PM House · the rules',title:'Same idea, <b>rebuilt.</b>',img:'/audit/img/pm-construction.webp',ar:652/401,rules:['One stroke weight.','Every corner clipped at 45°.','Every gap the same 8 units.'],sw:[['Blueprint Indigo','#2b1fa7'],['Night Shift','#110e39'],['Site Amber','#f5a51c'],['Drafting Paper','#f7f3ea'],['Grid Lilac','#dcd8f3']]},
+ {b0:44.5,b1:47.0,eye:'Jójò Jewels · the system',title:'One mark, <b>four surfaces.</b>',img:'/audit/img/jojo-mosaic.webp',ar:1,rules:[],sw:[['Forest','#0e3b2e'],['Gold','#c9a949'],['Sage','#dde5be'],['Chalk','#e3e3e5']]},
+ {b0:47.0,b1:49.0,eye:'Gazel Boîte · the system',title:'The identity <b>system.</b>',img:'work/gazel-system.png',ar:1251/700,rules:[],sw:[['Ink','#161511'],['Parchment','#f7f3ea'],['Kraft','#b78b5e'],['Clay','#a84d32'],['Sand','#e8dbc8']]}
+];
+var lum=function(h){var n=parseInt(h.slice(1),16),r=(n>>16)/255,g=(n>>8&255)/255,b=(n&255)/255;return .2126*r+.7152*g+.0722*b;};
+SYS.forEach(function(S,i){
+  var el=document.createElement('div'); el.className='sys'; el.style.cssText='position:absolute;inset:0;opacity:0';
+  var w=Math.min(888,760*S.ar), h=w/S.ar, top=380, html='<div style="position:absolute;left:96px;top:190px;font-size:30px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#F26522">'+S.eye+'</div>'+
+    '<div style="position:absolute;left:96px;right:96px;top:240px;font-size:84px;font-weight:800;letter-spacing:-.035em;line-height:1">'+S.title.replace(/<b>(.*?)<\/b>/g,'<span class="or">$1</span>')+'</div>'+
+    '<div class="sys-pic" style="position:absolute;left:96px;top:'+top+'px;width:'+w+'px;height:'+h+'px;border-radius:22px;overflow:hidden;background:#111"><img src="'+S.img+'" style="width:100%;height:100%;object-fit:cover;display:block"></div>';
+  var y=top+h+44;
+  S.rules.forEach(function(r){ html+='<div class="sys-r" style="position:absolute;left:96px;right:96px;top:'+y+'px;font-size:50px;font-weight:700;letter-spacing:-.02em;opacity:0">'+r+'</div>'; y+=72; });
+  if(S.sw.length){ var cw=(888-(S.sw.length-1)*10)/S.sw.length; if(S.rules.length) y+=12;
+    S.sw.forEach(function(c,k){ html+='<div class="sys-c" style="position:absolute;left:'+(96+k*(cw+10))+'px;top:'+y+'px;width:'+cw+'px;height:150px;border-radius:14px;background:'+c[1]+';opacity:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)"><span style="position:absolute;left:14px;bottom:12px;font-size:'+(cw<180?22:26)+'px;font-weight:600;color:'+(lum(c[1])>.5?'#111':'#fff')+'">'+c[0]+'</span></div>'; }); }
+  el.innerHTML=html; $('root').appendChild(el); S.el=el;
+  /* a title that wraps to two lines pushes everything under it down, so it never runs into the picture */
+  var th=el.children[1].offsetHeight, dy=Math.max(0,240+th+44-top);
+  if(dy) el.querySelectorAll('.sys-pic,.sys-r,.sys-c').forEach(function(n){ n.style.top=(parseFloat(n.style.top)+dy)+'px'; });
+});
+function sysRender(t){
+  SYS.forEach(function(S){ var a=t-B(S.b0), on=t>=B(S.b0)&&t<B(S.b1);
+    if(!on){ S.el.style.opacity=0; return; }
+    S.el.style.opacity=seg(a,0,.25)*(1-seg(t,B(S.b1)-.15,B(S.b1)));
+    var pic=S.el.querySelector('.sys-pic'); pic.style.transform='translateY('+((1-eo(seg(a,0,.35)))*40)+'px) scale('+(1+.03*seg(a,0,B(S.b1-S.b0)))+')';
+    S.el.querySelectorAll('.sys-r').forEach(function(r,k){ pop(r,seg(a,.5+k*.55,.85+k*.55),24); });
+    S.el.querySelectorAll('.sys-c').forEach(function(c,k){ pop(c,seg(a,.35+k*.12,.65+k*.12),20); });
+  });
+}
+/* where people meet it: each identity in use, one picture per step, each at its own aspect, with what it is under it */
+var I='/work/pm-house/img/';
+var APP=[
+ {b0:40.5,b1:44.5,eye:'PM House · in use',title:'Where people <b>meet it.</b>',p:[[I+'billboard-2.webp',1600/895,'Billboard'],[I+'reception.webp',1600/895,'Reception'],[I+'tee-hoodie.webp',1600/1064,'Tee and hoodie'],[I+'tote-mug.webp',1600/801,'Tote and mug']]},
+ {b0:49.0,b1:52.5,eye:'Gazel Boîte · in use',title:'The gift before <b>the gift.</b>',p:[['work/gz-1.jpg',412/360,'Mailer box'],['work/gz-2.jpg',412/360,'Debossed band'],['work/gz-3.jpg',412/360,'Seal sticker'],['work/gz-4.jpg',412/360,'Unboxing']]},
+ {b0:52.5,b1:54.5,eye:'Tabitha House · in use',title:'Two lines, <b>one house.</b>',p:[['work/tab-2.jpg',560/558,'Crafts tote'],['work/tab-3.jpg',559/558,'Fragrance box']]},
+ {b0:54.5,b1:57.5,eye:'Money in the Air · in use',title:'Out in <b>the world.</b>',p:[['work/mita-2.jpg',422/223,'Posters'],['work/mita-3.jpg',420/237,'Business card'],['work/mita-4.jpg',422/237,'Outdoor']]}
+];
+APP.forEach(function(S){
+  var el=document.createElement('div'); el.style.cssText='position:absolute;inset:0;opacity:0';
+  var html='<div style="position:absolute;left:96px;top:190px;font-size:30px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#F26522">'+S.eye+'</div>'+
+    '<div class="ap-t" style="position:absolute;left:96px;right:96px;top:240px;font-size:84px;font-weight:800;letter-spacing:-.035em;line-height:1">'+S.title.replace(/<b>(.*?)<\/b>/g,'<span class="or">$1</span>')+'</div>';
+  /* centred in the space under the title; wide pictures may run to 1000 px so they read on a phone */
+  S.p.forEach(function(q){ var w=Math.min(q[1]>1.05?1000:888,1080*q[1]), h=w/q[1], y=Math.round(400+(1800-400-h-90)/2), x=Math.round((1080-w)/2);
+    html+='<div class="ap" style="position:absolute;inset:0;opacity:0"><div class="ap-p" style="position:absolute;left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px;border-radius:24px;overflow:hidden;background:#111;box-shadow:0 30px 80px rgba(0,0,0,.5)"><img src="'+q[0]+'" style="width:100%;height:100%;display:block"></div>'+
+      '<div class="ap-l" style="position:absolute;left:'+Math.max(x,40)+'px;top:'+(y+h+36)+'px;font-size:44px;font-weight:600;color:rgba(255,255,255,.85)">'+q[2]+'</div></div>'; });
+  el.innerHTML=html; $('root').appendChild(el); S.el=el;
+});
+function appRender(t){
+  APP.forEach(function(S){ var a=t-B(S.b0), on=t>=B(S.b0)&&t<B(S.b1);
+    if(!on){ S.el.style.opacity=0; return; }
+    S.el.style.opacity=seg(a,0,.2)*(1-seg(t,B(S.b1)-.12,B(S.b1)));
+    var ps=S.el.querySelectorAll('.ap'), step=B(S.b1-S.b0)/ps.length;
+    ps.forEach(function(p,k){ var t0=k*step, on=a>=t0&&(k==ps.length-1||a<t0+step), e=eo(seg(a,t0,t0+.25));
+      p.style.opacity=on?e:0; p.firstChild.style.transform='translateY('+((1-e)*36)+'px) scale('+(1+.035*seg(a,t0,t0+step))+')';
+      pop(p.lastChild,seg(a,t0+.12,t0+.4),16); });
+  });
+}
+/* the turn as a picture: a real product (Tabitha House), then the camera moves in on the label, the part that was designed */
+(function(){ var el=document.createElement('div'); el.id='prod'; el.style.cssText='position:absolute;left:96px;top:620px;width:888px;height:888px;border-radius:26px;overflow:hidden;opacity:0;box-shadow:0 30px 80px rgba(0,0,0,.5)';
+  el.innerHTML='<img src="/tabitha-house-of-fragrance-brand-identity.webp" style="width:100%;height:100%;display:block;transform-origin:48% 52%">'; $('root').appendChild(el); })();
+var prodImg=null;
+function prodRender(t){ var el=$('prod'); prodImg=prodImg||el.querySelector('img'); var a=t-B(T0), on=t>=B(T0)&&t<B(C.wall);
+  if(!on){ el.style.opacity=0; return; }
+  el.style.opacity=seg(a,0,.3)*(1-seg(t,B(C.wall)-.2,B(C.wall)));
+  el.style.transform='translateY('+((1-eo(seg(a,0,.4)))*40)+'px)';
+  var z=1+.04*seg(a,0,TL-B(T0))+1.1*eo(seg(t,TL,TL+.9)); prodImg.style.transform='scale('+z+')'; }
+/* the emotional line pushes in slowly */
+function betterRender(t){ var i=ST.findIndex(function(x){return x.better;}); if(i<0) return; var d=els[i]; if(t>=ST[i].t0&&t<ST[i].t1){ d.style.transform='scale('+(1+.05*seg(t,ST[i].t0,ST[i].t1))+')'; d.style.transformOrigin='0 50%'; } }
+var _render0=render; render=function(t){ _render0(t); sysRender(t); appRender(t); prodRender(t); betterRender(t); };
+window.CUES=[C.wall,C.ba,C.pm,C.pa,C.cta,C.pill,C.end]; /* beats, for audio-orig.py */
+window.render=render; window.DURATION=C.end*BT; render(0);
+</script></body></html>
