@@ -1495,6 +1495,7 @@ body.auth-locked>*:not(#authGate):not(script):not(style){display:none!important}
     <button class="btn ic tp-stop" id="tpStop" type="button" aria-label="Stop" title="Stop and return to the start"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1.6"/></svg></button>
     <div class="rec-group">
       <button class="btn tp-rec" id="vrec" type="button" aria-label="Record" title="Record" style="display:none"><span class="rl-dot" aria-hidden="true">●</span><span class="rl-word">Record</span></button>
+      <button class="btn tp-recpause" id="vpause" type="button" aria-label="Pause recording" hidden><span aria-hidden="true">❚❚</span><span class="rl-word">Pause</span></button><button class="btn tp-recstop" id="vstop" type="button" aria-label="Stop recording" title="Stop recording" hidden><span aria-hidden="true">■</span><span class="rl-word">Stop</span></button>
       <button class="btn ic tp-reccfg" id="recCfg" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="recPop" aria-label="Record settings" title="Record settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
     </div>
         <button class="tpval" id="tpVal" aria-expanded="false" aria-label="Tempo, swing and more"><span class="tpv-n"><b id="tpBpm">104</b><span>BPM</span></span><span class="pos-d" id="posDotsM"><i></i><i></i><i></i><i></i></span></button>
@@ -1678,12 +1679,12 @@ body.auth-locked>*:not(#authGate):not(script):not(style){display:none!important}
     <small id="magicNote" class="tight-note">Auto-tune, Double and Harmony are off.</small>
     <div class="song-row" id="songRow" aria-label="Song recorder">
       <span class="song-pos" id="songPos">Song 0:00 / 3:00</span>
-      <button type="button" class="btn" id="songBack" title="Go back four bars to redo a part">&#8630; 4 bars</button>
+      <button type="button" class="btn" id="songEnd" title="Carry on from the end of what you have sung">Carry on</button><button type="button" class="btn" id="songBack" title="Go back four bars to redo a part">&#8630; 4 bars</button>
       <button type="button" class="btn" id="songStart" title="Go to the start of the song">Start</button>
       <span class="tight-row"><button class="sw" id="swAdlib" role="switch" aria-checked="false" aria-label="Record adlibs on top"><i></i></button><b>Adlib layer</b></span>
       <button type="button" class="btn" id="songNew" title="Clear the song and start again">New song</button>
     </div>
-    <small class="tight-note" id="songNote">Record sings from the song position over the beat. Tap again to pause; Record carries on from there. Go back to redo a part.</small>
+    <small class="tight-note" id="songNote">Record sings over the beat. Pause keeps what you sang and Resume carries on from that bar. Stop ends the recording. Carry on picks up where you stopped; 4 bars back redoes a part.</small>
     <div class="take-list" id="takeList" hidden></div>
     <small id="tightNote" class="tight-note">Off: your voice plays exactly as recorded.</small>
     <canvas id="wave" width="900" height="192"></canvas>
@@ -4594,6 +4595,7 @@ if(!inClaude && navigator.mediaDevices && window.MediaRecorder){ vrec.style.disp
 { const rl=document.getElementById("recLen"); if(rl){ const paint=()=>rl.querySelectorAll("button").forEach(b=>b.classList.toggle("on",+b.dataset.s===VOICE_MAX_SEC)); paint();
   rl.addEventListener("click",e=>{ const b=e.target.closest("button[data-s]"); if(!b) return; VOICE_MAX_SEC=+b.dataset.s; try{ localStorage.setItem("ps.recLen",String(VOICE_MAX_SEC)); }catch(err){} paint(); toast("Takes now stop at "+b.textContent+"."); }); } }
 document.getElementById("songBack").onclick=()=>{ song.pos=Math.max(0,(Math.floor(song.pos/barSec()+1e-6)-4)*barSec()); paintSong(); toast("Record now starts at bar "+(Math.floor(song.pos/barSec()+1e-6)+1)+" and replaces only what you sing again."); };
+document.getElementById("songEnd").onclick=()=>{ const L=songLen(); if(!L){ toast("Nothing sung yet. Record starts at the top."); return; } song.pos=Math.min(L,VOICE_MAX_SEC); paintSong(); toast("Record now carries on from bar "+(Math.floor(song.pos/barSec()+1e-6)+1)+"."); };
 document.getElementById("songStart").onclick=()=>{ song.pos=0; paintSong(); toast("Record now starts at the top of the song."); };
 document.getElementById("swAdlib").onclick=()=>{ song.adlibMode=!song.adlibMode; paintSong(); toast(song.adlibMode?"Adlib layer on: Record adds on top of your vocal.":"Adlib layer off: Record sings the main vocal."); };
 setTimeout(()=>{ try{ paintSong(); }catch(e){} },0);
@@ -4621,39 +4623,68 @@ function recordStart(stream){
     r.start();
   });
 }
+/* Record, Pause and Stop are three buttons (Paul, December 2026: Stop must never mean pause).
+   A recording session runs from Record to Stop. The timer shows this session's recorded time: it starts at 0:00, freezes while
+   paused and carries on when resumed. Over the beat, each Pause keeps what was sung as a take on the song timeline and Resume
+   carries on from the bar you paused in (with the count-in); without the beat, Pause and Resume pause the one recording. */
 let recBeatStart=null;
 let songB0=0, prevRaw=null, prevOff=0;
-vrec.onclick=async()=>{
-  if(mrec&&mrec.state==="recording"){ mrec.stop(); return; }
-  prevRaw=rawBuf; prevOff=vocalOffset+vocalNudge/-1000;
+let sess=null; /* {state:"rec"|"paused", over, acc, segT0, lead, busy, ending} */
+const vpause=document.getElementById("vpause"), vstop=document.getElementById("vstop");
+function sessTime(){ if(!sess) return 0; let t=sess.acc; if(sess.state==="rec"&&sess.segT0) t+=Math.max(0,(Date.now()-sess.segT0)/1000-sess.lead); return t; }
+function paintRecUI(){
+  const on=!!sess, t=Math.floor(sessTime()), tt=Math.floor(t/60)+":"+String(t%60).padStart(2,"0");
+  if(!on){ setRecLabel(false); vpause.hidden=true; vstop.hidden=true; vrec.disabled=false; return; }
+  vrec.innerHTML='<span class="rl-dot" aria-hidden="true">●</span><span class="rl-time">'+tt+'</span>'+(sess.state==="paused"?'<span class="rl-word">Paused</span>':'');
+  vrec.classList.toggle("is-rec",sess.state==="rec"); vrec.classList.toggle("is-paused",sess.state==="paused");
+  vrec.setAttribute("aria-label",(sess.state==="paused"?"Paused at ":"Recording, ")+tt); vrec.disabled=true;
+  vpause.hidden=false; vstop.hidden=false; vpause.disabled=!!sess.busy&&sess.state==="paused";
+  vpause.innerHTML=sess.state==="rec"?'<span aria-hidden="true">❚❚</span><span class="rl-word">Pause</span>':'<span class="rl-dot" aria-hidden="true">●</span><span class="rl-word">Resume</span>';
+  vpause.setAttribute("aria-label",sess.state==="rec"?"Pause recording":"Resume recording"); vpause.classList.toggle("is-resume",sess.state!=="rec");
+}
+function endSession(){
+  clearInterval(mtimer); mtimer=null; hideCount(); recClick=false;
+  if(mstream){ mstream.getTracks().forEach(t=>t.stop()); mstream=null; }
+  const over=sess&&sess.over; sess=null; mrec=null; paintRecUI(); if(playing) stop();
+  if(over){ song.pos=0; paintSong(); }
+}
+/* one segment: open (or reuse) the mic, count in, run the beat from the song position, record until Pause or Stop */
+async function startSegment(){
   ensureAudio();
+  if(playing) stop();
+  if(!mstream) mstream=await openMic(false,true);
+  const {r,chunks,t0}=await recordStart(mstream); mrec=r; mchunks=chunks;
+  const seg={r,chunks,recBeatStart:null,songB0:0,ending:false,quiet:false};
+  recBeatStart=null;
+  if(ac.state!=="running"){ try{ await ac.resume(); }catch(e){} }
+  const bd=beatDur(), lead=recSet.count? 4*bd : 0, tStart=ac.currentTime+.25+lead;
+  const beatIn=recSet.over && recSet.count && recSet.beat;
+  if(recSet.count){
+    setTransportOutput(.85);
+    for(let k=0;k<4;k++){ const tk=tStart-lead+k*bd; if(recSet.click||!beatIn) clickAt(ac,tk,k===0); setTimeout(()=>showCount(String(4-k)),Math.max(0,(tk-ac.currentTime)*1000)); }
+    setTimeout(()=>{ showCount("Sing",true); setTimeout(hideCount,500); },Math.max(0,(tStart-ac.currentTime)*1000));
+  }
+  if(recSet.over){
+    recClick=recSet.click;
+    recBeatStart=tStart-t0; seg.recBeatStart=recBeatStart;
+    songB0=Math.max(0,Math.floor(song.pos/barSec()+1e-6)); if(songB0*barSec()>=VOICE_MAX_SEC-1){ songB0=0; song.pos=0; } seg.songB0=songB0;
+    if(beatIn) start(tStart-lead,songB0,1); else start(tStart,songB0);
+    setTimeout(()=>{ if(mrec&&mrec.state==="recording" && ac.state!=="running") toast("Your phone paused the sound when the mic opened. Stop, tap play once, then Record again."); },900);
+  }else{
+    recClick=false;
+    if(!sess.acc) toast("Recording clean voice. Turn on Record over the beat when you want the groove during the take.");
+  }
+  sess.state="rec"; sess.segT0=Date.now(); sess.lead=recSet.over? .25+lead : 0; sess.seg=seg;
+  r.onstop=()=>finishSegment(seg);
+  paintRecUI(); npUpdate();
+}
+async function finishSegment(seg){
+  hideCount(); recClick=false;
+  if(seg.ending) endSession(); else if(playing) stop();
+  if(sess) sess.busy=true; paintRecUI();
+  const over=seg.recBeatStart!=null;
   try{
-    if(playing) stop();
-    mstream=await openMic(false,true);
-    const {r,chunks,t0}=await recordStart(mstream); mrec=r; mchunks=chunks;
-    recBeatStart=null;
-    if(ac.state!=="running"){ try{ await ac.resume(); }catch(e){} }
-    const bd=beatDur(), lead=recSet.count? 4*bd : 0, tStart=ac.currentTime+.25+lead;
-    const beatIn=recSet.over && recSet.count && recSet.beat;
-    if(recSet.count){
-      setTransportOutput(.85);
-      for(let k=0;k<4;k++){ const tk=tStart-lead+k*bd; if(recSet.click||!beatIn) clickAt(ac,tk,k===0); setTimeout(()=>showCount(String(4-k)),Math.max(0,(tk-ac.currentTime)*1000)); }
-      setTimeout(()=>{ showCount("Sing",true); setTimeout(hideCount,500); },Math.max(0,(tStart-ac.currentTime)*1000));
-    }
-    if(recSet.over){
-      recClick=recSet.click;
-      recBeatStart=tStart-t0;
-      songB0=Math.max(0,Math.floor(song.pos/barSec()+1e-6)); if(songB0*barSec()>=VOICE_MAX_SEC-1){ songB0=0; song.pos=0; }
-      if(beatIn) start(tStart-lead,songB0,1); else start(tStart,songB0);
-      setTimeout(()=>{ if(mrec&&mrec.state==="recording" && ac.state!=="running") toast("Your phone paused the sound when the mic opened. Stop, tap play once, then Record again."); },900);
-    }else{
-      recClick=false;
-      toast("Recording clean voice. Turn on Record over the beat when you want the groove during the take.");
-    }
-    mrec.onstop=async()=>{
-      clearInterval(mtimer); hideCount(); mstream.getTracks().forEach(t=>t.stop()); setRecLabel(false); recClick=false;
-      const over=recBeatStart!=null; if(playing) stop();
-      const blob=new Blob(mchunks,{type:mrec.mimeType||"audio/webm"});
+      const blob=new Blob(seg.chunks,{type:seg.r.mimeType||"audio/webm"});
       try{
         pushHist();
         const takeName="Recording "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
@@ -4665,33 +4696,62 @@ vrec.onclick=async()=>{
           /* a voice already in the session (an earlier take, or a song reopened later) becomes the start of the song, lined up as it plays */
           if(!song.main&&!song.adlib&&prevRaw&&prevRaw.sampleRate===sr){ const sk=Math.round(Math.max(0,prevOff)*sr), d0=prevRaw.getChannelData(0); song.main=d0.slice(sk,sk+Math.floor(VOICE_IMPORT_MAX_SEC*sr)); }
           const mono=new Float32Array(dec.length); for(let c=0;c<dec.numberOfChannels;c++){ const d=dec.getChannelData(c); for(let i=0;i<d.length;i++) mono[i]+=d[i]/dec.numberOfChannels; }
-          const skip=Math.max(0,Math.round((recBeatStart+(latMs!=null?latMs:+latEl.value)/1000)*sr)), startSec=songB0*barSec();
+          const skip=Math.max(0,Math.round((seg.recBeatStart+(latMs!=null?latMs:+latEl.value)/1000)*sr)), startSec=seg.songB0*barSec();
           const room=Math.max(0,Math.floor((VOICE_MAX_SEC-startSec)*sr)), data=mono.slice(skip,skip+room);
-          if(data.length<sr*.3){ toast("That was too short to keep. Record again."); if(playing) stop(); return; }
+          if(data.length<sr*.3){ if(!seg.quiet) toast("That was too short to keep."); if(playing) stop(); return; }
           const layer=song.adlibMode?"adlib":"main"; writeInto(layer,Math.round(startSec*sr),data);
           const tk={n:++song.seq,layer,start:startSec,end:startSec+data.length/sr,data}; song.takes.push(tk); if(song.takes.length>24) song.takes.shift();
           song.pos=Math.min(VOICE_MAX_SEC,tk.end);
           await rebuildSongVoice(takeName);
           window.dispatchEvent(new CustomEvent("pennio:voice-take",{detail:{blob,name:takeName}}));
           paintSong(); setTimeout(()=>{ try{ tk.s=scoreTake(tk); }catch(e){ console.warn('take score',e); } renderTakes(); },30);
-          toast((layer==="adlib"?"Adlib kept":"Kept")+" "+fmtT(tk.start)+" to "+fmtT(tk.end)+". Record carries on from bar "+(Math.floor(song.pos/barSec()+1e-6)+1)+", or go back to redo a part.");
+          toast((layer==="adlib"?"Adlib kept":"Kept")+" "+fmtT(tk.start)+" to "+fmtT(tk.end)+(seg.ending?". Stopped. Record starts a new pass from the top; Carry on picks up where you left off.":". Paused. Resume carries on from bar "+(Math.floor(song.pos/barSec()+1e-6)+1)+"."));
           nudgeAfterRecording(); return;
         }
         await loadVoice(ab,takeName,false);
         /* the Playlist keeps every take as its own clip, so the one Record button feeds both the voice engine and the arrangement */
         window.dispatchEvent(new CustomEvent("pennio:voice-take",{detail:{blob,name:takeName}}));
         if(over){
-          vocalOffset=Math.max(0, recBeatStart + (latMs!=null?latMs:+latEl.value)/1000);
+          vocalOffset=Math.max(0, seg.recBeatStart + (latMs!=null?latMs:+latEl.value)/1000);
           LAY.full=true; LAY.vox=false; renderLayers(); saveSoon();
           start(); toast(latMs!=null? "Recorded on the beat. Use Timing in Layers to fine-tune." : "Recorded. Measure your delay once for tighter timing.");
         } else toast("Recorded and saved. Press play.");
         nudgeAfterRecording();
       }catch(e){ vmeta.textContent="That recording could not be read. Try again."; }
-    };
+  }finally{ if(seg.ending&&over){ song.pos=0; paintSong(); } if(sess){ sess.busy=false; paintRecUI(); } }
+}
+function pauseRec(){
+  if(!sess||sess.state!=="rec"||!mrec) return;
+  sess.acc=sessTime(); sess.segT0=0; sess.state="paused";
+  if(sess.over){ mrec.stop(); } else { try{ mrec.pause(); }catch(e){} }
+  paintRecUI();
+}
+async function resumeRec(){
+  if(!sess||sess.state!=="paused"||sess.busy) return;
+  if(sess.over){ try{ await startSegment(); }catch(e){ toast(micMessage(e)); endSession(); } return; }
+  try{ mrec.resume(); }catch(e){} sess.state="rec"; sess.segT0=Date.now(); sess.lead=0; paintRecUI();
+}
+function stopRec(){
+  if(!sess) return;
+  const live=mrec&&mrec.state!=="inactive";
+  if(live){ if(sess.seg) sess.seg.ending=true; if(sess.state==="rec") sess.acc=sessTime(); try{ mrec.stop(); }catch(e){ endSession(); } }
+  else endSession();
+}
+vpause.onclick=()=>{ if(!sess) return; if(sess.state==="rec") pauseRec(); else resumeRec(); };
+vstop.onclick=stopRec;
+window.PennioRec={ state:()=>sess?{state:sess.state,over:!!sess.over,time:+sessTime().toFixed(2),busy:!!sess.busy}:null, pause:pauseRec, resume:resumeRec, stop:stopRec };
+vrec.onclick=async()=>{
+  if(sess) return; /* Record only starts; Pause and Stop do the rest */
+  prevRaw=rawBuf; prevOff=vocalOffset+vocalNudge/-1000;
+  sess={state:"rec",over:!!recSet.over,acc:0,segT0:0,lead:0,busy:false};
+  try{
+    await startSegment();
     mstart=Date.now();
-    npUpdate();
-    mtimer=setInterval(()=>{ const el=(Date.now()-mstart)/1000; if(recBeatStart!=null){ const at=songB0*barSec()+Math.max(0,el-(recSet.count?4*beatDur():0)-.25); setRecLabel(true,Math.floor(at)); paintSong(at); if(at>=VOICE_MAX_SEC) mrec.stop(); } else { const s2=Math.floor(el); setRecLabel(true,s2); if(s2>=VOICE_MAX_SEC) mrec.stop(); } },250);
-  }catch(e){ const blocked=e&&(e.name==="NotAllowedError"||e.name==="NotReadableError"); if(!blocked){ vrec.style.display="none"; recOpts.hidden=true; } toast(micMessage(e)); }
+    clearInterval(mtimer);
+    mtimer=setInterval(()=>{ if(!sess) return; paintRecUI();
+      if(sess.state==="rec"&&recBeatStart!=null&&sess.over){ const el=(Date.now()-sess.segT0)/1000, at=sess.seg.songB0*barSec()+Math.max(0,el-sess.lead); paintSong(at); if(at>=VOICE_MAX_SEC) stopRec(); }
+      else if(sess.state==="rec"&&sessTime()>=VOICE_MAX_SEC) stopRec(); },250);
+  }catch(e){ sess=null; paintRecUI(); const blocked=e&&(e.name==="NotAllowedError"||e.name==="NotReadableError"); if(!blocked){ vrec.style.display="none"; recOpts.hidden=true; } toast(micMessage(e)); }
 };
 /* measure the round trip: play clicks through the speaker, hear them on the mic */
 document.getElementById("latTest").onclick=async()=>{
@@ -6855,6 +6915,14 @@ body.studio-shell .shell-notices>[hidden]{display:none!important}
 .studio-tp .tp-rec.is-rec{background:var(--danger);border-color:var(--danger);color:#fff}
 .studio-tp .tp-rec.is-rec .rl-dot{color:#fff}
 .studio-tp .tp-reccfg{width:30px;min-width:30px;border-left:0;border-radius:0 8px 8px 0}
+.studio-tp .tp-rec:disabled{opacity:1;cursor:default}
+.studio-tp .tp-rec.is-paused{background:var(--surface-2);border-color:var(--danger);color:var(--text)}
+.studio-tp .tp-rec .rl-time{font-variant-numeric:tabular-nums;font-weight:700}
+.studio-tp .tp-recpause,.studio-tp .tp-recstop{min-width:44px;min-height:44px;padding:0 10px;gap:6px;border-radius:0;border-left:0;font-weight:600}
+.studio-tp .tp-recpause .rl-dot{color:var(--danger)}
+.studio-tp .tp-recstop{border-radius:0 8px 8px 0}
+.studio-tp .tp-recstop:not([hidden])+.tp-reccfg{display:none}
+.studio-tp .tp-recpause[hidden],.studio-tp .tp-recstop[hidden]{display:none}
 .studio-tp .tp-reccfg[aria-expanded="true"],.studio-tp .tp-panel[aria-expanded="true"]{background:var(--surface-2);border-color:var(--tp)}
 .studio-tp #vrec[style*="none"]+.tp-reccfg{display:none}
 .studio-tp .tpval{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:52px;min-height:44px;padding:0 8px;border:1px solid var(--border);border-radius:8px;gap:0;flex:none}
@@ -6882,7 +6950,7 @@ body.studio-shell .shell-notices>[hidden]{display:none!important}
 .studio-tp .navrow .nv-t{flex:none;font-size:11px;color:var(--ts);text-align:right;white-space:nowrap}
 .studio-tp .tp-spacer+.pos{order:0}
 @media (max-width:560px){
-  .studio-tp .tp-rec .rl-word{display:none}
+  .studio-tp .tp-rec .rl-word,.studio-tp .tp-recstop .rl-word{display:none}.studio-tp .tp-recpause:not(.is-resume) .rl-word{display:none}
   .studio-tp .navrow .nv-t{display:none}
   .studio-tp .navrow #nvStart,.studio-tp .navrow #nvBack,.studio-tp .navrow #nvFwd{width:36px;min-width:36px}
 }
@@ -7668,7 +7736,7 @@ playBtn.onclick=e=>{
   }else grooveClick&&grooveClick.call(playBtn,e);
   paintPlay();
 };
-$("tpStop").addEventListener("click",()=>{beat()?.stop();daw()?.stop();paintPlay();});
+$("tpStop").addEventListener("click",()=>{if(window.PennioRec&&PennioRec.state())PennioRec.stop();beat()?.stop();daw()?.stop();paintPlay();});
 const ICON_PLAY='<path d="M28 24.5l11 7.5-11 7.5z"/>',ICON_STOP='<path d="M26.5 25h4v14h-4zM33.5 25h4v14h-4z"/>';
 function paintPlay(){
   const on=anyPlaying(),glyph=$("playIcon");
