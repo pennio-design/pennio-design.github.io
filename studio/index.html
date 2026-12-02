@@ -7070,6 +7070,29 @@ body.studio-shell .dash-modal-backdrop:not([hidden]){position:fixed;inset:0;z-in
   #sv-pattern .row .ms button{height:100%;max-height:20px;width:auto;aspect-ratio:1;min-width:0;min-height:0;padding:0;font-size:7px;line-height:1;align-self:center}
   #sv-pattern .addrows .addrow{min-height:24px}
 }
+/* Phones: the lane rows stop shrinking to fit the screen (they reached 8 to 12 px and hid M, S and H).
+   The grid scrolls instead, so every lane keeps its Mute, Solo and Hold buttons at a size a thumb can hit. */
+@media (max-width:559px) and (pointer:coarse){
+  #sv-pattern .grid{overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #sv-pattern #rows{flex:none}
+  #sv-pattern{--namew:118px}
+  #sv-pattern .row{flex:none;height:46px;min-height:46px}
+  #sv-pattern .row .name{flex-direction:column;align-items:stretch;justify-content:center;gap:2px}
+  #sv-pattern .row .nmb{flex:none;height:auto;padding:0 2px}
+  #sv-pattern .row .nmb b{font-size:10px}
+  #sv-pattern .row .ms{display:flex!important;flex:none;gap:3px}
+  #sv-pattern .row .ms button{flex:1 1 0;width:auto;height:26px;min-width:0;min-height:0;padding:0;font-size:11px;border-radius:6px}
+  #sv-pattern .row .ms .eye{display:none}
+}
+@media (max-height:520px) and (pointer:coarse){
+  #sv-pattern .grid{overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #sv-pattern #rows{flex:none}
+  #sv-pattern{--namew:196px}
+  #sv-pattern .row{flex:none;height:32px;min-height:32px}
+  #sv-pattern .row .ms{height:auto;align-items:center;gap:3px}
+  #sv-pattern .row .ms button{height:28px;max-height:none;width:32px;aspect-ratio:auto;font-size:11px;border-radius:6px}
+  #sv-pattern .row .nmb b{font-size:11px}
+}
 /* Voice view fits too */
 #sv-voice{display:flex;flex-direction:column;gap:8px;overflow:hidden;padding:8px 10px}
 #sv-voice #voiceCard{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;margin:0;padding:0;border:0}
