@@ -1528,6 +1528,7 @@ body.auth-locked>*:not(#authGate):not(script):not(style){display:none!important}
     <div class="recopts" id="recOpts" hidden>
       <div class="sw-row"><button class="sw on" id="swOver" role="switch" aria-checked="true"><i></i></button><span><b>Record over the beat</b> the groove plays while you sing</span></div>
       <div class="sw-row"><button class="sw on" id="swCount" role="switch" aria-checked="true"><i></i></button><span><b>Count-in</b> one bar of 4, 3, 2, 1 before the beat</span></div>
+      <div class="sw-row"><button class="sw" id="swSpk" role="switch" aria-checked="false"><i></i></button><span><b>No headphones</b> the beat plays out loud, so the phone filters it out of your mic. Leave off with headphones: your voice is recorded whole</span></div>
       <div class="sw-row"><button class="sw" id="swBeat" role="switch" aria-checked="false"><i></i></button><span><b>Beat in the count-in</b> hear the groove from the first count, not only the clicks</span></div>
       <div class="sw-row"><button class="sw on" id="swClick" role="switch" aria-checked="true"><i></i></button><span><b>Click</b> a tick on every beat while you record</span></div>
       <div class="sw-row reclen-row"><span><b>Take length</b> recording stops by itself at</span><div class="seg" id="recLen" role="group" aria-label="Take length"><button type="button" data-s="60">1 min</button><button type="button" data-s="180" class="on">3 min</button><button type="button" data-s="300">5 min</button></div></div>
@@ -4562,6 +4563,14 @@ async function rebuildSongVoice(name){
   vocalOffset=0; vocalNudge=0; LAY.full=true; LAY.vox=false; song.on=true; renderLayers(); saveSoon();
 }
 /* score a take: how far its notes sit from the key (cents), how far its entries sit from the 16th-note grid (ms), and clipping */
+/* gaps the phone's own processing leaves inside a phrase: 20 to 150 ms holes at least 35 dB under the take's loud level,
+   with voice on both sides. A take sung whole has none; a gated one has several. */
+function voiceGaps(x,sr){
+  const h=Math.round(sr*.01), e=[]; for(let i=0;i+h<=x.length;i+=h){ let v=0; for(let j=i;j<i+h;j++) v+=x[j]*x[j]; e.push(10*Math.log10(v/h+1e-12)); }
+  const srt=e.slice().sort((a,b)=>a-b), loud=srt[Math.floor(srt.length*.9)]; if(loud<-50) return 0;
+  let n=0; for(let k=2;k<e.length-1;k++){ if(e[k]<loud-35&&Math.max(e[k-1],k>1?e[k-2]:-200)>loud-15){ let m=k; while(m<e.length&&e[m]<loud-35) m++; const len=m-k; if(len>=1&&len<=15&&m+1<e.length&&Math.max(e[m],e[m+1])>loud-15) n++; k=m; } }
+  return n;
+}
 function scoreTake(tk){
   const sr=song.sr, x=tk.data, out={cents:null,ms:null,clip:0};
   let clip=0; for(let i=0;i<x.length;i++) if(x[i]>.985||x[i]<-.985) clip++; out.clip=clip;
@@ -4601,8 +4610,8 @@ document.getElementById("swAdlib").onclick=()=>{ song.adlibMode=!song.adlibMode;
 setTimeout(()=>{ try{ paintSong(); }catch(e){} },0);
 window.PennioSong={ state:()=>({pos:+song.pos.toFixed(2),len:+songLen().toFixed(2),bar:+barSec().toFixed(3),adlib:song.adlibMode,raw:rawBuf?+rawBuf.duration.toFixed(2):0,offset:vocalOffset,takes:song.takes.map(t=>({n:t.n,layer:t.layer,start:+t.start.toFixed(2),end:+t.end.toFixed(2),s:t.s||null}))}) };
 document.getElementById("songNew").onclick=async()=>{ if(!song.main&&!song.adlib&&!rawBuf){ toast("The song is already empty."); return; } if(!confirm("Clear the whole song and its takes? The beat stays.")) return; song.main=null; song.adlib=null; song.takes=[]; song.pos=0; song.seq=0; song.on=false; await deleteRecording(); paintSong(); };
-const savedRecSet=lsGet("ps.recSet")||{}; const recSet=Object.assign({over:true,count:true,click:true,beat:false},savedRecSet); if(!savedRecSet.countInBeatDefaultV2){ recSet.beat=false; recSet.countInBeatDefaultV2=true; lsSet("ps.recSet",recSet); } function bindSwitch(id,key){ const b=document.getElementById(id); const paint=()=>{ b.classList.toggle("on",recSet[key]); b.setAttribute("aria-checked",recSet[key]); }; paint(); b.onclick=()=>{ recSet[key]=!recSet[key]; lsSet("ps.recSet",recSet); paint(); }; }
-bindSwitch("swOver","over"); bindSwitch("swCount","count"); bindSwitch("swClick","click"); bindSwitch("swBeat","beat");
+const savedRecSet=lsGet("ps.recSet")||{}; const recSet=Object.assign({over:true,count:true,click:true,beat:false,spk:false},savedRecSet); if(!savedRecSet.countInBeatDefaultV2){ recSet.beat=false; recSet.countInBeatDefaultV2=true; lsSet("ps.recSet",recSet); } function bindSwitch(id,key){ const b=document.getElementById(id); const paint=()=>{ b.classList.toggle("on",recSet[key]); b.setAttribute("aria-checked",recSet[key]); }; paint(); b.onclick=()=>{ recSet[key]=!recSet[key]; lsSet("ps.recSet",recSet); paint(); }; }
+bindSwitch("swOver","over"); bindSwitch("swSpk","spk"); bindSwitch("swCount","count"); bindSwitch("swClick","click"); bindSwitch("swBeat","beat");
 /* delay fix: measured round trip, or an estimate until measured */
 let latMs=lsGet("ps.latency");
 function paintLat(){ latEl.value=latMs!=null?latMs:80; latV.textContent= (latMs!=null? latMs+" ms" : "about "+latEl.value+" ms, not measured"); }
@@ -4652,7 +4661,10 @@ function endSession(){
 async function startSegment(){
   ensureAudio();
   if(playing) stop();
-  if(!mstream) mstream=await openMic(false,true);
+  /* Singing is not a phone call. The call chain (echo cancelling, noise suppression, automatic level) gates and chops a sung voice
+     on phones, with any headphones or none. It is off unless No headphones is on, when the beat comes out of the speaker and has to
+     be cancelled; even then the level is left alone. Cleaning happens afterwards, in the Studio, on the whole take. */
+  if(!mstream) mstream=await navigator.mediaDevices.getUserMedia({audio:recSet.spk?{echoCancellation:true,noiseSuppression:false,autoGainControl:false}:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   const {r,chunks,t0}=await recordStart(mstream); mrec=r; mchunks=chunks;
   const seg={r,chunks,recBeatStart:null,songB0:0,ending:false,quiet:false};
   recBeatStart=null;
@@ -4699,6 +4711,7 @@ async function finishSegment(seg){
           const skip=Math.max(0,Math.round((seg.recBeatStart+(latMs!=null?latMs:+latEl.value)/1000)*sr)), startSec=seg.songB0*barSec();
           const room=Math.max(0,Math.floor((VOICE_MAX_SEC-startSec)*sr)), data=mono.slice(skip,skip+room);
           if(data.length<sr*.3){ if(!seg.quiet) toast("That was too short to keep."); if(playing) stop(); return; }
+          { const g=voiceGaps(data,sr); if(g>=3) setTimeout(()=>toast("Your phone cut out "+g+" short pieces of that take. "+(recSet.spk?"With headphones in, turn off No headphones in Record settings.":"Check nothing else is using the mic, then record again.")),2600); }
           const layer=song.adlibMode?"adlib":"main"; writeInto(layer,Math.round(startSec*sr),data);
           const tk={n:++song.seq,layer,start:startSec,end:startSec+data.length/sr,data}; song.takes.push(tk); if(song.takes.length>24) song.takes.shift();
           song.pos=Math.min(VOICE_MAX_SEC,tk.end);
