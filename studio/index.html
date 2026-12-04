@@ -146,24 +146,8 @@ h1{font-size:clamp(26px,5vw,40px);font-weight:600;letter-spacing:-.025em;line-he
 .inst-t{flex:1;min-width:0;font-size:12px;color:var(--mute);font-weight:300;line-height:1.4}.inst-t b{display:block;font-size:14px;color:var(--text);font-weight:600}
 .inst .btn{min-height:44px}
 .inst-x{flex:0 0 44px;height:44px;border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer}
-.tg-stats{display:flex;gap:16px;font-size:12px;color:var(--mute);margin-top:6px}.tg-stats b{color:var(--text);font-weight:700;font-size:14px}
-.tg-prompt{font-size:64px;font-weight:800;letter-spacing:.04em;text-align:center;margin:18px 0 6px;line-height:1.1}
-.tg-bars{display:flex;justify-content:center;gap:10px;align-items:end;height:56px}
-.tg-bars i{width:34px;border-radius:6px;background:rgba(255,255,255,.85);display:block}
-.tg-bars i.H{height:100%;background:var(--orange)}.tg-bars i.M{height:60%}.tg-bars i.L{height:28%;background:#7a4a33}
-.tg-bars i.ok{outline:2px solid #6fcf97;outline-offset:3px}.tg-bars i.no{outline:2px solid #eb5757;outline-offset:3px}
-.tg-prog{display:flex;gap:6px;justify-content:center;margin:14px 0 4px}.tg-prog i{width:22px;height:6px;border-radius:3px;background:rgba(255,255,255,.12);display:block}.tg-prog i.on{background:var(--orange)}
-.tg-fb{min-height:20px;font-size:14px;text-align:center;margin-top:10px}.tg-fb.good{color:#6fcf97}.tg-fb.bad{color:#f2994a}
-.tg-lv{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.tg-lv button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--black);color:var(--mute);font:inherit;font-size:13px;cursor:pointer}.tg-lv button.on{border-color:var(--orange);color:var(--text)}.tg-lv button:disabled{opacity:.35}
 .ogb-h{display:flex;align-items:baseline;gap:10px}
 .ogb-tag{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--orange);font-weight:600}
-.ogb textarea{width:100%;margin-top:10px;background:var(--black);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:16px;line-height:1.45;resize:vertical}
-.ogb-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
-.ogb-row .btn{min-height:44px}
-.ogb-det{flex:1;min-width:160px;font-size:13px;color:var(--mute)}.ogb-det b{color:var(--text);font-weight:600}
-.ogb-lab{display:block;margin-top:14px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
-.ogb-pair{display:block;width:100%;text-align:left;background:var(--black);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--text);font:inherit;font-size:14px;cursor:pointer;min-height:44px}
-.ogb-pair small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .transport{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 14px}
 .play{width:54px;height:54px;border-radius:50%;background:var(--orange);display:grid;place-items:center;flex:none}
 .play:active{background:var(--orange-dk)}
@@ -210,9 +194,6 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:16px}
 .card h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
 .card p{font-size:13px;color:var(--mute);font-weight:300;line-height:1.5;margin-top:6px}
-.speak{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-.speak input{flex:1;min-width:200px;background:var(--black);border:1px solid var(--line2);border-radius:12px;color:var(--text);font-family:inherit;font-size:16px;padding:11px 13px;outline:none}
-.speak input:focus{border-color:var(--orange)}
 .tones{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;min-height:28px}
 .syl{font-size:12px;padding:5px 9px;border-radius:8px;border:1px solid var(--line2)}
 .syl.H{border-color:var(--h);color:var(--h)}
@@ -230,7 +211,6 @@ canvas#wave{width:100%;height:96px;display:block;margin-top:12px;background:var(
 .fader{background:var(--black);border:1px solid var(--line);border-radius:12px;padding:10px}
 .fader label{font-size:11px;color:var(--mute);display:flex;justify-content:space-between;margin-bottom:8px}
 .fader label b{color:var(--text);font-weight:600}
-.remixbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 /* project bar, panels, onboarding */
 .projbar{display:flex;gap:8px;align-items:center;margin-bottom:18px}
 .projbar input{flex:1;min-width:0;background:transparent;border:1px solid transparent;border-radius:10px;color:var(--text);font-family:inherit;font-size:14px;font-weight:500;padding:8px 10px;outline:none}
@@ -275,27 +255,9 @@ canvas#wave{width:100%;height:96px;display:block;margin-top:12px;background:var(
 .field input{background:var(--black);border:1px solid var(--line2);border-radius:12px;color:var(--text);font-family:inherit;font-size:16px;padding:12px 13px;outline:none}
 .field input:focus{border-color:var(--orange)}
 .err{font-size:12px;color:#ff8a7a;min-height:16px;margin-top:8px}
-.wlist{display:grid;gap:6px;margin-top:12px}
-.witem{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:15px;font-weight:500}
-.witem small{font-size:11px;color:var(--mute);font-weight:300}
-/* write */
-.steps3{display:grid;gap:12px;margin-top:20px}
-.stp{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px}
-.stp .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--orange);font-weight:600}
-.stp h3{font-size:16px;font-weight:600;margin-top:4px;letter-spacing:-.01em}
-.stp p{font-size:13px;color:var(--mute);font-weight:300;line-height:1.5;margin-top:6px}
-.stp .row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
-.stp input[type=text]{flex:1;min-width:200px;background:var(--black);border:1px solid var(--line2);border-radius:12px;color:var(--text);font-family:inherit;font-size:16px;padding:11px 13px;outline:none}
-.stp input[type=text]:focus{border-color:var(--orange)}
 .result{background:var(--off);border:1px solid var(--orange);border-radius:18px;padding:18px;margin-top:12px;display:none}
 .result.on{display:block}
 .big{font-size:clamp(28px,7vw,44px);font-weight:600;letter-spacing:-.02em;line-height:1.15;word-break:break-word}
-.sylrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
-.sylrow button{font-size:13px;padding:7px 10px;border-radius:9px;border:1px solid var(--line2);font-weight:500}
-.sylrow button.H{border-color:var(--h);color:var(--h)}
-.sylrow button.M{border-color:var(--m);color:var(--m)}
-.sylrow button.L{border-color:#a05a4a;color:#d88b78}
-.alts{margin-top:14px;display:grid;gap:6px}
 .alt{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:13px;padding:9px 12px;border-radius:10px;border:1px solid var(--line2);text-align:left;width:100%}
 .alt.on{border-color:var(--orange)}
 .alt span{color:var(--mute);font-weight:300}
@@ -321,7 +283,6 @@ input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--lin
 input[type=range]::-webkit-slider-thumb{width:24px;height:24px;margin-top:-10.5px}
 input[type=range]::-moz-range-track{height:3px;background:var(--line2);border-radius:3px}
 input[type=range]::-moz-range-thumb{width:24px;height:24px}
-.sylrow button{min-height:40px}
 /* switches, recording options, layers */
 .sw{position:relative;width:46px;height:28px;border-radius:999px;background:var(--line2);flex:none;transition:background .15s}
 .sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#9a9a9a;transition:transform .15s,background .15s}
@@ -371,20 +332,10 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px}
 .bkp b{display:block;font-size:14px;font-weight:600}
 .bkp span{display:block;font-size:13px;color:var(--mute);margin-top:3px;line-height:1.45}
 .bkp-btns{display:flex;gap:8px}
-/* film + casting */
-.jump{display:flex;gap:8px;overflow-x:auto;margin:16px -16px 0;padding:0 16px 4px;scrollbar-width:none}.jump::-webkit-scrollbar{display:none}
-.jump a{flex:none;min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border:1px solid var(--line);border-radius:999px;color:var(--text);font-size:13px;font-weight:600;text-decoration:none;background:var(--surface)}
-.jump a:active{background:var(--line)}
-#hkCard,#tgCard,#ogbCard,#wtext{scroll-margin-top:84px}
-details.cal summary{list-style:none;cursor:pointer;display:block;min-height:44px}details.cal summary::-webkit-details-marker{display:none}
-details.cal .h3{display:block;font-size:16px;font-weight:600;margin-top:4px;letter-spacing:-.01em}
-details.cal summary:after{content:"+";float:right;margin-top:-34px;font-size:22px;color:var(--mute)}details.cal[open] summary:after{content:"\2212"}
-details.cal[open] summary{margin-bottom:6px}
 .cta2{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .cta2 a{min-height:48px;display:inline-flex;align-items:center;padding:0 18px;border-radius:999px;font-size:14px;font-weight:600;text-decoration:none}
 .cta2 .p{background:var(--m);color:var(--black)}.cta2 .s{border:1px solid #3a2c20;color:var(--text)}
 .openstory{border-color:#4a3524!important;background:linear-gradient(160deg,#1f160e,#101010 65%)!important}
-.soon{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--black);background:var(--m);border-radius:999px;padding:5px 10px;margin-bottom:14px}
 .cast{margin-top:16px;border-radius:18px;padding:18px;background:linear-gradient(160deg,#17110c,#0d0d0d 60%);border:1px solid #2b2017}
 .cast .k{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--m);font-weight:600}
 .cast .yo{font-size:clamp(22px,5.4vw,30px);font-weight:600;letter-spacing:-.02em;line-height:1.2;margin-top:8px}
@@ -712,9 +663,6 @@ nav#nav button.on{background:var(--surface-2);color:var(--tp)}
 .nmb:has(.ilu-row){display:grid;grid-template-columns:auto 1fr;column-gap:6px;align-items:center}
 .nmb:has(.ilu-row) .ilu-row{grid-row:span 2;margin:0}
 @media (prefers-reduced-motion:reduce){.np-face .ilu-rip{animation:none}}
-.remixbar .btn.ic{width:auto;min-height:44px;padding:0 14px;font-size:13px;gap:6px}
-.remixbar .btn.ic svg{width:16px;height:16px}
-.remixbar .btn.ic span{display:inline}
 
 /* finding saved work */
 .store-use{font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
@@ -754,23 +702,6 @@ nav#nav button.on{background:var(--surface-2);color:var(--tp)}
 .pgh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 0 4px;border-bottom:1px solid var(--line)}
 .pgh b{font-size:15px;font-weight:600}.pgh small{font-size:11px;color:var(--mute);flex:1}
 .pgh .btn{min-height:40px;font-size:12px;padding:0 12px}
-/* songwriting hacks */
-.hk-prompt{margin-top:12px;padding:14px;border:1px solid rgba(242,101,34,.4);border-radius:14px;background:rgba(242,101,34,.06);font-size:16px;line-height:1.45;min-height:56px}
-.hk-prompt:empty{display:none}
-.hk-l{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:3px 0}.hk-l small{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--orange);font-weight:600;padding-top:4px}.hk-l b{font-weight:600}
-.hk-list{display:grid;gap:0;margin-top:14px;border-top:1px solid var(--line)}
-.hk-list details{border-bottom:1px solid var(--line)}
-.hk-list summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:baseline;padding:12px 0;min-height:44px;font-size:15px;font-weight:600}
-.hk-list summary::-webkit-details-marker{display:none}
-.hk-list summary i{font-style:normal;font-size:11px;color:var(--orange);font-variant-numeric:tabular-nums;width:20px;flex:none}
-.hk-list details p{margin:0 0 12px 30px!important}
-.hk-list .hk-go{margin:0 0 14px 30px;min-height:40px;font-size:12px}
-.syl-in{width:100%;min-height:96px;margin-top:10px;background:var(--black);color:var(--text);border:1px solid var(--line2);border-radius:12px;font-family:inherit;font-size:16px;line-height:1.5;padding:10px 12px;resize:vertical;outline:none}
-.syl-out{margin-top:8px;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
-.syl-out div{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line);padding:6px 0}
-.syl-out div b{color:var(--text);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
-.syl-out div span{white-space:nowrap;font-variant-numeric:tabular-nums}
-.syl-out div.long span{color:var(--orange)}
 
 /* playback navigation: scrub, jump by bar, loop a section */
 .navrow{flex:0 0 100%;order:99;display:flex;align-items:center;gap:6px;padding-top:6px;border-top:1px solid var(--line)}
@@ -837,32 +768,11 @@ nav#nav button.on{background:var(--surface-2);color:var(--tp)}
 .fr-context-copy b{display:block;margin-top:3px;font-size:14px}
 .fr-context-copy span{display:block;margin-top:2px;font-size:12px;color:var(--mute)}
 .fr-context .btn{min-height:36px}
-.dr-head{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
-.dr-modes{display:flex;gap:4px;padding:3px;border:1px solid var(--line2);border-radius:999px}
-.dr-modes button{min-height:36px;border-radius:999px;padding:0 14px;font:500 12px Inter,system-ui,sans-serif;color:var(--mute)}
-.dr-modes button.on{background:var(--text);color:var(--black);font-weight:600}
-.dr-meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-left:auto;font-size:12px;color:var(--mute)}
-.dr-meta b{color:var(--text);font-weight:600}
-.dr-toolbar{display:flex;gap:7px;flex-wrap:wrap;margin-top:16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
-.dr-toolbar .btn{min-height:36px;font-size:12px;padding:0 12px}
-.dr-toolbar [hidden]{display:none!important}
-.dr-editor{display:block;width:100%;min-height:360px;resize:vertical;margin-top:12px;padding:18px;border:1px solid var(--line2);border-radius:14px;background:#090809;color:var(--text);font:400 15px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;outline:none;tab-size:4}
-.dr-editor:focus{border-color:rgba(242,101,34,.7)}
-.dr-editor::placeholder{color:#706963}
-.dr-footer{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
-.dr-footer .btn{min-height:40px}
-.dr-footnote{flex:1 1 240px;font-size:12px;line-height:1.5;color:var(--mute)}
-.dr-handoff{background:rgba(242,101,34,.1);border-color:rgba(242,101,34,.35)}
-.dr-section-head{display:flex;gap:10px;justify-content:space-between;align-items:end;flex-wrap:wrap;margin:28px 0 6px}
-.dr-section-head h2{font-size:19px;letter-spacing:-.02em}
-.dr-section-head p{font-size:12px;color:var(--mute)}
 @media(max-width:640px){
  .fr-player-grid{grid-template-columns:1fr}
  .fr-cue{grid-template-columns:34px minmax(0,1fr);gap:8px 10px;padding:11px}
  .fr-cue-n{padding-top:12px}
  .fr-cue-main,.fr-cue .fr-note,.fr-cue-acts{grid-column:2/-1}
- .dr-editor{min-height:300px;padding:14px;font-size:14px}
- .dr-meta{margin-left:0}
 }
 @media(prefers-reduced-motion:reduce){.fr-desk *,.dr-desk *{scroll-behavior:auto!important;transition:none!important}}
 </style>
@@ -897,7 +807,6 @@ html[data-theme="light"] .row.clap .step.v1{background:#F08466;color:#090909}
 html[data-theme="light"] .step.ghost{background:rgba(9,9,9,.08)!important;color:#625E58!important;border-color:rgba(9,9,9,.20)!important}
 html[data-theme="light"] .fr-desk,html[data-theme="light"] .dr-desk{background:linear-gradient(145deg,#fff,#f0ede8 72%)}
 html[data-theme="light"] .fr-cue{background:rgba(255,255,255,.72)}
-html[data-theme="light"] .dr-editor{background:#fff}
 html[data-theme="light"] .fr-player{background:#090909}
 html[data-theme="light"] .ilu-rip{stroke:var(--orange)}
 /* Light mode: keep the casting card and tonal drum labels readable. */
@@ -1490,11 +1399,6 @@ body.auth-locked>*:not(#authGate):not(script):not(style){display:none!important}
     <button class="btn" id="filmCueBack">Back to Film</button>
     <button class="btn" id="filmCueClear" aria-label="Clear film cue">Clear cue</button>
   </div>
-  <div class="fr-context" id="writeAyanContext" hidden>
-    <div class="fr-context-copy"><small>A line from Write</small><b id="writeAyanName"></b><span id="writeAyanLine"></span></div>
-    <button class="btn" id="writeAyanGo">Open voice tools</button>
-    <button class="btn" id="writeAyanClear" aria-label="Clear writing cue">Clear line</button>
-  </div>
   <div class="inst" id="inst" hidden>
     <div class="inst-ic" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="inst-t"><b>Get the app</b><span id="instTxt">Put PENNIO Studio on your home screen. It opens full screen and still opens without data.</span></div>
@@ -1769,130 +1673,6 @@ They show in the corner when you hit Record in Àyàn."></textarea>
       <button type="button" class="btn primary" id="lyrGo">Record these →</button>
     </div>
   </div>
-  <div class="ewi-old" hidden>
-  <div class="cr-lead">
-    <div class="cr-kicker">Ewì room · lyrics & screenplay</div>
-    <h1>A place where Ewì meets Àyàn.</h1>
-    <p class="sub">Shape a scene or a song, then carry a line into Àyàn and find its rhythm with your voice. Send scene headings to Ilé Eré for picture cues. Drafts stay on this device until you export them.</p>
-  </div>
-  <div class="jump" role="navigation" aria-label="In this tab"><a href="#draftRoom">Draft room</a><a href="#wtext">Tone marks</a><a href="#hkCard">Songwriting</a><a href="#tgCard">Tone game</a><a href="#ogbCard">Translate</a></div>
-  <div class="dr-section-head" id="draftRoom"><div><div class="cr-kicker">One working draft</div><h2>Build the scene. Find the line.</h2></div><p id="draftStatus" aria-live="polite">Saved on this device</p></div>
-  <div class="dr-desk">
-    <div class="dr-top">
-      <div class="dr-title"><label for="draftTitle">Draft title</label><input id="draftTitle" maxlength="80" value="Untitled draft"></div>
-      <div class="dr-head">
-        <div class="dr-modes" role="group" aria-label="Draft format"><button type="button" data-draft-mode="screenplay" class="on">Screenplay</button><button type="button" data-draft-mode="lyrics">Lyrics / prose</button></div>
-        <div class="dr-meta"><span><b id="draftWords">0</b> words</span><span><b id="draftLines">0</b> lines</span></div>
-      </div>
-    </div>
-    <div class="dr-toolbar" id="scriptTools" aria-label="Screenplay shortcuts">
-      <button class="btn" type="button" data-insert="slugline">Scene heading</button>
-      <button class="btn" type="button" data-insert="action">Action</button>
-      <button class="btn" type="button" data-insert="character">Character</button>
-      <button class="btn" type="button" data-insert="dialogue">Dialogue</button>
-      <button class="btn" type="button" data-insert="transition">Transition</button>
-    </div>
-    <textarea class="dr-editor" id="draftText" maxlength="60000" spellcheck="false" aria-label="Your screenplay or lyric draft" placeholder="INT. LOCATION - DAY
-
-A clear image or action.
-
-                    CHARACTER
-          A line that changes the scene."></textarea>
-    <div class="dr-footer">
-      <button class="btn" id="draftExport">Download draft</button>
-      <button class="btn primary" id="draftToAyan">Take a line to Àyàn →</button>
-      <button class="btn dr-handoff" id="draftToFilm">Send scenes to Film →</button>
-      <span class="dr-footnote">Select a line first, or the first line of your draft will travel to Àyàn. You choose when to record it.</span>
-    </div>
-  </div>
-  <div class="steps3">
-    <div class="stp">
-      <div class="k">Step 1</div>
-      <h3>Type without tone marks</h3>
-      <p>Plain letters are fine. Your voice decides high, mid and low. Once it has learned your vowels, it also decides e or ẹ and o or ọ. Type ṣ yourself: the studio cannot hear s from ṣ yet. Anything you type with a dot stays as you typed it.</p>
-      <div class="row2"><input type="text" id="wtext" value="oju gbooro" autocomplete="off" spellcheck="false" aria-label="Text without tone marks"></div>
-      <div class="vmeta" id="wsylNote"></div>
-    </div>
-    <div class="stp">
-      <div class="k">Step 2</div>
-      <h3>Say it and add the recording</h3>
-      <p>Say the phrase at a normal pace, close to the phone, somewhere quiet. Short phrases work best.</p>
-      <div class="row2"><button class="btn primary wmic" id="wrecRec" hidden>● Record</button><label class="btn file">Add recording<input type="file" id="wrec" accept="audio/*"></label><button class="btn" id="wrecUseDock" type="button" hidden>Align voice with text</button><span class="vmeta" id="wrecNote" style="margin:0"></span></div>
-    </div>
-    <details class="stp cal" id="wcalBox">
-      <summary><span class="k">Optional · about a minute, once</span><span class="h3">Calibrate your voice for steadier tones</span></summary>
-      <p>Sing do, re, mi slowly, with a short pause between each note, and add the recording. This tells the studio where your low, mid and high sit. You can skip it, but results are steadier with it.</p>
-      <div class="row2"><button class="btn primary wmic" id="wcalRec" hidden>● Record do re mi</button><label class="btn file">Add do re mi<input type="file" id="wcal" accept="audio/*"></label><span class="vmeta" id="wcalNote" style="margin:0">Not calibrated</span></div>
-      <p style="margin-top:12px">Then say the seven vowels, one at a time with a short pause: <b>a · e · ẹ · i · o · ọ · u</b>. This teaches the studio your e and ẹ, o and ọ, so it can add the dots below from your voice.</p>
-      <div class="row2"><button class="btn primary wmic" id="wvowRec" hidden>● Record the vowels</button><label class="btn file">Add vowels<input type="file" id="wvow" accept="audio/*"></label><span class="vmeta" id="wvowNote" style="margin:0">Vowels not learned yet</span></div>
-    </details>
-  </div>
-  <div class="result" id="wres">
-    <div class="k" style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)">Standard Yoruba, from your voice</div>
-    <div class="big" id="wout"></div>
-    <div class="sylrow" id="wsyl"></div>
-    <div class="alts" id="walts"></div>
-    <div class="row2" style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
-      <button class="btn primary" id="wcopy">Copy</button>
-      <button class="btn" id="wdrum">Play on dùndún</button>
-    </div>
-    <div class="vmeta" id="wexplain"></div>
-  </div>
-  <div class="card" id="hkCard">
-    <div class="ogb-h"><h3>Songwriting hacks</h3><span class="ogb-tag">for stuck days</span></div>
-    <p>Short moves that get a line written. Start with a prompt, check the line fits the beat, then try a hack.</p>
-    <div class="remixbar"><button class="btn primary" id="hkGo">Give me a prompt</button><button class="btn" id="hkCopy" hidden>Copy prompt</button></div>
-    <div class="hk-prompt" id="hkPrompt" aria-live="polite"></div>
-    <h3 style="margin-top:22px">Will it fit the beat?</h3>
-    <p>Type your lines, one per line. The studio counts syllables, roughly, and tells you how many bars each line needs at <b id="sylBpm">100</b> BPM, singing two syllables a beat.</p>
-    <textarea class="syl-in" id="sylIn" maxlength="2000" placeholder="One line per row" aria-label="Lines to count"></textarea>
-    <div class="syl-out" id="sylOut"></div>
-    <div class="hk-list" id="hkList"></div>
-  </div>
-  <div class="card tg" id="tgCard">
-    <div class="ogb-h"><h3>Tone game</h3><span class="ogb-tag" id="tgLvlTag">Level 1</span></div>
-    <p>Say what you see. Low à, mid a, high á. Get five right to open the next level.</p>
-    <div class="tg-stats"><span>Score <b id="tgScore">0</b></span><span>Streak <b id="tgStreak">0</b></span><span>Best <b id="tgBest">0</b></span></div>
-    <div class="tg-prompt" id="tgPrompt">àá</div>
-    <div class="tg-bars" id="tgBars" aria-hidden="true"></div>
-    <div class="tg-prog" id="tgProg" aria-label="Progress to the next level"></div>
-    <div class="ogb-row">
-      <button class="btn" id="tgHear">▶ Hear it</button>
-      <button class="btn primary" id="tgRec">● Say it</button>
-      <button class="btn" id="tgTeach" hidden>I said it right</button>
-      <button class="btn" id="tgSkip">Skip</button>
-    </div>
-    <p class="tg-fb" id="tgFb" aria-live="polite"></p>
-    <div class="tg-lv" id="tgLv"></div>
-  </div>
-  <div class="card ogb" id="ogbCard">
-    <div class="ogb-h"><h3>Ogbifọ̀</h3><span class="ogb-tag">translate · beta</span></div>
-    <p>Type or speak a line in Yoruba or English. Ogbifọ̀ works out which language it is and translates it to the other one.</p>
-    <textarea id="ogbIn" rows="3" maxlength="400" placeholder="Ẹ kú àbọ̀ sí ilé wa" aria-label="Line to translate"></textarea>
-    <div class="ogb-row">
-      <div class="ogb-det" id="ogbDet" aria-live="polite">Type something to start</div>
-      <button class="btn" id="ogbSwap" aria-label="Swap the translation direction">⇄ Swap</button>
-    </div>
-    <div class="ogb-row">
-      <button class="btn" id="ogbMic" hidden>● Speak</button>
-      <button class="btn" id="ogbUse">Use my Write result</button>
-      <button class="btn primary" id="ogbGo">Translate</button>
-    </div>
-    <p class="vmeta" id="ogbNote"></p>
-    <label class="ogb-lab" for="ogbOut" id="ogbOutLab">English</label>
-    <textarea id="ogbOut" rows="3" maxlength="600" placeholder="The translation appears here. Until live translation switches on, write your own." aria-label="Translation"></textarea>
-    <div class="ogb-row">
-      <button class="btn" id="ogbSave">Save the pair</button>
-      <button class="btn" id="ogbCopy">Copy both</button>
-    </div>
-    <div class="wlist" id="ogbList"></div>
-  </div>
-  <div class="card" id="wHistCard" style="display:none">
-    <h3>Your words</h3>
-    <p>Everything you have written here, saved in this browser. Tap to copy.</p>
-    <div class="wlist" id="wHist"></div>
-  </div>
-  </div>
 </section>
 
 <!-- FILM -->
@@ -1948,7 +1728,7 @@ A clear image or action.
     </div>
     <div class="fr-cue-head">
       <div><h2>Scene cues <span id="filmCueCount" style="font-size:12px;color:var(--mute);font-weight:400">0</span></h2><p>Set the story turn, mark its in and out, note what production needs, then take its score cue into the music studio.</p></div>
-      <div class="fr-cue-actions"><button class="btn" id="filmImportDraft">Import from Write</button><button class="btn primary" id="filmAddCue">+ Mark this moment</button></div>
+      <div class="fr-cue-actions"><button class="btn primary" id="filmAddCue">+ Mark this moment</button></div>
     </div>
     <div class="fr-cues" id="filmCues"></div>
     <div class="fr-cue-empty" id="filmCueEmpty"><b>Your first cue is one moment away.</b>Add a clip, pause on a story turn, then mark it. You can also bring scene headings over from Write.</div>
@@ -3239,71 +3019,6 @@ window.PennioCore={
 window.PennioVoice={raw:()=>rawBuf,pro:()=>proBuf,clean:()=>cleanCache&&cleanCache.buf,hum:()=>cleanCache&&cleanCache.hum||null};
 window.PennioState={lay:()=>({...LAY}),harm:()=>({key:H.key,scale:H.scale,prog:H.prog}),offset:()=>vocalOffset,N:()=>N,pattern:()=>JSON.parse(JSON.stringify(pattern)),ddBase:()=>ddBase,uduBase:()=>uduBase,lastBeat:()=>window.__lastVoiceBeat||null};
 window.PennioEncode={mp3:(buf,onP,workers)=>mp3Worker(buf,onP,workers),frames:mp3Frames,key:()=>exportKey(true)};
-/* ---------- OGBIFỌ̀: detect Yoruba or English, translate to the other ----------
-   Detection runs on the phone. Live translation is not connected yet: when it is,
-   set OGB_ENDPOINT to the Supabase function URL and ogbTranslate() will use it. */
-const OGB_ENDPOINT="";
-const YO_WORDS=new Set("ni ti si sí wa wà mo mi o ó ò a à e ẹ ẹ́ ko kò kì ki ati àti fun fún pe pé rẹ re wọn won naa náà yii yìí yen gbogbo se ṣé ṣe şe ba bá lo lọ nko ńkọ́ bawo báwo nibo níbo kini kí kilode ojo ọjọ ile ilé omo ọmọ oko ọkọ́ owo owó eyin ẹyin awa àwa emi èmi iwo ìwọ oun òun dada dáadáa jowo jọ̀wọ́ e kaaro ẹ káàárọ̀ ku kú abo àbọ̀ olorun ọlọ́run nigba nígbà tabi tàbí sugbon ṣùgbọ́n o. ooo jare".split(" "));
-const EN_WORDS=new Set("the and is are was were to of in on at for with you your my me i we they he she it this that what why how when where who not no yes be have has do does did will would can could should a an from by as but or so if all just like love go come good day welcome home thank thanks please".split(" "));
-function ogbDetect(t){
-  const raw=(t||"").trim(); if(!raw) return {lang:null};
-  const low=raw.toLowerCase(), words=low.normalize("NFC").split(/[^\p{L}\p{M}']+/u).filter(Boolean);
-  let yo=0,en=0;
-  if(/[ẹọṣẸỌṢ]|[\u0300\u0301\u0323]/.test(raw.normalize("NFD"))) yo+=3;
-  words.forEach(w=>{ const b=w.normalize("NFD").replace(/[\u0300-\u036f]/g,""); if(YO_WORDS.has(w)||YO_WORDS.has(b)) yo+=1; if(EN_WORDS.has(b)) en+=1;
-    if(/(th|sh|ck|tion|ing|ed$|ly$|[cqvxz])/.test(b)) en+=.6;
-    if(/[aeioun]$/.test(b) && !/[cqvxz]|th|sh|ck|wh|ph|[bcdfghjklmprstvwxyz]{2}(?<!gb|kp)/.test(b) && !EN_WORDS.has(b)) yo+=.5; });
-  const tot=yo+en; if(tot<1) return {lang:null,yo,en};
-  if(yo>0 && en>0 && Math.min(yo,en)/tot>.3) return {lang:"mixed",yo,en};
-  return {lang: yo>=en? "yo":"en", yo, en, sure: Math.max(yo,en)/tot};
-}
-const OGB_NAME={yo:"Yorùbá",en:"English"};
-let ogbFrom=null, ogbManual=false;
-const ogbIn=document.getElementById("ogbIn"), ogbOut=document.getElementById("ogbOut"), ogbDet=document.getElementById("ogbDet"), ogbNote=document.getElementById("ogbNote");
-function ogbTo(){ return ogbFrom==="en"?"yo":"en"; }
-function ogbPaint(){
-  const d=ogbDetect(ogbIn.value);
-  if(!ogbManual) ogbFrom= d.lang==="mixed"? "yo" : d.lang;
-  if(!ogbFrom){ ogbDet.textContent= ogbIn.value.trim()? "Not sure yet. Type a few more words." : "Type something to start"; document.getElementById("ogbOutLab").textContent="Translation"; return; }
-  const mix= d.lang==="mixed"? " · mixed Yorùbá and English, read as Yorùbá" : "";
-  ogbDet.innerHTML="Detected <b>"+OGB_NAME[ogbFrom]+"</b> → <b>"+OGB_NAME[ogbTo()]+"</b>"+(ogbManual?" (you set this)":mix);
-  document.getElementById("ogbOutLab").textContent=OGB_NAME[ogbTo()];
-}
-ogbIn.addEventListener("input",()=>{ ogbManual=false; ogbPaint(); });
-document.getElementById("ogbSwap").onclick=()=>{ if(!ogbFrom) ogbFrom="yo"; ogbFrom=ogbTo(); ogbManual=true; ogbPaint(); };
-document.getElementById("ogbUse").onclick=()=>{ const w=(document.getElementById("wout").textContent||"").trim(); if(!w){ toast("Make a line in Write first, above."); return; } ogbIn.value=w; ogbManual=false; ogbPaint(); };
-async function ogbTranslate(text,from,to){
-  if(!OGB_ENDPOINT) return null;
-  const r=await fetch(OGB_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,from,to})});
-  if(!r.ok) throw new Error("ogb"); const j=await r.json(); return j.translation||null;
-}
-document.getElementById("ogbGo").onclick=async()=>{
-  const t=ogbIn.value.trim(); if(!t){ toast("Type or speak a line first."); return; } ogbPaint(); if(!ogbFrom) ogbFrom="yo";
-  const go=document.getElementById("ogbGo"); go.disabled=true; go.textContent="Translating…";
-  try{ const out=await ogbTranslate(t,ogbFrom,ogbTo());
-    if(out){ ogbOut.value=out; ogbNote.textContent="Machine translation. Check it before you publish it."; }
-    else { ogbNote.textContent="Live translation switches on soon. For now, write your own "+OGB_NAME[ogbTo()]+" below and save the pair: every pair you save helps teach Ogbifọ̀."; ogbOut.focus(); } }
-  catch(e){ ogbNote.textContent="Translation is not reachable right now. Write your own below, or try again later."; }
-  go.disabled=false; go.textContent="Translate";
-};
-function ogbLoad(){ return lsGet("ps.ogb")||[]; }
-function ogbRender(){ const L=document.getElementById("ogbList"); L.innerHTML=""; ogbLoad().slice(0,20).forEach(x=>{ const b=document.createElement("button"); b.className="ogb-pair"; b.innerHTML="<span></span><small></small>"; b.firstChild.textContent=x.src; b.lastChild.textContent=OGB_NAME[x.to]+": "+x.out; b.onclick=()=>{ navigator.clipboard&&navigator.clipboard.writeText(x.src+"\n"+x.out).then(()=>toast("Copied both lines")).catch(()=>{}); }; L.appendChild(b); }); }
-document.getElementById("ogbSave").onclick=()=>{ const src=ogbIn.value.trim(), out=ogbOut.value.trim(); if(!src||!out){ toast("Add the line and its translation first."); return; } if(!ogbFrom) ogbPaint();
-  const L=ogbLoad(); L.unshift({src,out,from:ogbFrom||"yo",to:ogbTo(),t:Date.now()}); lsSet("ps.ogb",L.slice(0,200)); ogbRender(); toast("Pair saved in this browser."); };
-document.getElementById("ogbCopy").onclick=()=>{ const t=ogbIn.value.trim()+(ogbOut.value.trim()?"\n"+ogbOut.value.trim():""); if(!t.trim()) return; navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>toast("Copied")).catch(()=>toast("Select the text and copy it.")); };
-(function(){ const SR=window.SpeechRecognition||window.webkitSpeechRecognition, mic=document.getElementById("ogbMic"); if(!SR||inClaude) return; mic.hidden=false; let rec=null;
-  mic.onclick=()=>{ if(rec){ rec.stop(); return; }
-    const lang= ogbFrom==="en"? "en-NG" : "yo-NG";
-    rec=new SR(); rec.lang=lang; rec.interimResults=true; rec.continuous=false;
-    const base=ogbIn.value.trim()? ogbIn.value.trim()+" " : "";
-    mic.textContent="■ Stop"; ogbNote.textContent="Listening in "+(lang==="en-NG"?"English":"Yorùbá")+"… This is a first draft: correct the words, then translate. Tap Swap first to change the language you speak.";
-    rec.onresult=e=>{ let t=""; for(let i=0;i<e.results.length;i++) t+=e.results[i][0].transcript; ogbIn.value=base+t; ogbPaint(); };
-    rec.onerror=e=>{ ogbNote.textContent= e.error==="language-not-supported"? "Your phone cannot hear "+(lang==="en-NG"?"English":"Yorùbá")+" yet. Type the line instead." : e.error==="not-allowed"? "Microphone is blocked. Allow it in your browser settings, or type the line." : "Could not hear that. Try again, closer to the phone, or type it."; };
-    rec.onend=()=>{ rec=null; mic.textContent="● Speak"; };
-    try{ rec.start(); }catch(e){ rec=null; mic.textContent="● Speak"; }
-  };
-})();
-ogbRender(); ogbPaint();
 
 /* ---------- install as an app (Chrome "Install", iPhone "Add to Home Screen") ---------- */
 (function(){
@@ -4191,379 +3906,12 @@ function paintInspector(){
 window.PennioMixer={ensureAudio:()=>ensureAudio(), busses:()=>busses, makeBusses, applyStripFx, fxOf, stripFx, soloed, selected:()=>mixSel, select:id=>{ if(LAYER_DEFS.some(x=>x.id===id)&&mixSel!==id){ mixSel=id; paintInspector(); } }};
 renderLayers();
 
-/* ---------- WRITE: text + voice to tone-marked Yoruba ---------- */
-const W_VOW="aeiou", ACUTE="́", GRAVE="̀";
-function stripTones(t){ return t.normalize("NFD").replace(/[̀́̄]/g,"").normalize("NFC"); }
-function baseKey(t){ return t.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(); }
-// small wordlist: plain spelling -> real words with their tones (H/M/L per syllable)
-const LEX = {
-  "oju":[{w:"ojú",m:"eye, face"}],
-  "gbooro":[{w:"gbooro",m:"wide, broad; as in Ojú gbooro, the greeting to hairdressers at work"}],
-  "ojuloge":[{w:"Ojúloge",m:"facial beauty brand"}],
-  "ilu":[{w:"ìlù",m:"drum"},{w:"Ìlù",m:"town"}],
-  "owo":[{w:"owó",m:"money"},{w:"ọwọ́",m:"hand"},{w:"ọ̀wọ̀",m:"respect"}],
-  "aya":[{w:"aya",m:"wife"},{w:"àyà",m:"chest"}],
-  "oko":[{w:"ọkọ",m:"husband"},{w:"ọkọ̀",m:"vehicle, boat"},{w:"ọkọ́",m:"hoe"},{w:"oko",m:"farm"}],
-  "igba":[{w:"ìgbà",m:"time, season"},{w:"igbá",m:"calabash"},{w:"igba",m:"two hundred"}],
-  "faaji":[{w:"fàájì",m:"enjoyment, good time"}],
-  "ayan":[{w:"Àyàn",m:"drum, drumming lineage"}]
-};
-function syllabify(word){
-  // returns [{text, vi}] where vi = index in text of the tone-bearing letter
-  const w=stripTones(word).normalize("NFD"), out=[]; let cur="";
-  const isV=c=>c.length===1&&W_VOW.includes(c.toLowerCase());
-  for(let i=0;i<w.length;i++){
-    const c=w[i];
-    if(/[̀-ͯ]/.test(c)){ cur+=c; if(out.length&&!cur.replace(/[̀-ͯ]/g,"")){ out[out.length-1].text+=c; cur=""; } continue; }
-    if(isV(c)){ let j=i+1, marks=""; while(j<w.length&&/[̣]/.test(w[j])){marks+=w[j];j++;}
-      const text=cur+c+marks; out.push({text, vi:cur.length}); cur=""; i=j-1; continue; }
-    const lc=c.toLowerCase();
-    if((lc==="n"||lc==="m") && !isV(w[i+1]||"")){
-      const prevV = out.length && cur==="" && i>0 && isV(stripTones(w[i-1]).normalize("NFD").replace(/[̣]/g,"")||"");
-      if(prevV && out.length){ out[out.length-1].text+=c; continue; } // nasal vowel: an, in, un
-      if(cur===""){ out.push({text:c, vi:0}); continue; } // syllabic n
-    }
-    cur+=c;
-  }
-  if(cur&&out.length) out[out.length-1].text+=cur;
-  return out.map(s=>({text:s.text.normalize("NFC"), raw:s.text, vi:s.vi}));
-}
-function applyTone(s,tone){
-  const r=s.raw, mark= tone==="H"?ACUTE: tone==="L"?GRAVE:"";
-  // put the mark after the base letter and its dot below
-  let k=s.vi+1; while(k<r.length&&r[k]==="̣") k++;
-  return (r.slice(0,k)+mark+r.slice(k)).normalize("NFC");
-}
-function tonesOfWord(w){ // read tones from a marked word
-  const n=w.normalize("NFD"), res=[]; const isV=c=>W_VOW.includes(c.toLowerCase());
-  for(let i=0;i<n.length;i++){ if(isV(n[i])){ let j=i+1,m=""; while(j<n.length&&/[̀-ͯ]/.test(n[j])){m+=n[j];j++;} res.push(m.includes(ACUTE)?"H":m.includes(GRAVE)?"L":"M"); i=j-1; } }
-  return res;
-}
-let wcal=null, wState=null;
-const wtext=document.getElementById("wtext"), wsylNote=document.getElementById("wsylNote");
-function describeSyl(){ const words=wtext.value.trim().split(/\s+/).filter(Boolean); const n=words.reduce((a,w)=>a+syllabify(w).length,0); wsylNote.textContent= n? n+" syllables: "+words.map(w=>syllabify(w).map(x=>x.text).join("·")).join("  ") : ""; }
-wtext.oninput=describeSyl; describeSyl();
-async function decodeFile(f){ ensureAudio(); const ab=await f.arrayBuffer(); return await new Promise((res,rej)=>{ const p=ac.decodeAudioData(ab,res,rej); if(p&&p.then) p.then(res,rej); }); }
-function voicedRuns(fr){
-  const runs=[]; let cur=null, gap=0;
-  fr.forEach((f,i)=>{
-    if(f.f){ if(cur&&gap<=3){ cur.idx.push(i); } else { cur={idx:[i]}; runs.push(cur); } gap=0; }
-    else if(cur){ gap++; }
-  });
-  return runs.filter(r=>r.idx.length>=3);
-}
-function fitRuns(runs,fr,n){
-  runs=runs.map(r=>({idx:r.idx.slice()}));
-  while(runs.length>n){ // merge the closest neighbours
-    let bi=0,bg=1e9; for(let i=0;i<runs.length-1;i++){ const g=runs[i+1].idx[0]-runs[i].idx[runs[i].idx.length-1]; if(g<bg){bg=g;bi=i;} }
-    runs.splice(bi,2,{idx:runs[bi].idx.concat(runs[bi+1].idx)});
-  }
-  while(runs.length<n && runs.length){ // split the longest at its deepest energy dip
-    let li=0; runs.forEach((r,i)=>{ if(r.idx.length>runs[li].idx.length) li=i; });
-    const r=runs[li].idx; if(r.length<6) break;
-    let cut=Math.floor(r.length/2), me=1e9; const mean=r.reduce((a,i)=>a+fr[i].e,0)/r.length;
-    for(let k=Math.floor(r.length*.25);k<Math.ceil(r.length*.75);k++){ const e=fr[r[k]].e; if(e<me){me=e;cut=k;} }
-    if(me>mean*.6){ // joined vowels with no real dip: cut where the pitch moves most
-      const sv=i=>fr[i].f? 12*Math.log2(fr[i].f) : null, avg=a=>{ const v=a.map(sv).filter(x=>x!=null); return v.length? v.reduce((p,q)=>p+q,0)/v.length : null; };
-      let bd=-1; for(let k=Math.floor(r.length*.25);k<Math.ceil(r.length*.75);k++){ const a=avg(r.slice(Math.max(0,k-6),k)), b=avg(r.slice(k,k+6)); if(a!=null&&b!=null&&Math.abs(b-a)>bd){ bd=Math.abs(b-a); cut=k; } } }
-    runs.splice(li,1,{idx:r.slice(0,cut)},{idx:r.slice(cut)});
-  }
-  return runs.map(r=>{ const fs=r.idx.map(i=>fr[i].f).filter(Boolean); const late=fs.slice(Math.floor(fs.length*.35),Math.ceil(fs.length*.9)).sort((a,b)=>a-b); const core=late.length? late : fs.slice().sort((a,b)=>a-b); const f=core.length?core[Math.floor(core.length/2)]:fs[0]; return {f, st:12*Math.log2(f), t:fr[r.idx[0]].t, t1:fr[r.idx[r.idx.length-1]].t}; });
-}
-function readFail(f){ const ext=(f&&f.name&&f.name.split(".").pop()||"").toLowerCase(); return "This phone saved the recording"+(ext?" as ."+ext:"")+", which this browser cannot read. Use the Record button here instead."; }
-function calibrateFrom(b){
-  const note=document.getElementById("wcalNote");
-  const {frames}=analysePitch(b); const segs=fitRuns(voicedRuns(frames),frames,3);
-  if(segs.length<3){ note.textContent="Could not hear three notes. Leave a short pause between do, re and mi."; return; }
-  const st=segs.map(s=>s.st);
-  if(!(st[0]<st[1]&&st[1]<st[2])){ note.textContent="The notes did not rise from do to mi. Try again, slowly."; return; }
-  wcal={L:st[0],M:st[1],H:st[2]}; lsSet("ps.wcal",wcal); // a new calibration starts the speaking-voice learning again
-  note.textContent="Calibrated: low "+Math.round(segs[0].f)+" Hz · mid "+Math.round(segs[1].f)+" Hz · high "+Math.round(segs[2].f)+" Hz";
-}
-document.getElementById("wcal").onchange=async e=>{
-  const f=e.target.files&&e.target.files[0]; if(!f) return; const note=document.getElementById("wcalNote");
-  note.textContent="Listening…";
-  let b=null; try{ b=await decodeFile(f); }catch(err){ note.textContent=readFail(f); e.target.value=""; return; }
-  calibrateFrom(b); e.target.value="";
-};
-/* ---------- vowels: learn the speaker's a e ẹ i o ọ u, then decide e/ẹ and o/ọ ---------- */
-function formantsAt(b,t0,t1){
-  const sr0=b.sampleRate, ds=Math.max(1,Math.round(sr0/11025)), sr=sr0/ds, d=b.getChannelData(0), P=12;
-  const len=Math.max(.06,t1+.04-t0), a0=Math.floor((t0+len*.2)*sr0), a1=Math.floor((t0+len*.8)*sr0);
-  const N=Math.floor(.025*sr), hop=Math.floor(.01*sr)*ds, F1s=[], F2s=[], x=new Float64Array(N);
-  for(let st=a0; st+N*ds<a1 && st+N*ds<d.length; st+=hop){
-    let en=0; for(let i=0;i<N;i++){ const v=d[st+i*ds]-.97*(i? d[st+(i-1)*ds]:0); x[i]=v*(.54-.46*Math.cos(2*Math.PI*i/(N-1))); en+=x[i]*x[i]; }
-    if(en<1e-7) continue;
-    const R=new Float64Array(P+1); for(let k=0;k<=P;k++){ let z=0; for(let i=k;i<N;i++) z+=x[i]*x[i-k]; R[k]=z; }
-    const A=new Float64Array(P+1); A[0]=1; let E=R[0]; if(E<=0) continue;
-    for(let i=1;i<=P;i++){ let acc=R[i]; for(let j=1;j<i;j++) acc+=A[j]*R[i-j]; const kk=-acc/E; const tmp=A.slice(); for(let j=1;j<i;j++) A[j]=tmp[j]+kk*tmp[i-j]; A[i]=kk; E*=1-kk*kk; if(E<=0) break; }
-    const env=[]; for(let f=150;f<=3600;f+=15){ const w=2*Math.PI*f/sr; let re=0,im=0; for(let k=0;k<=P;k++){ re+=A[k]*Math.cos(w*k); im-=A[k]*Math.sin(w*k); } env.push({f, m:1/Math.sqrt(re*re+im*im)}); }
-    const pk=[]; for(let i=1;i<env.length-1;i++) if(env[i].m>env[i-1].m && env[i].m>=env[i+1].m) pk.push(env[i].f);
-    const f1=pk.find(f=>f>=200&&f<=1100); if(!f1) continue; const f2=pk.find(f=>f>f1+150&&f<=3200); if(!f2) continue;
-    F1s.push(f1); F2s.push(f2);
-  }
-  if(F1s.length<2) return null;
-  const med=a=>a.slice().sort((p,q)=>p-q)[Math.floor(a.length/2)];
-  return [med(F1s),med(F2s)];
-}
-const VOW7=["a","e","ẹ","i","o","ọ","u"];
-let wvow=lsGet("ps.wvow");
-function vowelsFrom(b){
-  const note=document.getElementById("wvowNote");
-  const {frames}=analysePitch(b); const segs=fitRuns(voicedRuns(frames),frames,7);
-  if(segs.length<7){ note.textContent="Could not hear seven vowels. Leave a short pause after each one."; return; }
-  const F=segs.map(sg=>formantsAt(b,sg.t,sg.t1));
-  if(F.some(v=>!v)){ note.textContent="Some vowels were too quiet or short. Hold each one a little longer and try again."; return; }
-  const V={}; VOW7.forEach((v,i)=>V[v]=F[i]);
-  const okE=V["ẹ"][0]>V.e[0]*1.06, okO=V["ọ"][0]>V.o[0]*1.06;
-  if(!(V.a[0]>V.i[0] && V.a[0]>V.u[0])){ note.textContent="The vowels did not come out in order. Say a, e, ẹ, i, o, ọ, u in that order, slowly."; return; }
-  wvow={...V, okE, okO}; lsSet("ps.wvow",wvow);
-  note.textContent="Vowels learned."+(okE?"":" Your e and ẹ sounded alike, so e/ẹ stays as you type it.")+(okO?"":" Your o and ọ sounded alike, so o/ọ stays as you type it.");
-}
-function vowelDot(b,seg,base){ // base is "e" or "o"; returns true to add a dot below
-  if(!wvow) return null; const open= base==="e"? "ẹ":"ọ"; if(!(base==="e"? wvow.okE : wvow.okO)) return null;
-  const F=formantsAt(b,seg.t,seg.t1); if(!F) return null;
-  const dist=c=>2*Math.abs(Math.log(F[0]/c[0]))+Math.abs(Math.log(F[1]/c[1]));
-  const dc=dist(wvow[base]), dop=dist(wvow[open]);
-  if(Math.abs(dc-dop)<.04) return null;
-  return dop<dc;
-}
-function addDot(sy){ const r=sy.raw, k=sy.vi+1; if(r[k]==="\u0323") return sy; const raw=r.slice(0,k)+"\u0323"+r.slice(k); return {...sy, raw, text:raw.normalize("NFC"), dotted:true}; }
-/* Judge a short tone pattern the way a listener does: find where this speaker's voice sits (o), how far apart
-   their tones are (s) and how much the phrase drifts down (d), for every possible pattern, and keep the one that fits.
-   o and s are pulled gently towards what this speaker has done before, so a voice that sits higher or lower today still passes. */
-function fitPattern(st,lv,pr){
-  const n=st.length, wr=1/(0.55*0.55), wo=1/(pr.to*pr.to), wd=1/(0.45*0.45), ws=1/(pr.ts*pr.ts);
-  const solve=(fixS)=>{ // weighted least squares for o, d (and s unless fixed)
-    const k= fixS==null? 3 : 2, A=Array.from({length:k},()=>new Array(k).fill(0)), y=new Array(k).fill(0);
-    const add=(row,val,w)=>{ for(let a=0;a<k;a++){ y[a]+=w*row[a]*val; for(let b=0;b<k;b++) A[a][b]+=w*row[a]*row[b]; } };
-    for(let i=0;i<n;i++){ const row= k===3? [1,i,lv[i]] : [1,i]; add(row, st[i]-(k===2? fixS*lv[i] : 0), wr); }
-    add(k===3?[1,0,0]:[1,0], pr.mu, wo); add(k===3?[0,1,0]:[0,1], -0.3, wd); if(k===3) add([0,0,1], pr.sig, ws);
-    for(let c=0;c<k;c++){ let p=c; for(let r=c+1;r<k;r++) if(Math.abs(A[r][c])>Math.abs(A[p][c])) p=r; [A[c],A[p]]=[A[p],A[c]]; [y[c],y[p]]=[y[p],y[c]];
-      for(let r=0;r<k;r++){ if(r===c) continue; const f=A[r][c]/A[c][c]; for(let q=c;q<k;q++) A[r][q]-=f*A[c][q]; y[r]-=f*y[c]; } }
-    const x=y.map((v,i)=>v/A[i][i]); return k===3? {o:x[0],d:x[1],s:x[2]} : {o:x[0],d:x[1],s:fixS}; };
-  let f=solve(null); if(f.s<0.8) f=solve(0.8);
-  let cost=0; for(let i=0;i<n;i++){ const e=st[i]-(f.o+f.d*i+f.s*lv[i]); cost+=wr*e*e; }
-  cost+=wo*(f.o-pr.mu)**2 + wd*(f.d+0.3)**2 + ws*(f.s-pr.sig)**2;
-  return {cost, ...f};
-}
-function speakerPrior(){ const c=wcal||{}; const sig= c.sig || (c.H!=null&&c.L!=null? Math.max(1.2,(c.H-c.L)/2) : 2);
-  const P=window.__tgP||{}; return {mu: c.mu!=null? c.mu : (c.M!=null? c.M : null), sig, to: c.mu!=null? (P.to1||1.6) : 2.6, ts: P.ts||0.9}; }
-function judgePattern(segs,expected){
-  const st=segs.map(s=>s.st), n=st.length, pr=speakerPrior(); if(pr.mu==null) pr.mu=st.reduce((a,b)=>a+b,0)/n;
-  const L={L:-1,M:0,H:1}, all=[]; (function gen(p){ if(p.length===n){ all.push(p.slice()); return; } for(const t of "LMH"){ p.push(t); gen(p); p.pop(); } })([]);
-  const scored=all.map(p=>({p, ...fitPattern(st,p.map(t=>L[t]),pr)})).sort((a,b)=>a.cost-b.cost);
-  const exp=scored.find(x=>x.p.join("")===expected.join("")), best=scored[0];
-  // accept when the expected pattern explains the voice about as well as the best one
-  const P=window.__tgP||{}, learned=(wcal&&wcal.n)||0, m= P.m!=null? P.m : (learned>=3? 0.75 : 1.5), ok= exp.cost-best.cost <= m && exp.cost < 14*n;
-  return {ok, heard: ok? expected.slice() : best.p, fit: ok? exp : best, expFit: exp};
-}
-function learnSpeaker(fit){ if(!wcal) return; const a=wcal.mu==null? 1 : 0.35;
-  wcal.mu= wcal.mu==null? fit.o : wcal.mu*(1-a)+fit.o*a; wcal.sig= Math.min(4.5,Math.max(1.2,(wcal.sig||fit.s)*(1-a)+fit.s*a)); wcal.n=(wcal.n||0)+1; lsSet("ps.wcal",wcal); }
-function classifyTones(segs){
-  if(wcal){
-    // speech tones are narrower than sung steps, so compare against the calibrated spacing scaled by the phrase's own spread
-    const c1=(wcal.L+wcal.M)/2, c2=(wcal.M+wcal.H)/2;
-    return segs.map(s=> s.st>=c2?"H": s.st<=c1?"L":"M");
-  }
-  const st=segs.map(s=>s.st), lo=Math.min(...st), hi=Math.max(...st), span=hi-lo;
-  if(span<1.2) return segs.map(()=>"M");
-  return st.map(v=>{ const d=(v-lo)/span; return d>.66?"H": d<.33?"L":"M"; });
-}
-function chooseWord(word,obs){
-  const cands=LEX[baseKey(word)];
-  if(!cands) return {text:null, cands:null};
-  let best=0,bd=1e9;
-  cands.forEach((c,i)=>{ const t=tonesOfWord(c.w); let d=0; for(let k=0;k<Math.max(t.length,obs.length);k++){ const a=t[k]||"M", b=obs[k]||"M"; d+= a===b?0: (a==="M"||b==="M")?1:2; } if(d<bd){bd=d;best=i;} });
-  return {best, cands, dist:bd};
-}
-function buildWrite(){
-  const out=[], chips=[], alts=[];
-  wState.words.forEach((w,wi)=>{
-    if(w.pick!=null && w.cands){ const c=w.cands[w.pick]; out.push(matchCase(w.typed,c.w)); }
-    else out.push(w.syl.map((s,i)=>applyTone(s,w.tones[i])).join(""));
-  });
-  document.getElementById("wout").textContent=out.join(" ");
-  const sylEl=document.getElementById("wsyl"); sylEl.innerHTML="";
-  wState.words.forEach((w,wi)=>{
-    const picked = w.pick!=null&&w.cands;
-    const tones = picked? tonesOfWord(w.cands[w.pick].w) : w.tones;
-    const sylSrc = picked? syllabify(w.cands[w.pick].w) : w.syl;
-    sylSrc.forEach((s,i)=>{
-      const b=document.createElement("button"); const t=tones[i]||"M"; b.className=t; b.textContent=applyTone(s,t)+" · "+t;
-      b.onclick=()=>{ w.syl=sylSrc; w.tones=tones.slice(); w.tones[i]= t==="H"?"M": t==="M"?"L":"H"; w.pick=null; w.edited=true; buildWrite(); };
-      sylEl.appendChild(b);
-    });
-    if(wi<wState.words.length-1){ const sp=document.createElement("span"); sp.style.width="10px"; sylEl.appendChild(sp); }
-  });
-  const altEl=document.getElementById("walts"); altEl.innerHTML="";
-  wState.words.forEach(w=>{ if(!w.cands||w.cands.length<2) return;
-    w.cands.forEach((c,i)=>{ const b=document.createElement("button"); b.className="alt"+(w.pick===i?" on":""); b.innerHTML="<b>"+c.w+"</b><span>"+c.m+"</span>"; b.onclick=()=>{ w.pick=i; w.edited=true; buildWrite(); }; altEl.appendChild(b); });
-  });
-  const known=wState.words.filter(w=>w.cands).length;
-  document.getElementById("wexplain").textContent= (wcal?"Read against your calibration. ":"Read relative to this phrase (calibrate for steadier results). ")+
-    (known? known+" of "+wState.words.length+" words matched to the wordlist, so dots below come from it. ":"")+(wState.dots? wState.dots+" dot"+(wState.dots>1?"s":"")+" below came from your voice. ":(wvow?"":"Learn your vowels in step 1 and the studio can add dots below from your voice. "))+"Dialect tones can differ: this writes standard Yoruba.";
-  wState.final=out.join(" ");
-}
-function matchCase(typed,w){ return typed[0]&&typed[0]===typed[0].toUpperCase()&&typed[0]!==typed[0].toLowerCase()? w[0].toUpperCase()+w.slice(1) : w; }
-let pendingVoicePhrase=null,pendingVoicePhraseBusy=false;
-async function applyPendingVoicePhrase(){
- if(!pendingVoicePhrase||!wtext.value.trim()||pendingVoicePhraseBusy)return;
- pendingVoicePhraseBusy=true;const blob=pendingVoicePhrase,note=document.getElementById("wrecNote");note.textContent="Listening to the same take…";
- try{const buffer=await decodeFile(blob),before=wState;phraseFrom(buffer);if(wState!==before){pendingVoicePhrase=null;const action=document.getElementById("wrecUseDock");if(action)action.hidden=true;}}
- catch(error){note.textContent="Could not read that take. Try another audio format.";}
- finally{pendingVoicePhraseBusy=false;}
-}
-window.addEventListener("pennio:write-audio",event=>{
- const blob=event.detail&&event.detail.blob;if(!blob)return;pendingVoicePhrase=blob;
- const note=document.getElementById("wrecNote");
- const action=document.getElementById("wrecUseDock");if(action)action.hidden=false;
- if(!wtext.value.trim()){note.textContent="Audio received. Type the Yoruba phrase you spoke, then tap Align voice with text.";wtext.focus();}
- else applyPendingVoicePhrase();
-});
-document.getElementById("wrecUseDock").addEventListener("click",applyPendingVoicePhrase);
-function phraseFrom(b){
-  const note=document.getElementById("wrecNote");
-  const words=wtext.value.trim().split(/\s+/).filter(Boolean);
-  if(!words.length){ note.textContent="Type the phrase first."; return; }
-  const sylls=words.map(w=>syllabify(w)), n=sylls.reduce((a,s)=>a+s.length,0);
-  const {frames}=analysePitch(b);
-  const runs=voicedRuns(frames);
-  if(!runs.length){ note.textContent="No voice heard. Record closer to the phone, somewhere quiet."; return; }
-  const segs=fitRuns(runs,frames,n);
-  if(segs.length<n){ note.textContent="Heard fewer syllables than you typed. Say it a little slower."; return; }
-  const tones=classifyTones(segs);
-  let dots=0;
-  if(wvow){ let q=0; sylls.forEach((sy,wi)=>sy.forEach((s,si)=>{ const seg=segs[q++]; const base=(s.raw[s.vi]||"").toLowerCase(); if((base==="e"||base==="o") && s.raw[s.vi+1]!=="\u0323"){ const dv=vowelDot(b,seg,base); if(dv){ sy[si]=addDot(s); if(s.raw[s.vi]!==s.raw[s.vi].toLowerCase()) {} dots++; } } })); }
-  let k=0; wState={dots, words:words.map((w,i)=>{ const sy=sylls[i], t=tones.slice(k,k+sy.length); k+=sy.length; const ch=chooseWord(w,t); return {typed:w, syl:sy, tones:t, cands:ch.cands, pick: ch.cands? ch.best : null}; })};
-  note.textContent=n+" syllables heard";
-  buildWrite(); saveWord(wState.final); document.getElementById("wres").classList.add("on");
-  document.getElementById("wres").scrollIntoView({behavior:"smooth",block:"start"});
-}
-document.getElementById("wrec").onchange=async e=>{
-  const f=e.target.files&&e.target.files[0]; if(!f) return; const note=document.getElementById("wrecNote");
-  if(!wtext.value.trim()){ note.textContent="Type the phrase first."; e.target.value=""; return; }
-  note.textContent="Listening…";
-  let b=null; try{ b=await decodeFile(f); }catch(err){ note.textContent=readFail(f); e.target.value=""; return; }
-  phraseFrom(b); e.target.value="";
-};
-/* record straight from the microphone in Write */
-async function micTake(btn,label,maxSec,onDone,noteEl){
-  if(btn._rec&&btn._rec.state==="recording"){ btn._rec.stop(); return; }
-  ensureAudio();
-  try{
-    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true}});
-    const r=new MediaRecorder(stream),chunks=[];btn._rec=r;const t0=Date.now();let resolveDone;
-    btn._recDone=new Promise(resolve=>{resolveDone=resolve;});
-    r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-    r.onstop=async()=>{clearInterval(btn._t);stream.getTracks().forEach(t=>t.stop());btn.textContent=label;btn._rec=null;noteEl.textContent="Listening…";
-      try{const recordingBlob=new Blob(chunks,{type:r.mimeType||"audio/webm"}),ab=await recordingBlob.arrayBuffer();const b=await new Promise((res,rej)=>{const p=ac.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);});const mediaProjectId=activeWorkspaceAyanProjectId||window.PennioWorkspace?.activeProjectId||"__studio_default__";if(mediaProjectId==="__studio_default__"||window.PennioWorkspace?.getProject?.(mediaProjectId))window.dispatchEvent(new CustomEvent("pennio:workspace-media-save",{detail:{blob:recordingBlob,name:"Àyàn voice take",kind:"audio",projectId:mediaProjectId}}));await onDone(b);}
-      catch(err){noteEl.textContent="That recording could not be read. Try again.";}
-      finally{resolveDone();btn._recDone=null;}
-    };
-    r.start();btn._t=setInterval(()=>{const elapsed=Math.floor((Date.now()-t0)/1000);btn.textContent="■ Stop · "+elapsed+"s";if(elapsed>=maxSec)r.stop();},250);
-  }catch(e){if(!(e&&(e.name==="NotAllowedError"||e.name==="NotReadableError")))btn.hidden=true;noteEl.textContent=micMessage(e);}
-}
 async function stopWorkspaceRecordings(){
  const buttons=[...document.querySelectorAll("button")].filter(button=>button._rec||button._recDone);
  buttons.forEach(button=>{if(button._rec&&button._rec.state==="recording")button._rec.stop();});
  await Promise.all(buttons.map(button=>button._recDone).filter(Boolean));
 }
-if(!inClaude && navigator.mediaDevices && window.MediaRecorder){
-  const wc=document.getElementById("wcalRec"), wr=document.getElementById("wrecRec");
-  wc.hidden=false; wr.hidden=false;
-  wc.onclick=()=>micTake(wc,"● Record do re mi",10,calibrateFrom,document.getElementById("wcalNote"));
-  wr.onclick=()=>{ if(!wtext.value.trim()&&!wr._rec){ document.getElementById("wrecNote").textContent="Type the phrase first."; return; } micTake(wr,"● Record",15,phraseFrom,document.getElementById("wrecNote")); };
-}
-document.getElementById("wvow").onchange=async e=>{
-  const f=e.target.files&&e.target.files[0]; if(!f) return; const note=document.getElementById("wvowNote"); note.textContent="Listening…";
-  let b=null; try{ b=await decodeFile(f); }catch(err){ note.textContent=readFail(f); e.target.value=""; return; }
-  vowelsFrom(b); e.target.value="";
-};
-if(!inClaude && navigator.mediaDevices && window.MediaRecorder){ const wv=document.getElementById("wvowRec"); wv.hidden=false; wv.onclick=()=>micTake(wv,"● Record the vowels",15,vowelsFrom,document.getElementById("wvowNote")); }
-if(wvow) document.getElementById("wvowNote").textContent="Vowels learned earlier on this device. Record again to update them.";
-/* remember calibration between visits */
-(function(){ const c=lsGet("ps.wcal"); if(c){ wcal=c; document.getElementById("wcalNote").textContent="Calibrated earlier on this device. Record again to update it."; } })();
-/* ---------- TONE GAME: say a, à, á and their combinations ---------- */
-(function(){
-  const V={a:["à","a","á"],e:["è","e","é"],"ẹ":["ẹ̀","ẹ","ẹ́"],i:["ì","i","í"],o:["ò","o","ó"],"ọ":["ọ̀","ọ","ọ́"],u:["ù","u","ú"]};
-  const T=["L","M","H"], mk=(v,ts)=>ts.map(t=>V[v][T.indexOf(t)]).join("");
-  const LEVELS=[
-    {name:"Level 1 · two sounds", n:2, vowels:["a"], need:5},
-    {name:"Level 2 · all vowels", n:2, vowels:["a","e","ẹ","i","o","ọ","u"], need:5},
-    {name:"Level 3 · three sounds", n:3, vowels:["a","o","ẹ"], need:5},
-    {name:"Level 4 · real words", words:["ọkọ́","ọkọ̀","owó","ọwọ́","ìgbà","igbá","àyà","aya","oko","fàájì"], need:5}
-  ];
-  const st=Object.assign({lvl:0, open:1, score:0, best:0, streak:0, prog:0}, lsGet("ps.tgame")||{});
-  const $=id=>document.getElementById(id); let cur=null, lastTake=null;
-  function save(){ lsSet("ps.tgame",{lvl:st.lvl,open:st.open,best:st.best,score:st.score}); }
-  function pick(){
-    const L=LEVELS[st.lvl];
-    if(L.words){ const w=L.words[Math.floor(Math.random()*L.words.length)]; return {text:w, tones:tonesOfWord(w)}; }
-    const v=L.vowels[Math.floor(Math.random()*L.vowels.length)];
-    // not calibrated: avoid all-same patterns, which need calibration to tell apart
-    let ts; do{ ts=Array.from({length:L.n},()=>T[Math.floor(Math.random()*3)]); } while(cur && ts.join()===cur.tones.join());
-    return {text:mk(v,ts), tones:ts};
-  }
-  function bars(ts,res){ $("tgBars").innerHTML=ts.map((t,i)=>'<i class="'+t+(res?(res[i]===t?" ok":" no"):"")+'"></i>').join(""); }
-  function paint(){
-    const needCal=!wcal; $("tgHear").hidden=needCal; $("tgSkip").hidden=needCal; $("tgLv").hidden=needCal; $("tgProg").hidden=needCal;
-    if(needCal){ $("tgPrompt").textContent="do · re · mi"; bars(["L","M","H"]); $("tgRec").textContent="● Sing it"; if(!$("tgFb").textContent) $("tgFb").textContent="First, sing do re mi slowly so the game learns your low, mid and high."; return; }
-    if(!$("tgRec")._rec) $("tgRec").textContent="● Say it";
-    $("tgScore").textContent=st.score; $("tgStreak").textContent=st.streak; $("tgBest").textContent=st.best; $("tgLvlTag").textContent="Level "+(st.lvl+1);
-    $("tgPrompt").textContent=cur.text; bars(cur.tones);
-    const need=LEVELS[st.lvl].need; $("tgProg").innerHTML=Array.from({length:need},(_,i)=>'<i class="'+(i<st.prog?"on":"")+'"></i>').join("");
-    $("tgLv").innerHTML=""; LEVELS.forEach((L,i)=>{ const b=document.createElement("button"); b.textContent=L.name; b.className=i===st.lvl?"on":""; b.disabled=i>=st.open; b.onclick=()=>{ st.lvl=i; st.prog=0; cur=pick(); $("tgFb").textContent=""; $("tgFb").className="tg-fb"; save(); paint(); }; $("tgLv").appendChild(b); });
-  }
-  function next(){ cur=pick(); $("tgTeach").hidden=true; paint(); }
-  $("tgTeach").onclick=()=>{ if(!lastTake) return; learnSpeaker(lastTake.fit.expFit); $("tgTeach").hidden=true; st.prog++; st.score+=5; st.best=Math.max(st.best,st.score); save();
-    const fb=$("tgFb"); fb.className="tg-fb good"; fb.textContent="Thanks. The game has adjusted to your voice. +5"; $("tgScore").textContent=st.score; setTimeout(next,1300); };
-  $("tgSkip").onclick=()=>{ st.streak=0; $("tgFb").textContent=""; $("tgFb").className="tg-fb"; next(); };
-  $("tgHear").onclick=()=>{ // a hummed voice: low, mid and high four semitones apart
-    ensureAudio(); stopAll(); const t0=ac.currentTime+.05, base=190, step=.36;
-    const o=ac.createOscillator(), f=ac.createBiquadFilter(), g=ac.createGain(), lfo=ac.createOscillator(), lg=ac.createGain();
-    o.type="sawtooth"; f.type="bandpass"; f.frequency.value=900; f.Q.value=1.2; lfo.frequency.value=5; lg.gain.value=2;
-    lfo.connect(lg); lg.connect(o.frequency); o.connect(f); f.connect(g); g.connect(ac.destination);
-    g.gain.setValueAtTime(0,t0);
-    cur.tones.forEach((t,i)=>{ const hz=base*Math.pow(2,({L:-4,M:0,H:4})[t]/12), a=t0+i*step;
-      if(i===0) o.frequency.setValueAtTime(hz,a); else o.frequency.linearRampToValueAtTime(hz,a+.06);
-      g.gain.linearRampToValueAtTime(.28,a+.04); g.gain.setValueAtTime(.28,a+step-.07); g.gain.linearRampToValueAtTime(i<cur.tones.length-1?.12:0,a+step-.01); });
-    const end=t0+cur.tones.length*step+.05; o.start(t0); lfo.start(t0); o.stop(end); lfo.stop(end);
-  };
-  function judge(b){
-    const {frames}=analysePitch(b); const runs=voicedRuns(frames), fb=$("tgFb");
-    if(!runs.length){ fb.className="tg-fb bad"; fb.textContent="No voice heard. Try again, closer to the phone."; return; }
-    const segs=fitRuns(runs,frames,cur.tones.length);
-    if(segs.length<cur.tones.length){ fb.className="tg-fb bad"; fb.textContent="Heard fewer sounds than shown. Leave a tiny gap between them."; return; }
-    const jr=judgePattern(segs,cur.tones), heard=jr.heard, ok=jr.ok; bars(cur.tones,heard); lastTake={segs,fit:jr};
-    if(ok) learnSpeaker(jr.fit);
-    const dir=a=>a.slice(1).map((t,i)=>Math.sign("LMH".indexOf(t)-"LMH".indexOf(a[i]))), segDir=segs.slice(1).map((x,i)=>{ const d=x.st-segs[i].st; return Math.abs(d)<0.5?0:Math.sign(d); });
-    const contourOk= dir(cur.tones).every((d,i)=> d===0? true : segDir[i]===d);
-    $("tgTeach").hidden= ok || !contourOk;
-    if(ok){ st.streak++; st.prog++; const pts=10*cur.tones.length+Math.min(st.streak-1,5)*5; st.score+=pts; st.best=Math.max(st.best,st.score);
-      fb.className="tg-fb good"; fb.textContent="Yes! +"+pts+(st.streak>2?" · streak "+st.streak:"");
-      if(st.prog>=LEVELS[st.lvl].need){ st.prog=0; if(st.lvl+1<LEVELS.length){ st.open=Math.max(st.open,st.lvl+2); st.lvl++; fb.textContent="Level "+(st.lvl+1)+" unlocked: "+LEVELS[st.lvl].name.split(" · ")[1]+"."; } else fb.textContent="You finished every level. Keep your streak going."; }
-      save(); setTimeout(next,1300);
-    } else { st.streak=0; fb.className="tg-fb bad"; fb.textContent="I heard "+heard.map(t=>({L:"low",M:"mid",H:"high"})[t]).join(", ")+"."+(contourOk? " Your rise and fall matched. If you said it right, tap I said it right and the game will learn your voice." : " Listen, then try again."); save(); $("tgStreak").textContent=0; }
-    $("tgScore").textContent=st.score; $("tgBest").textContent=st.best;
-  }
-  const rec=$("tgRec");
-  if(inClaude || !navigator.mediaDevices || !window.MediaRecorder){ rec.disabled=true; rec.textContent="Mic needed"; }
-  else rec.onclick=()=>{ stopAll(); if(!wcal){ micTake(rec,"● Sing it",10,calStart,$("tgFb")); return; } micTake(rec,"● Say it",5,judge,$("tgFb")); };
-  function calStart(b){ calibrateFrom(b); const fb=$("tgFb"); if(wcal){ fb.className="tg-fb good"; fb.textContent="Got your voice. Now say what you see."; cur=pick(); paint(); } else { fb.className="tg-fb bad"; fb.textContent=document.getElementById("wcalNote").textContent; } }
-  cur=pick(); paint();
-  if(/[?&]test=1/.test(location.search)){ window.__tgJudge=judge; window.__tgCal=calStart;
-    window.__tgCore=(buf,tones,learn)=>{ const {frames}=analysePitch(buf); const runs=voicedRuns(frames); if(!runs.length) return {ok:false,heard:[],why:"none"}; const segs=fitRuns(runs,frames,tones.length); if(segs.length<tones.length) return {ok:false,heard:[],why:"few"}; const jr=judgePattern(segs,tones); if(learn&&jr.ok) learnSpeaker(jr.fit); return {ok:jr.ok, heard:jr.heard, st:segs.map(s=>+s.st.toFixed(2))}; };
-    window.__resetLearn=()=>{ if(wcal){ delete wcal.mu; delete wcal.sig; } };
-    window.__setCal=c=>{ wcal=c; }; }
-  if(/[?&]test=1/.test(location.search)) window.__voice=()=>({off:vocalOffset, raw:rawBuf&&rawBuf.getChannelData(0), pro:cleanCache&&cleanCache.buf.getChannelData(0), sr:rawBuf&&rawBuf.sampleRate});
-})();
-
-document.getElementById("wcopy").onclick=async()=>{ saveWord(wState.final); try{ await navigator.clipboard.writeText(wState.final); toast("Copied: "+wState.final); }catch(e){ toast("Copy was blocked. Select the text and copy it."); } };
-document.getElementById("wdrum").onclick=()=>{
-  if(!wState) return; ensureAudio(); let t=ac.currentTime+.05; const gap=.24;
-  wState.words.forEach(w=>{ const tones=(w.pick!=null&&w.cands)? tonesOfWord(w.cands[w.pick].w) : w.tones; tones.forEach(tn=>{ trigger("dd",ac,busses.dd,t,tn==="H"?1:tn==="M"?2:3,0); t+=gap; }); t+=gap*.6; });
-};
+if(/[?&]test=1/.test(location.search)) window.__voice=()=>({off:vocalOffset, raw:rawBuf&&rawBuf.getChannelData(0), pro:cleanCache&&cleanCache.buf.getChannelData(0), sr:rawBuf&&rawBuf.sampleRate});
 
 /* ---------- record from the microphone (works on pennio's own site) ---------- */
 /* ---------- song recorder: sing a whole song at your own pace ----------
@@ -5384,7 +4732,7 @@ async function doBackup(only,projName){
     const payload=await window.PennioWorkspace.exportProjectData(storageIds);
     const studioAssets=[];for(const asset of payload.assets){const {blob,...meta}=asset;studioAssets.push({...meta,b64:b64(await blob.arrayBuffer())});}
     const studioSessions=[];for(const session of payload.sessions){const {audio,...meta}=session,encoded=[];for(const item of audio||[])encoded.push({id:item.id,type:item.blob.type||"audio/wav",b64:b64(await item.blob.arrayBuffer())});studioSessions.push({...meta,audio:encoded});}
-    const roomData={},roomBases=["ps.film.room","ps.write.draft","ps.film.activeCue","ps.ayan.writeCue"];
+    const roomData={},roomBases=["ps.film.room","ps.write.draft","ps.lyrics","ps.film.activeCue"];
     for(const id of storageIds)for(const base of roomBases){const key=base+"."+(id==="__studio_default__"?"default":id),raw=localStorage.getItem(key);if(raw!==null){try{roomData[key]=JSON.parse(raw)}catch(e){roomData[key]=raw;}}}
     for(const base of roomBases){const raw=localStorage.getItem(base);if(raw!==null){try{roomData[base]=JSON.parse(raw)}catch(e){roomData[base]=raw;}}}
     const ayanMap={};for(const id of (Array.isArray(only)?studioProjects.map(project=>project.id):[...studioProjects.map(project=>project.id),"__studio_default__"])){const mapped=await kvGet("workspace.ayan."+id);if(mapped)ayanMap[id]=mapped;}
@@ -5463,7 +4811,7 @@ document.getElementById("rpGo").onclick=async()=>{
     const vers=(data.versions||[]).filter(v=>keep.has(v.pid)), keys=new Set(vers.map(v=>v.audioKey).filter(Boolean));
     for(const [k,v] of Object.entries(data.audio||{})) if(keys.has(k)) await tx("audio","readwrite",st=>st.put(unb64(v),k));
     for(const v of vers) await tx("versions","readwrite",st=>st.put(v));
-    if(data.words&&data.words.length){ const cur=(await kvGet("words"))||[]; const merged=cur.concat(data.words.filter(w=>!cur.some(c=>c.text===w.text))); await kvSet("words",merged); lsSet("ps.words",merged); renderWords(); }
+    if(data.words&&data.words.length){ const cur=(await kvGet("words"))||[]; const merged=cur.concat(data.words.filter(w=>!cur.some(c=>c.text===w.text))); await kvSet("words",merged); lsSet("ps.words",merged); }
     let studioAdded=0,studioMedia=0,studioSessions=0,studioProjectCount=0;
     if(data.studio){
       const studio=data.studio,local=lsGet("ps.studio.projects.v1")||[],merged=local.slice();studioProjectCount=(studio.projects||[]).length;
@@ -5483,21 +4831,6 @@ document.getElementById("rpGo").onclick=async()=>{
     rpData=null; document.getElementById("rPrev").hidden=true; renderWork();
   }catch(err){ toast("Restore stopped: "+(err&&err.message||"the file could not be read")+". Some earlier items may already have been restored."); }
 };
-
-/* words written in Write */
-async function saveWord(text){
-  if(!text) return; const list=(await kvGet("words"))||lsGet("ps.words")||[];
-  const i=list.findIndex(w=>w.text===text); if(i>=0) list.splice(i,1);
-  list.unshift({text, at:Date.now()}); list.length=Math.min(list.length,200);
-  await kvSet("words",list); lsSet("ps.words",list); renderWords(); cloudPutData("words",list);
-}
-async function renderWords(){
-  const list=(await kvGet("words"))||lsGet("ps.words")||[];
-  document.getElementById("wHistCard").style.display=list.length?"block":"none";
-  const el=document.getElementById("wHist"); el.innerHTML="";
-  list.slice(0,50).forEach(w=>{ const b=document.createElement("button"); b.className="witem"; b.innerHTML="<span></span><small>"+new Date(w.at).toLocaleDateString()+"</small>"; b.querySelector("span").textContent=w.text;
-    b.onclick=async()=>{ try{ await navigator.clipboard.writeText(w.text); toast("Copied: "+w.text); }catch(e){ toast("Copy was blocked."); } }; el.appendChild(b); });
-}
 
 /* onboarding */
 const ob=document.getElementById("onboard"); let obMake="music";
@@ -5649,7 +4982,7 @@ async function cloudSyncAll(opts){
     for(const l of local){ if(fresh&&isStarter(l)) continue; const row=rmap.get(l.id); if(!row || l.updated>Date.parse(row.updated_at)+1000) await cloudPushProject(l); }
     // written words and profile
     const cw=await cloudGetData("words"); const lw=(await kvGet("words"))||lsGet("ps.words")||[];
-    if(cw&&cw.length){ const all=lw.concat(cw.filter(w=>!lw.some(x=>x.text===w.text))).sort((a,b)=>b.at-a.at).slice(0,200); await kvSet("words",all); lsSet("ps.words",all); renderWords(); }
+    if(cw&&cw.length){ const all=lw.concat(cw.filter(w=>!lw.some(x=>x.text===w.text))).sort((a,b)=>b.at-a.at).slice(0,200); await kvSet("words",all); lsSet("ps.words",all); }
     await cloudPutData("words",(await kvGet("words"))||lsGet("ps.words")||[]);
     const cp=await cloudGetData("profile"), lp=lsGet("ps.profile");
     if(cp && !lp){ lsSet("ps.profile",Object.assign({},cp,{sent:true,kit:true})); await kvSet("profile",cp); ob.classList.remove("on"); }
@@ -5746,7 +5079,6 @@ async function startPENNIOWorkspace(authState){
   if(!rec && !db){ const last=lsGet("ps.last"); if(last) rec={id:last.id,name:last.name,state:last.state,audio:null}; }
   if(rec){ await openProject(rec); ready=true; document.getElementById("savedNote").textContent="Restored"; }
   else { await newProject(); }
-  renderWords();
   sendProfileIfNeeded();
   const firstPlayButton=document.getElementById("firstPlay"); if(firstPlayButton) firstPlayButton.disabled=false;
   if(!lsGet("ps.heroSeen")){ document.getElementById("hero").hidden=false; lsSet("ps.heroSeen",1); }
@@ -6081,52 +5413,6 @@ window.addEventListener("hashchange",()=>{const x=hs(location.hash); if(x==="faa
 let tt=null;
 function toast(m){ const t=document.getElementById("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("on"),2600); }
 
-/* ---------- songwriting hacks ---------- */
-const HACKS=[
- ["Write the hook first","Write the line people will sing back before any verse. If you cannot say it in one breath, cut words until you can."],
- ["Let the melody follow the tones","In Yoruba, a word sung against its tones can be heard as a different word. Put high-tone syllables on higher notes and low-tone ones lower. Type the line at the top of this tab, say it, and read the marks before you set a melody.","tones"],
- ["Call, then answer","Write a call of one bar and an answer of two or three words a crowd can shout back. Leave the answer's bar free of your own voice so there is room for theirs."],
- ["Borrow the shape of oríkì","Praise poetry stacks names and titles for one person or one town. Write three titles for your subject, one per line, and you have the bones of a verse."],
- ["Finish a proverb","Sing the first half of an òwe your listeners already know. They finish it in their heads, so your next line can go where its second half would have been."],
- ["Rhyme on the vowel and the tone","Lines that end on the same vowel and the same tone land harder than lines that only rhyme on paper. Check the last syllable of each line with the counter above."],
- ["Hum before you write","Record the melody on nonsense sounds, make a beat from it in Beat, then fit words to the hum. The counter tells you when a line is too long for its bar.","hum"],
- ["One object per verse","Name one thing a listener can see, like a danfo at night or a pot left on the fire, instead of naming a feeling. The feeling comes from the thing."],
- ["Switch language at the hook","Keep the verses in one language and turn the hook to the other: Yoruba verses with an English or Pidgin hook, or the reverse. The switch tells the ear the hook has arrived."],
- ["Same count, new words","Keep a line's syllable count and replace every word. The rhythm stays and the meaning moves, which is a fast way to write a second verse."],
- ["Leave the bar before the hook empty","Stop singing for one bar before the hook. The silence makes the hook feel louder without touching the mix."],
- ["The one-hour test","Say the hook to someone once. An hour later, ask them to say it back. If they cannot, it is not the hook yet."]
-];
-const HK_FORM=["a hook of eight syllables or fewer","a call of one bar and an answer of two words","three praise titles in the shape of oríkì","a verse that names one object and no feelings","a hook that switches language halfway","four lines that all end on the same vowel"];
-const HK_SUBJ=["your mother's stall at the market","the last bus home","the light going off halfway through the song","a wedding where you know nobody","rain on a zinc roof","a friend who has just moved abroad","money that came a week late","the name of your town","the barber who knows everyone's business","your first phone","a phone call from home","the street you grew up on"];
-const HK_RULE=["Fit it into two bars at the current tempo.","Use only words you would say to your grandmother.","Start every line with the same word.","No English this time.","Put the most important word on beat one.","Write it in under five minutes, then stop."];
-const pick=a=>a[Math.floor(Math.random()*a.length)];
-document.getElementById("hkGo").onclick=()=>{ const subj=pick(HK_SUBJ), form=pick(HK_FORM), rule=pick(HK_RULE), el=document.getElementById("hkPrompt");
-  el.innerHTML='<div class="hk-l"><small>Topic</small><b></b></div><div class="hk-l"><small>Write</small><span></span></div><div class="hk-l"><small>Rule</small><span></span></div>';
-  el.querySelector("b").textContent=subj.charAt(0).toUpperCase()+subj.slice(1); const sp=el.querySelectorAll("span"); sp[0].textContent=form.charAt(0).toUpperCase()+form.slice(1)+"."; sp[1].textContent=rule;
-  el.dataset.text="Topic: "+subj+". Write "+form+". "+rule; document.getElementById("hkCopy").hidden=false; };
-document.getElementById("hkCopy").onclick=()=>{ const t=document.getElementById("hkPrompt").dataset.text||""; (navigator.clipboard? navigator.clipboard.writeText(t) : Promise.reject()).then(()=>toast("Prompt copied"),()=>toast("Copy is blocked here")); };
-(function(){ const el=document.getElementById("hkList");
-  HACKS.forEach(([t,body,act],i)=>{ const d=document.createElement("details"); d.innerHTML='<summary><i>'+String(i+1).padStart(2,"0")+'</i><span></span></summary><p></p>'; d.querySelector("span").textContent=t; d.querySelector("p").textContent=body;
-    if(act==="tones"){ const b=document.createElement("button"); b.className="btn hk-go"; b.textContent="Go to the tone marks"; b.onclick=()=>{ const x=document.querySelector("#v-write .steps3"); x&&x.scrollIntoView({behavior:"smooth",block:"start"}); }; d.appendChild(b); }
-    if(act==="hum"){ const b=document.createElement("button"); b.className="btn hk-go"; b.textContent="Add a hum in the studio"; b.onclick=()=>{ show("ayan"); const v=document.getElementById("vfileLbl"); setTimeout(()=>v&&v.scrollIntoView({behavior:"smooth",block:"center"}),150); }; d.appendChild(b); }
-    el.appendChild(d); }); })();
-/* rough syllable count: Yoruba words count every vowel and a syllabic n or m; other words count vowel groups */
-function sylCount(word){
-  const plain=word.normalize("NFD"), yo=/[̣̀́]/.test(plain)||/[ẹọṣ]/i.test(word);
-  const w=plain.replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z']/g,""); if(!w) return 0;
-  if(yo){ let n=(w.match(/[aeiou]/g)||[]).length; n+=(w.match(/[nm](?![aeiou])/g)||[]).length; return Math.max(1,n); }
-  let n=(w.match(/[aeiouy]+/g)||[]).length; if(/[^aeiouy]e$/.test(w) && !/le$/.test(w) && n>1) n--; return Math.max(1,n);
-}
-function sylRender(){
-  const bpm=+(document.getElementById("bpm")||{value:100}).value||100; document.getElementById("sylBpm").textContent=bpm;
-  const out=document.getElementById("sylOut"); out.innerHTML="";
-  document.getElementById("sylIn").value.split("\n").map(l=>l.trim()).filter(Boolean).slice(0,40).forEach(l=>{
-    const n=l.split(/\s+/).reduce((a,w)=>a+sylCount(w),0), bars=n/8, d=document.createElement("div");
-    d.innerHTML="<b></b><span></span>"; d.querySelector("b").textContent=l;
-    d.querySelector("span").textContent=n+" syllable"+(n===1?"":"s")+" · "+(bars<=1? "fits one bar" : "about "+(Math.round(bars*2)/2)+" bars");
-    if(bars>2) d.classList.add("long"); out.appendChild(d); });
-}
-document.getElementById("sylIn").oninput=sylRender;
 })();
 
 </script>
@@ -6331,28 +5617,6 @@ document.getElementById("sylIn").oninput=sylRender;
       return;
     }
   });
-  function importScenes(){
-    const text=String($("draftText").value||"").trim();
-    const draftTitleNow=String($("draftTitle").value||"Untitled draft").trim();
-    if(!text){if(window.toast)toast("Write a scene or lyric first.");return;}
-    const lines=text.split(/\r?\n/);
-    const starts=[];
-    lines.forEach((line,index)=>{if(/^(?:INT\.?\s*\/\s*EXT\.?|INT\.?|EXT\.?|I\/E\.?)\s+\S/i.test(line.trim()))starts.push(index);});
-    if(starts.length){
-      starts.forEach((lineIndex,index)=>{
-        const line=lines[lineIndex].trim();
-        let note="";
-        const end=index+1<starts.length?starts[index+1]:lines.length;
-        note=lines.slice(lineIndex+1,end).join("\n").trim().slice(0,800);
-        film.cues.push({id:makeId(),title:line.replace(/^[^ ]+\s*/,""),mood:"wonder",start:0,end:null,note:note});
-      });
-    }else{
-      film.cues.push({id:makeId(),title:draftTitleNow||"Draft cue",mood:"wonder",start:0,end:null,note:text.slice(0,800)});
-    }
-    renderCues();saveFilm();
-    if(window.toast)toast(starts.length?starts.length+" scene"+(starts.length===1?"":"s")+" added to Film.":"Draft added as a film cue.");
-  }
-  $("filmImportDraft").addEventListener("click",importScenes);
   $("filmCueBack").addEventListener("click",()=>navTo("faajiplace","film"));
   $("filmCueClear").addEventListener("click",()=>{
     try{localStorage.removeItem(roomKey(CUE_KEY));}catch(e){}
@@ -6366,85 +5630,13 @@ document.getElementById("sylIn").oninput=sylRender;
       $("filmCueTime").textContent="Picture starts at "+stamp(active.start||0)+(active.end==null?"":" · ends at "+stamp(active.end))+" · "+(active.mood||"wonder");
     }
   }
-  function renderWriteCue(){
-    const active=readRoomData("ps.ayan.writeCue",null),box=$("writeAyanContext");
-    box.hidden=!active;
-    if(active){$("writeAyanName").textContent=active.title||"Untitled draft";$("writeAyanLine").textContent="“"+(active.text||"")+"”";}
-  }
-  renderActiveCue();
-  renderWriteCue();
-  $("writeAyanGo").addEventListener("click",()=>{$("voiceCard").scrollIntoView({behavior:"smooth",block:"start"});});
-  $("writeAyanClear").addEventListener("click",()=>{try{localStorage.removeItem(roomKey("ps.ayan.writeCue"));}catch(e){}renderWriteCue();});
 
-  let draft=Object.assign({title:"Untitled draft",mode:"screenplay",text:""},readRoomData(DRAFT_KEY,{}));
-  const draftTitle=$("draftTitle"),draftText=$("draftText"),draftStatus=$("draftStatus");
-  let draftTimer=0;
-  draftTitle.value=draft.title||"Untitled draft";
-  draftText.value=draft.text||"";
-  function updateDraftStats(){
-    const body=draftText.value;
-    const words=body.trim()?body.trim().split(/\s+/).length:0;
-    $("draftWords").textContent=String(words);
-    $("draftLines").textContent=String(body?body.split(/\r?\n/).length:0);
-    $("draftExport").disabled=!body.trim();
-    $("draftToFilm").disabled=!body.trim();
-  }
-  function paintDraftMode(){
-    document.querySelectorAll("[data-draft-mode]").forEach(button=>button.classList.toggle("on",button.dataset.draftMode===draft.mode));
-    $("scriptTools").hidden=draft.mode!=="screenplay";
-  }
-  function saveDraft(){
-    draft.title=draftTitle.value.trim()||"Untitled draft";draft.text=draftText.value;
-    safeWrite(roomKey(DRAFT_KEY),draft,draftStatus);updateDraftStats();
-  }
-  function saveDraftSoon(){
-    clearTimeout(draftTimer);draftStatus.textContent="Saving…";draftTimer=setTimeout(saveDraft,220);
-  }
-  document.querySelectorAll("[data-draft-mode]").forEach(button=>button.addEventListener("click",()=>{
-    draft.mode=button.dataset.draftMode;paintDraftMode();saveDraft();draftStatus.textContent="Format saved";
-  }));
-  draftTitle.addEventListener("input",saveDraftSoon);
-  draftText.addEventListener("input",saveDraftSoon);
-  paintDraftMode();updateDraftStats();
-  function insertText(text){
-    draftText.focus();
-    const start=draftText.selectionStart,end=draftText.selectionEnd;
-    draftText.setRangeText(text,start,end,"end");
-    draftText.dispatchEvent(new Event("input",{bubbles:true}));
-  }
-  $("scriptTools").addEventListener("click",event=>{
-    const button=event.target.closest("button[data-insert]");if(!button)return;
-    const snippets={
-      slugline:"INT. LOCATION - DAY\n\n",
-      action:"A visible action or detail.\n\n",
-      character:"\n\n                    CHARACTER\n",
-      dialogue:"          Dialogue goes here.\n\n",
-      transition:"\n\n                                                   CUT TO:\n\n"
-    };
-    insertText(snippets[button.dataset.insert]||"");
-  });
-  $("draftExport").addEventListener("click",()=>{
-    saveDraft();
-    const name=(draft.title||"draft").replace(/[^a-z0-9_-]+/gi,"-").replace(/^-|-$/g,"")||"draft";
-    const ext=draft.mode==="screenplay"?"fountain":"txt";
-    const blob=new Blob([draftText.value],{type:"text/plain;charset=utf-8"});
-    const url=URL.createObjectURL(blob),link=document.createElement("a");
-    link.href=url;link.download=name+"."+ext;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  });
-  $("draftToAyan").addEventListener("click",()=>{
-    saveDraft();
-    const selected=draftText.value.slice(draftText.selectionStart,draftText.selectionEnd).trim();
-    const line=(selected||draftText.value.split(/\r?\n/).map(part=>part.trim()).find(Boolean)||"").slice(0,240);
-    if(!line)return;
-    const cue={title:draft.title||"Untitled draft",text:line,at:Date.now()};
-    safeWrite(roomKey("ps.ayan.writeCue"),cue,draftStatus);renderWriteCue();navTo("ayan","ayan");
-  });
   /* Ewì is a lyrics sheet: one per project, saved as you type. Àyàn shows it in a corner while recording (PennioLyrics). */
   const LYR_KEY="ps.lyrics", lyrTitle=$("lyrTitle"), lyrText=$("lyrText"), lyrMeta=$("lyrMeta"), lyrShow=$("lyrShow");
   let lyrTimer=0;
   function readLyrics(){ const d=readRoomData(LYR_KEY,null); if(d) return Object.assign({title:"",text:"",show:true},d);
-    /* first visit: bring over a lyric draft written in the old draft room */
-    return {title:draft.mode==="lyrics"&&draft.title!=="Untitled draft"?draft.title:"",text:draft.mode==="lyrics"?draft.text||"":"",show:true}; }
+    /* first visit: bring over lyrics written in the old Ewì draft room, if any */
+    const old=readRoomData(DRAFT_KEY,{})||{}; return {title:old.mode==="lyrics"&&old.title!=="Untitled draft"?old.title||"":"",text:old.mode==="lyrics"?old.text||"":"",show:true}; }
   function paintLyrics(){ const d=readLyrics(); lyrTitle.value=d.title||""; lyrText.value=d.text||""; lyrShow.classList.toggle("on",d.show!==false); lyrShow.setAttribute("aria-checked",String(d.show!==false)); lyrCount(); }
   function lyrCount(){ const b=lyrText.value.trim(); const w=b?b.split(/\s+/).length:0, l=b?b.split(/\r?\n/).filter(x=>x.trim()).length:0; return {w,l}; }
   function saveLyrics(){ const d={title:lyrTitle.value.trim(),text:lyrText.value,show:lyrShow.classList.contains("on"),at:Date.now()}; safeWrite(roomKey(LYR_KEY),d,null); const c=lyrCount(); lyrMeta.textContent="Saved · "+c.l+" line"+(c.l===1?"":"s"); }
@@ -6455,16 +5647,11 @@ document.getElementById("sylIn").oninput=sylRender;
   document.querySelectorAll('[data-v="write"],[data-room="write"]').forEach(b=>b.addEventListener("click",()=>setTimeout(paintLyrics,0)));
   paintLyrics(); { const c=lyrCount(); lyrMeta.textContent=c.l?"Saved · "+c.l+" line"+(c.l===1?"":"s"):"Saved on this device"; }
   window.PennioLyrics={ get:()=>readLyrics(), refresh:paintLyrics };
-  $("draftToFilm").addEventListener("click",()=>{
-    saveDraft();
-    if(!draftText.value.trim())return;
-    importScenes();navTo("faajiplace","film");
-  });
 
   window.addEventListener("beforeunload",()=>{
     if(filmTimer)clearTimeout(filmTimer);
-    if(draftTimer)clearTimeout(draftTimer);
-    saveFilm();saveDraft();
+    if(lyrTimer){clearTimeout(lyrTimer);saveLyrics();}
+    saveFilm();
     if(videoUrl)URL.revokeObjectURL(videoUrl);
   });
 
@@ -6475,17 +5662,15 @@ document.getElementById("sylIn").oninput=sylRender;
     filmVideo.load();filmAudio.load();filmEmpty.hidden=false;
     filmClipNote.textContent="No media loaded. Choose a video clip or send audio from another Studio room.";
   }
-  window.PennioWriteWorkspace={save:()=>{clearTimeout(draftTimer);saveDraft();}};
+  window.PennioWriteWorkspace={save:()=>{clearTimeout(lyrTimer);saveLyrics();}};
   function switchRoomProject(project){
-    clearTimeout(draftTimer);clearTimeout(filmTimer);saveDraft();saveFilm();
+    if(lyrTimer){clearTimeout(lyrTimer);saveLyrics();}clearTimeout(filmTimer);saveFilm();
     activeRoomProjectId=project&&project.id||null;lastFilmPositionSaved=-1;
-    draft=Object.assign({title:"Untitled draft",mode:"screenplay",text:""},readRoomData(DRAFT_KEY,{}));
-    draftTitle.value=draft.title||"Untitled draft";draftText.value=draft.text||"";
-    paintDraftMode();updateDraftStats();
+    paintLyrics();
     film=Object.assign({},initialFilm,readRoomData(FILM_KEY,{}));
     film.cues=Array.isArray(film.cues)?film.cues:[];film.cues.forEach(c=>{if(!c.id)c.id=makeId();});
     filmTitle.value=film.title||"Untitled film";filmLogline.value=film.logline||"";$("filmScriptNotes").value=film.scriptNotes||"";$("filmShotPlan").value=film.shotPlan||"";
-    renderCues();renderActiveCue();renderWriteCue();clearFilmPreview();
+    renderCues();renderActiveCue();clearFilmPreview();
     if(document.getElementById("filmDesk")?.getClientRects().length)restoreFilmAsset(project||null);
   }
   window.addEventListener("pennio:workspace-project-open",event=>switchRoomProject(event.detail&&event.detail.project||null));
@@ -6548,7 +5733,7 @@ document.getElementById("sylIn").oninput=sylRender;
       await window.PennioAyanWorkspace?.stopRecordings?.();
       await window.PennioWorkspace?.deleteProjectData(item.id);
       await window.PennioAyanWorkspace?.remove(item.id);
-      ["ps.film.room","ps.write.draft","ps.film.activeCue","ps.ayan.writeCue"].forEach(base=>{try{localStorage.removeItem(base+"."+item.id);}catch(e){}});
+      ["ps.film.room","ps.write.draft","ps.lyrics","ps.film.activeCue","ps.ayan.writeCue"].forEach(base=>{try{localStorage.removeItem(base+"."+item.id);}catch(e){}});
       write(read().filter(x=>x.id!==item.id));renderProjects();window.PennioWorkspace?.refreshProjects?.();
       window.PennioWorkspace?.finishProjectDeletion(item.id);
     }catch(error){window.PennioWorkspace?.cancelProjectDeletion(item.id);remove.disabled=false;alert("Project deletion was interrupted: "+error.message+". Check your backup before trying again.");}
@@ -6655,7 +5840,7 @@ document.getElementById("sylIn").oninput=sylRender;
 </script>
 <div class="studio-progress-monitor" id="studioProgressMonitor" role="status" aria-live="polite" aria-atomic="true" data-indeterminate="true"><strong id="studioProgressTitle">Working</strong><small id="studioProgressDetail">Your work is being prepared.</small><div class="studio-progress-track"><i id="studioProgressFill"></i></div></div>
 <script id="studio-progress-api">
-(()=>{const root=document.getElementById("studioProgressMonitor"),title=document.getElementById("studioProgressTitle"),detail=document.getElementById("studioProgressDetail"),fill=document.getElementById("studioProgressFill");let timer=0,locked=false;const playbackIds=["play","firstPlay","dawPlay","dawPlaySelection","vprev","tgHear"],prior=new Map();
+(()=>{const root=document.getElementById("studioProgressMonitor"),title=document.getElementById("studioProgressTitle"),detail=document.getElementById("studioProgressDetail"),fill=document.getElementById("studioProgressFill");let timer=0,locked=false;const playbackIds=["play","firstPlay","dawPlay","dawPlaySelection","vprev"],prior=new Map();
 function lockPlayback(){if(locked)return;locked=true;window.PennioBeatControl?.stop?.();window.PennioDAWAudioControl?.stop?.();playbackIds.forEach(id=>{const el=document.getElementById(id);if(!el)return;prior.set(id,el.disabled);el.disabled=true;el.setAttribute("aria-disabled","true");});}
 function unlockPlayback(){locked=false;playbackIds.forEach(id=>{const el=document.getElementById(id);if(!el)return;el.disabled=prior.has(id)?prior.get(id):false;el.removeAttribute("aria-disabled");});prior.clear();}
 window.PennioStudioProgress={begin(label="Working",description="Your work is being prepared."){clearTimeout(timer);lockPlayback();title.textContent=label;detail.textContent=description;root.dataset.indeterminate="true";fill.style.width="35%";root.classList.add("is-visible");},update(percent,description){root.dataset.indeterminate="false";fill.style.width=Math.max(0,Math.min(100,Number(percent)||0))+"%";if(description)detail.textContent=description;},finish(description="Ready"){unlockPlayback();root.dataset.indeterminate="false";fill.style.width="100%";title.textContent=description;detail.textContent="You can continue working.";timer=setTimeout(()=>root.classList.remove("is-visible"),1600);},fail(description="Something needs attention"){unlockPlayback();root.dataset.indeterminate="false";title.textContent="Could not finish";detail.textContent=description;root.classList.add("is-visible");}};
@@ -6872,12 +6057,7 @@ html[data-theme="light"] .og-project-head>a,html[data-theme="light"] .og-project
 .cr-lead h1{max-width:14ch;font-size:clamp(32px,5vw,58px);line-height:1.04;letter-spacing:-.045em;text-wrap:balance}
 .cr-lead .sub{max-width:66ch;font-size:clamp(14px,1.5vw,17px);line-height:1.65;margin-top:16px}
 .dr-section-head,.daw-head,.daw-selection-head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--studio-grid-gap);flex-wrap:wrap}
-.dr-section-head h2{font-size:clamp(24px,3.2vw,38px);line-height:1.1;letter-spacing:-.035em}
-.jump{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center}
 .dr-desk,.daw,.card,.stp{border-radius:16px}
-.dr-desk{padding:clamp(16px,2.2vw,28px)}
-.steps3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--studio-grid-gap)}
-.steps3>*{min-width:0}
 .daw-workbench{display:grid;grid-template-columns:minmax(190px,230px) minmax(0,1fr);gap:var(--studio-grid-gap);align-items:start}
 .daw-main{display:grid;gap:16px}
 .daw-toolbar{display:grid;grid-template-columns:repeat(6,max-content) minmax(72px,max-content) minmax(140px,1fr);gap:8px;align-items:center}
@@ -6894,8 +6074,8 @@ html[data-theme="light"] .og-project-head>a,html[data-theme="light"] .og-project
 .studio-progress-track i{display:block;width:35%;height:100%;background:var(--orange);transition:width .2s}
 .studio-progress-monitor[data-indeterminate="true"] .studio-progress-track i{animation:studio-progress 1.1s ease-in-out infinite}
 @keyframes studio-progress{from{transform:translateX(-110%)}to{transform:translateX(300%)}}
-@media(max-width:980px){.daw-workbench{grid-template-columns:minmax(0,1fr)}.daw-sidebar{position:static}.daw-engineer-modes{display:flex;gap:8px;overflow-x:auto}.daw-mode-group{min-width:max-content}.daw-toolbar{grid-template-columns:repeat(3,max-content) minmax(70px,1fr)}.steps3{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:560px){.view{padding:16px 12px}.daw-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.daw-toolbar>*{min-width:0}.daw-toolbar .daw-clock{grid-column:1}.daw-status{grid-column:1/-1}.daw-track-details{grid-template-columns:repeat(2,minmax(0,1fr))}.dr-footer{display:grid;grid-template-columns:1fr}.cr-lead h1{font-size:clamp(30px,9vw,42px)}}
+@media(max-width:980px){.daw-workbench{grid-template-columns:minmax(0,1fr)}.daw-sidebar{position:static}.daw-engineer-modes{display:flex;gap:8px;overflow-x:auto}.daw-mode-group{min-width:max-content}.daw-toolbar{grid-template-columns:repeat(3,max-content) minmax(70px,1fr)}}
+@media(max-width:560px){.view{padding:16px 12px}.daw-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.daw-toolbar>*{min-width:0}.daw-toolbar .daw-clock{grid-column:1}.daw-status{grid-column:1/-1}.daw-track-details{grid-template-columns:repeat(2,minmax(0,1fr))}.cr-lead h1{font-size:clamp(30px,9vw,42px)}}
 
 /* Beat lane detail column: sound role and harmonic context stay visible per row. */
 #rows .row{grid-template-columns:minmax(86px,104px) minmax(125px,190px) minmax(0,1fr);gap:10px;align-items:center}
