@@ -3,6 +3,7 @@
 ## Identity
 - Name: PENNIO, run by Paul Oyatowo, Oyo State, Nigeria. Building brands since 2022.
 - What he does: brand identities (name, logo, colours, fonts and the rules for using them), then websites built on them, then monthly posts only for brands he built. No one-off logos.
+- Instagram: @pennio.design is the main account. @pennio.agency is a holding profile; never link it in copy.
 - The line: "I build expressive brands." Use it exactly. Nothing added after it.
 - How he wants to be seen: the person who does the work himself. No account manager, nothing handed to a junior. Teaches during the week, so takes a couple of businesses at a time (a fact, never used as scarcity).
 
