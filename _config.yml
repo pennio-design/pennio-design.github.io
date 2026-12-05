@@ -11,6 +11,7 @@ exclude:
   - scripts
   - supabase
   - skills-lock.json
+  - skills
   - portfolio-src
   - campaign
   - reel-studio
