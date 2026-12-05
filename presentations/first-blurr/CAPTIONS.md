@@ -6,9 +6,8 @@ Rebuild with `node render.js` (site served on :3000). The render fails if any te
 
 The slides carry almost no words, so the story lives here. Keep each caption to what a reader cannot see.
 
-Caption rule (Paul, 5 December 2026): no disclaimer in the caption. The slides already carry the
-"AI concept render" tags and the closing note; "concept" in the caption does the rest. A disclaimer there
-reads as defensive, and a skimmer who sees "AI" assumes the whole identity was generated.
+Caption rule (Paul, 5 December 2026): no disclaimer in the caption, and no "AI" anywhere in the carousel,
+the reel or their captions. The slides carry "Concept render" tags and the closing note; "concept" does the rest.
 
 ## Instagram carousel and LinkedIn PDF
 
@@ -28,9 +27,6 @@ I build expressive brands.
 
 Case study: pennio.agency/work/first-blurr/
 
-The reel has no on-screen text, so its disclosure is the platform's own AI label (Instagram: "AI info"
-under Advanced settings when posting), not caption copy.
-
 ## Behance
 
 Title: First Blurr, energy drink brand concept
@@ -43,7 +39,7 @@ Text module after 02-trail:
 The last R leaves three copies of itself behind: blue, pink, acid. In one ink they step down to 62, 38 and 20 percent.
 
 Text module before the mockups:
-AI renders made from the logo I drew. Nothing here is on sale.
+Concept renders made from the logo I drew. Nothing here is on sale.
 
 Closing text:
 pennio.agency
