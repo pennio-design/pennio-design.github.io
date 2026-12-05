@@ -2,10 +2,12 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>First Blurr, brand concept presentation</title>
 <!-- Source for the First Blurr presentation in three formats, rendered by render.js:
-     Instagram carousel (11 slides, 1080x1440 PNG), LinkedIn document (the same slides as one PDF),
+     Instagram carousel (13 slides, 1080x1440 PNG), LinkedIn document (the same slides as one PDF),
      Behance project (1400 px wide modules plus an 808x632 cover).
-     Logos are Paul's family set in /work/first-blurr/logo/family/. Mockups are his AI concept renders,
-     chosen because no generated text on them is misspelled or makes a claim; every mockup slide says so. -->
+     Copy rule (December 2026, from Paul's reference carousels): the work carries the slides. No running
+     chrome, no headline that narrates a picture, no paragraph on a slide. Words appear only where the brand
+     itself would print them (colour names, the close). Every mockup slide keeps a small "AI concept render"
+     tag, because a slide can be screenshotted alone. render.js fails any text whose last line is one word. -->
 <style>
 @font-face{font-family:'Inter';font-weight:400;src:url('/fonts/inter-400.woff2') format('woff2')}
 @font-face{font-family:'Inter';font-weight:500;src:url('/fonts/inter-500.woff2') format('woff2')}
@@ -16,159 +18,110 @@
 body{background:#222;font-family:'Inter',system-ui,sans-serif;color:var(--paper)}
 .slide{position:relative;width:1080px;height:1440px;overflow:hidden;background:var(--ink);margin:0 auto 40px}
 .bh{position:relative;width:1400px;overflow:hidden;background:var(--ink);margin:0 auto 40px}
-.top{position:absolute;left:84px;right:84px;top:72px;display:flex;justify-content:space-between;align-items:center;font-size:24px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:rgba(245,245,242,.6);z-index:3}
-.top b{color:var(--paper);font-weight:800;letter-spacing:.06em}
-.top b i{font-style:normal;color:var(--orange)}
-.eye{font-size:26px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--acid)}
-.h{font-weight:800;letter-spacing:-.035em;line-height:1.02}
-.p{font-size:36px;font-weight:400;line-height:1.42;color:rgba(245,245,242,.82)}
-.fine{font-size:22px;font-weight:500;color:rgba(245,245,242,.6)}
-.txt{position:absolute;left:84px;right:84px;z-index:3}
+.h{font-weight:800;letter-spacing:-.035em;line-height:1.02;text-wrap:balance}
+.fine{font-size:22px;font-weight:500;line-height:1.45;color:rgba(245,245,242,.6);text-wrap:pretty}
+.lbl{font-size:22px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:rgba(245,245,242,.6)}
 .full{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(9,9,9,.92) 0%,rgba(9,9,9,.55) 22%,rgba(9,9,9,0) 40%,rgba(9,9,9,0) 82%,rgba(9,9,9,.75) 100%);z-index:2}
-.cap{position:absolute;left:84px;bottom:56px;z-index:3;font-size:22px;font-weight:500;color:rgba(245,245,242,.75)}
-.sw{display:flex;flex-direction:column;gap:12px}
-.sw div{display:flex;justify-content:space-between;align-items:flex-end;padding:22px 28px;border-radius:14px;font-weight:600;font-size:28px}
-.sw span{font-size:22px;font-weight:500;opacity:.8}
+.mid{position:absolute;left:0;top:50%;transform:translateY(-50%);display:block}
+.tag{position:absolute;left:48px;bottom:48px;z-index:3;font-size:20px;font-weight:600;letter-spacing:.04em;color:var(--paper);background:rgba(9,9,9,.62);padding:10px 16px;border-radius:999px}
+.grid{position:absolute;display:grid;gap:16px}
+.grid img{width:100%;display:block;border-radius:14px}
+.sw{position:absolute;left:84px;right:84px;top:84px;bottom:84px;display:flex;flex-direction:column;gap:12px}
+.sw div{display:flex;justify-content:space-between;align-items:flex-end;padding:28px 32px;border-radius:16px;font-weight:600;font-size:32px}
+.sw span{font-size:24px;font-weight:500;opacity:.75}
 </style></head>
 <body>
 <!-- ============ INSTAGRAM / LINKEDIN SLIDES, 1080 x 1440 ============ -->
 
-<section class="slide" data-n="1">
-  <div class="top"><span>Brand concept</span><b>PENNIO<i>.</i></b></div>
-  <img src="/work/first-blurr/logo/family/color/first-blurr-color-on-dark.svg" style="position:absolute;left:40px;right:40px;top:430px;width:1000px" alt="First Blurr">
-  <div class="txt" style="bottom:200px"><div class="h" style="font-size:72px">An energy drink brand I built from a blank page.</div></div>
-  <div class="txt fine" style="bottom:84px">My own project. Name, mark, colour, pack and campaign. Swipe.</div>
+<!-- 1 cover: the mark, one line of context -->
+<section class="slide">
+  <img src="/work/first-blurr/logo/family/color/first-blurr-color-on-dark.svg" class="mid" style="left:40px;width:1000px" alt="First Blurr">
+  <div class="lbl" style="position:absolute;left:84px;bottom:84px">Energy drink identity · my own concept</div>
 </section>
 
-<section class="slide" data-n="2">
-  <div class="top"><span>01 · The idea</span><b>PENNIO<i>.</i></b></div>
-  <div class="txt" style="top:210px"><div class="eye">The idea</div><div class="h" style="font-size:96px;margin-top:22px">The last R won’t sit still.</div></div>
-  <img src="/work/first-blurr/logo/family/color/first-blurr-color-as-drawn.svg" style="position:absolute;left:40px;top:640px;width:1000px" alt="">
-  <div class="txt p" style="bottom:120px">The final R leaves three copies of itself behind: blue, pink, acid. A name that already looks like it is moving. That trail is the whole brand, so everything else stays quiet.</div>
+<!-- 2 one ink, full ground -->
+<section class="slide" style="background:var(--blue)">
+  <img src="/work/first-blurr/logo/family/mono/first-blurr-primary-white-on-blue.svg" class="mid" style="left:40px;width:1000px" alt="">
 </section>
 
-<section class="slide" data-n="3">
-  <div class="top"><span>02 · The mark</span><b>PENNIO<i>.</i></b></div>
-  <div class="txt" style="top:180px"><div class="eye">One mark</div><div class="h" style="font-size:80px;margin-top:18px">It holds on every ground.</div></div>
-  <div style="position:absolute;left:84px;right:84px;top:470px;display:grid;grid-template-columns:1fr 1fr;gap:14px">
-    <img src="/work/first-blurr/logo/family/mono/first-blurr-primary-black-on-paper.svg" style="width:100%;border-radius:14px;display:block" alt="">
-    <img src="/work/first-blurr/logo/family/mono/first-blurr-primary-white-on-ink.svg" style="width:100%;border-radius:14px;display:block;box-shadow:inset 0 0 0 1px #333;outline:1px solid #2a2a2a" alt="">
-    <img src="/work/first-blurr/logo/family/mono/first-blurr-primary-white-on-blue.svg" style="width:100%;border-radius:14px;display:block" alt="">
-    <img src="/work/first-blurr/logo/family/mono/first-blurr-primary-black-on-pink.svg" style="width:100%;border-radius:14px;display:block" alt="">
-    <img src="/work/first-blurr/logo/family/mono/first-blurr-primary-black-on-acid.svg" style="width:100%;border-radius:14px;display:block" alt="">
-    <img src="/work/first-blurr/logo/family/color/first-blurr-color-on-blue.svg" style="width:100%;border-radius:14px;display:block" alt="">
-  </div>
-  <div class="txt p" style="bottom:96px;font-size:30px">In one colour the trail steps down in strength, 62, 38, 20 percent, so it still reads as motion when the print budget is one ink.</div>
+<!-- 3 the trail, close up -->
+<section class="slide">
+  <img src="/work/first-blurr/logo/family/color/first-blurr-color-on-dark.svg" class="mid" style="left:auto;right:-60px;width:2900px" alt="">
 </section>
 
-<section class="slide" data-n="4">
-  <div class="top"><span>03 · Small sizes</span><b>PENNIO<i>.</i></b></div>
-  <div class="txt" style="top:180px"><div class="eye">The B</div><div class="h" style="font-size:80px;margin-top:18px">Small enough for a profile picture.</div></div>
-  <div style="position:absolute;left:84px;right:84px;top:560px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px">
-    <img src="/work/first-blurr/logo/family/color/first-blurr-avatar-color.svg" style="width:100%;display:block" alt="">
-    <img src="/work/first-blurr/logo/family/mono/first-blurr-avatar-white-on-blue.svg" style="width:100%;display:block" alt="">
-    <img src="/work/first-blurr/logo/family/mono/first-blurr-avatar-black-on-pink.svg" style="width:100%;display:block" alt="">
-    <img src="/work/first-blurr/logo/family/mono/first-blurr-avatar-black-on-acid.svg" style="width:100%;display:block" alt="">
-    <img src="/work/first-blurr/logo/family/mono/first-blurr-avatar-black-on-paper.svg" style="width:100%;display:block" alt="">
-    <img src="/work/first-blurr/logo/family/color/first-blurr-avatar-color-on-blue.svg" style="width:100%;display:block" alt="">
-  </div>
-  <div class="txt p" style="bottom:96px;font-size:30px">When the name gets too small to read, the B carries the trail on its own. Same idea, one letter.</div>
-</section>
-
-<section class="slide" data-n="5">
-  <div class="top"><span>04 · Colour</span><b>PENNIO<i>.</i></b></div>
-  <div class="txt" style="top:180px"><div class="eye">Colour, in order</div><div class="h" style="font-size:80px;margin-top:18px">Black is the ground. Blue leads.</div></div>
-  <div class="txt sw" style="top:520px">
-    <div style="background:#090909;box-shadow:inset 0 0 0 2px #333;height:230px">Blurr Black<span>#090909 · the ground</span></div>
-    <div style="background:#174BFF;height:190px">Electric Blue<span>#174BFF · leads</span></div>
-    <div style="background:#FF168C;height:150px">Voltage Pink<span>#FF168C · second</span></div>
-    <div style="background:#D7FF00;color:#090909;height:110px">Acid Flash<span>#D7FF00 · the interruption</span></div>
-    <div style="background:#F5F5F2;color:#090909;height:90px">Static White<span>#F5F5F2</span></div>
+<!-- 4 every ground -->
+<section class="slide">
+  <div class="grid" style="left:140px;right:140px;top:50%;transform:translateY(-50%);grid-template-columns:1fr;gap:20px">
+    <img src="/work/first-blurr/logo/family/mono/first-blurr-primary-black-on-paper.svg" alt="">
+    <img src="/work/first-blurr/logo/family/mono/first-blurr-primary-white-on-ink.svg" style="outline:2px solid #262626;outline-offset:-2px" alt="">
+    <img src="/work/first-blurr/logo/family/mono/first-blurr-primary-black-on-pink.svg" alt="">
+    <img src="/work/first-blurr/logo/family/mono/first-blurr-primary-black-on-acid.svg" alt="">
   </div>
 </section>
 
-<section class="slide" data-n="6">
-  <img class="full" src="img/four-pack.jpg" alt="">
-  <div class="shade"></div>
-  <div class="top"><span>05 · Pack</span><b>PENNIO<i>.</i></b></div>
-  <div class="txt" style="top:170px"><div class="h" style="font-size:76px">Silver on black. The trail is the only colour.</div></div>
-  <div class="cap">Concept render, made with AI from the drawn logo.</div>
-</section>
-
-<section class="slide" data-n="7">
-  <img class="full" src="img/billboard-3d.jpg" alt="">
-  <div class="shade"></div>
-  <div class="top"><span>06 · Street</span><b>PENNIO<i>.</i></b></div>
-  <div class="txt" style="top:170px"><div class="h" style="font-size:76px">Big enough to stop traffic.</div></div>
-  <div class="cap">Concept render, made with AI from the drawn logo.</div>
-</section>
-
-<section class="slide" data-n="8">
-  <img class="full" src="img/bus.jpg" alt="">
-  <div class="shade"></div>
-  <div class="top"><span>07 · Transit</span><b>PENNIO<i>.</i></b></div>
-  <div class="txt" style="top:170px"><div class="h" style="font-size:76px">The trail moves before the bus does.</div></div>
-  <div class="cap">Concept render, made with AI from the drawn logo.</div>
-</section>
-
-<section class="slide" data-n="9">
-  <img class="full" src="img/dj.jpg" alt="">
-  <div class="shade"></div>
-  <div class="top"><span>08 · Night</span><b>PENNIO<i>.</i></b></div>
-  <div class="txt" style="top:170px"><div class="h" style="font-size:76px">Where it gets drunk.</div></div>
-  <div class="cap">Concept render, made with AI from the drawn logo.</div>
-</section>
-
-<section class="slide" data-n="10">
-  <div class="top"><span>09 · Events</span><b>PENNIO<i>.</i></b></div>
-  <div class="txt" style="top:180px"><div class="h" style="font-size:76px">The gate, and the people who walk through it.</div></div>
-  <div style="position:absolute;left:84px;right:84px;top:440px;display:grid;grid-template-columns:1fr 1fr;gap:16px">
-    <img src="img/arch.jpg" style="width:100%;aspect-ratio:1792/2400;object-fit:cover;border-radius:18px;display:block" alt="">
-    <img src="img/tees.jpg" style="width:100%;aspect-ratio:1792/2400;object-fit:cover;border-radius:18px;display:block" alt="">
+<!-- 5 the B at avatar size -->
+<section class="slide">
+  <div class="grid" style="left:84px;right:84px;top:50%;transform:translateY(-50%);grid-template-columns:1fr 1fr;gap:24px">
+    <img src="/work/first-blurr/logo/family/color/first-blurr-avatar-color.svg" style="border-radius:0" alt="">
+    <img src="/work/first-blurr/logo/family/mono/first-blurr-avatar-white-on-blue.svg" style="border-radius:0" alt="">
+    <img src="/work/first-blurr/logo/family/mono/first-blurr-avatar-black-on-pink.svg" style="border-radius:0" alt="">
+    <img src="/work/first-blurr/logo/family/mono/first-blurr-avatar-black-on-acid.svg" style="border-radius:0" alt="">
   </div>
-  <div class="cap">Concept renders, made with AI from the drawn logo.</div>
 </section>
 
-<section class="slide" data-n="11">
-  <div class="top"><span>10 · Close</span><b>PENNIO<i>.</i></b></div>
-  <img src="/work/first-blurr/logo/family/color/first-blurr-avatar-color-square.svg" style="position:absolute;left:84px;top:200px;width:200px;border-radius:40px" alt="">
-  <div class="txt" style="top:470px"><div class="h" style="font-size:92px">I build expressive brands.</div>
-    <div class="p" style="margin-top:40px">Does your brand hold up this far from the logo? Take the free Brand Check: 15 questions, and you see your score first.</div>
-    <div style="margin-top:44px;display:inline-block;background:var(--orange);color:#050505;font-weight:800;font-size:40px;padding:24px 40px;border-radius:999px">pennio.agency/audit</div></div>
-  <div class="txt fine" style="bottom:84px">First Blurr is a concept and my own project. It is not a client and not on sale. Mockups are AI renders made from the logo I drew.</div>
+<!-- 6 colour, in order of use: the height is the rank -->
+<section class="slide">
+  <div class="sw">
+    <div style="background:#090909;box-shadow:inset 0 0 0 2px #2a2a2a;flex:5">Blurr Black<span>#090909</span></div>
+    <div style="background:#174BFF;flex:4">Electric Blue<span>#174BFF</span></div>
+    <div style="background:#FF168C;flex:3">Voltage Pink<span>#FF168C</span></div>
+    <div style="background:#D7FF00;color:#090909;flex:2">Acid Flash<span>#D7FF00</span></div>
+    <div style="background:#F5F5F2;color:#090909;flex:1.4">Static White<span>#F5F5F2</span></div>
+  </div>
+</section>
+
+<!-- 7 to 12 the brand where people meet it -->
+<section class="slide"><img class="full" src="img/four-pack.jpg" alt=""><div class="tag">AI concept render</div></section>
+<section class="slide"><img class="full" src="img/billboard-3d.jpg" alt=""><div class="tag">AI concept render</div></section>
+<section class="slide"><img class="full" src="img/bus.jpg" alt=""><div class="tag">AI concept render</div></section>
+<section class="slide"><img class="full" src="img/dj.jpg" alt=""><div class="tag">AI concept render</div></section>
+<section class="slide"><img class="full" src="img/arch.jpg" alt=""><div class="tag">AI concept render</div></section>
+<section class="slide"><img class="full" src="img/tees.jpg" alt=""><div class="tag">AI concept render</div></section>
+
+<!-- 13 close -->
+<section class="slide">
+  <img src="/work/first-blurr/logo/family/color/first-blurr-avatar-color-square.svg" style="position:absolute;left:84px;top:84px;width:168px;border-radius:36px" alt="">
+  <div style="position:absolute;left:84px;right:84px;top:50%;transform:translateY(-50%)">
+    <div class="h" style="font-size:100px">I build<br>expressive brands.</div>
+    <div style="margin-top:56px;display:inline-block;background:var(--orange);color:#050505;font-weight:800;font-size:40px;padding:24px 40px;border-radius:999px">pennio.agency/audit</div>
+  </div>
+  <div class="fine" style="position:absolute;left:84px;right:84px;bottom:84px">First Blurr is my own concept, not a client, and not on sale. The mockups are AI renders of the logo I drew.</div>
 </section>
 
 <!-- ============ BEHANCE MODULES, 1400 wide ============ -->
 
 <section class="bh" data-bh="cover" style="height:632px;width:808px">
-  <img src="/work/first-blurr/logo/family/color/first-blurr-color-on-dark.svg" style="position:absolute;left:24px;top:150px;width:760px" alt="">
-  <div style="position:absolute;left:60px;bottom:48px;font-size:22px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:rgba(245,245,242,.6)">Energy drink · brand concept</div>
+  <img src="/work/first-blurr/logo/family/color/first-blurr-color-on-dark.svg" class="mid" style="left:24px;width:760px" alt="">
 </section>
 
 <section class="bh" data-bh="01-title" style="height:1000px">
-  <img src="/work/first-blurr/logo/family/color/first-blurr-color-on-dark.svg" style="position:absolute;left:70px;top:150px;width:1260px" alt="">
-  <div style="position:absolute;left:110px;right:110px;bottom:110px;display:flex;justify-content:space-between;align-items:flex-end">
-    <div class="h" style="font-size:56px;max-width:760px">An energy drink brand I built from a blank page.</div>
-    <div class="fine" style="font-size:24px;text-align:right">Brand concept<br>My own project<br>PENNIO, 2026</div></div>
+  <img src="/work/first-blurr/logo/family/color/first-blurr-color-on-dark.svg" class="mid" style="left:70px;width:1260px" alt="">
+  <div class="lbl" style="position:absolute;left:110px;bottom:90px">Energy drink identity · my own concept · 2026</div>
 </section>
 
-<section class="bh" data-bh="02-idea" style="height:860px">
-  <div style="position:absolute;left:110px;top:120px;width:560px"><div class="eye">The idea</div><div class="h" style="font-size:84px;margin-top:22px">The last R won’t sit still.</div>
-    <div class="p" style="margin-top:40px;font-size:30px">The final R leaves three copies of itself behind: blue, pink, acid. A name that already looks like it is moving. That trail is the whole brand, so everything else stays quiet: italic, extended letters, one weight, black ground.</div></div>
-  <img src="/work/first-blurr/logo/family/color/first-blurr-color-as-drawn.svg" style="position:absolute;right:80px;top:290px;width:620px" alt="">
+<section class="bh" data-bh="02-trail" style="height:900px">
+  <img src="/work/first-blurr/logo/family/color/first-blurr-color-on-dark.svg" class="mid" style="left:auto;right:-60px;width:3400px" alt="">
 </section>
 
 <section class="bh" data-bh="03-family" style="height:969px"><img src="/work/first-blurr/logo/family/first-blurr-primary-family.png" style="width:1400px;display:block" alt=""></section>
 
-<section class="bh" data-bh="04-colour" style="height:760px">
-  <div style="position:absolute;left:110px;top:110px"><div class="eye">Colour, in order</div><div class="h" style="font-size:64px;margin-top:18px">Black is the ground. Blue leads.</div></div>
-  <div style="position:absolute;left:110px;right:110px;top:340px;height:300px;display:grid;grid-template-columns:3fr 2.4fr 1.8fr 1.2fr 1fr;gap:12px;font-weight:600;font-size:24px">
-    <div style="background:#090909;box-shadow:inset 0 0 0 2px #333;border-radius:14px;padding:22px;display:flex;flex-direction:column;justify-content:flex-end">Blurr Black<span style="font-weight:500;font-size:18px;opacity:.75">#090909</span></div>
-    <div style="background:#174BFF;border-radius:14px;padding:22px;display:flex;flex-direction:column;justify-content:flex-end">Electric Blue<span style="font-weight:500;font-size:18px;opacity:.75">#174BFF</span></div>
-    <div style="background:#FF168C;border-radius:14px;padding:22px;display:flex;flex-direction:column;justify-content:flex-end">Voltage Pink<span style="font-weight:500;font-size:18px;opacity:.75">#FF168C</span></div>
-    <div style="background:#D7FF00;color:#090909;border-radius:14px;padding:22px;display:flex;flex-direction:column;justify-content:flex-end">Acid Flash<span style="font-weight:500;font-size:18px;opacity:.75">#D7FF00</span></div>
-    <div style="background:#F5F5F2;color:#090909;border-radius:14px;padding:22px;display:flex;flex-direction:column;justify-content:flex-end">Static White<span style="font-weight:500;font-size:18px;opacity:.75">#F5F5F2</span></div>
+<section class="bh" data-bh="04-colour" style="height:1100px">
+  <div class="sw" style="left:110px;right:110px;top:110px;bottom:110px">
+    <div style="background:#090909;box-shadow:inset 0 0 0 2px #2a2a2a;flex:5">Blurr Black<span>#090909</span></div>
+    <div style="background:#174BFF;flex:4">Electric Blue<span>#174BFF</span></div>
+    <div style="background:#FF168C;flex:3">Voltage Pink<span>#FF168C</span></div>
+    <div style="background:#D7FF00;color:#090909;flex:2">Acid Flash<span>#D7FF00</span></div>
+    <div style="background:#F5F5F2;color:#090909;flex:1.4">Static White<span>#F5F5F2</span></div>
   </div>
 </section>
 
@@ -181,9 +134,10 @@ body{background:#222;font-family:'Inter',system-ui,sans-serif;color:var(--paper)
   <img src="img/arch.jpg" style="width:700px;height:938px;display:block" alt=""><img src="img/tees-2.jpg" style="width:700px;height:938px;display:block" alt=""></section>
 <section class="bh" data-bh="11-tees" style="height:1875px"><img class="full" src="img/tees.jpg" alt=""></section>
 
-<section class="bh" data-bh="12-close" style="height:700px">
-  <div style="position:absolute;left:110px;top:120px;right:110px"><div class="h" style="font-size:72px">I build expressive brands.</div>
-    <div class="p" style="margin-top:30px;font-size:30px;max-width:900px">First Blurr is a concept and my own project: name, mark, colour, pack and campaign. It is not a client and not on sale. The mockups are AI renders made from the logo I drew.</div>
-    <div style="margin-top:40px;font-size:30px;font-weight:600">Free Brand Check: <span style="color:var(--orange)">pennio.agency/audit</span></div></div>
+<section class="bh" data-bh="12-close" style="height:620px">
+  <div style="position:absolute;left:110px;right:110px;top:50%;transform:translateY(-50%)">
+    <div class="h" style="font-size:88px;white-space:nowrap">I build expressive brands.</div>
+    <div style="margin-top:34px;font-size:32px;font-weight:600;color:var(--orange)">pennio.agency</div>
+  </div>
 </section>
 </body></html>

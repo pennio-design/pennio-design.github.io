@@ -1,34 +1,32 @@
 # First Blurr presentation: captions
 
-Files are in `out/`: `instagram/slide-01..11.png` (1080x1440), `first-blurr-linkedin.pdf` (the same 11 slides),
-`behance/cover.png` (808x632) and `behance/01..12-*.png` (1400 wide, upload in name order).
-Rebuild with `node render.js` (site served on :3000).
+Files are in `out/`: `instagram/slide-01..13.png` (1080x1440), `first-blurr-linkedin.pdf` (the same 13 slides),
+`behance/cover.png` (808x632) and `behance/01..12-*` (1400 wide, upload in name order).
+Rebuild with `node render.js` (site served on :3000). The render fails if any text ends on a one-word line.
+
+The slides carry almost no words, so the story lives here. Keep each caption to what a reader cannot see.
 
 ## Instagram
 
-I gave myself a blank page and one rule: the name has to look like it is moving.
+First Blurr. An energy drink brand I drew from a blank page.
 
-First Blurr is an energy drink I made up. The last R leaves three copies of itself behind, in blue, pink and acid. That trail is the whole brand, so the rest stays quiet: one weight, black ground, silver on the pack.
+The last R leaves three copies of itself behind. Everything else stays quiet so the trail does the talking.
 
-It has to work as a profile picture, on one ink, on a bus and on a billboard. Swipe to see where it ends up.
+My own concept, not a client, not on sale. The mockups are AI renders of the logo I drew.
 
-It is my own project, not a client, and it is not on sale. The mockups are AI renders made from the logo I drew.
-
-Want to know if your brand holds up this far from the logo? The Brand Check is free at pennio.agency/audit
+Free Brand Check: pennio.agency/audit
 
 #brandidentity #logodesign #packagingdesign #lagos #energydrink
 
-## LinkedIn (post with the PDF attached, document title "First Blurr: a brand from a blank page")
+## LinkedIn (PDF attached, document title "First Blurr")
 
-I built an energy drink brand that does not exist, to test one idea: a name that looks like it is moving.
+I drew an energy drink brand that does not exist, to test one idea: a name that looks like it is moving.
 
-The final R in First Blurr leaves three copies of itself behind. In colour they are blue, pink and acid. In one ink they step down to 62, 38 and 20 percent, so the motion survives a cheap print run. At avatar size the name drops away and the B carries the trail alone.
+The last R leaves three copies of itself behind. In one ink they step down to 62, 38 and 20 percent, so the motion survives a cheap print run. At avatar size the B carries the trail alone.
 
-The document shows the mark, the colour order, the pack, and the brand on a billboard, a bus, a DJ stand and an event gate.
+My own concept, not a client, not on sale. The mockups are AI renders of the logo I drew.
 
-First Blurr is my own project. It is not a client and not on sale, and the mockups are AI renders made from the logo I drew.
-
-If you want to know whether your own brand holds up away from the logo, the Brand Check is free: pennio.agency/audit
+Free Brand Check: pennio.agency/audit
 
 ## Behance
 
@@ -36,10 +34,13 @@ Title: First Blurr, energy drink brand concept
 Tags: brand identity, logo design, packaging, energy drink, wordmark, Lagos, concept
 
 Text module under the title:
-An energy drink brand I built from a blank page: name, wordmark, colour, pack and campaign. My own project, not a client.
+An energy drink brand I drew from a blank page. My own concept, not a client.
+
+Text module after 02-trail:
+The last R leaves three copies of itself behind: blue, pink, acid. In one ink they step down to 62, 38 and 20 percent.
 
 Text module before the mockups:
-The mockups are AI renders made from the logo I drew. Nothing here is on sale.
+AI renders made from the logo I drew. Nothing here is on sale.
 
 Closing text:
-I build expressive brands. pennio.agency
+pennio.agency
