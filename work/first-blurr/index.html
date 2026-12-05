@@ -16,11 +16,11 @@
 <meta property="og:description" content="Make everywhere First Blurr. A brand concept for a Nigerian energy drink.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pennio.agency/work/first-blurr/">
-<meta property="og:image" content="https://pennio.agency/work/first-blurr/img/billboard.webp">
+<meta property="og:image" content="https://pennio.agency/work/first-blurr/img/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="First Blurr: brand concept | PENNIO">
 <meta name="twitter:description" content="Make everywhere First Blurr. A brand concept for a Nigerian energy drink.">
-<meta name="twitter:image" content="https://pennio.agency/work/first-blurr/img/billboard.webp">
+<meta name="twitter:image" content="https://pennio.agency/work/first-blurr/img/og.jpg">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "CreativeWork", "name": "First Blurr brand identity", "creator": {"@type": "Person", "name": "Paul Oyatowo"}, "description": "A brand concept for a Nigerian energy drink: the idea, the voice, the wordmark, the Blurr Effect and the cans.", "url": "https://pennio.agency/work/first-blurr/"}</script>
 <link rel="preload" href="/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
 <style>/* Inter, hosted on this domain so it loads on slow or blocked networks. */@font-face{font-family:'Inter';font-style:normal;font-weight:300;font-display:swap;src:url('/fonts/inter-300.woff2') format('woff2')}@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/inter-400.woff2') format('woff2')}@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url('/fonts/inter-500.woff2') format('woff2')}@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url('/fonts/inter-600.woff2') format('woff2')}@font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/inter-700.woff2') format('woff2')}@font-face{font-family:'Inter';font-style:normal;font-weight:800;font-display:swap;src:url('/fonts/inter-800.woff2') format('woff2')}</style>
@@ -212,8 +212,9 @@ footer a { color: var(--grey-4); }
 .fx{background:var(--fb-black);color:var(--fb-white);border-top:0}
 .fx .cs-eyebrow{color:var(--fb-acid)}.fx p.cs-lede{color:rgba(245,245,242,.8)}
 .stage{position:relative;height:min(64vh,520px);margin-top:36px;border-radius:20px;overflow:hidden;background:radial-gradient(60% 70% at 50% 45%,#16163a,#090909 70%)}
-.stage .can{position:absolute;left:50%;top:50%;height:86%;width:auto;transform:translate(calc(-50% + var(--dx,0px)),-50%);transition:transform .08s linear,filter .08s linear,opacity .08s}
-.stage .gc{opacity:0}
+.stage{display:grid;place-items:center}
+.bmk{height:78%;width:auto;display:block}
+.bmk .tr{transition:transform .08s linear,opacity .08s linear}
 .fx-ctl{display:flex;align-items:center;gap:16px;margin-top:20px;font-size:.85rem;color:rgba(245,245,242,.75)}
 .fx-ctl input{flex:1;accent-color:var(--fb-pink);min-height:44px}
 .fx-ctl b{color:var(--fb-white);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:.78rem}
@@ -226,15 +227,13 @@ footer a { color: var(--grey-4); }
 .sw-hex{display:block;font-size:.8rem;color:rgba(var(--fg-rgb),.6);font-variant-numeric:tabular-nums}
 .sw-role{display:block;font-size:.8rem;color:rgba(var(--fg-rgb),.75)}
 .sw:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
-/* cans */
-.lineup{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,2vw,28px);margin-top:44px;align-items:end;padding:44px clamp(12px,4vw,48px) 28px;border-radius:20px;background:linear-gradient(180deg,rgba(var(--fg-rgb),.03),rgba(var(--fg-rgb),.08))}
-.lu{margin:0;text-align:center}
-.lu .can{width:100%;height:auto;display:block;filter:drop-shadow(0 22px 20px rgba(0,0,0,.45))}
-.lu figcaption{font-size:clamp(.62rem,1.6vw,.85rem);margin-top:12px;color:rgba(var(--fg-rgb),.75)}
+/* pack */
+.pack{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,2vw,20px);margin-top:44px}
+.pack figure{margin:0}.pack img{width:100%;height:auto;display:block;border-radius:16px}
+.pack figcaption{font-size:.85rem;color:rgba(var(--fg-rgb),.7);margin-top:10px}
+.flv{list-style:none;display:flex;flex-wrap:wrap;gap:10px 22px;margin:28px 0 0;padding:0;font-size:.95rem;font-weight:600}
+.flv li{display:flex;align-items:center;gap:10px}.flv span{width:18px;height:18px;border-radius:5px;background:var(--c)}
 .fine{font-size:.85rem;color:rgba(var(--fg-rgb),.6);margin-top:16px;max-width:620px;line-height:1.6}
-.ice{margin:44px 0 0;border-radius:20px;overflow:hidden;background:radial-gradient(50% 55% at 22% 62%,rgba(23,75,255,.45),transparent 70%),radial-gradient(45% 50% at 82% 68%,rgba(255,22,140,.38),transparent 70%),#07070a;display:flex;flex-direction:column;align-items:center;padding:32px 16px 18px}
-.ice img{width:min(100%,560px);height:auto;display:block;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12%,#000 88%,transparent 100%),linear-gradient(180deg,#000 82%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent 0,#000 12%,#000 88%,transparent 100%),linear-gradient(180deg,#000 82%,transparent 100%);mask-composite:intersect}
-.ice figcaption{font-size:.85rem;color:rgba(245,245,242,.7);margin-top:12px}
 /* posters */
 .posters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:40px}
 @media(min-width:900px){.posters{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -248,6 +247,7 @@ footer a { color: var(--grey-4); }
 .gal{--gh:min(62vh,500px);display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 5vw 18px;margin-top:40px;scrollbar-width:thin;-webkit-overflow-scrolling:touch;align-items:flex-start}
 .g-item{flex:none;scroll-snap-align:center;margin:0}
 .g-item img{display:block;height:var(--gh);width:auto;max-width:86vw;object-fit:contain;border-radius:16px}
+.g-item figcaption,.g-item img{max-width:min(86vw,calc(var(--gh) * .747))}
 .g-item figcaption{margin-top:10px;font-size:.88rem;color:rgba(var(--fg-rgb),.7)}
 @media (max-width:760px){.gal{--gh:56vh}.g-item img{height:auto;width:auto;max-width:84vw}}
 /* campaigns, guardrails */
@@ -269,7 +269,7 @@ footer a { color: var(--grey-4); }
 .cs-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--fg);color:var(--bg);padding:12px 18px;border-radius:999px;font-size:.9rem;font-weight:600;opacity:0;transition:opacity .25s,transform .25s;z-index:50;pointer-events:none}
 .cs-toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 @media (max-width:760px){.cs-sec{padding:80px 0}.ba{grid-template-columns:1fr}.pal{grid-template-columns:repeat(2,1fr)}.pal .sw:first-child{grid-column:1/-1}.sw-chip{height:120px}.gr{min-height:150px;padding:32px 6%}}
-@media (prefers-reduced-motion:reduce){[data-reveal]{opacity:1;transform:none;transition:none}.wm .tl{transition:none}.fb-hero:not(.on) .wm .tl{transform:none}.sw-chip,.stage .can{transition:none}}
+@media (prefers-reduced-motion:reduce){[data-reveal]{opacity:1;transform:none;transition:none}.wm .tl{transition:none}.fb-hero:not(.on) .wm .tl{transform:none}.sw-chip,.bmk .tr{transition:none}}
 </style>
 </head>
 <body>
@@ -291,7 +291,7 @@ footer a { color: var(--grey-4); }
 <section class="fb-hero" id="fbHero"><div class="cs-wrap">
 <span class="cs-eyebrow">My own project · Energy drink · Nigeria</span>
 <h1><span class="sr">First Blurr</span><svg class="wm" viewBox="0 0 739 184" role="img" aria-label="First Blurr"><g transform="translate(52.3,78.0) skewX(-12)"><g transform="translate(0,-74.0) scale(0.6)"><g transform="translate(0.0,0)" style="fill:#F5F5F2"><path d="M6,0 H28 V100 H0 V6 Q0,0 6,0 Z" fill-rule="evenodd"/><path d="M6,0 H94 Q98,0 98,4 V20 H0 V6 Q0,0 6,0 Z" fill-rule="evenodd"/><path d="M0,40 H78.32 Q82.32,40 82.32,44 V60 H0 V40 Z" fill-rule="evenodd"/></g><g transform="translate(107.0,0)" style="fill:#F5F5F2"><path d="M4,0 H24 Q28,0 28,4 V96 Q28,100 24,100 H4 Q0,100 0,96 V4 Q0,0 4,0 Z" fill-rule="evenodd"/></g><g transform="translate(144.0,0)" style="fill:#F5F5F2"><path d="M6,0 H86 Q116,0 116,30 V30 Q116,60 86,60 H0 V6 Q0,0 6,0 Z M28,20 H82 Q90,20 90,28 V32 Q90,40 82,40 H28 V20 Z" fill-rule="evenodd"/><path d="M0,40 H28 V100 H4 Q0,100 0,96 V40 Z" fill-rule="evenodd"/><path d="M53.36,58 L84.36,58 L120,100 L88,100Z" fill-rule="evenodd"/></g><g transform="translate(269.0,0)" style="fill:#F5F5F2"><path d="M30,0 H112 Q116,0 116,4 V20 H0 V30 Q0,0 30,0 Z" fill-rule="evenodd"/><path d="M30,0 H28 V60 H18 Q0,60 0,42 V30 Q0,0 30,0 Z" fill-rule="evenodd"/><path d="M0,40 H98 Q116,40 116,58 V60 H18 Q0,60 0,42 V40 Z" fill-rule="evenodd"/><path d="M88,40 H98 Q116,40 116,58 V70 Q116,100 86,100 H88 V40 Z" fill-rule="evenodd"/><path d="M0,80 H116 V70 Q116,100 86,100 H4 Q0,100 0,96 V80 Z" fill-rule="evenodd"/></g><g transform="translate(394.0,0)" style="fill:#F5F5F2"><path d="M4,0 H108 Q112,0 112,4 V20 H0 V4 Q0,0 4,0 Z" fill-rule="evenodd"/><path d="M42.0,0 H70.0 V96 Q70.0,100 66.0,100 H46.0 Q42.0,100 42.0,96 V0 Z" fill-rule="evenodd"/></g></g><g transform="translate(0.0,0)" style="fill:#F5F5F2"><path d="M6,0 H90 Q120,0 120,30 V70 Q120,100 90,100 H6 Q0,100 0,94 V6 Q0,0 6,0 Z M28,20 H88 Q96,20 96,28 V32 Q96,40 88,40 H28 V20 Z M28,60 H88 Q96,60 96,68 V72 Q96,80 88,80 H28 V60 Z" fill-rule="evenodd"/></g><g transform="translate(129.0,0)" style="fill:#F5F5F2"><path d="M4,0 H28 V100 H6 Q0,100 0,94 V4 Q0,0 4,0 Z" fill-rule="evenodd"/><path d="M0,80 H100 V96 Q100,100 96,100 H6 Q0,100 0,94 V80 Z" fill-rule="evenodd"/></g><g transform="translate(238.0,0)" style="fill:#F5F5F2"><path d="M4,0 H28 V100 H30 Q0,100 0,70 V4 Q0,0 4,0 Z" fill-rule="evenodd"/><path d="M92,0 H116 Q120,0 120,4 V70 Q120,100 90,100 H92 V0 Z" fill-rule="evenodd"/><path d="M0,80 H120 V70 Q120,100 90,100 H30 Q0,100 0,70 V80 Z" fill-rule="evenodd"/></g><g transform="translate(367.0,0)" style="fill:#F5F5F2"><path d="M6,0 H86 Q116,0 116,30 V30 Q116,60 86,60 H0 V6 Q0,0 6,0 Z M28,20 H82 Q90,20 90,28 V32 Q90,40 82,40 H28 V20 Z" fill-rule="evenodd"/><path d="M0,40 H28 V100 H4 Q0,100 0,96 V40 Z" fill-rule="evenodd"/><path d="M53.36,58 L84.36,58 L120,100 L88,100Z" fill-rule="evenodd"/></g><g class="tl" style="--back:-57px"><g transform="translate(549.0,0)" style="fill:#090909;stroke:#090909" stroke-width="6" stroke-linejoin="round"><path d="M6,0 H86 Q116,0 116,30 V30 Q116,60 86,60 H0 V6 Q0,0 6,0 Z"/><path d="M0,40 H28 V100 H4 Q0,100 0,96 V40 Z"/><path d="M53.36,58 L84.36,58 L120,100 L88,100Z"/></g><g transform="translate(549.0,0)" style="fill:#D7FF00"><path d="M6,0 H86 Q116,0 116,30 V30 Q116,60 86,60 H0 V6 Q0,0 6,0 Z M28,20 H82 Q90,20 90,28 V32 Q90,40 82,40 H28 V20 Z" fill-rule="evenodd"/><path d="M0,40 H28 V100 H4 Q0,100 0,96 V40 Z" fill-rule="evenodd"/><path d="M53.36,58 L84.36,58 L120,100 L88,100Z" fill-rule="evenodd"/></g></g><g class="tl" style="--back:-41px"><g transform="translate(533.0,0)" style="fill:#090909;stroke:#090909" stroke-width="6" stroke-linejoin="round"><path d="M6,0 H86 Q116,0 116,30 V30 Q116,60 86,60 H0 V6 Q0,0 6,0 Z"/><path d="M0,40 H28 V100 H4 Q0,100 0,96 V40 Z"/><path d="M53.36,58 L84.36,58 L120,100 L88,100Z"/></g><g transform="translate(533.0,0)" style="fill:#FF168C"><path d="M6,0 H86 Q116,0 116,30 V30 Q116,60 86,60 H0 V6 Q0,0 6,0 Z M28,20 H82 Q90,20 90,28 V32 Q90,40 82,40 H28 V20 Z" fill-rule="evenodd"/><path d="M0,40 H28 V100 H4 Q0,100 0,96 V40 Z" fill-rule="evenodd"/><path d="M53.36,58 L84.36,58 L120,100 L88,100Z" fill-rule="evenodd"/></g></g><g class="tl" style="--back:-22px"><g transform="translate(514.0,0)" style="fill:#090909;stroke:#090909" stroke-width="6" stroke-linejoin="round"><path d="M6,0 H86 Q116,0 116,30 V30 Q116,60 86,60 H0 V6 Q0,0 6,0 Z"/><path d="M0,40 H28 V100 H4 Q0,100 0,96 V40 Z"/><path d="M53.36,58 L84.36,58 L120,100 L88,100Z"/></g><g transform="translate(514.0,0)" style="fill:#174BFF"><path d="M6,0 H86 Q116,0 116,30 V30 Q116,60 86,60 H0 V6 Q0,0 6,0 Z M28,20 H82 Q90,20 90,28 V32 Q90,40 82,40 H28 V20 Z" fill-rule="evenodd"/><path d="M0,40 H28 V100 H4 Q0,100 0,96 V40 Z" fill-rule="evenodd"/><path d="M53.36,58 L84.36,58 L120,100 L88,100Z" fill-rule="evenodd"/></g></g><g><g transform="translate(492.0,0)" style="fill:#090909;stroke:#090909" stroke-width="6" stroke-linejoin="round"><path d="M6,0 H86 Q116,0 116,30 V30 Q116,60 86,60 H0 V6 Q0,0 6,0 Z"/><path d="M0,40 H28 V100 H4 Q0,100 0,96 V40 Z"/><path d="M53.36,58 L84.36,58 L120,100 L88,100Z"/></g><g transform="translate(492.0,0)" style="fill:#F5F5F2"><path d="M6,0 H86 Q116,0 116,30 V30 Q116,60 86,60 H0 V6 Q0,0 6,0 Z M28,20 H82 Q90,20 90,28 V32 Q90,40 82,40 H28 V20 Z" fill-rule="evenodd"/><path d="M0,40 H28 V100 H4 Q0,100 0,96 V40 Z" fill-rule="evenodd"/><path d="M53.36,58 L84.36,58 L120,100 L88,100Z" fill-rule="evenodd"/></g></g></g></svg></h1>
-<p>An energy drink built around the moment a night changes. My own project: I wrote the idea and the voice, and drew the identity and the cans.</p>
+<p>An energy drink built around the moment a night changes. My own project: I wrote the idea and the voice, and drew the identity.</p>
 <div class="facts"><span><b>Idea</b> Make everywhere First Blurr</span><span><b>For</b> 18 to 28</span><span><b>Feel</b> Controlled chaos</span></div>
 </div></section>
 
@@ -315,11 +315,8 @@ footer a { color: var(--grey-4); }
 
 <section class="cs-sec fx"><div class="cs-wrap" data-reveal>
 <span class="cs-eyebrow">The signature</span><h2>The Blurr Effect.</h2>
-<p class="cs-lede">One subject in several places at once, as if the picture sped up. Same angle, same colours, every time, so it belongs to First Blurr and nobody else. Drag to switch it on.</p>
-<div class="stage" id="stage">
-<div class="gc" data-k="3"><img class="can" src="img/can-static-apple.webp" width="420" height="1062" alt="" decoding="async"></div><div class="gc" data-k="2"><img class="can" src="img/can-midnight-berry.webp" width="420" height="1062" alt="" decoding="async"></div><div class="gc" data-k="1"><img class="can" src="img/can-midnight-berry.webp" width="420" height="1062" alt="" decoding="async"></div>
-<img class="can" src="img/can-electric-citrus.webp" width="420" height="1062" alt="An Electric Citrus can" decoding="async">
-</div>
+<p class="cs-lede">One subject in several places at once, as if the picture sped up. Same angle, same colours, every time, so it belongs to First Blurr and nobody else. Drag to pull the trail out of the B.</p>
+<div class="stage" id="stage"><svg class="bmk" viewBox="0 0 512 512" role="img" aria-label="The First Blurr B, its trail pulled out by the slider"><g transform="translate(-619.17 339.95) scale(2.3) matrix(1 0 -0.21 1 0 0)" fill-rule="evenodd"><path class="tr" data-o="40.5" fill="#D7FF00" d="M311.6 -73H378.4C388.34 -73 396.4 -64.94 396.4 -55V-18.1C396.4 -8.16 388.34 -0.1 378.4 -0.1H311.6C309.94 -0.1 308.6 -1.44 308.6 -3.1V-70C308.6 -71.66 309.94 -73 311.6 -73ZM330.2 -59H372.3C375.89 -59 378.8 -56.09 378.8 -52.5V-50.8C378.8 -47.21 375.89 -44.3 372.3 -44.3H330.2C329.54 -44.3 329 -44.84 329 -45.5V-57.8C329 -58.46 329.54 -59 330.2 -59ZM330.2 -29H372.3C375.89 -29 378.8 -26.09 378.8 -22.5V-20.8C378.8 -17.21 375.89 -14.3 372.3 -14.3H330.2C329.54 -14.3 329 -14.84 329 -15.5V-27.8C329 -28.46 329.54 -29 330.2 -29Z"/><path class="tr" data-o="27.0" fill="#FF168C" d="M311.6 -73H378.4C388.34 -73 396.4 -64.94 396.4 -55V-18.1C396.4 -8.16 388.34 -0.1 378.4 -0.1H311.6C309.94 -0.1 308.6 -1.44 308.6 -3.1V-70C308.6 -71.66 309.94 -73 311.6 -73ZM330.2 -59H372.3C375.89 -59 378.8 -56.09 378.8 -52.5V-50.8C378.8 -47.21 375.89 -44.3 372.3 -44.3H330.2C329.54 -44.3 329 -44.84 329 -45.5V-57.8C329 -58.46 329.54 -59 330.2 -59ZM330.2 -29H372.3C375.89 -29 378.8 -26.09 378.8 -22.5V-20.8C378.8 -17.21 375.89 -14.3 372.3 -14.3H330.2C329.54 -14.3 329 -14.84 329 -15.5V-27.8C329 -28.46 329.54 -29 330.2 -29Z"/><path class="tr" data-o="13.5" fill="#174BFF" d="M311.6 -73H378.4C388.34 -73 396.4 -64.94 396.4 -55V-18.1C396.4 -8.16 388.34 -0.1 378.4 -0.1H311.6C309.94 -0.1 308.6 -1.44 308.6 -3.1V-70C308.6 -71.66 309.94 -73 311.6 -73ZM330.2 -59H372.3C375.89 -59 378.8 -56.09 378.8 -52.5V-50.8C378.8 -47.21 375.89 -44.3 372.3 -44.3H330.2C329.54 -44.3 329 -44.84 329 -45.5V-57.8C329 -58.46 329.54 -59 330.2 -59ZM330.2 -29H372.3C375.89 -29 378.8 -26.09 378.8 -22.5V-20.8C378.8 -17.21 375.89 -14.3 372.3 -14.3H330.2C329.54 -14.3 329 -14.84 329 -15.5V-27.8C329 -28.46 329.54 -29 330.2 -29Z"/><path fill="#F5F5F2" d="M311.6 -73H378.4C388.34 -73 396.4 -64.94 396.4 -55V-18.1C396.4 -8.16 388.34 -0.1 378.4 -0.1H311.6C309.94 -0.1 308.6 -1.44 308.6 -3.1V-70C308.6 -71.66 309.94 -73 311.6 -73ZM330.2 -59H372.3C375.89 -59 378.8 -56.09 378.8 -52.5V-50.8C378.8 -47.21 375.89 -44.3 372.3 -44.3H330.2C329.54 -44.3 329 -44.84 329 -45.5V-57.8C329 -58.46 329.54 -59 330.2 -59ZM330.2 -29H372.3C375.89 -29 378.8 -26.09 378.8 -22.5V-20.8C378.8 -17.21 375.89 -14.3 372.3 -14.3H330.2C329.54 -14.3 329 -14.84 329 -15.5V-27.8C329 -28.46 329.54 -29 330.2 -29Z"/></g></svg></div>
 <div class="fx-ctl"><b>Before</b><input id="fxR" type="range" min="0" max="100" value="0" aria-label="Blurr Effect strength"><b>After</b></div>
 </div></section>
 
@@ -330,15 +327,15 @@ footer a { color: var(--grey-4); }
 </div></section>
 
 <section class="cs-sec"><div class="cs-wrap" data-reveal>
-<span class="cs-eyebrow">The can</span><h2>Five flavours, one can.</h2>
-<p class="cs-lede">Wordmark, colour block and the Blurr Effect: you know it from across the room, and the flavour is still clear.</p>
-<figure class="ice"><img src="img/ice-splash.webp" width="1211" height="1299" alt="An ice-cold Electric Citrus can landing in ice and splash, lit blue and pink" loading="lazy" decoding="async"><figcaption>Served ice cold. Concept render.</figcaption></figure>
-<div class="lineup"><figure class="lu"><img class="can" src="img/can-electric-citrus.webp" width="420" height="1062" alt="First Blurr Electric Citrus can" loading="lazy" decoding="async"><figcaption>Electric Citrus</figcaption></figure><figure class="lu"><img class="can" src="img/can-midnight-berry.webp" width="420" height="1062" alt="First Blurr Midnight Berry can" loading="lazy" decoding="async"><figcaption>Midnight Berry</figcaption></figure><figure class="lu"><img class="can" src="img/can-overload-mango.webp" width="420" height="1062" alt="First Blurr Overload Mango can" loading="lazy" decoding="async"><figcaption>Overload Mango</figcaption></figure><figure class="lu"><img class="can" src="img/can-static-apple.webp" width="420" height="1062" alt="First Blurr Static Apple can" loading="lazy" decoding="async"><figcaption>Static Apple</figcaption></figure><figure class="lu"><img class="can" src="img/can-voltage-pineapple.webp" width="420" height="1062" alt="First Blurr Voltage Pineapple can" loading="lazy" decoding="async"><figcaption>Voltage Pineapple</figcaption></figure></div>
-<p class="fine">Proposed flavours, not confirmed formulas. Every can keeps room for ingredients, nutrition, caffeine content and responsible-use text.</p>
+<span class="cs-eyebrow">The pack</span><h2>Black box, one colour.</h2>
+<p class="cs-lede">The pack stays quiet: black, white type, the wordmark. The trail is the only colour on it, so you know it from across the room. Both pictures are concept renders.</p>
+<div class="pack"><figure><img src="img/mk-four-pack.webp" width="1200" height="1607" alt="A First Blurr four-pack box on a dark counter" loading="lazy" decoding="async"><figcaption>Four-pack</figcaption></figure><figure><img src="img/mk-cooler.webp" width="1200" height="1607" alt="A black cooler box with the First Blurr wordmark, beaded with water" loading="lazy" decoding="async"><figcaption>Cooler</figcaption></figure></div>
+<ul class="flv"><li><span style="--c:#174BFF"></span>Electric Citrus</li><li><span style="--c:#FF168C"></span>Midnight Berry</li><li><span style="--c:#FFC400"></span>Overload Mango</li><li><span style="--c:#D7FF00"></span>Static Apple</li><li><span style="--c:#FF6A13"></span>Voltage Pineapple</li></ul>
+<p class="fine">Five proposed flavours, each with its own colour. Not confirmed formulas: every pack keeps room for ingredients, nutrition, caffeine content and responsible-use text.</p>
 </div></section>
 
-<section class="cs-sec"><div class="cs-wrap" data-reveal><span class="cs-eyebrow">Out in the world</span><h2>Where people meet it.</h2><p class="cs-lede">Concept renders of the cans, outdoor, a tee and a night out. Swipe through.</p></div>
-<div class="gal"><figure class="g-item"><img src="img/lineup.webp" width="1536" height="1024" alt="Four flavours lined up on a wet counter" loading="lazy" decoding="async" style="max-height:min(1024px,var(--gh))"><figcaption>The lineup</figcaption></figure><figure class="g-item"><img src="img/billboard.webp" width="752" height="450" alt="A First Blurr billboard: Everywhere go First Blurr" loading="lazy" decoding="async" style="max-height:min(450px,var(--gh))"><figcaption>Outdoor</figcaption></figure><figure class="g-item"><img src="img/in-hand.webp" width="392" height="450" alt="A young man holding a can of Electric Citrus, wearing the tee" loading="lazy" decoding="async" style="max-height:min(450px,var(--gh))"><figcaption>In hand</figcaption></figure><figure class="g-item"><img src="img/ice-can.webp" width="696" height="1299" alt="An Electric Citrus can in ice and splash" loading="lazy" decoding="async" style="max-height:min(1299px,var(--gh))"><figcaption>The can</figcaption></figure><figure class="g-item"><img src="img/banner.webp" width="962" height="400" alt="Banner: Everywhere go First Blurr" loading="lazy" decoding="async" style="max-height:min(400px,var(--gh))"><figcaption>Campaign line</figcaption></figure><figure class="g-item"><img src="img/party.webp" width="468" height="307" alt="Friends on a night out, one holding up a can" loading="lazy" decoding="async" style="max-height:min(307px,var(--gh))"><figcaption>A night out</figcaption></figure><figure class="g-item"><img src="img/tee.webp" width="378" height="288" alt="A black tee with the First Blurr logo" loading="lazy" decoding="async" style="max-height:min(288px,var(--gh))"><figcaption>The tee</figcaption></figure></div></section>
+<section class="cs-sec"><div class="cs-wrap" data-reveal><span class="cs-eyebrow">Out in the world</span><h2>Where people meet it.</h2><p class="cs-lede">Concept renders, made with AI from the logo I drew. Swipe through.</p></div>
+<div class="gal"><figure class="g-item"><img src="img/mk-billboard-3d.webp" width="1200" height="1607" alt="A 3D billboard of an Electric Citrus can bursting out of a building at night" loading="lazy" decoding="async"><figcaption>Billboard</figcaption></figure><figure class="g-item"><img src="img/mk-bus.webp" width="1200" height="1607" alt="A city bus wrapped in First Blurr crossing a bridge at dusk" loading="lazy" decoding="async"><figcaption>Bus</figcaption></figure><figure class="g-item"><img src="img/mk-dj.webp" width="1200" height="1607" alt="A DJ stand built from First Blurr fridges at a night event" loading="lazy" decoding="async"><figcaption>DJ stand</figcaption></figure><figure class="g-item"><img src="img/mk-arch.webp" width="1200" height="1607" alt="An event entrance arch with the First Blurr wordmark in light" loading="lazy" decoding="async"><figcaption>Event gate</figcaption></figure><figure class="g-item"><img src="img/mk-tees.webp" width="1200" height="1607" alt="Two friends at a night event in First Blurr tees" loading="lazy" decoding="async"><figcaption>Tees</figcaption></figure><figure class="g-item"><img src="img/mk-tees-2.webp" width="1200" height="1607" alt="Friends laughing at an event, one in a First Blurr jersey" loading="lazy" decoding="async"><figcaption>Jersey</figcaption></figure></div></section>
 
 <section class="cs-sec"><div class="cs-wrap" data-reveal>
 <span class="cs-eyebrow">The voice</span><h2>Short, Nigerian, never forced.</h2>
@@ -405,16 +402,11 @@ window.addEventListener('load', function () {
   /* hero: the trail slides out of the last R once the page is in */
   var hero=document.getElementById('fbHero');
   requestAnimationFrame(function(){ setTimeout(function(){ hero.classList.add('on'); }, reduce?0:350); });
-  /* the Blurr Effect: ghosts spread behind the can as the slider moves */
-  var r=document.getElementById('fxR'), st=document.getElementById('stage');
-  var main=st.querySelector(':scope > .can'), gs=[].slice.call(st.querySelectorAll('.gc'));
+  /* the Blurr Effect: the slider pulls the blue, pink and acid copies out of the B */
+  var r=document.getElementById('fxR'), trs=[].slice.call(document.querySelectorAll('#stage .tr'));
   function set(){ var v=r.value/100;
-    gs.forEach(function(g){ var k=+g.getAttribute('data-k'), c=g.querySelector('.can');
-      g.style.opacity=v? 1:0;
-      c.style.setProperty('--dx',(-k*v*42)+'%');
-      c.style.opacity=(0.7-k*0.16)*Math.min(1,v*1.6);
-      c.style.filter=reduce?'none':'blur('+(k*v*2.2).toFixed(1)+'px)'; });
-    main.style.setProperty('--dx',(v*36)+'%'); }
+    trs.forEach(function(p){ var o=+p.getAttribute('data-o');
+      p.style.transform='translate('+(o*v).toFixed(2)+'px,0)'; p.style.opacity=Math.min(1,v*2.5); }); }
   r.addEventListener('input',set); set();
   /* tap a colour to copy it */
   var toast=document.getElementById('csToast'), tt;
