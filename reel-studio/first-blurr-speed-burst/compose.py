@@ -1,5 +1,5 @@
 """First Blurr speed burst: 9:16, 30 fps, 150 BPM, 32 beats = 12.8 s, loops. No text.
-Cuts accelerate quarter -> eighth -> sixteenth, one held breath (ice render), a drop, and the end frame is the
+Cuts accelerate quarter -> eighth -> sixteenth, one held breath (the four-pack), a drop, and the end frame is the
 logo the opening slams into, so the loop is seamless. Every cut is on the grid: 12 frames a beat.
 Usage: python3 compose.py <assets dir from assets.js> [plan]   (writes cuts.txt, then reel-raw.mp4 with music.wav)"""
 import numpy as np, subprocess, sys
@@ -60,24 +60,21 @@ S(BF * 2, lambda i, n: logo('L-dark', 1 + .55 * (1 - ease(i / 9)) + .02 * i / n)
 for k in ['B-color', 'B-blue', 'B-pink', 'B-acid']: S(6, punch(lambda i, n, z, k=k: logo(k, 1 + z)), 'g')
 # 3 the wordmark on every ground, eighths (4-8)
 for k in ['L-paper', 'L-ink', 'L-blue', 'L-pink', 'L-acid', 'L-cblue', 'L-paper', 'L-dark']: S(6, punch(lambda i, n, z, k=k: logo(k, 1 + z)), 'g')
-# 4 cans, eighths, tilting left and right (8-12)
-cs = [('electric-citrus', '#FF168C'), ('midnight-berry', '#174BFF'), ('overload-mango', '#090909'), ('static-apple', '#174BFF'),
-      ('voltage-pineapple', '#090909'), ('electric-citrus', '#D7FF00'), ('midnight-berry', '#F5F5F2'), ('overload-mango', '#FF168C')]
-for j, (f, g) in enumerate(cs): S(6, punch(lambda i, n, z, f=f, g=g, j=j: can(f, g, (-7, 7)[j % 2], 1 + z)), 's')
-# 5 breath: the ice render, two beats, slow push (12-14)
-S(BF * 2, lambda i, n: frame(IM + 'ice-splash.webp', 1.0 + .07 * i / n, .5, .55, (9, 9, 9)), 's')
+# 4 into the trail: the last R close up on every ground, eighths (8-12)
+for k, z in [('L-paper', 3.0), ('L-blue', 3.4), ('L-pink', 3.0), ('L-ink', 3.6), ('L-acid', 3.0), ('L-cblue', 3.4), ('B-paper', 1.8), ('B-color', 2.6)]:
+    S(6, punch(lambda i, n, zz, k=k, z=z: logo(k, z + zz, .78 if k[0] == 'L' else .62, .5)), 'g')
+# 5 breath: the four-pack, two beats, slow push (12-14)
+S(BF * 2, lambda i, n: frame(MK + 'four-pack.jpg', 1.0 + .08 * i / n, .5, .5), 's')
 # 6 where people meet it, quarters (14-18)
 for p, cx, cy in [('billboard-3d', .5, .4), ('bus', .58, .55), ('dj', .5, .45), ('arch', .5, .4)]:
     S(BF, punch(lambda i, n, z, p=p, cx=cx, cy=cy: frame(MK + p + '.jpg', 1 + z + .03 * i / n, cx, cy), 1.1), 's')
 # 7 eighths: wider set and close crops (18-22)
-for p, z, cx, cy in [('tees', 1, .5, .5), ('four-pack', 1, .48, .5), ('cooler', 1, .5, .5), ('tees-2', 1, .5, .45),
+for p, z, cx, cy in [('tees', 1, .5, .5), ('cooler', 1, .5, .5), ('four-pack', 1.3, .6, .46), ('tees-2', 1, .5, .45),
                      ('billboard-3d', 1.7, .5, .32), ('bus', 1.8, .62, .55), ('dj', 1.9, .5, .3), ('arch', 1.7, .5, .3)]:
     S(6, punch(lambda i, n, zz, p=p, z=z, cx=cx, cy=cy: frame(MK + p + '.jpg', z + zz, cx, cy)), 's')
-# 8 riser: can flipbook on sixteenths, grounds flipping (22-24)
-gr = ['#090909', '#174BFF', '#FF168C', '#D7FF00']; fl = ['electric-citrus', 'midnight-berry', 'overload-mango', 'static-apple', 'voltage-pineapple']
-for j in range(8):
-    f = fl[j % 5]; g = gr[j % 4]
-    S(3, lambda i, n, f=f, g=g, j=j: can(f, g, (-5, 0, 5, 0)[j % 4], 1 + .02 * j))
+# 8 riser: the B on sixteenths, grounds flipping (22-24)
+for j, k in enumerate(['B-ink', 'B-blue', 'B-pink', 'B-acid', 'B-paper', 'B-color', 'B-blue', 'B-pink']):
+    S(3, lambda i, n, k=k, j=j: logo(k, 1 + .04 * j))
 # 9 drop: the trailing R huge, then logo and world alternating on eighths, shaking (24-30)
 drop = [lambda i, n, z: logo('L-dark', 3.2 + z, .78, .5),
         lambda i, n, z: frame(MK + 'billboard-3d.jpg', 1.25 + z, .5, .38),
@@ -90,7 +87,7 @@ drop = [lambda i, n, z: logo('L-dark', 3.2 + z, .78, .5),
         lambda i, n, z: logo('L-cblue', 3.2 + z, .78, .5),
         lambda i, n, z: frame(MK + 'arch.jpg', 1.2 + z, .5, .35),
         lambda i, n, z: logo('B-acid', 1 + z),
-        lambda i, n, z: frame(IM + 'ice-splash.webp', 1.1 + z, .5, .5)]
+        lambda i, n, z: frame(MK + 'cooler.jpg', 1.1 + z, .5, .5)]
 for j, fn in enumerate(drop): S(6, punch(fn, 1.14), ('f' if j == 0 else '') + 'gk')
 # 10 land: the logo, still, two beats; the opening slams back into it (30-32)
 S(BF * 2, lambda i, n: logo('L-dark', 1 + .02 * (1 - ease(i / 6))), 'g')
