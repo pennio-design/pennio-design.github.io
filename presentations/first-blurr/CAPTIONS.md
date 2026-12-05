@@ -6,27 +6,30 @@ Rebuild with `node render.js` (site served on :3000). The render fails if any te
 
 The slides carry almost no words, so the story lives here. Keep each caption to what a reader cannot see.
 
-## Instagram
+Caption rule (Paul, 5 December 2026): no disclaimer in the caption. The slides already carry the
+"AI concept render" tags and the closing note; "concept" in the caption does the rest. A disclaimer there
+reads as defensive, and a skimmer who sees "AI" assumes the whole identity was generated.
 
-First Blurr. An energy drink brand I drew from a blank page.
+## Instagram carousel and LinkedIn PDF
 
-The last R leaves three copies of itself behind. Everything else stays quiet so the trail does the talking.
+First Blurr. An energy drink concept built around the three-colour trail pulling off the last R.
 
-My own concept, not a client, not on sale. The mockups are AI renders of the logo I drew.
+I build expressive brands.
 
-Free Brand Check: pennio.agency/audit
+Full case study: https://pennio.agency/work/first-blurr/
 
-#brandidentity #logodesign #packagingdesign #lagos #energydrink
+## Speed burst reel (`motion/first-blurr-speed-burst.mp4`)
 
-## LinkedIn (PDF attached, document title "First Blurr")
+The trail is the brand.
 
-I drew an energy drink brand that does not exist, to test one idea: a name that looks like it is moving.
+First Blurr, an energy drink concept.
 
-The last R leaves three copies of itself behind. In one ink they step down to 62, 38 and 20 percent, so the motion survives a cheap print run. At avatar size the B carries the trail alone.
+I build expressive brands.
 
-My own concept, not a client, not on sale. The mockups are AI renders of the logo I drew.
+Case study: pennio.agency/work/first-blurr/
 
-Free Brand Check: pennio.agency/audit
+The reel has no on-screen text, so its disclosure is the platform's own AI label (Instagram: "AI info"
+under Advanced settings when posting), not caption copy.
 
 ## Behance
 
