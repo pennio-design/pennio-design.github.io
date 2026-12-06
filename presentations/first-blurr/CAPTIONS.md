@@ -43,3 +43,45 @@ Concept renders made from the logo I drew. Nothing here is on sale.
 
 Closing text:
 pennio.agency
+
+## Social applications (`out/social/`)
+
+### On Paul's account: the two carousels
+
+Colour (`carousel-colour/`, `first-blurr-social-carousel-colour.pdf`):
+
+First Blurr on social. The trail off the last R runs through every post, the stories, the profile and the header.
+
+I build expressive brands.
+
+Case study: pennio.agency/work/first-blurr/
+
+Mono (`carousel-mono/`, `first-blurr-social-carousel-mono.pdf`):
+
+The same posts in one colour. The trail steps down to 62, 38 and 20 percent of the type, the way the one-colour logo does.
+
+Does it still read as First Blurr?
+
+I build expressive brands.
+
+Case study: pennio.agency/work/first-blurr/
+
+### In the brand's voice: one per post
+
+For Behance, the case study, or a mock feed. Written to the brand's guardrails: no performance or health claims, no invented slang, nothing about skipping sleep. Not for a live @firstblurr account: a real-looking brand account would read as a product on sale.
+
+Energy: Lagos, who gave you this energy? Wrong answers only.
+
+Soft life: Your soft life has a plot twist. Tag the friend who always changes the plan.
+
+Normal: Service update: normal is temporarily unavailable. Blue, pink and acid are covering until further notice.
+
+Blurr Mode: You are now entering Blurr Mode. Music, light and the trail at full size. Bring your people.
+
+Before and after: Before Blurr. After Blurr. Same stage, different night.
+
+Everywhere: Everywhere go First Blurr. Seen the bus? Send us the photo. The best sightings go on this page.
+
+Flavours: Electric Citrus, Midnight Berry, Overload Mango, Static Apple, Voltage Pineapple. Which one is yours? Answer in colour.
+
+Stories carry no caption; the words are on the frame. Profile bio: Make everywhere First Blurr.
