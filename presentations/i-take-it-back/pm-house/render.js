@@ -1,6 +1,6 @@
 /* Renders index.html to out/slide-NN.png (1080x1350) and out/pm-house-linkedin.pdf. Site served on :3000. Usage: node render.js
    Fails if any text block ends on a one-word line. */
-const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const out = path.join(__dirname, 'out'); fs.mkdirSync(out, { recursive: true });
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1200, height: 1400 } }), errs = [];
@@ -19,5 +19,8 @@ const out = path.join(__dirname, 'out'); fs.mkdirSync(out, { recursive: true });
   const q = await b.newPage();
   await q.setContent('<style>@page{size:1080px 1350px;margin:0}body{margin:0}img{display:block;width:1080px;height:1350px;page-break-after:always}</style>' + imgs.map(s => `<img src="${s}">`).join(''), { waitUntil: 'load' });
   await q.pdf({ path: path.join(out, 'pm-house-linkedin.pdf'), width: '1080px', height: '1350px', printBackground: true });
+  /* Paul: always ship the PNGs zipped */
+  const zip = path.join(out, 'pm-house-pngs.zip'); if (fs.existsSync(zip)) fs.unlinkSync(zip);
+  execFileSync('zip', ['-qj', zip, ...fs.readdirSync(out).filter(f => f.endsWith('.png')).sort().map(f => path.join(out, f))]);
   await b.close(); console.log('slides', slides.length, errs.length ? 'ERRORS ' + errs.join(' | ') : 'no errors');
 })();
