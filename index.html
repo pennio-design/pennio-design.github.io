@@ -329,13 +329,18 @@ body { background: var(--bg); color: var(--fg); font-family: 'Inter', system-ui,
 .isx-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .isx-grid figure { margin: 0; border-radius: 10px; overflow: hidden; aspect-ratio: 4 / 5; background: rgba(0,0,0,0.12); box-shadow: 0 18px 40px -24px rgba(0,0,20,0.6); }
 .isx-grid img, .isx-grid video { width: 100%; height: 100%; display: block; object-fit: cover; }
-.isx-grid figure.isx-motion { grid-row: 1 / 3; aspect-ratio: auto; background: #0A2BE0; }
-.isx-grid figure.isx-motion video { object-fit: contain; }
+.isx-type { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 96px); align-items: center; margin-top: clamp(80px, 10vw, 128px); }
+.isx-type figure { margin: 0; border-radius: 12px; overflow: hidden; box-shadow: 0 30px 60px -30px rgba(0,0,20,0.7); }
+.isx-type img { width: 100%; height: auto; display: block; }
+.isx-type h3 { font-size: clamp(2rem, 3.6vw, 3.1rem); font-weight: 700; letter-spacing: -0.04em; line-height: 1; margin: 20px 0 22px; color: var(--isx-fg); }
+.isx-type-text p { font-size: 1rem; font-weight: 300; line-height: 1.7; color: rgba(251,240,227,0.86); max-width: 44ch; text-wrap: pretty; }
+.isx-type-text p + p { margin-top: 14px; }
+.isx-type-post { width: min(260px, 60%); margin-top: 30px !important; transform: rotate(-3deg); }
 @media (max-width: 860px) {
   .isx-top { grid-template-columns: 1fr; align-items: start; }
   .isx-facts div { grid-template-columns: 1fr; gap: 6px; }
   .isx-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
-  .isx-grid figure.isx-motion { grid-row: auto; grid-column: 1 / 3; aspect-ratio: 4 / 5; }
+  .isx-type { grid-template-columns: 1fr; }
 }
 
 /* PENNIO project showcase */
@@ -764,16 +769,36 @@ Your logo, your flyers, your labels, your shop front and your posts were made by
 <div>
 <div class="isx-label">Ongoing work</div>
 <h2 id="isx-title">Infinitswap</h2>
-<p class="isx-kind">Money on WhatsApp &middot; Campaigns, posts, motion and print</p>
+<p class="isx-kind">Money on WhatsApp &middot; Campaigns, posts and type design</p>
 <p class="isx-lede">Infinitswap lets people spend and send from a USDT balance inside a WhatsApp chat, across seven African markets. I make the work people see every week.</p>
 </div>
 <dl class="isx-facts">
-<div><dt>The job</dt><dd>Keep one look across every post, campaign and market, week after week, on a brand I did not draw.</dd></div>
+<div><dt>The job</dt><dd>Keep one look across every post, campaign and market, week after week.</dd></div>
 <div><dt>What I make</dt><dd>Weekly posts and carousels, campaign sets, leaderboard posts and motion ads.</dd></div>
 <div><dt>The rule I hold</dt><dd>Posts use the words people actually type to the bot, like balance, menu and send. If the product cannot do it yet, it does not go in a post.</dd></div>
 </dl>
 </div>
-<!-- isx-grid: posted Infinitswap work only. Paul is supplying the pieces. -->
+<div class="isx-grid reveal">
+<figure><img src="/work/infinitswap/rock-paper-payments-cover.webp" alt="Carousel cover: Rock, paper, payments" width="720" height="900" loading="lazy" decoding="async"></figure>
+<figure><img src="/work/infinitswap/one-chat-seven-countries.webp" alt="Post: One chat, 7 countries, with a man holding a large phone" width="720" height="900" loading="lazy" decoding="async"></figure>
+<figure><img src="/work/infinitswap/leaderboard-race-starts.webp" alt="Leaderboard post: The race starts again" width="720" height="900" loading="lazy" decoding="async"></figure>
+<figure><img src="/work/infinitswap/rock-paper-payments-snap.webp" alt="Carousel slide: snap the account number" width="720" height="900" loading="lazy" decoding="async"></figure>
+<figure><img src="/work/infinitswap/friday-good-note.webp" alt="Friday post: end the week on a good note" width="720" height="900" loading="lazy" decoding="async"></figure>
+<figure><img src="/work/infinitswap/leaderboard-swap-race.webp" alt="Leaderboard post: The swap race never stops" width="720" height="900" loading="lazy" decoding="async"></figure>
+<figure><img src="/work/infinitswap/one-chat-hand.webp" alt="Post: One chat, 7 countries, phone in hand" width="720" height="900" loading="lazy" decoding="async"></figure>
+<figure><img src="/work/infinitswap/aim-higher.webp" alt="Monday post: Aim higher" width="720" height="900" loading="lazy" decoding="async"></figure>
+</div>
+
+<div class="isx-type reveal">
+<figure class="isx-type-spec"><img src="/work/infinitswap/typeface-specimen.webp" alt="Infinitswap typeface specimen in four weights, Light to Bold" width="900" height="1271" loading="lazy" decoding="async"></figure>
+<div class="isx-type-text">
+<div class="isx-label">Type design</div>
+<h3>The Infinitswap typeface.</h3>
+<p>I designed it in four weights, Light to Bold, for a money app used across seven African markets. The naira sign and Yor&ugrave;b&aacute; tone marks are built in, so &#8358;25,000 and &#7865; &#7885; &#7779; set without borrowing from another font.</p>
+<p>It carries the headlines and the big numbers, with tabular figures so amounts line up. Archivo sets every sentence beside it.</p>
+<figure class="isx-type-post"><img src="/work/infinitswap/type-system-post.webp" alt="Post introducing the Infinitswap type system" width="720" height="960" loading="lazy" decoding="async"></figure>
+</div>
+</div>
 </div>
 </section>
 
