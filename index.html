@@ -58,7 +58,7 @@
 { "@type": "Question", "name": "What do you actually do?", "acceptedAnswer": { "@type": "Answer", "text": "I build brand identities: the name, the logo, the colours, the fonts, and the rules for using them. I build websites on top of that. I do not do one-off logos." } },
 { "@type": "Question", "name": "How much does it cost?", "acceptedAnswer": { "@type": "Answer", "text": "Brand identity starts at \u20a6350,000. With a website built on it, the pair starts at \u20a6650,000. A website on its own starts at \u20a6250,000 for a landing page, and online stores and larger sites are priced after the call. You get a written price before any work starts." } },
 { "@type": "Question", "name": "I am just starting. Is this too early?", "acceptedAnswer": { "@type": "Answer", "text": "No, if you have done your homework. Before you open is the easiest time to get a brand right, because nothing printed or posted has to be thrown away. Before we start I will ask who buys, why they would pick you over the next option, and what you will charge. If you are still testing whether the idea works, do that first." } },
-{ "@type": "Question", "name": "Do you work outside Nigeria?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Most of the work happens over calls and shared files." } },
+{ "@type": "Question", "name": "Do you work outside Nigeria?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Outside Nigeria, brand identity starts at $1,500, or $2,500 with a website. The work happens over calls and shared files." } },
 { "@type": "Question", "name": "I already have a logo and a website.", "acceptedAnswer": { "@type": "Answer", "text": "That is where most people start. On the call I look at what exists. If what you have is solid, I build on it instead of replacing it, and that costs you less." } },
 { "@type": "Question", "name": "What happens after the call?", "acceptedAnswer": { "@type": "Answer", "text": "We agree what the project is, I send a written price and timeline, and nothing starts until you have both." } },
 { "@type": "Question", "name": "How does payment work?", "acceptedAnswer": { "@type": "Answer", "text": "Half before work starts and the rest on delivery. Two rounds of revisions are included. If a project goes quiet for 10 days, I pause it. After 30 days I close it, and the deposit is not refunded. Quotes are valid for 14 days." } }
@@ -321,6 +321,7 @@ body { background: var(--bg); color: var(--fg); font-family: 'Inter', system-ui,
 .phase-list { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
 .phase-terms { margin-top: auto; margin-bottom: 12px; font-size: 0.82rem; line-height: 1.55; color: var(--grey-4); }
 .phase-terms + .phase-price { margin-top: 0; }
+.phase-price-usd { display: block; margin-top: 4px; font-size: 0.8rem; font-weight: 400; color: var(--grey-4); }
 .phase-list li { display: flex; align-items: flex-start; gap: 9px; font-size: 0.86rem; font-weight: 400; line-height: 1.5; color: var(--grey-5); }
 .phase-list li::before { content: ''; width: 5px; height: 5px; background: var(--orange); border-radius: 50%; flex-shrink: 0; margin-top: 7px; }
 .section-statement { background: var(--bg-2); padding: 0 5vw 120px; }
@@ -730,7 +731,7 @@ Your logo, your flyers, your labels, your shop front and your posts were made by
 <li>How you sound</li>
 </ul>
 <div class="phase-terms">It takes two to four weeks, depending on how much research the brand needs, and includes two concepts and two rounds of revisions.</div>
-<div class="phase-price">From &#8358;350,000. With a website built on it, from &#8358;650,000.</div>
+<div class="phase-price">From &#8358;350,000. With a website built on it, from &#8358;650,000.<span class="phase-price-usd">Outside Nigeria, from $1,500, or $2,500 with a website.</span></div>
 </div>
 <div class="phase reveal reveal-d1">
 <div class="phase-role">Add-on</div>
@@ -951,7 +952,7 @@ Your logo, your flyers, your labels, your shop front and your posts were made by
 </details>
 <details class="faq-item reveal">
 <summary class="faq-q">Do you work outside Nigeria?</summary>
-<p class="faq-a">Yes. Most of the work happens over calls and shared files.</p>
+<p class="faq-a">Yes. Outside Nigeria, brand identity starts at $1,500, or $2,500 with a website. The work happens over calls and shared files.</p>
 </details>
 <details class="faq-item reveal">
 <summary class="faq-q">I already have a logo and a website.</summary>
@@ -981,7 +982,7 @@ Your logo, your flyers, your labels, your shop front and your posts were made by
 <ul class="fit-carousel" data-fit-carousel>
 <li class="fit-card"><span class="fit-icon" aria-hidden="true">&#10003;</span><p>You have a real product or service, already selling or about to launch</p></li>
 <li class="fit-card"><span class="fit-icon" aria-hidden="true">&#10003;</span><p>You want to charge more than you charge now</p></li>
-<li class="fit-card"><span class="fit-icon" aria-hidden="true">&#10003;</span><p>You can spend &#8358;350,000 or more on getting the brand right</p></li>
+<li class="fit-card"><span class="fit-icon" aria-hidden="true">&#10003;</span><p>You can spend &#8358;350,000 ($1,500 outside Nigeria) or more on getting the brand right</p></li>
 <li class="fit-card"><span class="fit-icon" aria-hidden="true">&#10003;</span><p>You will answer questions about the business, not just the design</p></li>
 </ul>
 <div class="fit-nav">
@@ -1061,6 +1062,8 @@ Your logo, your flyers, your labels, your shop front and your posts were made by
 <option>&#8358;350,000 to &#8358;650,000</option>
 <option>&#8358;650,000 to &#8358;1.5M</option>
 <option>Above &#8358;1.5M</option>
+<option>Outside Nigeria: $1,500 to $2,500</option>
+<option>Outside Nigeria: above $2,500</option>
 </select>
 </div>
 <div class="field full">
@@ -1091,12 +1094,12 @@ Your logo, your flyers, your labels, your shop front and your posts were made by
 <div class="modal-date">Updated October 2026</div>
 
 <div class="rate-row">
-<div class="rate-top"><span class="rate-name">Brand identity</span><span class="rate-figure lead">From &#8358;350,000</span></div>
+<div class="rate-top"><span class="rate-name">Brand identity</span><span class="rate-figure lead">From &#8358;350,000 &middot; $1,500</span></div>
 <p class="rate-detail">What you stand for, logo, colours and fonts, a guide for using them, and how you sound. It takes two to four weeks, depending on how much research the brand needs.</p>
 </div>
 
 <div class="rate-row">
-<div class="rate-top"><span class="rate-name">Identity and website</span><span class="rate-figure lead">From &#8358;650,000</span></div>
+<div class="rate-top"><span class="rate-name">Identity and website</span><span class="rate-figure lead">From &#8358;650,000 &middot; $2,500</span></div>
 <p class="rate-detail">The brand identity, plus a website built on it, so the page and the brand are obviously the same business.</p>
 </div>
 
