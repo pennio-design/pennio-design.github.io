@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https://assets.zyrosite.com https://cdn.zyrosite.com; connect-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>For Pearl Ohagwa | PENNIO</title>
+<meta name="description" content="A private preview for The Trove Avenue, made by Paul Oyatowo at PENNIO.">
+<meta property="og:title" content="For Pearl: a private preview">
+<meta property="og:description" content="The Trove Avenue, the way the store feels. Made by Paul Oyatowo at PENNIO.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://pennio.agency/og-cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#050505">
+<link rel="preload" href="/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:'Inter';font-style:normal;font-weight:300;font-display:swap;src:url('/fonts/inter-300.woff2') format('woff2')}@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/inter-400.woff2') format('woff2')}@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url('/fonts/inter-500.woff2') format('woff2')}@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url('/fonts/inter-600.woff2') format('woff2')}@font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/inter-700.woff2') format('woff2')}@font-face{font-family:'Inter';font-style:normal;font-weight:800;font-display:swap;src:url('/fonts/inter-800.woff2') format('woff2')}</style>
+<script>
+/* Applies the stored theme before first paint; a deferred script would flash. */
+(function(){try{if(localStorage.getItem('pennio-theme')==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}})();
+</script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --orange:#F26522;--white:#FFFFFF;--black:#050505;
+  --fg-rgb:255,255,255;--bg:#050505;--fg:#FFFFFF;--surface:#111111;
+  --muted:rgba(var(--fg-rgb),.66);--line:rgba(var(--fg-rgb),.10);--line-dark:rgba(var(--fg-rgb),.09);--grey-4:rgba(var(--fg-rgb),.60);
+  --orange-ink:#F26522;
+  /* The Trove Avenue concept palette. Fixed: it is her brand, not ours, so it never follows the PENNIO theme. */
+  --tv-teal:#7FD8D2;--tv-teal-deep:#1D6B66;--tv-stone:#F3EFE9;--tv-greige:#CBBFB1;--tv-ink:#1C1D1D;--tv-ink-2:#5A5651;
+  --ease:cubic-bezier(.23,1,.32,1);
+}
+:root[data-theme="light"]{
+  --fg-rgb:5,5,5;--bg:#F8F8F8;--fg:#050505;--surface:#FFFFFF;
+  --muted:rgba(var(--fg-rgb),.68);--grey-4:rgba(var(--fg-rgb),.72);
+  --orange-ink:#BC440B;
+}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,-apple-system,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+.nav-logo{color:var(--fg);text-decoration:none}
+.nav-logo svg path{fill:currentColor}
+.theme-toggle{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;background:none;border:1px solid var(--line-dark);border-radius:4px;color:var(--fg);cursor:pointer}
+.theme-toggle svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.theme-toggle .icon-moon{display:none}
+:root[data-theme="light"] .theme-toggle .icon-sun{display:none}
+:root[data-theme="light"] .theme-toggle .icon-moon{display:block}
+
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+@media(min-width:768px){.wrap{padding:0 32px}}
+.label{display:inline-block;font-size:.75rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--orange-ink)}
+section{padding:56px 0}
+@media(min-width:768px){section{padding:88px 0}}
+
+/* Note */
+.note{padding-top:48px}
+.note h1{font-size:clamp(2.1rem,7vw,4.4rem);font-weight:600;letter-spacing:-.035em;line-height:1.04;max-width:14ch;margin:18px 0 28px}
+.note p{font-size:clamp(1.05rem,2.2vw,1.25rem);color:var(--muted);max-width:40rem}
+.note .sig{margin-top:28px;font-size:.95rem;color:var(--fg)}
+.note .sig span{color:var(--muted)}
+
+/* What a new customer sees */
+.h2{font-size:clamp(1.6rem,4.4vw,2.6rem);font-weight:600;letter-spacing:-.025em;line-height:1.12;margin:14px 0 28px;max-width:22ch}
+.seen{display:grid;gap:16px}
+@media(min-width:900px){.seen{grid-template-columns:repeat(2,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:18px}
+.card .n{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.card h3{font-size:1.2rem;font-weight:600;letter-spacing:-.01em;line-height:1.3}
+.card p{color:var(--muted);font-size:.97rem}
+.exhibit{border-radius:10px;background:rgba(var(--fg-rgb),.04);padding:16px;display:grid;gap:10px;min-height:132px;align-content:center}
+.spell{display:flex;justify-content:space-between;gap:12px;font-size:.95rem;border-bottom:1px solid var(--line);padding-bottom:8px}
+.spell:last-child{border:0;padding:0}
+.spell b{font-weight:600}
+.spell span{color:var(--muted);font-size:.82rem;text-align:right}
+.teals{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sw{border-radius:8px;height:88px;display:flex;align-items:flex-end;padding:10px;font-size:.78rem;color:#1C1D1D;font-weight:500;line-height:1.3}
+.voices{display:grid;gap:14px}
+.voices div{display:flex;flex-direction:column;gap:2px}
+.voices small{font-size:.75rem;color:var(--muted)}
+.v-sans{font-weight:500;letter-spacing:.28em;font-size:1.02rem}
+.v-serif{font-family:Georgia,'Times New Roman',serif;font-size:1.35rem;line-height:1.2}
+
+/* Concept frame */
+.concept-head p{color:var(--muted);max-width:38rem}
+.concept-head .small{font-size:.85rem;margin-top:10px}
+.frame{margin-top:40px;border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 80px -30px rgba(0,0,0,.55)}
+.chrome{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#E6E1DA;color:#5A5651;font-size:.78rem}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:#CBBFB1;display:block}
+.url{flex:1;text-align:center;background:#F3EFE9;border-radius:6px;padding:4px 10px;max-width:340px;margin:0 auto}
+
+/* ===== The Trove Avenue mock (fixed palette) ===== */
+.tv{background:var(--tv-stone);color:var(--tv-ink);font-family:'Inter',system-ui,sans-serif}
+.tv a{text-decoration:none}
+.tv-in{max-width:1080px;margin:0 auto;padding:0 20px}
+@media(min-width:768px){.tv-in{padding:0 40px}}
+.tv-nav{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;border-bottom:1px solid rgba(28,29,29,.08)}
+.tv-wm{font-weight:500;letter-spacing:.3em;font-size:.82rem;white-space:nowrap}
+.tv-links{display:none;gap:28px;font-size:.82rem;color:var(--tv-ink-2)}
+@media(min-width:900px){.tv-links{display:flex}}
+.tv-icons{display:flex;gap:4px}
+.tv-icon{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--tv-ink)}
+.tv-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.4}
+
+.tv-hero{display:grid;gap:36px;padding-top:44px;padding-bottom:56px;align-items:center}
+@media(min-width:860px){.tv-hero{grid-template-columns:1.05fr .95fr;padding-top:72px;padding-bottom:88px}}
+.tv-eyebrow{font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--tv-teal-deep);font-weight:600}
+.tv-hero h2{font-size:clamp(2.4rem,7.4vw,4.6rem);font-weight:300;letter-spacing:-.04em;line-height:1.02;margin:16px 0 20px}
+.tv-hero p{color:var(--tv-ink-2);max-width:30rem;font-size:1.02rem}
+.tv-ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.tv-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;font-size:.9rem;font-weight:500;border:1px solid var(--tv-ink);color:var(--tv-ink);background:transparent;cursor:pointer;font-family:inherit;transition:background .2s,color .2s}
+.tv-btn.solid{background:var(--tv-ink);color:var(--tv-stone)}
+.tv-btn:hover{background:var(--tv-teal);border-color:var(--tv-teal);color:var(--tv-ink)}
+.tv-btn:focus-visible,.tv-chip:focus-visible{outline:2px solid var(--tv-teal-deep);outline-offset:3px}
+
+/* The arch: lifted from the shelves in the Lekki store */
+.arch{position:relative;border-radius:999px 999px 6px 6px;overflow:hidden;aspect-ratio:3/4}
+.hero-arch{width:min(100%,420px);justify-self:center;background:var(--tv-greige)}
+.arch img.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block}
+
+.tv-houses{border-top:1px solid rgba(28,29,29,.1);border-bottom:1px solid rgba(28,29,29,.1);padding:22px 0}
+.tv-houses .tv-in{display:flex;flex-wrap:wrap;gap:10px 30px;align-items:center;justify-content:center}
+.tv-houses span{font-size:.74rem;letter-spacing:.22em;text-transform:uppercase;color:var(--tv-ink-2)}
+.tv-houses small{width:100%;text-align:center;font-size:.72rem;color:var(--tv-teal-deep);letter-spacing:.14em;text-transform:uppercase;font-weight:600;margin-bottom:6px}
+
+.tv-sec{padding-top:64px;padding-bottom:64px}
+@media(min-width:768px){.tv-sec{padding-top:96px;padding-bottom:96px}}
+.tv-sec h3{font-size:clamp(1.8rem,4.8vw,2.8rem);font-weight:300;letter-spacing:-.03em;line-height:1.1;margin:12px 0 10px}
+.tv-sec .lede{color:var(--tv-ink-2);max-width:34rem}
+.tv-chips{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 36px}
+.tv-chip{min-height:44px;padding:0 20px;border-radius:999px;border:1px solid rgba(28,29,29,.22);background:transparent;color:var(--tv-ink);font:inherit;font-size:.9rem;cursor:pointer;transition:background .2s,border-color .2s}
+.tv-chip[aria-pressed="true"]{background:var(--tv-ink);color:var(--tv-stone);border-color:var(--tv-ink)}
+.tv-product{display:grid;gap:32px;align-items:center}
+@media(min-width:860px){.tv-product{grid-template-columns:.8fr 1.2fr;gap:56px}}
+.p-arch{width:min(100%,340px);justify-self:center;display:flex;align-items:center;justify-content:center;transition:background .5s var(--ease)}
+.p-img{width:86%;max-height:72%;object-fit:contain;mix-blend-mode:multiply;margin-top:18%;transition:opacity .25s}
+.p-img.out{opacity:0}
+.p-house{font-size:.74rem;letter-spacing:.2em;text-transform:uppercase;color:var(--tv-teal-deep);font-weight:600}
+.p-name{font-size:clamp(2rem,5.6vw,3.4rem);font-weight:300;letter-spacing:-.035em;line-height:1.05;margin:10px 0 6px}
+.p-meta{color:var(--tv-ink-2);font-size:.9rem}
+.p-price{font-size:1.15rem;font-weight:500;margin-top:14px;font-variant-numeric:tabular-nums}
+.notes{margin:28px 0;border-top:1px solid rgba(28,29,29,.12)}
+.notes div{display:grid;grid-template-columns:88px 1fr;gap:12px;padding:14px 0;border-bottom:1px solid rgba(28,29,29,.12);font-size:.97rem}
+.notes dt{font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--tv-ink-2);padding-top:3px}
+.p-fade{transition:opacity .25s}
+.p-fade.out{opacity:0}
+
+.tv-proof{background:var(--tv-ink);color:var(--tv-stone);text-align:center;padding:72px 0}
+.tv-visit.tv-in{border-top:0}
+.tv-proof .tv-eyebrow{color:var(--tv-teal)}
+.tv-proof .quote{font-size:clamp(2rem,6vw,3.6rem);font-weight:300;letter-spacing:-.035em;line-height:1.05;margin-top:18px}
+.tv-proof .names{font-size:clamp(1rem,2.6vw,1.2rem);color:var(--tv-teal);font-weight:300;letter-spacing:-.01em;margin:18px 0 14px;line-height:1.35}
+.tv-proof .names i{font-style:normal;color:var(--tv-teal);padding:0 .35em}
+.tv-proof p{color:rgba(243,239,233,.7);font-size:.95rem}
+
+.tv-two{display:grid;gap:16px;margin-top:36px}
+@media(min-width:720px){.tv-two{grid-template-columns:1fr 1fr}}
+.tile{background:#EAE4DC;border-radius:16px;padding:22px;display:grid;gap:18px}
+.tile .arch{aspect-ratio:auto;height:clamp(220px,30vw,300px);width:min(100%,260px);background:var(--tv-greige);border-radius:999px 999px 6px 6px}
+.tile h4{font-size:1.15rem;font-weight:500;letter-spacing:-.01em}
+.tile p{color:var(--tv-ink-2);font-size:.92rem}
+
+.tv-visit{display:grid;gap:28px;border-top:1px solid rgba(28,29,29,.1)}
+@media(min-width:860px){.tv-visit{grid-template-columns:1fr 1fr;align-items:end}}
+.addr{display:grid;gap:18px}
+.visit-photo{width:min(100%,300px);aspect-ratio:3/4;background:var(--tv-greige)}
+@media(min-width:860px){.tv-visit{grid-template-columns:1fr auto 1fr}}
+.addr div{border-left:2px solid var(--tv-teal);padding-left:14px}
+.addr b{display:block;font-weight:500}
+.addr span{color:var(--tv-ink-2);font-size:.92rem}
+.tv-foot{border-top:1px solid rgba(28,29,29,.1);padding-top:26px;padding-bottom:26px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;font-size:.78rem;color:var(--tv-ink-2)}
+
+/* The system */
+.sys{display:grid;gap:16px}
+@media(min-width:900px){.sys{grid-template-columns:1fr 1fr}}
+.sys .card.wide{grid-column:1/-1}
+.palette{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+@media(max-width:560px){.palette{grid-template-columns:repeat(2,1fr)}.palette .pc:first-child{grid-column:1/-1}}
+.pc{border-radius:10px;min-height:120px;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;font-size:.78rem;line-height:1.35;border:1px solid var(--line);cursor:pointer;text-align:left;font-family:inherit}
+.pc b{font-size:.9rem;font-weight:600}
+.pc code{font-family:inherit;font-variant-numeric:tabular-nums;opacity:.8}
+.type-spec{display:grid;gap:14px}
+.type-spec div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.type-spec small{color:var(--muted);font-size:.78rem;white-space:nowrap}
+.ts-wm{font-weight:500;letter-spacing:.3em;font-size:.95rem}
+.ts-h{font-weight:300;letter-spacing:-.035em;font-size:2rem;line-height:1.1}
+.ts-b{font-size:1rem}
+.arch-demo{display:flex;gap:10px;align-items:flex-end;max-width:420px}
+.arch-demo .arch{flex:1;aspect-ratio:3/4}
+
+
+/* Monogram concepts */
+.mk-now{display:grid;gap:20px;align-items:center;margin-bottom:24px}
+@media(min-width:720px){.mk-now{grid-template-columns:160px 1fr;gap:32px}}
+.mk-now img{width:100%;max-width:160px;height:auto;border-radius:14px;display:block}
+.mk-now p{color:var(--muted);max-width:36rem}
+.mks{display:grid;gap:16px}
+@media(min-width:900px){.mks{grid-template-columns:1fr 1fr}}
+.mk{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:18px}
+.mk .n{font-size:.8rem;color:var(--muted)}
+.mk h3{font-size:1.2rem;font-weight:600;letter-spacing:-.01em}
+.mk p{color:var(--muted);font-size:.97rem}
+.mk-hero{background:#F3EFE9;border-radius:10px;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center}
+.mk-hero svg{width:46%;height:auto}
+.mk-use{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:10px}
+.mk-use>div{border-radius:10px;aspect-ratio:1;display:flex;align-items:center;justify-content:center}
+.mk-avatar{background:#7FD8D2}
+.mk-avatar svg{width:52%;height:auto;background:transparent}
+.mk-use .mk-avatar{border-radius:50%;width:84%;justify-self:center;align-self:center}
+.mk-bag{background:#7FD8D2;flex-direction:column;gap:8px;aspect-ratio:auto!important}
+.mk-bag-mark{width:34%}
+.mk-bag-mark svg{width:100%;height:auto;display:block}
+.mk-bag span{font-size:.5rem;letter-spacing:.24em;color:#fff;font-weight:500;white-space:nowrap}
+@media(max-width:560px){.mk-bag span{font-size:.4rem;letter-spacing:.14em}}
+.mk-tiny{background:#F3EFE9}
+.mk-tiny svg{width:22px;height:22px}
+.mk-avatar svg.mono,.mk-bag svg.mono{stroke-width:4.6}
+.mk-tiny svg.mono{stroke-width:7}
+.mk-tiny svg.mono[viewBox="0 0 100 100"]{stroke-width:5}
+
+/* Story redesigns: 9:16, sized from their own width */
+.st-switch{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;margin-bottom:20px}
+.st-tab{min-height:44px;min-width:72px;padding:0 18px;border-radius:999px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:.9rem;font-weight:500;cursor:pointer}
+.st-tab[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.st-tab:focus-visible{outline:2px solid var(--orange-ink);outline-offset:2px}
+.stories{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr));max-width:620px}
+.story{margin:0}
+.st-frame{position:relative;aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:#111;container-type:inline-size}
+.st{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:8cqw 7cqw 7cqw;font-family:'Inter',system-ui,sans-serif;transition:opacity .3s}
+.st-now{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .3s}
+.stories[data-v="now"] .st{opacity:0}
+.stories[data-v="now"] .st-now{opacity:1}
+.st-mark{width:9cqw;height:auto;flex:none}
+.st-wm{font-size:2.6cqw;letter-spacing:.3em;font-weight:500;margin-top:2.4cqw}
+.st-eye{font-size:3.2cqw;letter-spacing:.16em;text-transform:uppercase;font-weight:600;margin-top:9cqw}
+.st-head{font-size:15cqw;font-weight:300;letter-spacing:-.045em;line-height:1;margin-top:2cqw;white-space:nowrap}
+.st-arch{width:60cqw;aspect-ratio:3/4;border-radius:999px 999px 1.5cqw 1.5cqw;overflow:hidden;margin-top:7cqw;flex:none;background:#CBBFB1}
+.st-arch img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}
+.st-arch.light{background:linear-gradient(180deg,#F5E8E6,#EBD3D1);display:flex;align-items:flex-end;justify-content:center;width:58cqw}
+.st-arch.light img{width:88%;height:auto;object-fit:contain;mix-blend-mode:multiply;margin-bottom:8cqw}
+.st-line{font-size:3.8cqw;margin-top:auto}
+.st-url{font-size:2.6cqw;letter-spacing:.2em;margin-top:2cqw;opacity:.7}
+.st-offer{font-size:9cqw;font-weight:500;letter-spacing:-.03em;margin-top:auto;color:#7FD8D2}
+.st-dec{background:#EEE6D8;color:#1C1D1D}
+.st-dec .st-wm,.st-dec .st-eye{color:#1D6B66}
+.st-bf{background:#141614;color:#F3EFE9}
+.st-bf .st-eye{color:#7FD8D2;margin-top:4cqw}
+.st-bf .st-head{font-size:15cqw}
+.st-bf .st-offer{margin-top:3cqw;color:#7FD8D2;font-size:8cqw}
+.st-bf .st-sub{color:rgba(243,239,233,.8)}
+.st-bf .st-bg{-webkit-mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.6) 16%,#000 30%);mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.6) 16%,#000 30%)}
+.st-bf .st-sub{margin-top:1.5cqw}
+.st-bg{position:absolute;left:0;right:0;bottom:0;width:100%;height:auto;z-index:0;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 22%);mask-image:linear-gradient(to bottom,transparent 0,#000 22%)}
+.st-dec .st-eye{margin-top:4cqw}
+.st-dec .st-head{font-size:17cqw}
+.st>*:not(.st-bg){position:relative;z-index:1}
+.st-sub{font-size:3.8cqw;margin-top:3cqw;color:#5A5651}
+.st-note{color:var(--muted);margin-top:18px;max-width:36rem}
+/* Close */
+.close h2{font-size:clamp(1.8rem,5vw,3rem);font-weight:600;letter-spacing:-.03em;line-height:1.1;max-width:20ch;margin:14px 0 20px}
+.close p{color:var(--muted);max-width:36rem}
+.ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;font-weight:600;font-size:.95rem;text-decoration:none;transition:transform .2s var(--ease)}
+.btn:active{transform:scale(.97)}
+.btn-cta{background:var(--orange);color:var(--white)}
+.btn-line{border:1px solid var(--line);color:var(--fg)}
+.btn:focus-visible{outline:2px solid var(--orange-ink);outline-offset:3px}
+footer{border-top:1px solid var(--line);padding:28px 0;font-size:.85rem;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:.85rem;transition:opacity .2s,transform .2s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<link rel="stylesheet" href="/site-nav.css">
+</head>
+<body>
+<nav class="site-nav" data-site-nav aria-label="Site">
+<a href="/" class="nav-logo">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 81.67 102.67" aria-hidden="true">
+<path d="M38.02,0.00 41.03,0.00 41.03,0.13 47.19,0.39 47.19,0.52 50.73,1.05 50.73,1.18 51.26,1.18 51.26,1.31 51.65,1.31 51.65,1.44 52.04,1.44 52.83,1.84 54.40,2.10 54.93,2.49 56.63,3.02 57.02,3.41 57.68,3.54 57.81,3.80 58.20,3.80 61.88,5.64 62.40,6.16 62.92,6.29 63.45,6.82 64.37,7.21 65.15,8.00 65.41,8.00 66.07,8.65 66.33,8.65 67.77,10.09 68.04,10.09 68.30,10.62 68.69,10.75 70.92,12.98 70.92,13.24 71.58,13.76 71.58,14.03 72.36,14.55 72.62,15.21 73.15,15.60 73.15,15.86 73.54,16.12 73.54,16.39 73.94,16.65 73.94,16.91 74.33,17.17 74.33,17.44 74.98,18.09 75.64,19.40 76.03,19.66 76.03,20.06 76.43,20.45 76.56,21.11 76.82,21.24 76.95,21.76 77.21,21.89 77.74,22.94 77.74,23.33 78.26,24.12 78.26,24.51 78.65,24.91 79.18,26.74 79.44,26.87 79.83,28.58 79.97,28.58 79.97,29.10 80.23,29.50 80.23,30.02 80.49,30.28 80.75,32.12 81.01,32.38 81.01,33.17 81.15,33.17 81.15,33.95 81.28,33.95 81.28,35.13 81.41,35.13 81.41,36.31 81.54,36.31 81.54,38.41 81.67,38.41 81.54,45.49 81.41,45.49 81.41,46.28 81.28,46.28 81.01,48.90 80.75,49.16 80.75,49.95 80.62,49.95 80.49,50.99 80.36,50.99 80.36,51.39 80.23,51.39 80.23,51.78 79.83,52.57 79.57,54.01 78.65,55.84 78.65,56.24 78.26,56.76 78.26,57.29 77.21,59.38 76.95,59.52 76.95,59.91 76.69,60.04 76.16,61.48 75.77,61.74 75.38,62.66 74.85,63.19 74.72,63.71 74.46,63.71 74.46,64.10 73.94,64.50 73.41,65.55 72.76,66.07 72.76,66.33 72.10,66.86 72.10,67.12 70.79,68.43 70.79,68.69 68.95,70.53 68.69,70.53 68.69,70.79 68.30,70.92 68.17,71.31 67.91,71.31 67.64,71.71 66.86,72.10 66.46,72.62 66.20,72.62 65.94,73.02 65.15,73.41 64.76,73.94 64.50,73.94 64.37,74.20 63.97,74.20 63.84,74.59 62.66,75.12 62.53,75.38 62.27,75.38 61.35,76.16 59.78,76.82 59.65,77.08 59.25,77.08 59.12,77.34 58.60,77.61 58.20,77.61 58.07,77.87 57.55,78.13 56.37,78.39 56.11,78.65 55.71,78.65 55.32,79.05 54.14,79.31 53.49,79.70 52.96,79.70 52.96,79.83 51.65,80.10 51.26,80.36 49.42,80.62 49.42,80.75 48.50,80.88 48.50,81.01 45.88,81.28 45.88,81.41 45.10,81.41 45.10,81.54 43.65,81.54 43.65,81.67 42.74,81.67 42.74,81.80 41.16,81.67 41.16,62.01 41.56,61.61 43.92,61.48 43.92,61.35 46.80,60.83 48.11,60.17 49.29,59.91 49.42,59.65 49.81,59.65 50.21,59.25 51.26,58.86 51.52,58.47 51.91,58.47 52.04,58.20 52.57,58.07 52.83,57.68 53.49,57.42 54.27,56.50 54.53,56.50 55.06,55.84 55.32,55.84 55.32,55.58 56.76,54.27 56.76,54.01 57.29,53.62 57.29,53.35 57.68,53.09 57.94,52.44 58.34,52.17 58.34,51.91 58.60,51.78 58.73,51.26 58.99,51.13 58.99,50.73 59.25,50.60 59.78,49.55 59.78,49.16 60.30,48.37 60.30,47.85 60.70,47.32 60.70,46.67 60.83,46.67 61.22,44.83 61.35,44.83 61.35,43.65 61.48,43.65 61.48,42.74 61.61,42.74 61.48,38.02 61.35,38.02 61.22,36.44 61.09,36.44 61.09,35.92 60.96,35.92 60.96,35.39 60.70,35.00 60.43,33.69 60.17,33.56 59.65,31.72 59.25,31.33 58.47,29.63 57.68,28.84 57.42,28.18 56.63,27.66 56.37,27.00 54.27,24.91 53.62,24.65 52.96,23.86 52.57,23.86 51.52,22.94 50.47,22.42 50.08,22.42 49.95,22.15 49.16,21.76 48.77,21.76 47.98,21.24 46.41,20.97 46.01,20.71 45.23,20.71 44.96,20.45 44.18,20.45 44.18,20.32 43.39,20.32 43.39,20.19 41.03,20.19 41.03,20.06 26.22,20.06 26.22,20.19 20.19,20.19 20.06,20.32 19.93,20.58 19.93,21.37 20.06,21.37 19.93,21.63 19.93,75.90 20.06,75.90 20.06,76.43 20.45,76.56 20.58,76.82 20.97,76.82 22.02,77.34 22.42,77.74 22.81,77.74 23.60,78.26 23.99,78.26 24.12,78.52 24.51,78.52 24.65,78.79 25.43,78.92 27.00,79.70 27.53,79.70 27.66,79.97 28.84,80.23 29.10,80.49 30.15,80.62 30.54,80.88 31.33,80.88 31.33,81.01 31.86,81.01 32.38,81.28 33.30,81.28 33.82,81.54 34.87,81.54 34.87,81.67 38.80,82.06 38.80,82.19 40.25,82.19 40.64,82.59 40.64,102.12 40.51,102.25 37.49,102.25 37.49,102.12 36.18,102.12 36.18,101.99 34.48,101.99 34.48,101.86 31.99,101.73 31.99,101.60 31.33,101.60 31.33,101.46 28.84,101.20 28.84,101.07 27.66,100.94 27.27,100.68 26.61,100.68 26.22,100.42 25.17,100.28 24.78,100.02 24.25,100.02 23.86,99.76 23.33,99.76 23.33,99.63 20.97,98.97 20.71,98.71 20.19,98.71 19.93,98.45 19.14,98.32 18.61,97.93 17.83,97.79 17.70,97.53 17.17,97.53 16.39,97.01 15.99,97.01 14.68,96.22 13.63,95.96 13.50,95.70 12.72,95.43 12.58,95.17 12.19,95.17 12.06,94.91 11.54,94.78 10.75,94.12 9.44,93.60 8.91,93.07 8.52,93.07 7.87,92.42 6.55,91.76 6.16,91.24 5.90,91.24 5.77,90.98 5.37,90.98 4.98,90.45 4.33,90.19 3.02,89.01 2.36,88.75 1.97,88.22 1.18,87.83 0.13,86.78 0.13,80.49 0.00,80.49 0.13,35.79 0.26,35.79 0.52,33.82 0.66,33.82 1.57,29.63 1.97,28.84 1.97,28.32 2.23,28.05 2.49,26.87 2.88,26.35 3.28,25.04 3.67,24.51 3.67,24.12 4.59,22.29 4.85,22.15 4.85,21.76 5.11,21.63 5.37,20.84 5.64,20.71 6.03,19.66 6.69,18.88 6.82,18.35 7.21,18.09 7.34,17.57 8.13,16.78 8.13,16.52 8.78,15.86 8.78,15.60 9.44,15.08 9.44,14.81 12.72,11.54 12.72,11.27 12.98,11.27 13.90,10.23 14.16,10.23 14.55,9.70 14.81,9.70 15.21,9.18 15.47,9.18 15.86,8.65 16.12,8.65 16.91,7.87 17.57,7.60 17.96,7.08 19.79,6.16 19.93,5.90 20.45,5.77 21.24,5.11 21.89,4.98 22.15,4.59 22.55,4.59 24.12,3.67 24.78,3.54 25.17,3.15 25.96,3.02 26.48,2.62 27.66,2.36 28.58,1.84 30.28,1.44 30.28,1.31 30.81,1.31 30.81,1.18 31.33,1.18 31.33,1.05 31.86,1.05 31.86,0.92 32.38,0.92 32.38,0.79 33.17,0.79 33.17,0.66 34.61,0.52 34.61,0.39 35.26,0.39 35.26,0.26 38.02,0.13Z" fill="white"/>
+</svg>
+<span class="nav-wordmark">PENNIO<span>.</span></span>
+</a>
+<button class="theme-toggle" id="themeToggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to light theme">
+<svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.4M12 19v2.4M4.4 4.4l1.7 1.7M17.9 17.9l1.7 1.7M2.6 12h2.4M19 12h2.4M4.4 19.6l1.7-1.7M17.9 6.1l1.7-1.7"/></svg>
+<svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1z"/></svg>
+</button>
+</nav>
+
+<main id="main">
+
+<section class="note">
+<div class="wrap">
+<span class="label">For Pearl Ohagwa</span>
+<h1>Your store is ahead of your website.</h1>
+<p>The Lekki store is warm stone, soft arches and one calm teal. The website feels like another shop. Here is what it looks like when they match.</p>
+<p class="sig">Paul Oyatowo <span>&middot; PENNIO</span></p>
+</div>
+</section>
+
+<section aria-labelledby="seen-h">
+<div class="wrap">
+<span class="label">What I noticed</span>
+<h2 class="h2" id="seen-h">Two small gaps.</h2>
+<div class="seen">
+<article class="card">
+<span class="n">01</span>
+<div class="exhibit">
+<div class="teals">
+<div class="sw" style="background:#7FD8D2">#7FD8D2<br>your mark</div>
+<div class="sw" style="background:#85F7F7">#85F7F7<br>your website</div>
+</div>
+</div>
+<h3>Two teals.</h3>
+<p>Your mark's teal is calm. The site's is louder. Keep yours.</p>
+</article>
+<article class="card">
+<span class="n">02</span>
+<div class="exhibit voices">
+<div><small>Your mark</small><span class="v-sans">THE TROVE AVENUE</span></div>
+<div><small>Your website</small><span class="v-serif">Welcome To Trove Avenue</span></div>
+</div>
+<h3>Two voices in type.</h3>
+<p>Your mark speaks in clean capitals. The site switches to a serif. Let the site sound like the mark.</p>
+</article>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="concept-h" style="padding-top:0">
+<div class="wrap">
+<div class="concept-head">
+<span class="label">The concept</span>
+<h2 class="h2" id="concept-h">The site, the way the store feels.</h2>
+<p>Your photos, products and prices. Tap a scent family; it works.</p>
+</div>
+
+<div class="frame" aria-label="Concept homepage for The Trove Avenue">
+<div class="chrome" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><span class="url">troveavenue.com</span><span style="width:42px"></span></div>
+<div class="tv">
+<div class="tv-in tv-nav">
+<span class="tv-wm">THE TROVE AVENUE</span>
+<span class="tv-links"><span>Fragrance</span><span>Home scent</span><span>Skincare</span><span>Gifts</span><span>Visit</span></span>
+<span class="tv-icons" aria-hidden="true">
+<span class="tv-icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span>
+<span class="tv-icon"><svg viewBox="0 0 24 24"><path d="M5.5 8.5h13l-1 12h-11z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/></svg></span>
+</span>
+</div>
+
+<div class="tv-in tv-hero">
+<div>
+<span class="tv-eyebrow">Lekki Phase 1 &middot; Victoria Island</span>
+<h2>Scent, chosen with you.</h2>
+<p>Fine fragrance, home scent and gifts. Visit us, or tell us who it's for on WhatsApp.</p>
+<div class="tv-ctas">
+<a class="tv-btn solid" href="#finder">Find your scent</a>
+<a class="tv-btn" href="#visit">Visit the store</a>
+</div>
+</div>
+<div class="arch hero-arch"><img class="photo" src="https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=900/AoPJZxRGgQF2lNZy/img_5436-AVLaNW9wEBc8KBbz.jpg" srcset="https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=600/AoPJZxRGgQF2lNZy/img_5436-AVLaNW9wEBc8KBbz.jpg 600w, https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=900/AoPJZxRGgQF2lNZy/img_5436-AVLaNW9wEBc8KBbz.jpg 900w, https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=1200/AoPJZxRGgQF2lNZy/img_5436-AVLaNW9wEBc8KBbz.jpg 1200w" sizes="(min-width:860px) 420px, 90vw" alt="Inside The Trove Avenue in Lekki: the ring light, the arched niches and the shelves of fragrance" fetchpriority="high" decoding="async"></div>
+</div>
+
+<div class="tv-houses">
+<div class="tv-in">
+<small>On our shelves</small>
+<span>Creed</span><span>Frederic Malle</span><span>Louis Vuitton</span><span>Maison Francis Kurkdjian</span><span>Amouage</span><span>Kilian</span><span>Boadicea the Victorious</span><span>Dr. Vranjes Firenze</span>
+</div>
+</div>
+
+<div class="tv-in tv-sec" id="finder">
+<span class="tv-eyebrow">The fragrance room</span>
+<h3>What do you like to wear?</h3>
+<p class="lede">Pick a feeling. A person, not a bot, takes it from there.</p>
+<div class="tv-chips" role="group" aria-label="Scent family">
+<button class="tv-chip" type="button" data-f="fresh" aria-pressed="true">Fresh</button>
+<button class="tv-chip" type="button" data-f="floral" aria-pressed="false">Floral</button>
+<button class="tv-chip" type="button" data-f="woody" aria-pressed="false">Smoky and woody</button>
+<button class="tv-chip" type="button" data-f="warm" aria-pressed="false">Warm and sweet</button>
+</div>
+<div class="tv-product">
+<div class="arch p-arch" id="pArch"><img id="pImg" class="p-img" src="https://cdn.zyrosite.com/cdn-ecommerce/store_01JYRJF860ZGG9EBMZG6820YV4%2Fassets%2F1751552940043-creedoriginalvetiverbottle.webp" alt="Creed Original Vetiver, bottle and box" decoding="async"></div>
+<div class="p-fade" id="pBody" aria-live="polite">
+<span class="p-house" id="pHouse">Creed</span>
+<p class="p-name" id="pName">Original Vetiver</p>
+<p class="p-meta" id="pMeta">Eau de Parfum &middot; 100 ml</p>
+<p class="p-price" id="pPrice">&#8358;879,000</p>
+<dl class="notes">
+<div id="rTop"><dt>Top</dt><dd id="nTop">Citrus</dd></div>
+<div id="rHeart"><dt>Heart</dt><dd id="nHeart">Green vetiver</dd></div>
+<div id="rBase"><dt>Base</dt><dd id="nBase">Warm woods</dd></div>
+</dl>
+<div class="tv-ctas" style="margin-top:0">
+<a class="tv-btn solid" href="#finder">Ask about this scent</a>
+<a class="tv-btn" href="#finder">Add to bag</a>
+</div>
+</div>
+</div>
+</div>
+
+<div class="tv-proof">
+<div class="tv-in">
+<span class="tv-eyebrow">Who shops here</span>
+<p class="quote">&ldquo;Trove Avenue. Don&rsquo;t play.&rdquo;</p>
+<p class="names">Davido</p>
+<p>Don Jazzy and Cubana Chief Priest shop here too.</p>
+</div>
+</div>
+
+<div class="tv-in tv-sec">
+<span class="tv-eyebrow">Beyond the bottle</span>
+<h3>For the home, and for someone else.</h3>
+<div class="tv-two">
+<div class="tile">
+<div class="arch"><img class="photo" src="https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=900/AoPJZxRGgQF2lNZy/img_4578-YrDJN1wPWBfGRM2Z.JPG" srcset="https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=600/AoPJZxRGgQF2lNZy/img_4578-YrDJN1wPWBfGRM2Z.JPG 600w, https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=900/AoPJZxRGgQF2lNZy/img_4578-YrDJN1wPWBfGRM2Z.JPG 900w, https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=1200/AoPJZxRGgQF2lNZy/img_4578-YrDJN1wPWBfGRM2Z.JPG 1200w" sizes="(min-width:720px) 260px, 80vw" alt="Diffusers and fragrance on the marble counter in the store" loading="lazy" decoding="async"></div>
+<div><h4>Home scent</h4><p>Diffusers from Dr. Vranjes Firenze, chosen by the room they're for.</p></div>
+</div>
+<div class="tile">
+<div class="arch"><img class="photo" src="https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=900/AoPJZxRGgQF2lNZy/img_5433-Y4LvpobL83tyw3b6.jpg" srcset="https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=600/AoPJZxRGgQF2lNZy/img_5433-Y4LvpobL83tyw3b6.jpg 600w, https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=900/AoPJZxRGgQF2lNZy/img_5433-Y4LvpobL83tyw3b6.jpg 900w, https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=1200/AoPJZxRGgQF2lNZy/img_5433-Y4LvpobL83tyw3b6.jpg 1200w" sizes="(min-width:720px) 260px, 80vw" alt="The gifts wall in the store" loading="lazy" decoding="async"></div>
+<div><h4>Gifts</h4><p>Gift packages, ready to give.</p></div>
+</div>
+</div>
+</div>
+
+<div class="tv-in tv-sec tv-visit" id="visit">
+<div>
+<span class="tv-eyebrow">Visit</span>
+<h3>Come and smell it first.</h3>
+<p class="lede">Perfume is easier to choose in person.</p>
+</div>
+<div class="visit-photo arch"><img class="photo" src="https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=900/AoPJZxRGgQF2lNZy/img_4577-YbNJ9nw3VeFPRxxb.JPG" srcset="https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=600/AoPJZxRGgQF2lNZy/img_4577-YbNJ9nw3VeFPRxxb.JPG 600w, https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=900/AoPJZxRGgQF2lNZy/img_4577-YbNJ9nw3VeFPRxxb.JPG 900w, https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=1200/AoPJZxRGgQF2lNZy/img_4577-YbNJ9nw3VeFPRxxb.JPG 1200w" sizes="(min-width:860px) 300px, 70vw" alt="The Trove Avenue sign and arched shelves inside the Lekki store" loading="lazy" decoding="async"></div>
+<div class="addr">
+<div><b>Lekki Phase 1</b><span>No. 1 Chief Collins Street, Lagos</span></div>
+<div><b>Victoria Island</b><span>Lagos</span></div>
+</div>
+</div>
+<div class="tv-in tv-foot"><span class="tv-wm" style="font-size:.7rem">THE TROVE AVENUE</span><span>troveavenue.com</span></div>
+</div>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="sys-h" style="padding-top:0">
+<div class="wrap">
+<span class="label">The system</span>
+<h2 class="h2" id="sys-h">Three decisions.</h2>
+<div class="sys">
+<article class="card wide">
+<span class="n">Shape</span>
+<div class="arch-demo" aria-hidden="true">
+<div class="arch" style="background:#CBBFB1"></div><div class="arch" style="background:#7FD8D2"></div><div class="arch" style="background:#1C1D1D"></div>
+</div>
+<h3>The arch from your shelves.</h3>
+<p>The arch from your shelves frames every product online.</p>
+</article>
+<article class="card wide">
+<span class="n">Colour</span>
+<div class="palette">
+<button class="pc" type="button" data-hex="#7FD8D2" style="background:#7FD8D2;color:#1C1D1D"><b>Teal</b><code>#7FD8D2</code>Your mark, kept exactly</button>
+<button class="pc" type="button" data-hex="#1D6B66" style="background:#1D6B66;color:#F3EFE9"><b>Deep teal</b><code>#1D6B66</code>Teal for small text</button>
+<button class="pc" type="button" data-hex="#F3EFE9" style="background:#F3EFE9;color:#1C1D1D"><b>Stone</b><code>#F3EFE9</code>The store's walls</button>
+<button class="pc" type="button" data-hex="#CBBFB1" style="background:#CBBFB1;color:#1C1D1D"><b>Greige</b><code>#CBBFB1</code>The shelves</button>
+<button class="pc" type="button" data-hex="#1C1D1D" style="background:#1C1D1D;color:#F3EFE9"><b>Ink</b><code>#1C1D1D</code>Words</button>
+</div>
+<p>One teal on the store's warm stone. No gold: the bottles bring their own.</p>
+</article>
+<article class="card wide">
+<span class="n">Type</span>
+<div class="type-spec">
+<div><span class="ts-wm">THE TROVE AVENUE</span><small>Name, wide capitals</small></div>
+<div><span class="ts-h">Scent, chosen with you.</span><small>Headlines, light</small></div>
+<div><span class="ts-b">Jasmine, saffron, amberwood, cedar.</span><small>Reading, regular</small></div>
+</div>
+<p>One clean sans, three weights, in your mark's voice.</p>
+</article>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="mark-h" style="padding-top:0">
+<div class="wrap">
+<span class="label">The monogram</span>
+<h2 class="h2" id="mark-h">Your monogram reads A, then&nbsp;T.</h2>
+<div class="mk-now">
+<img src="current-mark.webp" width="220" height="210" alt="The current The Trove Avenue monogram: a tall A with a T inside it">
+<p>The A is the outer shape, so it is seen first. Two sketches where the T leads.</p>
+</div>
+<div class="mks">
+<article class="mk">
+<span class="n">A</span>
+<div class="mk-hero"><svg class="mono" viewBox="0 0 100 120" fill="none" stroke="#1D6B66" stroke-width="3.2" aria-hidden="true"><path d="M37 20H63M50 20V31M25 106V55A24 24 0 0 1 75 55V106M25 78H75"/></svg></div>
+<div class="mk-use">
+<div class="mk-avatar"><svg class="mono" viewBox="0 0 100 120" fill="none" stroke="#FFFFFF" stroke-width="3.2" aria-hidden="true"><path d="M37 20H63M50 20V31M25 106V55A24 24 0 0 1 75 55V106M25 78H75"/></svg></div>
+<div class="mk-bag"><div class="mk-bag-mark"><svg class="mono" viewBox="0 0 100 120" fill="none" stroke="#FFFFFF" stroke-width="3.2" aria-hidden="true"><path d="M37 20H63M50 20V31M25 106V55A24 24 0 0 1 75 55V106M25 78H75"/></svg></div><span>THE TROVE AVENUE</span></div>
+<div class="mk-tiny"><svg class="mono" viewBox="0 0 100 120" fill="none" stroke="#1D6B66" stroke-width="3.2" aria-hidden="true"><path d="M37 20H63M50 20V31M25 106V55A24 24 0 0 1 75 55V106M25 78H75"/></svg></div>
+</div>
+<h3>The T is the stopper.</h3>
+<p>The stopper is the T, the arched bottle is the A. What you sell and your store's arch, in one line.</p>
+</article>
+<article class="mk">
+<span class="n">B</span>
+<div class="mk-hero"><svg class="mono" viewBox="0 0 100 100" fill="none" stroke="#1D6B66" stroke-width="3.2" aria-hidden="true"><path d="M14 90V52A36 36 0 0 1 86 52V90"/><path d="M22 86V52A28 28 0 0 1 78 52V86"/><path d="M30 82V52A20 20 0 0 1 70 52V82"/><path d="M38 78V52A12 12 0 0 1 62 52V78"/></svg></div>
+<div class="mk-use">
+<div class="mk-avatar"><svg class="mono" viewBox="0 0 100 100" fill="none" stroke="#FFFFFF" stroke-width="3.2" aria-hidden="true"><path d="M14 90V52A36 36 0 0 1 86 52V90"/><path d="M22 86V52A28 28 0 0 1 78 52V86"/><path d="M30 82V52A20 20 0 0 1 70 52V82"/><path d="M38 78V52A12 12 0 0 1 62 52V78"/></svg></div>
+<div class="mk-bag"><div class="mk-bag-mark"><svg class="mono" viewBox="0 0 100 100" fill="none" stroke="#FFFFFF" stroke-width="3.2" aria-hidden="true"><path d="M14 90V52A36 36 0 0 1 86 52V90"/><path d="M22 86V52A28 28 0 0 1 78 52V86"/><path d="M30 82V52A20 20 0 0 1 70 52V82"/><path d="M38 78V52A12 12 0 0 1 62 52V78"/></svg></div><span>THE TROVE AVENUE</span></div>
+<div class="mk-tiny"><svg class="mono" viewBox="0 0 100 100" fill="none" stroke="#1D6B66" stroke-width="3.2" aria-hidden="true"><path d="M14 90V52A36 36 0 0 1 86 52V90"/><path d="M22 86V52A28 28 0 0 1 78 52V86"/><path d="M30 82V52A20 20 0 0 1 70 52V82"/><path d="M38 78V52A12 12 0 0 1 62 52V78"/></svg></div>
+</div>
+<h3>The avenue.</h3>
+<p>Four arches from your shelves, seen down an avenue. The name beside it does the reading.</p>
+</article>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="posts-h" style="padding-top:0">
+<div class="wrap">
+<span class="label">Your posts</span>
+<h2 class="h2" id="posts-h">The same two stories, one voice.</h2>
+<div class="st-switch" role="group" aria-label="Compare">
+<button type="button" class="st-tab" data-v="new" aria-pressed="true">New</button>
+<button type="button" class="st-tab" data-v="now" aria-pressed="false">Now</button>
+</div>
+<div class="stories" id="stories" data-v="new">
+<figure class="story">
+<div class="st-frame">
+<div class="st st-dec"><img class="st-bg" src="december-bag.webp" alt="A teal The Trove Avenue bag with the new mark, by a Christmas tree" loading="lazy" decoding="async">
+<span class="st-eye">Welcome to</span>
+<span class="st-head">December</span>
+
+<span class="st-sub">Christmas offers, all season.</span>
+</div>
+<img class="st-now" src="now-december.webp" alt="The current Welcome to December post" loading="lazy" decoding="async">
+</div>
+</figure>
+<figure class="story">
+<div class="st-frame">
+<div class="st st-bf"><img class="st-bg" src="blackfriday-bag.webp" alt="A teal The Trove Avenue bag with the new mark" loading="lazy" decoding="async">
+<span class="st-eye">27 November to 1 December</span>
+<span class="st-head">Black Friday</span>
+<span class="st-offer">20 to 30% off</span>
+<span class="st-sub">Selected niche perfumes.</span>
+</div>
+<img class="st-now" src="now-black-friday.webp" alt="The current Black Friday post" loading="lazy" decoding="async">
+</div>
+</figure>
+</div>
+<p class="st-note">The new mark on your bag, your own bottles, and one typeface instead of four.</p>
+</div>
+</section>
+
+<section class="close" aria-labelledby="close-h" style="padding-top:0">
+<div class="wrap">
+<span class="label">Next</span>
+<h2 id="close-h">Mark and colours first. Then the site.</h2>
+<p>A 20-minute call will tell us if it's worth doing together.</p>
+<div class="ctas">
+<a class="btn btn-cta" href="mailto:paul@pennio.agency?subject=The%20Trove%20Avenue%20preview">Email Paul</a>
+<a class="btn btn-line" href="/#work">See my work</a>
+</div>
+</div>
+</section>
+</main>
+
+<footer><div class="wrap">Paul Oyatowo &middot; PENNIO. I build expressive brands.</div></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  var F={
+    fresh:{i:'https://cdn.zyrosite.com/cdn-ecommerce/store_01JYRJF860ZGG9EBMZG6820YV4%2Fassets%2F1751552940043-creedoriginalvetiverbottle.webp',h:'Creed',n:'Original Vetiver',m:'Eau de Parfum \u00b7 100 ml',p:'\u20a6879,000',t:'Citrus',r:'Green vetiver',b:'Warm woods',bg:'linear-gradient(180deg,#E4F5F3,#BFE9E5)'},
+    floral:{i:'https://cdn.zyrosite.com/cdn-ecommerce/store_01JYRJF860ZGG9EBMZG6820YV4%2Fassets%2F1751552557933-portraitofaladybottle.jpg',h:'Frederic Malle',n:'Portrait of a Lady',m:'Eau de Parfum',p:'\u20a6860,000',t:'Turkish rose',r:'Patchouli, incense',b:'Musk',bg:'linear-gradient(180deg,#F5E8E6,#EBD3D1)'},
+    woody:{i:'https://cdn.zyrosite.com/cdn-ecommerce/store_01JYRJF860ZGG9EBMZG6820YV4%2Fassets%2F1751552762919-creedtabaronemillesimebottle.jpg',h:'Creed',n:'Tabarome Mill\u00e9sime',m:'Eau de Parfum \u00b7 100 ml',p:'\u20a6690,000',t:'Citrus',r:'Tobacco',b:'Sandalwood',bg:'linear-gradient(180deg,#EFEAE2,#DCD3C7)'},
+    warm:{i:'https://cdn.zyrosite.com/cdn-ecommerce/store_01JYRJF860ZGG9EBMZG6820YV4%2Fassets%2F1751558253157-oudgasmbottle2.jpg',h:'KAYALI',n:'Oudgasm Vanilla | 36',m:'Eau de Parfum \u00b7 30 ml',p:'\u20a6320,000',t:'',r:'Creamy vanilla',b:'Oud',bg:'linear-gradient(180deg,#F4EADB,#E6D4B8)'}
+  };
+  var $=function(id){return document.getElementById(id)};
+  var body=$('pBody'),arch=$('pArch'),chips=document.querySelectorAll('.tv-chip');
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function show(k){
+    var f=F[k];if(!f)return;
+    chips.forEach(function(c){c.setAttribute('aria-pressed',String(c.getAttribute('data-f')===k))});
+    arch.style.background=f.bg;
+    var im=$('pImg');var put=function(){im.src=f.i;im.alt=f.h+' '+f.n+', bottle and box';im.classList.remove('out');$('pHouse').textContent=f.h;$('pName').textContent=f.n;$('pMeta').textContent=f.m;$('pPrice').textContent=f.p;$('nTop').textContent=f.t;$('rTop').hidden=!f.t;$('nHeart').textContent=f.r;$('nBase').textContent=f.b;body.classList.remove('out')};
+    if(reduce){put();return}
+    body.classList.add('out');im.classList.add('out');setTimeout(put,180);
+  }
+  chips.forEach(function(c){c.addEventListener('click',function(){show(c.getAttribute('data-f'))})});
+  show('fresh');Object.keys(F).forEach(function(k){var x=new Image();x.src=F[k].i});
+
+  var st=document.getElementById('stories');
+  document.querySelectorAll('.st-tab').forEach(function(b){b.addEventListener('click',function(){
+    st.setAttribute('data-v',b.getAttribute('data-v'));
+    document.querySelectorAll('.st-tab').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});
+  })});
+  var toast=$('toast'),tt;
+  document.querySelectorAll('.pc').forEach(function(p){p.addEventListener('click',function(){
+    var hex=p.getAttribute('data-hex');
+    var done=function(){toast.textContent=hex+' copied';toast.classList.add('on');clearTimeout(tt);tt=setTimeout(function(){toast.classList.remove('on')},1400)};
+    try{navigator.clipboard.writeText(hex).then(done,done)}catch(e){done()}
+  })});
+  document.querySelectorAll('.tv a[href="#finder"]').forEach(function(a){if(a.closest('.tv-product'))a.addEventListener('click',function(e){e.preventDefault();toast.textContent='In the live site, this opens WhatsApp or the bag.';toast.classList.add('on');clearTimeout(tt);tt=setTimeout(function(){toast.classList.remove('on')},1800)})});
+})();
+</script>
+<script src="/theme.js" defer></script>
+</body>
+</html>

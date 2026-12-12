@@ -83,7 +83,8 @@
   .nav { display: flex; align-items: center; justify-content: space-between; padding: 26px 6vw; }
   .nav-wordmark svg path { fill: currentColor; }
   .nav-wordmark { display: flex; align-items: center; gap: 7px; font-size: 0.95rem; font-weight: 700; letter-spacing: -0.01em; text-decoration: none; }
-  .nav-wordmark span { color: var(--orange-ink); }
+  .nav-wordmark .wm { color: inherit; }
+  .nav-wordmark span span { color: var(--orange-ink); }
   .nav-actions { display: inline-flex; align-items: center; gap: 12px; }
   .theme-toggle { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; background: none; border: 1px solid var(--line); border-radius: 4px; color: var(--fg); cursor: pointer; transition: border-color 0.2s ease, background 0.2s ease; }
   .theme-toggle:hover { border-color: var(--grey-4); background: rgba(var(--fg-rgb),0.06); }
@@ -187,14 +188,94 @@
   .btn-link:hover { color: var(--fg); }
   .success-primary { display: inline-flex; margin-top: 10px; background: var(--orange); color: var(--white); text-decoration: none; font-size: 0.82rem; font-weight: 700; padding: 14px 26px; border-radius: 6px; min-height: 44px; align-items: center; }
   .success-primary:hover { background: var(--orange-dark); }
+
+  /* START CARD (hero) */
+  .start-card .start-marks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 4px 0 22px; }
+  .start-card .start-marks img { width: 100%; aspect-ratio: 1; border-radius: 12px; display: block; object-fit: cover; }
+  .start-card .form-submit { padding: 18px; font-size: 1rem; min-height: 56px; }
+  .cta-row { padding: 0 0 90px; }
+  .cta-row .form-submit { width: auto; padding: 18px 34px; font-size: 1rem; min-height: 56px; }
+
+  /* BRAND CHECK, slide by slide */
+  .bc { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); overflow: hidden; }
+  .bc[hidden] { display: none; }
+  .bc-top { display: grid; grid-template-columns: 96px 1fr 96px; align-items: center; gap: 12px; padding: 12px 5vw 6px; max-width: 1240px; width: 100%; margin: 0 auto; }
+  .bc-back, .bc-x { min-height: 44px; min-width: 44px; background: none; border: 0; color: var(--grey-4); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; border-radius: 8px; }
+  .bc-back { text-align: left; } .bc-x { text-align: right; font-size: 1.7rem; line-height: 1; font-weight: 300; }
+  .bc-back:hover, .bc-x:hover { color: var(--fg); }
+  .bc-back:focus-visible, .bc-x:focus-visible, .bc-btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+  .bc-back[hidden] { visibility: hidden; display: block; }
+  .bc-prog { display: grid; grid-template-columns: repeat(15, 1fr); gap: 4px; }
+  .bc-prog i { height: 5px; border-radius: 3px; background: rgba(var(--fg-rgb),0.14); transition: background-color 0.25s ease; }
+  .bc-prog i.yes { background: var(--orange); } .bc-prog i.no { background: rgba(var(--fg-rgb),0.5); } .bc-prog i.cur { background: var(--fg); }
+  .bc-stage { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 6vw 22px; outline: none; }
+  .bc-slide { max-width: 1240px; margin: 0 auto; min-height: 100%; display: grid; gap: 22px; align-content: center; animation: bcIn 0.26s var(--ease-out) both; }
+  .bc-slide.back { animation-name: bcInBack; }
+  @keyframes bcIn { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+  @keyframes bcInBack { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .bc-slide, .bc-slide.back { animation: none; } }
+  .bc-meta { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange-ink); }
+  .bc-meta span { color: var(--grey-3); }
+  .bc-q { font-size: clamp(1.9rem, 7.4vw, 2.7rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.14; margin: 10px 0 0; outline: none; }
+  .bc-vis { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-width: 0; }
+  .bc-vis img.pic { max-width: 100%; max-height: clamp(170px, 32vh, 640px); width: auto; height: auto; border-radius: 18px; display: block; background: var(--surface); }
+  .bc-cap { font-size: 0.78rem; color: var(--grey-3); text-align: center; }
+  @media (min-width: 880px) {
+    .bc-slide { grid-template-columns: 1.1fr 0.9fr; gap: 64px; }
+    .bc-slide .bc-vis { order: 2; } .bc-slide .bc-text { order: 1; }
+    .bc-q { font-size: clamp(2.4rem, 4vw, 3.9rem); }
+    .bc-vis img.pic { max-height: 64vh; }
+  }
+  .bc-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px 6vw calc(14px + env(safe-area-inset-bottom)); max-width: 1240px; width: 100%; margin: 0 auto; }
+  .bc-foot[hidden] { display: none; }
+  .bc-btn { min-height: 60px; border-radius: 10px; font: inherit; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; cursor: pointer; border: 1.5px solid rgba(var(--fg-rgb),0.3); background: none; color: var(--fg); transition: transform 160ms var(--ease-out), background-color 0.2s ease, border-color 0.2s ease; }
+  .bc-btn:active { transform: scale(0.97); }
+  .bc-btn.yes, .bc-btn.go { background: var(--orange); border-color: var(--orange); color: var(--white); }
+  .bc-btn.yes:hover, .bc-btn.go:hover { background: var(--orange-dark); }
+  .bc-btn.no:hover { border-color: var(--fg); }
+  .bc-btn.go { grid-column: 1 / -1; }
+  .bc-btn.on { box-shadow: 0 0 0 3px rgba(242,101,34,0.45); }
+  /* section intro */
+  .bc-intro { text-align: left; }
+  .bc-bignum { font-size: clamp(5.5rem, 26vw, 12rem); font-weight: 800; font-style: italic; letter-spacing: -0.05em; line-height: 0.9; color: var(--orange-ink); }
+  .bc-h { font-size: clamp(2.4rem, 9vw, 4.6rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.02; margin: 4px 0 0; outline: none; }
+  .bc-p { font-size: clamp(1.05rem, 3.4vw, 1.3rem); font-weight: 300; line-height: 1.6; color: var(--grey-5); max-width: 34ch; margin-top: 8px; }
+  .bc-note { font-size: 0.85rem; color: var(--grey-3); margin-top: 10px; max-width: 44ch; line-height: 1.55; }
+  /* typographic visuals */
+  .bc-phone { width: min(190px, 46vw); aspect-ratio: 9 / 18; border: 6px solid rgba(var(--fg-rgb),0.85); border-radius: 30px; overflow: hidden; background: #0d0d0d; position: relative; }
+  .bc-phone .scr { display: flex; flex-direction: column; gap: 9px; padding-top: 22px; height: 100%; }
+  .bc-phone .scr img { width: 100%; height: auto; display: block; }
+  .bc-phone .scr i { display: block; height: 7px; border-radius: 4px; background: rgba(255,255,255,0.2); margin: 0 12px; }
+  .bc-phone .scr i.s { width: 55%; }
+  .bc-phone .scr b { display: block; height: 24px; border-radius: 12px; background: var(--orange); margin: 4px 12px 0; }
+  .bc-phone::before { content: ""; position: absolute; top: 7px; left: 50%; width: 54px; height: 5px; margin-left: -27px; border-radius: 3px; background: rgba(255,255,255,0.35); z-index: 2; }
+  .bc-wide-only { display: none; }
+  @media (min-width: 880px) { .bc-wide-only { display: flex; } }
+  .bc-soon { width: min(360px, 100%); border: 2px dashed rgba(var(--fg-rgb),0.3); border-radius: 18px; padding: 34px 22px; text-align: center; }
+  .bc-soon b { display: block; font-size: clamp(1.8rem, 7vw, 2.6rem); font-weight: 800; letter-spacing: -0.03em; color: var(--grey-3); }
+  .bc-soon span { display: inline-block; margin-top: 12px; font-size: 0.8rem; font-weight: 700; padding: 6px 12px; border-radius: 99px; background: rgba(var(--fg-rgb),0.1); color: var(--grey-4); }
+  .bc-pill { display: inline-block; background: var(--orange); color: var(--white); font-weight: 800; font-size: clamp(1.1rem, 4.4vw, 1.5rem); padding: 18px 30px; border-radius: 99px; }
+  .bc-claim { font-size: clamp(1.6rem, 6vw, 2.5rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.08; text-align: left; max-width: 16ch; }
+  .bc-claim em { font-style: normal; color: var(--orange-ink); }
+  /* result */
+  .bc-score { display: flex; align-items: baseline; gap: 10px; }
+  .bc-score-num { font-size: clamp(6rem, 28vw, 11rem); font-weight: 800; letter-spacing: -0.06em; line-height: 0.9; color: var(--orange-ink); font-variant-numeric: tabular-nums; }
+  .bc-score-of { font-size: 1.3rem; color: var(--grey-3); }
+  .bc-dots { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 4px; }
+  .bc-dots i { width: 14px; height: 14px; border-radius: 4px; background: rgba(var(--fg-rgb),0.2); } .bc-dots i.yes { background: var(--orange); }
+  .bc-form { background: rgba(var(--fg-rgb),0.03); border: 1px solid var(--line); border-radius: 14px; padding: 26px; }
+  .bc-form .form-card-note { margin-bottom: 18px; }
+  .bc-form .form-submit { min-height: 56px; font-size: 1rem; }
+  .bc-done { text-align: left; }
 </style>
+<link rel="stylesheet" href="/site-nav.css">
 </head>
 <body>
 
-<nav class="nav">
+<nav class="nav" data-site-nav aria-label="Site">
   <a href="/" class="nav-wordmark">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 81.67 102.67" width="14" height="18" aria-hidden="true"><path d="M81.67,40.84a40.67,40.67,0,0,1-5.46,20.41,41.11,41.11,0,0,1-15,15,40.64,40.64,0,0,1-20.41,5.46V61.25a20.42,20.42,0,0,0,0-40.83H20.42V76.21a40.7,40.7,0,0,0,20.42,5.46v21A61.55,61.55,0,0,1,0,87.26V40.84A40.68,40.68,0,0,1,5.46,20.42a41.11,41.11,0,0,1,15-15,40.9,40.9,0,0,1,40.83,0,41.11,41.11,0,0,1,15,15,40.68,40.68,0,0,1,5.46,20.42" fill="white"/></svg>
-    PENNIO<span>.</span>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 81.67 102.67" width="14" height="18" aria-hidden="true"><path d="M38.02,0.00 41.03,0.00 41.03,0.13 47.19,0.39 47.19,0.52 50.73,1.05 50.73,1.18 51.26,1.18 51.26,1.31 51.65,1.31 51.65,1.44 52.04,1.44 52.83,1.84 54.40,2.10 54.93,2.49 56.63,3.02 57.02,3.41 57.68,3.54 57.81,3.80 58.20,3.80 61.88,5.64 62.40,6.16 62.92,6.29 63.45,6.82 64.37,7.21 65.15,8.00 65.41,8.00 66.07,8.65 66.33,8.65 67.77,10.09 68.04,10.09 68.30,10.62 68.69,10.75 70.92,12.98 70.92,13.24 71.58,13.76 71.58,14.03 72.36,14.55 72.62,15.21 73.15,15.60 73.15,15.86 73.54,16.12 73.54,16.39 73.94,16.65 73.94,16.91 74.33,17.17 74.33,17.44 74.98,18.09 75.64,19.40 76.03,19.66 76.03,20.06 76.43,20.45 76.56,21.11 76.82,21.24 76.95,21.76 77.21,21.89 77.74,22.94 77.74,23.33 78.26,24.12 78.26,24.51 78.65,24.91 79.18,26.74 79.44,26.87 79.83,28.58 79.97,28.58 79.97,29.10 80.23,29.50 80.23,30.02 80.49,30.28 80.75,32.12 81.01,32.38 81.01,33.17 81.15,33.17 81.15,33.95 81.28,33.95 81.28,35.13 81.41,35.13 81.41,36.31 81.54,36.31 81.54,38.41 81.67,38.41 81.54,45.49 81.41,45.49 81.41,46.28 81.28,46.28 81.01,48.90 80.75,49.16 80.75,49.95 80.62,49.95 80.49,50.99 80.36,50.99 80.36,51.39 80.23,51.39 80.23,51.78 79.83,52.57 79.57,54.01 78.65,55.84 78.65,56.24 78.26,56.76 78.26,57.29 77.21,59.38 76.95,59.52 76.95,59.91 76.69,60.04 76.16,61.48 75.77,61.74 75.38,62.66 74.85,63.19 74.72,63.71 74.46,63.71 74.46,64.10 73.94,64.50 73.41,65.55 72.76,66.07 72.76,66.33 72.10,66.86 72.10,67.12 70.79,68.43 70.79,68.69 68.95,70.53 68.69,70.53 68.69,70.79 68.30,70.92 68.17,71.31 67.91,71.31 67.64,71.71 66.86,72.10 66.46,72.62 66.20,72.62 65.94,73.02 65.15,73.41 64.76,73.94 64.50,73.94 64.37,74.20 63.97,74.20 63.84,74.59 62.66,75.12 62.53,75.38 62.27,75.38 61.35,76.16 59.78,76.82 59.65,77.08 59.25,77.08 59.12,77.34 58.60,77.61 58.20,77.61 58.07,77.87 57.55,78.13 56.37,78.39 56.11,78.65 55.71,78.65 55.32,79.05 54.14,79.31 53.49,79.70 52.96,79.70 52.96,79.83 51.65,80.10 51.26,80.36 49.42,80.62 49.42,80.75 48.50,80.88 48.50,81.01 45.88,81.28 45.88,81.41 45.10,81.41 45.10,81.54 43.65,81.54 43.65,81.67 42.74,81.67 42.74,81.80 41.16,81.67 41.16,62.01 41.56,61.61 43.92,61.48 43.92,61.35 46.80,60.83 48.11,60.17 49.29,59.91 49.42,59.65 49.81,59.65 50.21,59.25 51.26,58.86 51.52,58.47 51.91,58.47 52.04,58.20 52.57,58.07 52.83,57.68 53.49,57.42 54.27,56.50 54.53,56.50 55.06,55.84 55.32,55.84 55.32,55.58 56.76,54.27 56.76,54.01 57.29,53.62 57.29,53.35 57.68,53.09 57.94,52.44 58.34,52.17 58.34,51.91 58.60,51.78 58.73,51.26 58.99,51.13 58.99,50.73 59.25,50.60 59.78,49.55 59.78,49.16 60.30,48.37 60.30,47.85 60.70,47.32 60.70,46.67 60.83,46.67 61.22,44.83 61.35,44.83 61.35,43.65 61.48,43.65 61.48,42.74 61.61,42.74 61.48,38.02 61.35,38.02 61.22,36.44 61.09,36.44 61.09,35.92 60.96,35.92 60.96,35.39 60.70,35.00 60.43,33.69 60.17,33.56 59.65,31.72 59.25,31.33 58.47,29.63 57.68,28.84 57.42,28.18 56.63,27.66 56.37,27.00 54.27,24.91 53.62,24.65 52.96,23.86 52.57,23.86 51.52,22.94 50.47,22.42 50.08,22.42 49.95,22.15 49.16,21.76 48.77,21.76 47.98,21.24 46.41,20.97 46.01,20.71 45.23,20.71 44.96,20.45 44.18,20.45 44.18,20.32 43.39,20.32 43.39,20.19 41.03,20.19 41.03,20.06 26.22,20.06 26.22,20.19 20.19,20.19 20.06,20.32 19.93,20.58 19.93,21.37 20.06,21.37 19.93,21.63 19.93,75.90 20.06,75.90 20.06,76.43 20.45,76.56 20.58,76.82 20.97,76.82 22.02,77.34 22.42,77.74 22.81,77.74 23.60,78.26 23.99,78.26 24.12,78.52 24.51,78.52 24.65,78.79 25.43,78.92 27.00,79.70 27.53,79.70 27.66,79.97 28.84,80.23 29.10,80.49 30.15,80.62 30.54,80.88 31.33,80.88 31.33,81.01 31.86,81.01 32.38,81.28 33.30,81.28 33.82,81.54 34.87,81.54 34.87,81.67 38.80,82.06 38.80,82.19 40.25,82.19 40.64,82.59 40.64,102.12 40.51,102.25 37.49,102.25 37.49,102.12 36.18,102.12 36.18,101.99 34.48,101.99 34.48,101.86 31.99,101.73 31.99,101.60 31.33,101.60 31.33,101.46 28.84,101.20 28.84,101.07 27.66,100.94 27.27,100.68 26.61,100.68 26.22,100.42 25.17,100.28 24.78,100.02 24.25,100.02 23.86,99.76 23.33,99.76 23.33,99.63 20.97,98.97 20.71,98.71 20.19,98.71 19.93,98.45 19.14,98.32 18.61,97.93 17.83,97.79 17.70,97.53 17.17,97.53 16.39,97.01 15.99,97.01 14.68,96.22 13.63,95.96 13.50,95.70 12.72,95.43 12.58,95.17 12.19,95.17 12.06,94.91 11.54,94.78 10.75,94.12 9.44,93.60 8.91,93.07 8.52,93.07 7.87,92.42 6.55,91.76 6.16,91.24 5.90,91.24 5.77,90.98 5.37,90.98 4.98,90.45 4.33,90.19 3.02,89.01 2.36,88.75 1.97,88.22 1.18,87.83 0.13,86.78 0.13,80.49 0.00,80.49 0.13,35.79 0.26,35.79 0.52,33.82 0.66,33.82 1.57,29.63 1.97,28.84 1.97,28.32 2.23,28.05 2.49,26.87 2.88,26.35 3.28,25.04 3.67,24.51 3.67,24.12 4.59,22.29 4.85,22.15 4.85,21.76 5.11,21.63 5.37,20.84 5.64,20.71 6.03,19.66 6.69,18.88 6.82,18.35 7.21,18.09 7.34,17.57 8.13,16.78 8.13,16.52 8.78,15.86 8.78,15.60 9.44,15.08 9.44,14.81 12.72,11.54 12.72,11.27 12.98,11.27 13.90,10.23 14.16,10.23 14.55,9.70 14.81,9.70 15.21,9.18 15.47,9.18 15.86,8.65 16.12,8.65 16.91,7.87 17.57,7.60 17.96,7.08 19.79,6.16 19.93,5.90 20.45,5.77 21.24,5.11 21.89,4.98 22.15,4.59 22.55,4.59 24.12,3.67 24.78,3.54 25.17,3.15 25.96,3.02 26.48,2.62 27.66,2.36 28.58,1.84 30.28,1.44 30.28,1.31 30.81,1.31 30.81,1.18 31.33,1.18 31.33,1.05 31.86,1.05 31.86,0.92 32.38,0.92 32.38,0.79 33.17,0.79 33.17,0.66 34.61,0.52 34.61,0.39 35.26,0.39 35.26,0.26 38.02,0.13Z" fill="white"/></svg>
+    <span class="wm">PENNIO<span>.</span></span>
   </a>
   <span class="nav-actions">
     <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to light theme">
@@ -220,53 +301,16 @@
         </div>
       </div>
 
-      <div class="form-card">
-        <div id="quizView">
-          <div class="form-card-eyebrow">Free check, five minutes</div>
-          <h2>Tick what is true today.</h2>
-          <p class="form-card-note">Tick a box only if it is true right now, not once the thing you keep meaning to fix is fixed.</p>
-          <div id="quizGroups"></div>
-          <noscript><p class="form-card-note">This check needs JavaScript. You can <a href="/audit/pennio-brand-checklist.pdf">download the checklist as a PDF</a> instead.</p></noscript>
-          <div class="q-bar"><span id="qCount" aria-live="polite">0 of 15 ticked</span><button type="button" class="form-submit" id="showScore">Show my score</button></div>
+      <div class="form-card start-card">
+        <div class="form-card-eyebrow">Free check, five minutes</div>
+        <h2>Fifteen questions, one at a time.</h2>
+        <p class="form-card-note">Answer for today, not for the day you finally fix the thing you keep putting off. You see your score before you give me anything.</p>
+        <div class="start-marks" aria-hidden="true">
+          <img src="/marks/ghett-inside.webp" alt="" width="120" height="120" loading="lazy"><img src="/marks/jojo-jewels.webp" alt="" width="120" height="120" loading="lazy"><img src="/marks/pm-house.webp" alt="" width="120" height="120" loading="lazy"><img src="/marks/gazel-boite.webp" alt="" width="120" height="120" loading="lazy">
         </div>
-        <div id="scoreView" style="display:none">
-          <div class="form-card-eyebrow">Your score</div>
-          <div class="score-row"><span class="score-num" id="scoreNum">0</span><span class="score-of">out of 15</span></div>
-          <h2 id="bandTitle"></h2>
-          <p class="form-card-note" id="bandText"></p>
-          <div id="gapBox"><div class="form-card-eyebrow">Fix these first</div><ol class="gap-list" id="gapList"></ol></div>
-          <p class="score-form-note">Want your score and the full checklist in your inbox? I will also send three short emails over ten days, then nothing unless you reply.</p>
-          <div class="form-alert" id="formAlert"></div>
-          <form id="auditForm" action="https://formsubmit.co/385f3fed9367873e3a24fa92c673e010" method="POST">
-            <input type="hidden" name="_subject" value="New Lead: Brand Check (PENNIO)">
-            <input type="hidden" name="_captcha" value="false">
-            <input type="hidden" name="_template" value="table">
-            <input type="hidden" name="_autoresponse" value="Thanks for taking the Brand Check. Here is the full checklist: https://pennio.agency/audit/pennio-brand-checklist.pdf. If you want a closer look, I do a 20-minute Brand Review of your brand and page: https://pennio.agency/review/. If your score is low, that is the part I build. Apply at https://pennio.agency/#apply.">
-            <input type="hidden" name="score" id="fScore" value="">
-            <input type="hidden" name="band" id="fBand" value="">
-            <input type="hidden" name="gaps" id="fGaps" value="">
-            <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
-            <div class="field">
-              <label for="a-name">Full Name</label>
-              <input type="text" id="a-name" name="name" required placeholder="Your name" autocomplete="name" maxlength="200">
-            </div>
-            <div class="field">
-              <label for="a-email">Email</label>
-              <input type="email" id="a-email" name="email" required placeholder="you@email.com" autocomplete="email" maxlength="254">
-            </div>
-            <button type="submit" class="form-submit" id="auditSubmitBtn">Email Me My Score</button>
-            <p class="form-fine">From Paul Oyatowo at PENNIO.</p>
-          </form>
-          <button type="button" class="btn-link" id="retake">Change my answers</button>
-        </div>
-        <div class="success-state" id="auditSuccess">
-          <div class="success-icon">&#10003;</div>
-          <h3>Your score is on its way.</h3>
-          <p>Check your inbox for the full checklist. You can also download it now.</p>
-          <a class="download-btn" href="/audit/pennio-brand-checklist.pdf" download>&#8595; Download the Checklist (PDF)</a>
-          <a class="success-primary" href="/review/">Get a 20-minute Brand Review</a>
-          <a class="success-secondary" href="/#apply">Ready to fix it? Apply to the studio &rarr;</a>
-        </div>
+        <button type="button" class="form-submit" id="startCheck">Start the Brand Check</button>
+        <p class="form-fine">No sign-up needed to see your score.</p>
+        <noscript><p class="form-card-note">This check needs JavaScript. You can <a href="/audit/pennio-brand-checklist.pdf">download the checklist as a PDF</a> instead.</p></noscript>
       </div>
     </div>
   </div>
@@ -311,6 +355,10 @@
   </div>
 </section>
 
+<section class="cta-row">
+  <div class="wrap"><button type="button" class="form-submit" id="startCheck2">Start the Brand Check</button></div>
+</section>
+
 <footer class="foot">
   <div class="wrap" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;width:100%;">
     <span class="foot-copy">&#169; PENNIO. Brand identity and websites, built by Paul Oyatowo.</span>
@@ -318,10 +366,21 @@
       <a href="/">Home</a>
       <a href="/#apply">Apply</a>
       <a href="mailto:contact@pennio.agency">contact@pennio.agency</a>
-      <a href="https://instagram.com/pennio.agency" target="_blank" rel="noopener">Instagram</a>
+      <a href="https://instagram.com/pennio.design" target="_blank" rel="noopener">Instagram</a>
     </div>
   </div>
 </footer>
+
+
+<div class="bc" id="bc" role="dialog" aria-modal="true" aria-label="The Brand Check" hidden>
+  <div class="bc-top">
+    <button type="button" class="bc-back" id="bcBack">&larr; Back</button>
+    <div class="bc-prog" id="bcProg" aria-hidden="true"></div>
+    <button type="button" class="bc-x" id="bcClose" aria-label="Close the Brand Check">&times;</button>
+  </div>
+  <div class="bc-stage" id="bcStage" tabindex="-1" aria-live="polite"></div>
+  <div class="bc-foot" id="bcFoot" hidden></div>
+</div>
 
 <!-- Meta Pixel: deferred so it never blocks first paint -->
 <script defer>
@@ -345,77 +404,142 @@ function trackLead(band) { if (typeof fbq !== 'undefined') fbq('track', 'Lead', 
 
 (function () {
   const GROUPS = [
-    { t: 'The look', q: [
-      "Our logo would still make sense with the name taken off it, and it would not fit a competitor's business just as well.",
-      "We chose our colours and typefaces for a reason we can say out loud, not because they looked good on a moodboard.",
-      "Someone who saw our flyer, then our Instagram, then our packaging, then our shop front, would know it was the same business without being told.",
-      "Anyone we hire to make a flyer, a label or a post could open our files today and know what is allowed, without asking us.",
-      "Nothing we currently use was made by copying a competitor's layout and putting our name on it." ] },
-    { t: 'The page', q: [
-      "A stranger can tell what we sell and who it is for within five seconds on our homepage.",
-      "There is at least one thing on the site a customer can check: a named client, a finished job, a photograph of real work.",
-      "The page loads and works on a cheap phone on mobile data, which is how most of our customers will see it.",
-      "Nothing on the site is a placeholder, a dead link, or a “coming soon” that has been sitting there over a month.",
-      "There is one obvious next step, and it is the same one on every page." ] },
-    { t: 'The price', q: [
-      "We can say our price out loud without adding a reason, an apology, or a discount in the same sentence.",
-      "We have raised our price in the last 18 months and kept the customers we wanted to keep.",
-      "We know who we are not for, and we turn those enquiries down instead of dropping the price to win them.",
-      "Our headline makes a claim someone could argue with, rather than resting on quality, excellence, or passion.",
-      "With our name removed from our last five posts, a regular customer could still tell it was us." ] }
+    { n: '01', t: 'The look', pic: ['/audit/img/jojo-mosaic.webp','Jójò Jewels identity'], intro: 'What a customer decides about your price before you have said a word. Five questions on whether your flyers, labels, posts and shop front look like one business or five.', q: [
+      { t: "Our logo works without the name, and would not suit a competitor.", v: { src: '/marks/ghett-inside.webp', alt: 'A mark with no name on it', cap: 'A mark I built, shown without its name.' } },
+      { t: "We can say why we chose our colours and typefaces.", v: { src: '/audit/img/jojo-palette.webp', alt: 'Four colours: Forest, Gold, Sage, Chalk', cap: 'Jójò Jewels: Forest, Gold, Sage, Chalk.' } },
+      { t: "Our flyer, Instagram, packaging and shop front look like one business.", v: { src: '/audit/img/jojo-mosaic.webp', alt: 'Jójò Jewels identity on a logo card, a bag, a billboard, a box and a photograph', cap: 'Jójò Jewels: one identity on the bag, the billboard, the box and the photograph.' } },
+      { t: "Someone we hire could make a flyer or a post from our files without asking us.", v: { src: '/audit/img/pm-construction.webp', alt: 'The PM House mark drawn on a grid with its construction lines', cap: 'PM House: the rules are drawn into the mark.' } },
+      { t: "Nothing we use was copied from a competitor.", v: { src: '/marks/lumiere.webp', alt: 'A mark drawn for one business', cap: 'A mark drawn for one business only.' } } ] },
+    { n: '02', t: 'The page', pic: ['/audit/img/pm-tee.webp','PM House T-shirt on a street'], intro: 'What happens in the first five seconds after someone actually arrives. Five questions on whether the site says what you sell and gives them something they can check.', q: [
+      { t: "A stranger knows what we sell within five seconds of our homepage.", v: { src: '/audit/img/gazel.webp', alt: 'A black gift box with a mark on it, on a cardboard box', cap: 'Gazel Boîte: you can see what it is for.' } },
+      { t: "Our site shows something a customer can check: a named client, a finished job, real work.", v: { src: '/audit/img/pm-tee.webp', alt: 'A woman in a PM House T-shirt on a street', cap: 'PM House: real work, on a real person.' } },
+      { t: "Our page loads fast on a cheap phone on mobile data.", v: { phone: '/jojo-jewels-brand-identity.webp', cap: 'Check it on the phone your customers use.' } },
+      { t: "Our site has no placeholders, dead links or old “coming soon” pages.", v: { html: '<div class="bc-soon"><b>Coming soon</b><span>Page not found</span></div>', cap: 'The page a customer finds when it is not finished.' } },
+      { t: "Every page has the same one obvious next step.", v: { html: '<div class="bc-pill">Take the free Brand Check</div>', cap: 'One next step, the same everywhere.' } } ] },
+    { n: '03', t: 'The price', pic: ['/oju-gbooro/portrait.webp','Portrait for Ojú Gbooro'], intro: 'Whether the business can hold its number when someone pushes back. Five questions on what happens the moment a customer asks you for a discount.', q: [
+      { t: "We say our price with no apology and no discount attached.", v: { src: '/jojo-jewels-brand-identity.webp', alt: 'Jójò Jewels brand image', cap: 'Jójò Jewels.' } },
+      { t: "We raised our price in the last 18 months and kept the customers we wanted.", v: { src: '/audit/img/pm-poster.webp', alt: 'A PM House poster on a wall in an office', cap: 'PM House.' } },
+      { t: "We turn down the wrong customers instead of cutting our price.", v: { src: '/oju-gbooro/portrait.webp', alt: 'Portrait for Ojú Gbooro', cap: 'Ojú Gbooro, my own work.' } },
+      { t: "Our headline makes a claim someone could argue with.", v: { html: '<div class="bc-claim">I make good businesses look <em>as good as they are.</em></div>', cap: 'A claim someone could argue with.' } },
+      { t: "A regular customer would know our last five posts were ours without the name.", v: { src: '/audit/img/pm-sculpture.webp', alt: 'The PM House mark as a large blue sculpture in a hall', cap: 'PM House: you know it without reading a word.' } } ] }
   ];
   const BANDS = [
     { min: 12, t: 'You look like what you charge.', x: 'If you want to charge more than this, the next move is the offer and the proof, not the brand.' },
     { min: 7,  t: 'Parts of it hold and parts of it do not.', x: 'The gaps are the first thing a customer meets. This is the score that gets compared on price.' },
     { min: 0,  t: 'The business is worth more than it looks.', x: 'You pay that difference every time someone asks for a discount and you give it.' }
   ];
-  const all = GROUPS.flatMap(g => g.q);
-  const holder = document.getElementById('quizGroups');
-  let n = 0;
-  GROUPS.forEach((g, gi) => {
-    const fs = document.createElement('fieldset'); fs.className = 'q-group';
-    const lg = document.createElement('legend'); lg.textContent = '0' + (gi + 1) + '  ' + g.t; fs.appendChild(lg);
-    g.q.forEach(text => {
-      n += 1;
-      const lab = document.createElement('label'); lab.className = 'q-item';
-      lab.innerHTML = '<input type="checkbox" value="' + n + '"><span class="q-box" aria-hidden="true"></span><span class="q-text"><b>' + String(n).padStart(2, '0') + '</b></span>';
-      lab.querySelector('.q-text').appendChild(document.createTextNode(text));
-      fs.appendChild(lab);
-    });
-    holder.appendChild(fs);
-  });
+  const all = GROUPS.flatMap(g => g.q.map(x => x.t));
+  const SLIDES = [];
+  let qn = 0;
+  GROUPS.forEach((g, gi) => { SLIDES.push({ k: 'intro', gi }); g.q.forEach((q, qi) => { qn += 1; SLIDES.push({ k: 'q', gi, qi, n: qn, q }); }); });
+  SLIDES.push({ k: 'result' });
 
-  const boxes = () => Array.from(holder.querySelectorAll('input[type="checkbox"]'));
-  const count = document.getElementById('qCount');
-  const quiz = document.getElementById('quizView'), scoreV = document.getElementById('scoreView'), success = document.getElementById('auditSuccess');
-  holder.addEventListener('change', () => { count.textContent = boxes().filter(b => b.checked).length + ' of 15 ticked'; });
+  const $ = id => document.getElementById(id);
+  const bc = $('bc'), stage = $('bcStage'), foot = $('bcFoot'), prog = $('bcProg'), backBtn = $('bcBack');
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ans = new Array(15).fill(null);
+  let pos = 0, dir = 1, opener = null, busy = false, score = 0, band = '';
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  let score = 0, band = '';
-  document.getElementById('showScore').addEventListener('click', () => {
-    const ticked = boxes().filter(b => b.checked).map(b => +b.value);
-    score = ticked.length;
+  for (let i = 0; i < 15; i++) prog.appendChild(document.createElement('i'));
+
+  function visual(v) {
+    if (v.phone) return '<div class="bc-vis"><div class="bc-phone"><div class="scr"><img src="' + v.phone + '" alt=""><i></i><i></i><i class="s"></i><b></b></div></div><div class="bc-cap">' + esc(v.cap) + '</div></div>';
+    if (v.html) return '<div class="bc-vis">' + v.html + '<div class="bc-cap">' + esc(v.cap) + '</div></div>';
+    return '<div class="bc-vis"><img class="pic" src="' + v.src + '" alt="' + esc(v.alt) + '"><div class="bc-cap">' + esc(v.cap) + '</div></div>';
+  }
+  function setProg() {
+    const cur = SLIDES[pos].k === 'q' ? SLIDES[pos].n - 1 : -1;
+    Array.from(prog.children).forEach((el, i) => { el.className = (i === cur ? 'cur' : (ans[i] === true ? 'yes' : (ans[i] === false ? 'no' : ''))); });
+  }
+  function result() {
+    score = ans.filter(a => a === true).length;
     const bd = BANDS.find(b => score >= b.min); band = bd.t;
-    const gaps = all.map((t, i) => i + 1).filter(i => !ticked.includes(i));
-    document.getElementById('scoreNum').textContent = score;
-    document.getElementById('bandTitle').textContent = bd.t;
-    document.getElementById('bandText').textContent = bd.x;
-    const list = document.getElementById('gapList'); list.innerHTML = '';
-    gaps.slice(0, 3).forEach(i => { const li = document.createElement('li'); li.textContent = all[i - 1]; list.appendChild(li); });
-    document.getElementById('gapBox').style.display = gaps.length ? '' : 'none';
-    document.getElementById('fScore').value = score + '/15';
-    document.getElementById('fBand').value = bd.t;
-    document.getElementById('fGaps').value = gaps.join(', ');
-    quiz.style.display = 'none'; scoreV.style.display = 'block';
-    scoreV.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (typeof fbq !== 'undefined') fbq('trackCustom', 'BrandCheckScored', { score: score });
+    const gaps = all.map((t, i) => i + 1).filter(i => ans[i - 1] !== true);
+    return { bd, gaps };
+  }
+  function render() {
+    const sl = SLIDES[pos];
+    backBtn.hidden = pos === 0;
+    setProg();
+    let html = '';
+    if (sl.k === 'intro') {
+      const g = GROUPS[sl.gi];
+      html = '<div class="bc-slide bc-intro' + (dir < 0 ? ' back' : '') + '"><div><div class="bc-bignum" aria-hidden="true">' + g.n + '</div><h2 class="bc-h" tabindex="-1" data-focus>' + esc(g.t) + '</h2><p class="bc-p">' + esc(g.intro) + '</p>' +
+        (sl.gi === 0 ? '<p class="bc-note">Tick yes only if it is true right now, not once the thing you keep meaning to fix is fixed.</p>' : '') + '</div><div class="bc-vis bc-wide-only"><img class="pic" src="' + g.pic[0] + '" alt="' + esc(g.pic[1]) + '"></div></div>';
+      foot.innerHTML = '<button type="button" class="bc-btn go" data-act="next">' + (sl.gi === 0 ? 'Start' : 'Continue') + '</button>';
+      foot.hidden = false;
+    } else if (sl.k === 'q') {
+      const g = GROUPS[sl.gi], a = ans[sl.n - 1];
+      html = '<div class="bc-slide' + (dir < 0 ? ' back' : '') + '"><div class="bc-text"><div class="bc-meta">' + g.n + ' ' + esc(g.t) + ' <span>&middot; Question ' + (sl.qi + 1) + ' of 5</span></div><h2 class="bc-q" tabindex="-1" data-focus>' + esc(sl.q.t) + '</h2></div>' + visual(sl.q.v) + '</div>';
+      foot.innerHTML = '<button type="button" class="bc-btn no' + (a === false ? ' on' : '') + '" data-act="no">Not yet</button><button type="button" class="bc-btn yes' + (a === true ? ' on' : '') + '" data-act="yes">Yes, this is true</button>';
+      foot.hidden = false;
+    } else {
+      const r = result();
+      const dots = ans.map(a => '<i class="' + (a === true ? 'yes' : '') + '"></i>').join('');
+      html = '<div class="bc-slide' + (dir < 0 ? ' back' : '') + '"><div class="bc-text"><div class="bc-meta">Your score</div><div class="bc-score"><span class="bc-score-num" id="bcNum">' + (reduce ? score : 0) + '</span><span class="bc-score-of">out of 15</span></div><div class="bc-dots" aria-hidden="true">' + dots + '</div>' +
+        '<h2 class="bc-h" tabindex="-1" data-focus style="font-size:clamp(1.8rem,6vw,3rem)">' + esc(r.bd.t) + '</h2><p class="bc-p">' + esc(r.bd.x) + '</p>' +
+        (r.gaps.length ? '<div class="form-card-eyebrow" style="margin-top:22px">Fix these first</div><ol class="gap-list">' + r.gaps.slice(0, 3).map(i => '<li>' + esc(all[i - 1]) + '</li>').join('') + '</ol>' : '') + '</div>' +
+        '<div class="bc-form"><div class="form-alert" id="formAlert"></div>' +
+        '<p class="score-form-note" style="margin-top:0">Want your score and the full checklist in your inbox? I will also send three short emails over ten days, then nothing unless you reply.</p>' +
+        '<form id="auditForm" action="https://formsubmit.co/385f3fed9367873e3a24fa92c673e010" method="POST">' +
+        '<input type="hidden" name="_subject" value="New Lead: Brand Check (PENNIO)"><input type="hidden" name="_captcha" value="false"><input type="hidden" name="_template" value="table">' +
+        '<input type="hidden" name="_autoresponse" value="Thanks for taking the Brand Check. Here is the full checklist: https://pennio.agency/audit/pennio-brand-checklist.pdf. If you want a closer look, I do a 20-minute Brand Review of your brand and page: https://pennio.agency/review/. If your score is low, that is the part I build. Apply at https://pennio.agency/#apply.">' +
+        '<input type="hidden" name="score" value="' + score + '/15"><input type="hidden" name="band" value="' + esc(r.bd.t) + '"><input type="hidden" name="gaps" value="' + r.gaps.join(', ') + '">' +
+        '<input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">' +
+        '<div class="field"><label for="a-name">Full Name</label><input type="text" id="a-name" name="name" required placeholder="Your name" autocomplete="name" maxlength="200"></div>' +
+        '<div class="field"><label for="a-email">Email</label><input type="email" id="a-email" name="email" required placeholder="you@email.com" autocomplete="email" maxlength="254"></div>' +
+        '<button type="submit" class="form-submit" id="auditSubmitBtn">Email Me My Score</button><p class="form-fine">From Paul Oyatowo at PENNIO.</p></form>' +
+        '<button type="button" class="btn-link" data-act="redo">Change my answers</button></div></div>';
+      foot.hidden = true; foot.innerHTML = '';
+      if (typeof fbq !== 'undefined') fbq('trackCustom', 'BrandCheckScored', { score: score });
+      if (!reduce) { const t0 = performance.now(); const tick = now => { const el = $('bcNum'); if (!el) return; const p = Math.min(1, (now - t0) / 700); el.textContent = Math.round(score * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+    }
+    stage.innerHTML = html;
+    stage.scrollTop = 0;
+    const f = stage.querySelector('[data-focus]'); if (f) f.focus({ preventScroll: true });
+  }
+  function go(d) { const np = pos + d; if (np < 0 || np >= SLIDES.length) return; dir = d; pos = np; render(); }
+  function answer(v) {
+    if (busy) return; const sl = SLIDES[pos]; if (sl.k !== 'q') return;
+    ans[sl.n - 1] = v; busy = true;
+    foot.querySelectorAll('.bc-btn').forEach(b => b.classList.toggle('on', b.dataset.act === (v ? 'yes' : 'no')));
+    setProg();
+    setTimeout(() => { busy = false; go(1); }, reduce ? 0 : 190);
+  }
+  function open() {
+    opener = document.activeElement; bc.hidden = false; document.body.style.overflow = 'hidden';
+    Array.from(document.body.children).forEach(el => { if (el !== bc && el.tagName !== 'SCRIPT') el.setAttribute('inert', ''); });
+    render();
+    if (typeof fbq !== 'undefined') fbq('trackCustom', 'BrandCheckStarted');
+  }
+  function close() {
+    bc.hidden = true; document.body.style.overflow = '';
+    Array.from(document.body.children).forEach(el => el.removeAttribute('inert'));
+    if (opener && opener.focus) opener.focus();
+  }
+  $('startCheck').addEventListener('click', open); $('startCheck2').addEventListener('click', open);
+  $('bcClose').addEventListener('click', close); backBtn.addEventListener('click', () => go(-1));
+  foot.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; if (b.dataset.act === 'next') go(1); else answer(b.dataset.act === 'yes'); });
+  stage.addEventListener('click', e => { const b = e.target.closest('[data-act="redo"]'); if (b) { dir = -1; pos = 1; render(); } });
+  document.addEventListener('keydown', e => {
+    if (bc.hidden) return;
+    if (e.key === 'Escape') { close(); return; }
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+    const sl = SLIDES[pos];
+    if (e.key === 'ArrowLeft') go(-1);
+    else if (sl.k === 'q' && (e.key === 'y' || e.key === 'Y')) answer(true);
+    else if (sl.k === 'q' && (e.key === 'n' || e.key === 'N')) answer(false);
+    else if (sl.k === 'intro' && (e.key === 'ArrowRight' || e.key === 'Enter')) go(1);
   });
-  document.getElementById('retake').addEventListener('click', () => { scoreV.style.display = 'none'; quiz.style.display = 'block'; });
+  if (location.hash === '#start' || /[?&]start=1/.test(location.search)) open();
+  window.addEventListener('hashchange', () => { if (location.hash === '#start' && bc.hidden) open(); });
 
-  const form = document.getElementById('auditForm');
-  const alertBox = document.getElementById('formAlert');
-  const submitBtn = document.getElementById('auditSubmitBtn');
-  form.addEventListener('submit', async function (e) {
+  /* email form, rendered with the score slide */
+  stage.addEventListener('submit', async function (e) {
+    if (e.target.id !== 'auditForm') return;
     e.preventDefault();
+    const form = e.target, alertBox = $('formAlert'), submitBtn = $('auditSubmitBtn');
     alertBox.classList.remove('show');
     if (form.querySelector('[name="_honey"]').value) return;
     for (const key of ['name', 'email']) {
@@ -427,7 +551,9 @@ function trackLead(band) { if (typeof fbq !== 'undefined') fbq('track', 'Lead', 
     try {
       const res = await fetch(actionUrl, { method: 'POST', headers: { 'Accept': 'application/json' }, body: new FormData(form) });
       if (!res.ok) throw new Error('Submit failed');
-      scoreV.style.display = 'none'; success.style.display = 'block';
+      stage.innerHTML = '<div class="bc-slide bc-done"><div><div class="success-icon" style="margin:0 0 18px">&#10003;</div><h2 class="bc-h" tabindex="-1" data-focus>Your score is on its way.</h2><p class="bc-p">Check your inbox for the full checklist. You can also download it now.</p>' +
+        '<p style="margin-top:22px;display:flex;gap:12px;flex-wrap:wrap"><a class="download-btn" href="/audit/pennio-brand-checklist.pdf" download>&#8595; Download the Checklist (PDF)</a><a class="success-primary" style="margin-top:0" href="/review/">Get a 20-minute Brand Review</a></p><a class="success-secondary" href="/#apply">Ready to fix it? Apply to the studio &rarr;</a></div></div>';
+      backBtn.hidden = true; const f = stage.querySelector('[data-focus]'); if (f) f.focus({ preventScroll: true });
       trackLead(band);
     } catch (err) {
       alertBox.textContent = "Something didn't go through. You can also email me at contact@pennio.agency.";
@@ -439,6 +565,7 @@ function trackLead(band) { if (typeof fbq !== 'undefined') fbq('track', 'Lead', 
 </script>
 <script src="/theme.js" defer></script>
 <script src="/typography.js" defer></script>
+<script src="/source.js" defer></script>
 <script src="/form-guard.js" defer></script>
 </body>
 </html>

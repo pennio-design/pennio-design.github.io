@@ -11,8 +11,11 @@ exclude:
   - scripts
   - supabase
   - skills-lock.json
+  - skills
   - portfolio-src
   - campaign
   - reel-studio
+  - presentations
   - branch-archive
+  - work/first-blurr/logo/src
   - _config.yml
