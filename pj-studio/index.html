@@ -126,6 +126,23 @@ input[type=color]{width:52px;height:36px;border:1px solid var(--line);border-rad
 #projectToolbar button:active{background:var(--acc);color:var(--accink)}
 @media(max-width:480px){#menuBar{gap:0;padding-inline:4px}#menuBar>button{padding-inline:8px;font-size:12px}.menu-brand{padding-inline:5px}#saveState{font-size:9px}#projectToolbar{min-height:40px;padding-inline:5px}#projectToolbar button{min-height:34px;padding-inline:9px;font-size:11px}}
 
+
+.window-groups{display:flex;align-items:flex-end;gap:12px;padding:8px 10px 0;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.window-group{display:flex;flex-direction:column;gap:3px;min-width:0}
+.window-group>small{font-size:9px;letter-spacing:.12em;color:var(--mut);padding-left:5px}
+.window-group .tabs{padding:0;border:0;gap:3px}
+.window-group .tabs button{min-height:36px;padding:0 10px;font-size:12px}
+.window-group .tabs button.on{background:var(--acc);color:var(--accink)}
+#close{margin-left:auto;flex:none;min-height:36px;padding:0 12px;color:var(--acc);font-weight:700}
+#contextMenu{position:fixed;z-index:50;min-width:190px;max-width:calc(100vw - 24px);padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:13px;box-shadow:0 14px 40px rgba(10,10,30,.28);touch-action:pan-y}
+#contextMenu[hidden]{display:none}
+#contextMenu button{display:flex;align-items:center;width:100%;min-height:42px;padding:7px 11px;border-radius:8px;text-align:left;font-size:13px}
+#contextMenu button:active,#contextMenu button:hover{background:var(--bg)}
+#contextMenu hr{border:0;border-top:1px solid var(--line);margin:4px}
+.node-card{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px;margin:10px 0}
+.node-card strong{display:block;font-size:13px;margin-bottom:8px}
+.node-port{display:inline-flex;border:1px solid var(--line);border-radius:99px;padding:4px 8px;margin:3px;font-size:11px;color:var(--mut)}
+.node-connection{font-size:12px;color:var(--jade);padding:8px 0}
 </style>
 </head>
 <body>
@@ -161,19 +178,21 @@ input[type=color]{width:52px;height:36px;border:1px solid var(--line);border-rad
   <canvas id="cv" aria-label="3D viewport"></canvas>
   <div id="hint">Orbit: drag. Pan: activate Pan, then drag. Two fingers pan and zoom. Double-tap to frame.</div>
   <div id="toast" role="status"></div><div id="history"><button id="redo" type="button">Redo</button></div><div id="matcapBar" aria-label="Viewport MatCap presets"></div><div id="brushCursor" aria-hidden="true"></div><button id="renderQuick" type="button">Render still</button>
-  <div id="add" role="menu"></div>
+  <div id="add" role="menu"></div><div id="contextMenu" role="menu" aria-label="Viewport context menu" hidden></div>
   <section id="sheet" aria-label="Scene panels">
-    <div class="tabs">
-      <button data-tab="scene" class="on">Scene</button>
-      <button data-tab="model">Model</button>
-      <button data-tab="props">Properties</button>
-      <button data-tab="char">Character</button><button data-tab="pipe">Pipeline</button><button id="close">Done</button>
+    <div class="window-groups">
+      <div class="window-group"><small>WORKSPACE</small><div class="tabs">
+        <button data-tab="scene" class="on">Scene</button><button data-tab="model">Model</button><button data-tab="char">Character</button>
+      </div></div>
+      <div class="window-group"><small>SHADING</small><div class="tabs">
+        <button data-tab="materials">Materials</button><button data-tab="nodes">Nodes</button>
+      </div></div>
+      <div class="window-group"><small>INSPECT</small><div class="tabs">
+        <button data-tab="props">Properties</button><button data-tab="pipe">Pipeline</button>
+      </div></div>
+      <button id="close">Done</button>
     </div>
-    <div id="scene" class="pane"></div>
-    <div id="model" class="pane" hidden></div>
-    <div id="props" class="pane" hidden></div>
-    <div id="char" class="pane" hidden></div>
-    <div id="pipe" class="pane" hidden></div>
+    <div id="scene" class="pane"></div><div id="model" class="pane" hidden></div><div id="props" class="pane" hidden></div><div id="char" class="pane" hidden></div><div id="pipe" class="pane" hidden></div><div id="materials" class="pane" hidden></div><div id="nodes" class="pane" hidden></div>
   </section>
 </main>
 <div id="tl">
@@ -302,7 +321,7 @@ function closeAdd(){addm.classList.remove('on');$('#addb').setAttribute('aria-ex
 $('#addb').onclick=()=>{const o=addm.classList.toggle('on');$('#addb').setAttribute('aria-expanded',o);};
 const sheet=$('#sheet');
 function openSheet(tab){sheet.classList.add('on');$('#panels').setAttribute('aria-expanded','true');if(tab)setTab(tab);closeAdd();}
-function setTab(t){document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$('#scene').hidden=t!=='scene';$('#model').hidden=t!=='model';$('#props').hidden=t!=='props';if(t==='model')drawModel();$('#char').hidden=t!=='char';$('#pipe').hidden=t!=='pipe';if(t==='pipe')drawPipe();if(t==='char')drawChar();}
+function setTab(t){document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));['scene','model','props','char','pipe','materials','nodes'].forEach(id=>$('#'+id).hidden=t!==id);if(t==='model')drawModel();if(t==='pipe')drawPipe();if(t==='char')drawChar();if(t==='materials')drawMaterials();if(t==='nodes')drawNodes();}
 document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 function closeSheet(){sheet.classList.remove('on');$('#panels').setAttribute('aria-expanded','false');}
 $('#panels').setAttribute('aria-expanded','false');$('#panels').onclick=()=>sheet.classList.contains('on')?closeSheet():openSheet(sel?'props':'scene');
@@ -746,6 +765,18 @@ function importGLB(f){f.arrayBuffer().then(b=>new THREE.GLTFLoader().parse(b,'',
   gl.scene.traverse(c=>{if(!c.isMesh)return;const geo=c.geometry.clone();geo.applyMatrix4(c.matrixWorld);const mt=c.material,m=add('Import',{geo,name:c.name||'Import',p:[0,0,0],quiet:true,color:'#'+(mt.color?mt.color.getHexString():'cccccc')});
     if(mt.map)m.material.map=mt.map;if(mt.roughness!==undefined)m.material.roughness=mt.roughness;if(mt.metalness!==undefined)m.material.metalness=mt.metalness;n++;});
   select(null);toast(n?'Imported '+n+' mesh'+(n>1?'es':''):'No meshes found');},()=>toast('That file could not be read')));}
+
+/* PBR material workspace and compact Principled node graph */
+let nodeState={base:'#FFB38A',roughness:.55,metalness:0,emissive:'#000000',emissiveIntensity:0,connected:true};
+function ensurePBR(o){if(!o)return null;if(o.material.isMeshMatcapMaterial){const col=o.material.color.getHexString();o.material=new THREE.MeshStandardMaterial({color:'#'+col,roughness:nodeState.roughness,metalness:nodeState.metalness,side:THREE.DoubleSide});}return o.material;}
+function applyPBR(){if(!sel){toast('Select a mesh first');return;}pushHistory('Edit material');const m=ensurePBR(sel);m.color.set(nodeState.base);m.roughness=nodeState.roughness;m.metalness=nodeState.metalness;m.emissive.set(nodeState.emissive);m.emissiveIntensity=nodeState.emissiveIntensity;m.needsUpdate=true;sel.userData.materialGraph={...nodeState};drawScene();toast('Principled material applied');}
+function drawMaterials(){const p=$('#materials');p.innerHTML='';const h=document.createElement('div');h.className='grp';h.textContent='Material properties · Principled BSDF';p.appendChild(h);if(!sel){p.innerHTML+='<div class="empty">Select a mesh to edit its material.</div>';return;}const m=ensurePBR(sel);nodeState={...nodeState,base:'#'+m.color.getHexString(),roughness:m.roughness,metalness:m.metalness,emissive:'#'+m.emissive.getHexString(),emissiveIntensity:m.emissiveIntensity||0,...(sel.userData.materialGraph||{})};
+const color=(label,key)=>{const row=document.createElement('label');row.className='fld';const s=document.createElement('span');s.textContent=label;const i=document.createElement('input');i.type='color';i.value=nodeState[key];i.oninput=()=>{nodeState[key]=i.value;applyPBR();};row.append(s,i);p.appendChild(row);};
+const range=(label,key,max,step)=>{const row=document.createElement('label');row.className='fld';const s=document.createElement('span');s.textContent=label;const i=document.createElement('input');i.type='range';i.min=0;i.max=max;i.step=step;i.value=nodeState[key];const o=document.createElement('output');o.textContent=Number(i.value).toFixed(2);i.oninput=()=>{nodeState[key]=+i.value;o.textContent=(+i.value).toFixed(2);applyPBR();};row.append(s,i,o);p.appendChild(row);};
+color('Base colour','base');range('Roughness','roughness',1,.01);range('Metallic','metalness',1,.01);color('Emission','emissive');range('Emission strength','emissiveIntensity',5,.05);
+const b=document.createElement('div');b.className='btns';p.appendChild(b);modelButton(b,'MatCap preview',()=>setMatcap('Clay'));modelButton(b,'PBR material',applyPBR,true);modelButton(b,'New material',()=>{pushHistory('New material');sel.material=new THREE.MeshStandardMaterial({color:nodeState.base,roughness:.55,metalness:0,side:THREE.DoubleSide});sel.userData.materialGraph={...nodeState};drawMaterials();});}
+function drawNodes(){const p=$('#nodes');p.innerHTML='<div class="grp">Material node editor</div><p class="note">A compact Principled material graph with editable inputs. This is a starter node workspace, not yet a free-form Blender shader graph. The supported surface values map to glTF metallic-roughness PBR on export.</p><div class="node-card"><strong>Colour / Value inputs</strong><span class="node-port">Base Colour</span><span class="node-port">Roughness</span><span class="node-port">Metallic</span><span class="node-port">Emission</span><div class="node-connection">Inputs → Principled Surface</div></div><div class="node-card"><strong>Principled BSDF</strong><span class="node-port">Base Colour</span><span class="node-port">Roughness</span><span class="node-port">Metallic</span><span class="node-port">Emission</span><div class="node-connection">BSDF → Material Output / Surface</div></div><div class="node-card"><strong>Material Output</strong><span class="node-port">Surface</span><span class="node-port">Volume</span><span class="node-port">Displacement</span></div><div class="btns"><button class="pill" id="nodeEdit">Edit node values</button><button class="pill pri" id="nodeApply">Compile / Apply</button></div>';
+$('#nodeEdit').onclick=()=>setTab('materials');$('#nodeApply').onclick=()=>{applyPBR();setTab('materials');};}
 function drawPipe(){const p=$('#pipe');p.innerHTML='<div class="grp">Blender round trip</div><div class="btns"><button class="pill pri" id="pxg">Export GLB</button><button class="pill" id="pig">Import GLB</button><button class="pill" id="ppy">Blender script</button></div><div class="btns"><button class="pill" id="pun">Undo move</button></div><p class="note">GLB carries meshes, PBR materials and keyframes at 24 fps. Blender reads it with File, Import, glTF 2.0. Units are metres, Y up (Blender converts to Z up). Run the script in the Scripting tab of Blender to set fps, frame range, smooth shading, a camera and a sun. Sculpt edits export as baked geometry; undo covers moves, rotations and scales.</p>';
   $('#pxg').onclick=exportGLB;$('#pun').onclick=undo;
   $('#ppy').onclick=()=>outFile('pj_import.py',PY);
@@ -782,6 +813,18 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('#menuBar')){do
 document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;const mod=e.ctrlKey||e.metaKey;if(mod&&e.key.toLowerCase()==='s'){e.preventDefault();saveProject(false);}else if(mod&&e.key.toLowerCase()==='o'){e.preventDefault();openProject();}else if(mod&&e.key.toLowerCase()==='n'){e.preventDefault();newProject();}});
 
 restoreAutosave();
+
+/* Context actions: mouse right-click and touch long-press */
+const contextMenu=$('#contextMenu');let longPressTimer=0,longPressOrigin=null,longPressFired=false;
+function hideContext(){contextMenu.hidden=true;}
+function showContext(x,y){const hit=raycastAt(x,y);if(hit&&hit.object&&objs.includes(hit.object))select(hit.object);const items=[['Frame selection',()=>frameSel()],['Focus / home view',()=>homeView()],['Pan view',()=>{panMode=true;setProjectStatus('Pan mode active');}],['Add sphere',()=>add('Sphere',{name:'Sphere'})],['Add cube',()=>add('Cube',{name:'Cube'})],['Materials',()=>openSheet('materials')],['Node editor',()=>openSheet('nodes')],['Duplicate',()=>{if(sel){const o=sel;const m=add(o.userData.kind,{geo:o.geometry.clone(),name:o.name+' copy',color:'#'+o.material.color.getHexString(),p:[o.position.x+.4,o.position.y,o.position.z+.4]});select(m);}}],['Delete',()=>sel&&remove(sel)]];
+contextMenu.innerHTML='';items.forEach(([label,fn],i)=>{if(i===5||i===7){const hr=document.createElement('hr');contextMenu.appendChild(hr);}const b=document.createElement('button');b.textContent=label;b.onclick=()=>{hideContext();fn();};contextMenu.appendChild(b);});contextMenu.hidden=false;const w=210,h=Math.min(items.length*42+20,window.innerHeight-24);contextMenu.style.left=Math.max(8,Math.min(x,innerWidth-w-8))+'px';contextMenu.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+'px';}
+function raycastAt(x,y){const r=cv.getBoundingClientRect();if(x<r.left||x>r.right||y<r.top||y>r.bottom)return null;ray.setFromCamera(new THREE.Vector2((x-r.left)/r.width*2-1,-((y-r.top)/r.height)*2+1),cam);return ray.intersectObjects(objs,true)[0]||null;}
+cv.addEventListener('contextmenu',e=>{e.preventDefault();showContext(e.clientX,e.clientY);});
+cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&e.button===0){longPressOrigin={x:e.clientX,y:e.clientY,id:e.pointerId};longPressFired=false;clearTimeout(longPressTimer);longPressTimer=setTimeout(()=>{if(longPressOrigin){longPressFired=true;showContext(longPressOrigin.x,longPressOrigin.y);}},560);}});
+cv.addEventListener('pointermove',e=>{if(longPressOrigin&&longPressOrigin.id===e.pointerId&&Math.hypot(e.clientX-longPressOrigin.x,e.clientY-longPressOrigin.y)>12){clearTimeout(longPressTimer);longPressOrigin=null;}});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>cv.addEventListener(ev,e=>{clearTimeout(longPressTimer);longPressOrigin=null;}));
+document.addEventListener('pointerdown',e=>{if(!contextMenu.contains(e.target)&&e.target!==cv)hideContext();});
 </script>
 </body>
 </html>
