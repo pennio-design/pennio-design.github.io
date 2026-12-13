@@ -324,12 +324,8 @@ function save(){try{localStorage.setItem('pj-scene',JSON.stringify(objs.filter(o
 function load(){try{const d=JSON.parse(localStorage.getItem('pj-scene')||'null');if(!d){toast('No saved scene yet');return;}
   objs.slice().forEach(remove);d.forEach(o=>add(o.kind,Object.assign(o,{quiet:true})));select(null);setFrame(frame);toast('Scene loaded');}catch(e){toast('Could not load the saved scene');}}
 
-/* starter scene: a bouncing ball */
-const ball=add('Sphere',{name:'Ball',color:'#FFB38A',p:[-1.5,.6,0],quiet:true,keys:[
- {f:0,p:[-1.5,.6,0],r:[0,0,0],s:[1,1,1]},{f:30,p:[-.5,2.4,0],r:[0,0,0],s:[1,1,1]},{f:60,p:[.5,.6,0],r:[0,0,0],s:[1,.8,1]},{f:90,p:[1.5,2.4,0],r:[0,0,0],s:[1,1,1]},{f:120,p:[2.5,.6,0],r:[0,0,0],s:[1,1,1]}]});
-add('Cube',{name:'Crate',color:'#5FD3B0',p:[0,.5,-2],r:[0,.5,0],quiet:true});
-add('Cone',{name:'Cone',color:'#B9A6FF',p:[-2.5,.6,-1.5],quiet:true});
-add('Plane',{name:'Floor',color:'#8d8ac0',p:[0,0,0],s:[5,5,5],quiet:true});
+/* clean starter scene: one editable sphere, centred and ready for work */
+const ball=add('Sphere',{name:'Sphere',color:'#FFB38A',p:[0,.6,0],quiet:true});
 select(ball);history.ready=true;
 
 /* character pipeline: model, rig, groom, look dev, render, animate */
