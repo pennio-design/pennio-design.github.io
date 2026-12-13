@@ -1,9 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 244" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 194 204" role="img" aria-labelledby="title desc">
 <title id="title">PENNIO JP geometric serif mark</title>
-<desc id="desc">A geometric serif JP ligature with one shared vertical stem, a rounded right-facing P bowl, a left-hooked J terminal and a circular dot above the stem.</desc>
+<desc id="desc">A geometric serif JP ligature traced from the studio mark construction, with a shared stem, rounded P counter, hooked J terminal and aligned dot.</desc>
 <g fill="#8F3F43">
-  <path d="M66 55H112V170C112 208 91 229 55 229C31 229 13 219 2 198L30 181C36 194 44 201 57 201C74 201 82 190 82 170V79H66Z"/>
-  <path fill-rule="evenodd" d="M82 55H151C194 55 220 79 220 116C220 153 194 177 151 177H126V149H149C177 149 190 138 190 116C190 94 177 83 149 83H112V55Z"/>
-  <circle cx="99" cy="23" r="17"/>
-</g>
-</svg>
+<path d="M42 40H86V154C86 186 68 204 38 204C20 204 8 197 0 183L18 170C23 179 30 184 39 184C56 184 64 173 64 154V60H42Z"/>
+<path fill-rule="evenodd" d="M64 40H132C171 40 194 62 194 96C194 130 171 152 132 152H108V132H130C157 132 171 119 171 96C171 73 157 60 130 60H64V40Z M108 80H130C146 80 152 86 152 96C152 106 146 112 130 112H108Z"/>
+<circle cx="73" cy="14" r="14"/>
+</g></svg>
