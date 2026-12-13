@@ -145,7 +145,7 @@ input[type=color]{width:52px;height:36px;border:1px solid var(--line);border-rad
     <hr><button data-command="importGlb">Import 3D model (.glb)</button>
     <button data-command="exportGlb">Export scene (.glb)</button>
     <button data-command="exportProject">Export project (.pjstudio)</button>
-    <button data-command="share">Share project…</button>
+    <button data-command="share">Share project…</button><button data-command="drive">Google Drive <small>Connect after OAuth setup</small></button>
   </section>
   <section class="menu-pop" id="editMenu" hidden><button data-command="undo">Undo</button><button data-command="redo">Redo</button><button data-command="duplicate">Duplicate selection</button><button data-command="delete">Delete selection</button></section>
   <section class="menu-pop" id="viewMenu" hidden><button data-command="home">Home view</button><button data-command="frame">Frame selection</button><button data-command="pan">Pan mode</button><button data-command="matcap">Cycle MatCap</button></section>
@@ -395,9 +395,9 @@ async function applyProjectDocument(doc){if(!doc||doc.format!=='PJS1'||!Array.is
 async function saveProject(asNew=false){const doc=projectDocument(),name=(projectName||'Untitled').replace(/[^a-z0-9-_ ]/gi,'').trim()||'Untitled',blob=new Blob([JSON.stringify(doc)],{type:'application/vnd.pjstudio+json'});try{if((!activeProjectHandle||asNew)&&window.showSaveFilePicker){activeProjectHandle=await showSaveFilePicker({suggestedName:name+'.pjstudio',types:[{description:'P&J Studio project',accept:{'application/vnd.pjstudio+json':['.pjstudio']}}]});}if(activeProjectHandle){const w=await activeProjectHandle.createWritable();await w.write(blob);await w.close();}else await outFile(name+'.pjstudio',blob);await putLocalProject(doc);projectDirty=false;setProjectStatus('Saved');toast('Project saved');}catch(e){if(e.name!=='AbortError')toast('Save failed: '+e.message);}}
 async function openProjectFile(file){try{const doc=JSON.parse(await file.text());await applyProjectDocument(doc);activeProjectHandle=null;await putLocalProject(doc);}catch(e){toast('Could not open project: '+e.message);}}
 async function openProject(){try{if(window.showOpenFilePicker){const [h]=await showOpenFilePicker({multiple:false,types:[{description:'P&J Studio project',accept:{'application/vnd.pjstudio+json':['.pjstudio','.json']}}]});activeProjectHandle=h;const file=await h.getFile();await openProjectFile(file);activeProjectHandle=h;setProjectStatus('Opened from device');return;}$('#projectPicker').click();}catch(e){if(e.name!=='AbortError')toast('Open failed: '+e.message);}}
-async function restoreAutosave(){try{const db=await openProjectDB(),doc=await new Promise((resolve,reject)=>{const q=db.transaction(PROJECT_STORE).objectStore(PROJECT_STORE).get('autosave');q.onsuccess=()=>resolve(q.result?.document||null);q.onerror=()=>reject(q.error);});db.close();if(doc){await applyProjectDocument(doc);setProjectStatus('Recovered local autosave');}}catch(e){console.warn('Autosave recovery unavailable',e);}}
+async function restoreAutosave(){try{const db=await openProjectDB(),doc=await new Promise((resolve,reject)=>{const q=db.transaction(PROJECT_STORE).objectStore(PROJECT_STORE).get('autosave');q.onsuccess=()=>resolve(q.result?.document||null);q.onerror=()=>reject(q.error);});db.close();if(doc&&confirm('A local P&J Studio autosave was found. Restore it?')){await applyProjectDocument(doc);setProjectStatus('Recovered local autosave');}}catch(e){console.warn('Autosave recovery unavailable',e);}}
 async function shareProject(){const doc=projectDocument(),file=new File([JSON.stringify(doc)],(projectName||'Untitled')+'.pjstudio',{type:'application/vnd.pjstudio+json'});if(navigator.canShare?.({files:[file]})&&navigator.share){try{await navigator.share({title:projectName,text:'P&J Studio project',files:[file]});toast('Share sheet opened');}catch(e){if(e.name!=='AbortError')toast('Sharing failed');}}else{await outFile(file.name,file);toast('Project exported. Attach it to your preferred cloud drive.');}}
-function newProject(){if(projectDirty&&!confirm('Discard unsaved changes and start a new project?'))return;objs.slice().forEach(remove);projectName='Untitled';activeProjectHandle=null;const s=add('Sphere',{name:'Sphere',color:'#FFB38A',p:[0,.6,0]});select(s);scheduleProjectAutosave();toast('New project');}
+function newProject(){if(projectDirty&&!confirm('Discard unsaved changes and start a new project?'))return;objs.slice().forEach(o=>{scene.remove(o);o.geometry?.dispose();});objs.length=0;sel=null;history.undo.forEach(disposeState);history.redo.forEach(disposeState);history.undo=[];history.redo=[];history.ready=false;projectName='Untitled';activeProjectHandle=null;const s=add('Sphere',{name:'Sphere',color:'#FFB38A',p:[0,.6,0],quiet:true});select(s);history.ready=true;projectDirty=false;scheduleProjectAutosave();toast('New project');}
 async function save(){scheduleProjectAutosave();await saveProject(false);}
 async function load(){await openProject();}
 
@@ -759,11 +759,15 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.1)
 requestAnimationFrame(loop);
 })();
 
+/* Autosave after history-backed edits and completed viewport gestures. */
+const pushHistoryBase=pushHistory;
+pushHistory=function(label){pushHistoryBase(label);if(history.ready)scheduleProjectAutosave();};
+cv.addEventListener('pointerup',()=>{if(history.ready)scheduleProjectAutosave();},{passive:true});
 /* Application menus and project commands */
 const menuCommands={
- new:newProject,open:openProject,save:saveProject,saveAs:()=>saveProject(true),exportProject:()=>outFile((projectName||'Untitled')+'.pjstudio',new Blob([JSON.stringify(projectDocument())],{type:'application/vnd.pjstudio+json'})),share:shareProject,
- undo,redo,home:homeView,frame:frameSel,pan:()=>{document.querySelector('[data-tool="pan"]')?.click();},exportGlb:exportGLB,importGlb:()=>$('#glbPicker').click(),
- sphere:()=>add('Sphere',{name:'Sphere'}),cube:()=>add('Cube',{name:'Cube'}),jp:()=>add('JP Mark',{name:'JP Mark'}),delete:()=>sel&&remove(sel),
+ new:newProject,open:openProject,save:saveProject,saveAs:()=>saveProject(true),exportProject:()=>outFile((projectName||'Untitled')+'.pjstudio',new Blob([JSON.stringify(projectDocument())],{type:'application/vnd.pjstudio+json'})),share:shareProject,drive:()=>toast('Google Drive needs a Google OAuth web client ID and Drive API configuration for this site.'),
+ undo,redo,home:homeView,frame:frameSel,pan:()=>{panMode=!panMode;setProjectStatus(panMode?'Pan mode active':'Orbit mode active');$('#hint').textContent=panMode?'Pan mode: drag to move the view. Tap Pan again to orbit.':'Orbit mode: drag to rotate the view.';},exportGlb:exportGLB,importGlb:()=>$('#glbPicker').click(),
+ sphere:()=>add('Sphere',{name:'Sphere'}),cube:()=>add('Cube',{name:'Cube'}),jp:()=>toast('JP Mark geometry is being prepared for the object library.'),delete:()=>sel&&remove(sel),
  duplicate:()=>{if(sel){const n=add(sel.userData.kind,{name:sel.name+' copy',color:'#'+sel.material.color.getHexString(),p:[sel.position.x+.4,sel.position.y+.2,sel.position.z],r:[sel.rotation.x,sel.rotation.y,sel.rotation.z],s:sel.scale.toArray()});select(n);}},
  rename:()=>{if(sel){const n=prompt('Object name',sel.name);if(n){pushHistory('Rename');sel.name=n;select(sel);}}},
  sculpt:()=>document.querySelector('[data-tool="sculpt"]')?.click(),brush:()=>{$('#brushToggle')?.click();},mirror:()=>{sym=!sym;toast('Sculpt symmetry '+(sym?'on':'off'));},
