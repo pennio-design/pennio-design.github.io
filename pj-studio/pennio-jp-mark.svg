@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 194 222" role="img" aria-labelledby="title desc">
-<title id="title">PENNIO geometric serif JP ligature</title>
-<desc id="desc">A custom geometric serif monogram. The J descends from the shared stem into a curved left hook; the P rises from the same stem into a rounded bowl. A circular dot sits above the stem.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 194 204" role="img" aria-labelledby="title desc">
+<title id="title">PENNIO JP geometric serif mark</title>
+<desc id="desc">A geometric serif JP ligature traced from the studio mark construction, with a shared stem, rounded P counter, hooked J terminal and aligned dot.</desc>
 <g fill="#8F3F43">
-<path d="M42 44H86V158C86 190 68 208 38 208C20 208 8 201 0 187L18 174C23 183 30 188 39 188C56 188 64 177 64 158V64H42Z"/>
-<path fill-rule="evenodd" d="M64 44H132C171 44 194 66 194 100C194 134 171 156 132 156H108V136H130C157 136 171 124 171 100C171 76 157 64 130 64H86V44Z"/>
-<circle cx="73" cy="18" r="14"/>
+<path d="M42 40H86V154C86 186 68 204 38 204C20 204 8 197 0 183L18 170C23 179 30 184 39 184C56 184 64 173 64 154V60H42Z"/>
+<path fill-rule="evenodd" d="M64 40H132C171 40 194 62 194 96C194 130 171 152 132 152H108V132H130C157 132 171 119 171 96C171 73 157 60 130 60H64V40Z M108 80H130C146 80 152 86 152 96C152 106 146 112 130 112H108Z"/>
+<circle cx="73" cy="14" r="14"/>
 </g></svg>
