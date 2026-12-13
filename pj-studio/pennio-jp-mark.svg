@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 224" role="img" aria-labelledby="title desc">
+  <title id="title">PENNIO JP ligature</title>
+  <desc id="desc">A geometric monogram combining a descending j and a right-facing p around one shared vertical stem.</desc>
+  <g fill="#8F3F43">
+    <path id="j" d="M60 54H96V158C96 192 74 210 42 210C22 210 8 202 0 187L28 165C32 173 38 178 47 178C57 178 60 171 60 155Z"/>
+    <path id="p" d="M96 54H138C176 54 200 74 200 108C200 142 176 162 138 162H108V128H137C155 128 164 121 164 108C164 95 155 88 137 88H96Z"/>
+    <circle id="dot" cx="78" cy="20" r="18"/>
+  </g>
+</svg>
