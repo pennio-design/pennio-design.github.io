@@ -286,6 +286,29 @@ nav#ws button{min-height:30px!important;height:30px!important;padding-block:0!im
 #brushShelf .pill2{min-height:30px!important;padding:0 9px!important;font-size:11px!important}
 #brush,#lightPanel{position:fixed!important;z-index:20!important;overflow:auto!important;left:auto!important;right:calc(var(--sh-right,6px) + 212px)!important;width:236px!important;top:var(--sh-top,92px)!important;bottom:var(--sh-bot,44px)!important;max-height:none!important}
 }</style>
+
+<style id="v15-responsive-window-system">
+/* Responsive, user-adjustable workspace windows */
+:root{--win-edge:rgba(140,190,165,.62);--win-shadow:0 12px 34px rgba(0,0,0,.28)}
+.workspace-window{min-width:0;min-height:0;position:relative;box-sizing:border-box}
+.workspace-window .winbar{display:flex;align-items:center;gap:5px;min-height:34px;padding:3px 5px 3px 10px;background:color-mix(in srgb,var(--panel) 94%,transparent);border-bottom:1px solid var(--line);border-radius:inherit;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.workspace-window .winbar strong{font-size:12px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.workspace-window .winbar button{flex:none;min-width:32px;min-height:30px;padding:0 7px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:12px}
+.workspace-window .winbar .win-drag{cursor:grab;touch-action:none}
+.workspace-window .win-resize{display:none;position:absolute;right:2px;bottom:2px;width:24px;height:24px;z-index:8;border:0;background:linear-gradient(135deg,transparent 0 43%,var(--mut) 44% 49%,transparent 50% 60%,var(--mut) 61% 66%,transparent 67%);touch-action:none;cursor:nwse-resize}
+.workspace-window.floating-window{position:fixed!important;z-index:45!important;display:flex!important;flex-direction:column!important;left:var(--win-x,12px)!important;top:var(--win-y,90px)!important;right:auto!important;bottom:auto!important;width:var(--win-w,min( min(92vw,520px), calc(100vw - 24px)))!important;height:var(--win-h,min(68dvh,620px))!important;max-width:calc(100vw - 12px)!important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 18px)!important;min-width:min(220px,calc(100vw - 12px))!important;min-height:120px!important;overflow:hidden!important;border:1px solid var(--win-edge)!important;border-radius:14px!important;background:var(--panel)!important;box-shadow:var(--win-shadow)!important;resize:none!important}
+.workspace-window.floating-window>.winbar{flex:none;border-radius:13px 13px 0 0;cursor:grab}
+.workspace-window.floating-window>.win-content{flex:1 1 auto;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain}
+.workspace-window.floating-window .win-resize{display:block}
+.workspace-window.floating-window.maximized{left:6px!important;top:calc(env(safe-area-inset-top,0px) + 58px)!important;width:calc(100vw - 12px)!important;height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 70px)!important;max-width:none!important;max-height:none!important}
+.workspace-window.minimized{height:38px!important;min-height:38px!important}
+.workspace-window.minimized>.win-content,.workspace-window.minimized>.win-resize{display:none!important}
+.workspace-window.dragging{opacity:.96;box-shadow:0 18px 48px rgba(0,0,0,.38)!important}
+body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating-window,body>#rpanel.workspace-window.floating-window{position:fixed!important;left:var(--win-x,6px)!important;top:var(--win-y,74px)!important;right:auto!important;bottom:auto!important;width:var(--win-w,calc(100vw - 12px))!important;height:var(--win-h,min(66dvh,560px))!important;max-width:calc(100vw - 12px)!important;max-height:calc(100dvh - 70px)!important;z-index:65!important}
+@media(max-width:600px){.workspace-window.floating-window{left:6px!important;top:calc(env(safe-area-inset-top,0px) + 74px)!important;width:calc(100vw - 12px)!important;height:min(66dvh,560px)!important;max-height:calc(100dvh - 100px)!important}.workspace-window.floating-window.maximized{top:calc(env(safe-area-inset-top,0px) + 58px)!important;height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 70px)!important}}
+@media(orientation:landscape) and (max-height:520px){.workspace-window.floating-window{top:48px!important;height:calc(100dvh - 58px)!important;max-height:calc(100dvh - 58px)!important}.workspace-window .winbar{min-height:30px}}
+</style>
+
 </head>
 <body>
 <header>
@@ -2416,6 +2439,115 @@ html body #ws button.on{background:linear-gradient(135deg,var(--acc),color-mix(i
 @media (max-width:520px){#viewportControls button{min-height:28px;padding:0 7px;font-size:10px}#viewportControls .vp-group{gap:2px}}
 body.classic #viewportControls{display:none!important}
 </style>
+
+<style id="v14-flexible-viewport-fix">
+/* v14: the canvas owns the available space; no saved desktop dock may narrow it on phones. */
+#shell{width:100%;max-width:100%;min-width:0;min-height:0;align-content:stretch;overflow:hidden}
+#shell>#main{min-width:0!important;min-height:0!important;width:100%;max-width:100%;height:100%;overflow:hidden}
+#shell>#main>canvas#cv{display:block;width:100%;height:100%;min-width:0;min-height:0;touch-action:none}
+#shell>#side,#shell>#rpanel{min-width:0;min-height:0;overflow:hidden}
+#viewportControls{max-width:calc(100% - 12px);min-width:0}
+#viewportControls .vp-group{min-width:0;max-width:100%;overscroll-behavior-x:contain}
+#viewportControls button{touch-action:manipulation}
+@media (max-width:760px){
+  body{width:100%;overflow:hidden}
+  #shell{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) auto auto auto!important;grid-template-areas:"head" "view" "extra" "tl" "tools"!important;gap:4px!important;padding:4px!important}
+  #shell>#vhead{grid-area:head;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+  #shell>#main{grid-area:view;min-width:0!important;min-height:0!important;max-width:100%!important;width:100%!important;position:relative}
+  #shell>#extra{grid-area:extra;min-width:0;max-width:100%;max-height:25dvh;overflow:auto;overscroll-behavior:contain}
+  #shell>#tl{grid-area:tl;min-width:0;max-width:100%;overflow:hidden}
+  #shell>#dock{grid-area:tools;display:flex!important;flex-direction:row!important;min-width:0;max-width:100%;width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain}
+  #shell>#dock button{flex:1 0 48px!important;min-width:48px!important;min-height:44px!important;width:auto!important}
+  #shell>#rpanel{display:none!important}
+  #shell[data-viewport-layout="single"]{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) auto auto auto!important;grid-template-areas:"head" "view" "extra" "tl" "tools"!important}
+  #shell[data-viewport-layout="single"]>#side{display:none!important}
+  #shell[data-viewport-layout="right"]{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) minmax(112px,22dvh) auto auto!important;grid-template-areas:"head" "view" "split" "extra" "tools"!important}
+  #shell[data-viewport-layout="right"]>#side{grid-area:split;display:flex!important;flex-direction:row!important;width:100%!important;height:100%!important;min-height:0;max-height:22dvh;overflow:hidden}
+  #shell[data-viewport-layout="right"]>#side .view{display:flex!important;flex:1 1 0;min-width:0;min-height:0}
+  #shell[data-viewport-layout="bottom"]{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) minmax(140px,30dvh) auto auto!important;grid-template-areas:"head" "view" "split" "extra" "tools"!important}
+  #shell[data-viewport-layout="bottom"]>#side{grid-area:split;display:flex!important;flex-direction:row!important;width:100%!important;height:100%!important;min-height:0;max-height:30dvh;overflow:hidden}
+  #shell[data-viewport-layout="bottom"]>#side .view{display:flex!important;flex:1 1 0;min-width:0;min-height:0}
+  #shell[data-viewport-layout="quad"]{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) minmax(120px,27dvh) auto auto!important;grid-template-areas:"head" "view" "split" "extra" "tools"!important}
+  #shell[data-viewport-layout="quad"]>#side{grid-area:split;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:minmax(0,1fr)!important;gap:3px;width:100%!important;height:100%!important;min-height:0;max-height:27dvh;overflow:hidden}
+  #shell[data-viewport-layout="quad"]>#side .view{display:flex!important;min-width:0;min-height:0}
+  #shell[data-viewport-layout="quad"]>#side .view header{min-height:22px!important;padding:0 3px!important;font-size:9px!important}
+  #viewportControls{position:absolute!important;top:5px!important;left:5px!important;right:5px!important;bottom:auto!important;align-items:stretch!important;flex-direction:column!important;gap:3px!important;max-width:calc(100% - 10px)!important;overflow:hidden}
+  #viewportControls .vp-group{width:max-content;max-width:100%!important;overflow-x:auto!important;flex-wrap:nowrap!important;padding:2px!important;background:color-mix(in srgb,var(--panel) 86%,transparent)!important;backdrop-filter:blur(8px)}
+  #viewportControls button{min-height:28px!important;padding:0 7px!important;font-size:10px!important}
+  #shell[data-viewport-layout="single"] #viewportControls{max-width:calc(100% - 10px)!important}
+  #shell>#main #projectToolbar{max-width:calc(100% - 12px);overflow-x:auto}
+}
+@media (min-width:761px){
+  #shell[data-viewport-layout="single"]{grid-template-columns:60px minmax(0,1fr)!important;grid-template-areas:"tools head" "tools view" "tools extra" "tl tl"!important}
+  #shell[data-viewport-layout="single"]>#side{display:none!important}
+  #shell[data-viewport-layout="right"]>#side{min-width:0;min-height:0}
+}
+</style>
+<script id="v14-viewport-layout-state">
+(()=>{
+  const shell=document.getElementById('shell'),main=document.getElementById('main'),side=document.getElementById('side');
+  if(!shell||!main)return;
+  const valid=['single','right','bottom','quad'];
+  const read=()=>{try{const v=localStorage.getItem('pj-viewport-layout');return valid.includes(v)?v:'single'}catch(e){return 'single'}};
+  const apply=mode=>{
+    mode=valid.includes(mode)?mode:'single';
+    shell.dataset.viewportLayout=mode;
+    document.documentElement.dataset.viewportLayout=mode;
+    document.body.classList.toggle('solo',mode==='single');
+    if(side&&main.parentElement===shell&&side.parentElement!==shell)main.after(side);
+    shell.querySelectorAll('#viewportControls [data-vplayout]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vplayout===mode)));
+    requestAnimationFrame(()=>{
+      window.dispatchEvent(new Event('resize'));
+      if(window.ResizeObserver&&main){main.getBoundingClientRect();}
+    });
+  };
+  apply(read());
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('#viewportControls [data-vplayout]');
+    if(!b)return;
+    const mode=b.dataset.vplayout;
+    requestAnimationFrame(()=>{apply(mode);try{localStorage.setItem('pj-viewport-layout',mode)}catch(err){}});
+  },true);
+  if(window.matchMedia){const mq=matchMedia('(max-width:760px)');const sync=()=>{document.body.classList.toggle('compact-viewport',mq.matches);window.dispatchEvent(new Event('resize'));};mq.addEventListener?mq.addEventListener('change',sync):mq.addListener(sync);sync();}
+  window.addEventListener('orientationchange',()=>setTimeout(()=>{apply(shell.dataset.viewportLayout||read());},180));
+})();
+</script>
+
+
+<script id="v15-responsive-window-manager">
+(()=>{
+ const $=s=>document.querySelector(s),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));let z=60;
+ const specs=[['#sheet','Scene & Properties'],['#bay','Editor'],['#rpanel','Inspector'],['#toolPanels','Tool Settings'],['#graph','Graph Editor']];
+ function make(el,label){if(!el||el.dataset.windowReady)return;el.dataset.windowReady='1';el.classList.add('workspace-window');
+  const bar=document.createElement('div');bar.className='winbar';
+  const grip=document.createElement('strong');grip.className='win-drag';grip.textContent=label;grip.title='Drag to move window';
+  const float=document.createElement('button');float.type='button';float.textContent='Float';float.title='Detach as a movable window';float.setAttribute('aria-label','Float panel');
+  const min=document.createElement('button');min.type='button';min.textContent='−';min.title='Minimise panel';
+  const max=document.createElement('button');max.type='button';max.textContent='□';max.title='Maximise or restore panel';
+  const close=document.createElement('button');close.type='button';close.textContent='×';close.title='Return panel to its dock';
+  bar.append(grip,float,min,max,close);
+  const content=document.createElement('div');content.className='win-content';
+  const keep=[...el.childNodes];keep.forEach(n=>content.append(n));el.append(bar,content);
+  const resize=document.createElement('div');resize.className='win-resize';resize.setAttribute('aria-label','Resize window');el.append(resize);
+  let prior=null,drag=null,size=null;
+  const floating=()=>el.classList.contains('floating-window');
+  const setFloat=()=>{if(floating())return;prior={parent:el.parentNode,next:el.nextSibling,style:el.getAttribute('style')};const r=el.getBoundingClientRect();document.body.append(el);el.classList.add('floating-window');el.style.setProperty('--win-x',clamp(r.left,6,innerWidth-220)+'px');el.style.setProperty('--win-y',clamp(r.top,56,innerHeight-130)+'px');el.style.setProperty('--win-w',clamp(r.width||Math.min(440,innerWidth-16),220,innerWidth-12)+'px');el.style.setProperty('--win-h',clamp(r.height||Math.min(innerHeight*.66,580),130,innerHeight-70)+'px');float.textContent='Dock';el.style.zIndex=String(++z);dispatchEvent(new Event('resize'));};
+  const dock=()=>{if(!floating())return;el.classList.remove('floating-window','maximized','minimized');if(prior?.parent?.isConnected){prior.parent.insertBefore(el,prior.next?.parentNode===prior.parent?prior.next:null);if(prior.style===null)el.removeAttribute('style');else el.setAttribute('style',prior.style);}else{el.style.removeProperty('--win-x');el.style.removeProperty('--win-y');el.style.removeProperty('--win-w');el.style.removeProperty('--win-h');}prior=null;float.textContent='Float';dispatchEvent(new Event('resize'));};
+  float.onclick=()=>floating()?dock():setFloat();close.onclick=dock;
+  min.onclick=()=>{if(!floating())setFloat();el.classList.toggle('minimized');min.textContent=el.classList.contains('minimized')?'+':'−';};
+  max.onclick=()=>{if(!floating())setFloat();el.classList.toggle('maximized');};
+  const start=(e,mode)=>{if(!floating()||e.button!==0)return;e.preventDefault();el.style.zIndex=String(++z);const r=el.getBoundingClientRect();drag={mode,x:e.clientX,y:e.clientY,l:r.left,t:r.top,w:r.width,h:r.height};el.classList.add('dragging');(e.currentTarget).setPointerCapture?.(e.pointerId);};
+  grip.addEventListener('pointerdown',e=>start(e,'move'));
+  resize.addEventListener('pointerdown',e=>start(e,'resize'));
+  const move=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(drag.mode==='move'){el.style.setProperty('--win-x',clamp(drag.l+dx,0,innerWidth-100)+'px');el.style.setProperty('--win-y',clamp(drag.t+dy,0,innerHeight-48)+'px');}else{el.classList.remove('maximized');el.style.setProperty('--win-w',clamp(drag.w+dx,220,innerWidth-12)+'px');el.style.setProperty('--win-h',clamp(drag.h+dy,130,innerHeight-60)+'px');}};
+  const end=()=>{drag=null;el.classList.remove('dragging');};
+  bar.addEventListener('pointermove',move);bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end);resize.addEventListener('pointermove',move);resize.addEventListener('pointerup',end);resize.addEventListener('pointercancel',end);
+ }
+ function scan(){specs.forEach(([s,n])=>make($(s),n));}
+ scan();new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
+ window.addEventListener('resize',()=>document.querySelectorAll('.workspace-window.floating-window').forEach(el=>{const r=el.getBoundingClientRect();if(r.right>innerWidth)el.style.setProperty('--win-x',Math.max(0,innerWidth-r.width-6)+'px');if(r.bottom>innerHeight)el.style.setProperty('--win-y',Math.max(48,innerHeight-r.height-6)+'px');}));
+})();
+</script>
 
 </body>
 </html>
