@@ -1212,17 +1212,17 @@ function shade(mode,draw){if(mode==='Material')return draw();const swap=[];
   draw();swap.forEach(([o,m])=>o.material=m);}
 function shadeButton(host,v){const b=document.createElement('button');b.type='button';b.className='shade';b.textContent=v.mode;b.setAttribute('aria-label','Change shading');b.onclick=()=>{const was=v.mode;v.mode=SHADES[(SHADES.indexOf(v.mode)+1)%SHADES.length];b.textContent=v.mode;if(v===mainView){if(v.mode==='Rendered')setRenderedState(true);else if(was==='Rendered')setRenderedState(false);flags();}};host.append(b);}
 const mainView={mode:'Material'};shadeButton(main,mainView);
-const views=[['Front',0,1],['Close-up',.35,.5]].map(([name,yaw,zoom])=>{
+const views=[['Front',0,0],['Right',Math.PI/2,0],['Top',0,Math.PI/2]].map(([name,yaw,pitch])=>{
   const el=document.createElement('section');el.className='view';el.innerHTML='<header><span>'+name+'</span></header><canvas aria-label="'+name+' view"></canvas>';side.append(el);
-  const c=el.querySelector('canvas'),v={c,yaw,zoom,mode:name==='Front'?'Solid':'Material',r:new THREE.WebGLRenderer({canvas:c,antialias:true}),cam:new THREE.PerspectiveCamera(35,1,.02,3000),w:0,h:0,x:null};
-  shadeButton(el.firstChild,v);c.onpointerdown=e=>{v.x=e.clientX;c.setPointerCapture(e.pointerId);};c.onpointermove=e=>{if(v.x!==null){v.yaw-=(e.clientX-v.x)*.01;v.x=e.clientX;}};c.onpointerup=c.onpointercancel=()=>v.x=null;return v;});
+  const c=el.querySelector('canvas'),v={c,yaw,pitch,zoom:1,mode:'Solid',r:new THREE.WebGLRenderer({canvas:c,antialias:true}),cam:new THREE.PerspectiveCamera(35,1,.02,3000),w:0,h:0,x:null,y:null};
+  shadeButton(el.firstChild,v);c.onpointerdown=e=>{v.x=e.clientX;v.y=e.clientY;c.setPointerCapture(e.pointerId);};c.onpointermove=e=>{if(v.x!==null){v.yaw-=(e.clientX-v.x)*.01;v.pitch=THREE.MathUtils.clamp(v.pitch-(e.clientY-v.y)*.01,-1.52,1.52);v.x=e.clientX;v.y=e.clientY;}};c.onpointerup=c.onpointercancel=()=>{v.x=v.y=null;};return v;});
 const bounds=new THREE.Box3(),mid=new THREE.Vector3(),size=new THREE.Vector3();
 let paintN=0;function paint(){shade(mainView.mode,()=>renderer.render(scene,cam));
   if(!side.offsetParent||(!playing&&++paintN%4))return;bounds.makeEmpty();if(typeof rig!=='undefined'&&rig&&rig.root.visible&&rig.root.parent)bounds.expandByObject(rig.root);else if(sel&&sel.visible)bounds.expandByObject(sel);else objs.forEach(o=>o.visible&&bounds.expandByObject(o));
   if(bounds.isEmpty())bounds.setFromCenterAndSize(mid.set(0,.6,0),size.set(1,1,1));bounds.getCenter(mid);const rad=bounds.getSize(size).length()/2;
   const helpers=[grid,box,gz],was=helpers.map(o=>o.visible);helpers.forEach(o=>o.visible=false);
   views.forEach(v=>{const w=v.c.clientWidth,h=v.c.clientHeight;if(!w||!h)return;if(w!==v.w||h!==v.h){v.w=w;v.h=h;v.r.setPixelRatio(Math.min(devicePixelRatio,1.5));v.r.setSize(w,h,false);v.cam.aspect=w/h;v.cam.updateProjectionMatrix();}
-    const d=rad*3.6*v.zoom/Math.min(1,v.cam.aspect);v.cam.position.set(mid.x+Math.sin(v.yaw)*d,mid.y,mid.z+Math.cos(v.yaw)*d);v.cam.lookAt(mid);v.r.setClearColor(renderer.getClearColor(new THREE.Color()));shade(v.mode,()=>v.r.render(scene,v.cam));});
+    const d=rad*3.6*v.zoom/Math.min(1,v.cam.aspect),cp=Math.cos(v.pitch);v.cam.position.set(mid.x+Math.sin(v.yaw)*cp*d,mid.y+Math.sin(v.pitch)*d,mid.z+Math.cos(v.yaw)*cp*d);v.cam.lookAt(mid);v.cam.updateMatrixWorld();v.r.setClearColor(renderer.getClearColor(new THREE.Color()));shade(v.mode,()=>v.r.render(scene,v.cam));});
   helpers.forEach((o,i)=>o.visible=was[i]);}
 /* workspace tabs */
 const ws=document.createElement('nav');ws.id='ws';ws.setAttribute('aria-label','Workspaces');area.before(ws);
@@ -2000,6 +2000,17 @@ addEventListener('load',()=>setTimeout(()=>{
  grip.onpointerup=grip.onpointercancel=()=>{if(g){g=null;if(BD.mode==='auto')bdRender(RUI.list);}};
  const q=new URLSearchParams(location.search).get('drive');if(q)setTimeout(async()=>{if(await dlg('Open the shared project from Google Drive?')){await driveOpen(q);history.replaceState(null,'',location.pathname);}},900);
 },450));
+/* v12.1: viewport layouts and camera presets, embedded in the canvas workspace */
+const vpbar=document.createElement('div');vpbar.id='viewportControls';vpbar.setAttribute('aria-label','Viewport layout and view presets');
+vpbar.innerHTML='<div class="vp-group" aria-label="Workspace layout"><button type="button" data-vplayout="single" aria-pressed="true" title="Single viewport">Single</button><button type="button" data-vplayout="right" aria-pressed="false" title="Split left and right">Split ↔</button><button type="button" data-vplayout="bottom" aria-pressed="false" title="Split top and bottom">Split ↕</button><button type="button" data-vplayout="quad" aria-pressed="false" title="Four viewports">Quad</button></div><div class="vp-group" aria-label="Camera presets"><button type="button" data-vpcam="perspective" aria-pressed="true">Persp</button><button type="button" data-vpcam="front">Front</button><button type="button" data-vpcam="right">Right</button><button type="button" data-vpcam="top">Top</button><button type="button" data-vpcam="left">Left</button><button type="button" data-vpcam="back">Back</button></div>';
+main.append(vpbar);
+let vpLayout='single';try{vpLayout=localStorage.getItem('pj-viewport-layout')||'single';}catch(e){}
+function setViewportLayout(mode){if(!['single','right','bottom','quad'].includes(mode))mode='single';vpLayout=mode;const host=main.parentElement;if(host&&host.id==='shell'&&side.parentElement!==host)main.after(side);area.dataset.viewportLayout=mode;if(host)host.dataset.viewportLayout=mode;document.body.classList.toggle('solo',mode==='single');vpbar.querySelectorAll('[data-vplayout]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vplayout===mode)));try{localStorage.setItem('pj-viewport-layout',mode);}catch(e){}requestAnimationFrame(()=>{dispatchEvent(new Event('resize'));paint();});}
+vpbar.querySelectorAll('[data-vplayout]').forEach(b=>b.addEventListener('click',()=>setViewportLayout(b.dataset.vplayout)));
+const cameraPresets={perspective:[.7,1.1],front:[0,Math.PI/2],back:[Math.PI,Math.PI/2],right:[Math.PI/2,Math.PI/2],left:[-Math.PI/2,Math.PI/2],top:[orb.th,.001]};
+function setCameraPreset(name){const v=cameraPresets[name];if(!v)return;vt={th:v[0],ph:v[1]};vpbar.querySelectorAll('[data-vpcam]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vpcam===name)));toast(name==='perspective'?'Perspective view':name[0].toUpperCase()+name.slice(1)+' view');}
+vpbar.querySelectorAll('[data-vpcam]').forEach(b=>b.addEventListener('click',()=>setCameraPreset(b.dataset.vpcam)));
+setViewportLayout(vpLayout);addEventListener('load',()=>setTimeout(()=>setViewportLayout(vpLayout),650));
 /* ===== end v11 ===== */
 
 
@@ -2347,5 +2358,64 @@ html body #ws button.on{background:linear-gradient(135deg,var(--acc),color-mix(i
 #toast{background:var(--acc);color:var(--accink);font-weight:700;box-shadow:0 6px 20px #0005}
 .menu-pop button{transition:background .12s}
 </style>
+
+<style id="viewport-layout-presets">
+#viewportControls{position:absolute;z-index:8;top:8px;right:8px;left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:5px;max-width:calc(100% - 16px);pointer-events:none}
+#viewportControls .vp-group{display:flex;gap:3px;max-width:100%;padding:3px;background:color-mix(in srgb,var(--panel) 90%,transparent);border:1px solid var(--line);border-radius:10px;box-shadow:0 3px 14px #0002;overflow-x:auto;pointer-events:auto;scrollbar-width:none}
+#viewportControls button{flex:none;min-height:30px;padding:0 9px;border-radius:7px;font-size:11px;white-space:nowrap;color:var(--mut)}
+#viewportControls button[aria-pressed=true]{background:var(--acc);color:var(--accink);font-weight:700}
+#area[data-viewport-layout="single"] #side,#shell[data-viewport-layout="single"] #side{display:none!important}
+#area[data-viewport-layout="right"]{flex-direction:row!important}
+#area[data-viewport-layout="right"]>#main{flex:1 1 0!important;width:auto!important;height:auto!important;min-width:0}
+#area[data-viewport-layout="right"]>#side{display:flex!important;flex:0 0 clamp(180px,28%,360px)!important;width:auto!important;height:auto!important;min-width:0;flex-direction:column!important}
+#area[data-viewport-layout="right"] #side .view:not(:first-child){display:none!important}
+#area[data-viewport-layout="bottom"]{flex-direction:column!important}
+#area[data-viewport-layout="bottom"]>#main{flex:1 1 0!important;width:auto!important;height:auto!important;min-height:0}
+#area[data-viewport-layout="bottom"]>#side{display:flex!important;flex:0 0 clamp(120px,28%,260px)!important;width:auto!important;height:auto!important;min-height:0;flex-direction:row!important}
+#area[data-viewport-layout="bottom"] #side .view:not(:first-child){display:none!important}
+#area[data-viewport-layout="quad"]{flex-direction:row!important}
+#area[data-viewport-layout="quad"]>#main{flex:1 1 0!important;width:auto!important;height:auto!important;min-width:0}
+#area[data-viewport-layout="quad"]>#side{display:grid!important;flex:1 1 0!important;width:auto!important;height:auto!important;min-width:0;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:5px}
+#area[data-viewport-layout="quad"] #side .view{display:flex!important;min-width:0;min-height:0}
+#area[data-viewport-layout="quad"] #side .view header{min-height:26px;font-size:11px}
+
+#area[data-viewport-layout="quad"] #side{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(3,minmax(0,1fr))}
+
+#shell[data-viewport-layout="single"] #side{display:none!important}
+#shell[data-viewport-layout="right"]{grid-template-columns:60px minmax(0,1fr) clamp(190px,28%,360px)!important;grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"tools head head" "tools view split" "tools extra split" "tl tl tl"!important}
+#shell[data-viewport-layout="right"]>#side{grid-area:split;display:flex!important;position:static!important;width:auto!important;height:auto!important;min-width:0;flex-direction:column!important}
+#shell[data-viewport-layout="right"] #side .view:not(:first-child){display:none!important}
+#shell[data-viewport-layout="bottom"]{grid-template-columns:60px minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) minmax(110px,28%) auto auto;grid-template-areas:"tools head" "tools view" "tools split" "extra extra" "tl tl"!important}
+#shell[data-viewport-layout="bottom"]>#side{grid-area:split;display:flex!important;position:static!important;width:auto!important;height:auto!important;min-height:0;flex-direction:row!important}
+#shell[data-viewport-layout="bottom"] #side .view:not(:first-child){display:none!important}
+#shell[data-viewport-layout="quad"]{grid-template-columns:60px minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"tools head head" "tools view split" "tools extra extra" "tl tl tl"!important}
+#shell[data-viewport-layout="quad"]>#side{grid-area:split;display:grid!important;position:static!important;width:auto!important;height:auto!important;min-width:0;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(3,minmax(0,1fr));gap:4px}
+#shell[data-viewport-layout="quad"] #side .view{display:flex!important;min-height:0;min-width:0}
+#shell[data-viewport-layout="quad"] #side .view header{min-height:25px;font-size:11px}
+
+@media (max-aspect-ratio:1/1){
+ #shell[data-viewport-layout="right"]{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) minmax(110px,29%) auto auto;grid-template-areas:"head" "view" "split" "extra" "tools"!important}
+ #shell[data-viewport-layout="right"]>#side{flex-direction:row!important}
+ #shell[data-viewport-layout="bottom"]{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) minmax(110px,29%) auto auto;grid-template-areas:"head" "view" "split" "extra" "tools"!important}
+ #shell[data-viewport-layout="bottom"]>#side{flex-direction:row!important}
+ #shell[data-viewport-layout="quad"]{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) minmax(100px,35%) auto auto;grid-template-areas:"head" "view" "split" "extra" "tools"!important}
+ #shell[data-viewport-layout="quad"]>#side{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}
+ #shell[data-viewport-layout="quad"] #side .view header{min-height:20px;font-size:9px}
+
+ #viewportControls{left:6px;right:6px;top:6px;align-items:flex-start}
+ #viewportControls .vp-group{max-width:100%}
+ #area[data-viewport-layout="right"]{flex-direction:column!important}
+ #area[data-viewport-layout="right"]>#side{flex:0 0 29%!important;width:auto!important;height:auto!important;flex-direction:row!important}
+ #area[data-viewport-layout="bottom"]>#side{flex-basis:29%!important}
+ #area[data-viewport-layout="quad"]{flex-direction:column!important}
+ #area[data-viewport-layout="quad"]>#main{flex:1 1 0!important;min-height:0}
+ #area[data-viewport-layout="quad"]>#side{flex:1 1 0!important;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}
+ #area[data-viewport-layout="quad"] #side .view:nth-child(3){display:flex!important}
+ #area[data-viewport-layout="quad"] #side .view header{min-height:22px;padding:0 3px;font-size:10px}
+}
+@media (max-width:520px){#viewportControls button{min-height:28px;padding:0 7px;font-size:10px}#viewportControls .vp-group{gap:2px}}
+body.classic #viewportControls{display:none!important}
+</style>
+
 </body>
 </html>
