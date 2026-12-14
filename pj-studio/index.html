@@ -1,4 +1,3 @@
-```html
 <!doctype html>
 <html lang="en">
 <head>
@@ -357,6 +356,8 @@ body.solo #side{display:none}
     <button data-command="home">Home view</button>
     <button data-command="frame">Frame selection</button>
     <button data-command="pan">Pan mode</button>
+    <button data-command="floor">Toggle floor grid</button>
+    <button data-command="split">Toggle split view</button>
     <button data-command="matcap">Cycle MatCap</button>
     <button data-command="lighting">Lighting setup</button>
   </section>
@@ -2618,6 +2619,7 @@ body.solo #side{display:none}
     ['Front', () => snapView('z'), '#5aa0ff'],
     ['Right', () => snapView('x'), '#ff5a6a'],
     ['Top', () => snapView('y'), '#6ee27a'],
+    ['Floor', function () { grid.visible = !grid.visible; this.setAttribute('aria-pressed', String(grid.visible)); toast(grid.visible ? 'Floor grid shown' : 'Floor grid hidden'); }],
     ['Ortho', function () { toggleOrtho(this); }],
     ['Snap', function () { snap = !snap; this.setAttribute('aria-pressed', String(snap)); }],
     ['Wire', function () { wire = !wire; objs.forEach(o => o.material.wireframe = wire); flags(); this.setAttribute('aria-pressed', String(wire)); }]
@@ -2626,6 +2628,7 @@ body.solo #side{display:none}
     b.className = 'nv'; b.textContent = l;
     if (c) b.style.borderColor = c;
     if (['Snap', 'Wire', 'Ortho', 'Pan'].includes(l)) b.setAttribute('aria-pressed', 'false');
+    if (l === 'Floor') { b.dataset.floorBtn = '1'; b.setAttribute('aria-pressed', 'true'); }
     b.onclick = fn;
     nv.appendChild(b);
   });
@@ -3018,7 +3021,7 @@ body.solo #side{display:none}
   const bounds = new THREE.Box3(), mid = new THREE.Vector3(), size = new THREE.Vector3();
   function paint() {
     shade(mainView.mode, () => renderer.render(scene, cam));
-    if (!side.offsetParent) return;
+    if (document.body.classList.contains('solo') || side.clientWidth === 0 || side.clientHeight === 0) return;
     bounds.makeEmpty();
     if (rig && rig.root.visible && rig.root.parent) bounds.expandByObject(rig.root);
     else if (sel && sel.visible) bounds.expandByObject(sel);
@@ -3035,8 +3038,10 @@ body.solo #side{display:none}
       const d = rad * 3.6 * v.zoom / Math.min(1, v.cam.aspect);
       v.cam.position.set(mid.x + Math.sin(v.yaw) * d, mid.y, mid.z + Math.cos(v.yaw) * d);
       v.cam.lookAt(mid);
+      v.cam.updateMatrix();
+      v.cam.updateMatrixWorld();
       v.r.setClearColor(renderer.getClearColor(new THREE.Color()));
-      shade(v.mode, () => v.r.render(v.cam, v.cam));
+      shade(v.mode, () => v.r.render(scene, v.cam));
     });
     helpers.forEach((o, i) => o.visible = was[i]);
   }
@@ -3055,7 +3060,13 @@ body.solo #side{display:none}
     ws.append(b);
   });
   const split = document.createElement('button'); split.type = 'button'; split.textContent = 'Split view'; split.setAttribute('aria-pressed', 'true');
-  split.onclick = () => { const off = document.body.classList.toggle('solo'); split.setAttribute('aria-pressed', String(!off)); };
+  function toggleSplitView() {
+    if (sheet.classList.contains('on')) closeSheet();
+    const off = document.body.classList.toggle('solo');
+    split.setAttribute('aria-pressed', String(!off));
+    toast(off ? 'Split view off' : 'Split view on');
+  }
+  split.onclick = toggleSplitView;
   ws.append(split);
 
   /* Theme Skins & Export Popover */
@@ -3134,6 +3145,13 @@ body.solo #side{display:none}
     home: homeView,
     frame: frameSel,
     pan: () => { panMode = !panMode; toast(panMode ? 'Pan mode active' : 'Orbit mode active'); },
+    floor: () => {
+      grid.visible = !grid.visible;
+      const fb = document.querySelector('[data-floor-btn]');
+      if (fb) fb.setAttribute('aria-pressed', String(grid.visible));
+      toast(grid.visible ? 'Floor grid shown' : 'Floor grid hidden');
+    },
+    split: toggleSplitView,
     exportGlb: () => exportScene('glb'),
     importGlb: () => $('#glbPicker').click(),
     sphere: () => add('Sphere', { name: 'Sphere' }),
@@ -3332,4 +3350,3 @@ body.solo #side{display:none}
 </script>
 </body>
 </html>
-```
