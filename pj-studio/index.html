@@ -236,6 +236,36 @@ body>header button{white-space:nowrap}
 @media (max-aspect-ratio:1/1){body:has(#sheet.on) #side{display:none}body:has(#sheet.on) #area>#main{flex:none;height:46%}#area>#sheet{height:54%;max-height:54%}}
 #play[data-on]::before{display:block;margin:auto}
 </style>
+<style id="docked">
+#stage{flex:1;min-height:0;display:grid;gap:4px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-areas:"nav" "opts" "view" "brush" "dock"}
+#stage>#main{grid-area:view;min-height:0;border-radius:8px;border:1px solid var(--line)}
+#stage>#nav,#stage>#opts,#stage>#dock,#stage>#brush{background:var(--panel);border:1px solid var(--line);border-radius:8px;min-width:0;min-height:0}
+#stage>#nav{grid-area:nav;position:static;transform:none;flex-direction:row;overflow:auto;max-height:none;padding:3px;gap:3px}
+#stage>#nav button{flex:none;width:auto;min-width:44px;height:36px;padding:0 8px}
+#opts{grid-area:opts;display:flex;align-items:center;gap:4px;padding:3px;overflow-x:auto}
+#opts>*{flex:none}
+#opts>.shade,#opts>#renderQuick,#opts>#brushToggle{position:static;min-height:36px;height:36px}
+#opts>#renderQuick{width:40px;border-radius:8px}
+#opts>#matcapBar{position:static;overflow:visible;padding:0}
+#stage>#dock{grid-area:dock;position:static;display:flex;flex-direction:row;height:auto;max-height:none;padding:3px;gap:2px;overflow:auto}
+#stage>#dock button{flex:1 0 44px;width:auto;min-height:48px}
+#stage>#brush{grid-area:brush;position:static;max-height:26vh;overflow:auto}
+#side{height:24%}
+#exports{position:absolute;right:8px;top:100%;z-index:40;width:250px;padding:6px;border-radius:12px;background:var(--panel);border:1px solid var(--line);box-shadow:0 12px 32px #0006}
+#exports[hidden]{display:none}
+#exports button{display:block;width:100%;min-height:44px;padding:0 10px;border-radius:8px;text-align:left;font-size:13px}
+#exports button:hover,#exports button:active{background:var(--bg)}
+@media (max-width:480px){body>header{gap:2px;padding-inline:4px}body>header .studio-mark{width:22px}body>header .ib,body>header #undo,body>header #redo{width:40px}body>header #sub{display:none}}
+@media (max-aspect-ratio:1/1){body:has(#sheet.on) #area>#stage{flex:none;height:46%;grid-template-rows:minmax(0,1fr);grid-template-areas:"view"}body:has(#sheet.on) #stage>:not(#main){display:none}}
+@media (min-aspect-ratio:1/1){
+#stage{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"opts opts opts" "dock view nav" "dock brush nav"}
+#stage>#dock{flex-direction:column}#stage>#dock button{flex:none;width:50px;min-height:44px}
+#stage>#nav{flex-direction:column}
+#side{height:auto;width:28%}
+body:has(#sheet.on) #area{padding-right:calc(min(380px,46%) + 10px)}body:has(#sheet.on) #side{display:none}
+#area>#sheet{width:min(380px,46%);left:auto}
+}
+</style>
 </head>
 <body>
 <header>
@@ -306,6 +336,9 @@ body>header button{white-space:nowrap}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/OBJExporter.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/STLExporter.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/PLYExporter.js"></script>
 <script>
 (function(){
 const $=s=>document.querySelector(s), clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -837,7 +870,14 @@ if not any(o.type == "LIGHT" for o in sc.objects):
 print("P&J scene ready:", len(sc.objects), "objects,", len(acts), "actions")
 `;
 $('#undo').onclick=undo;$('#redo').onclick=redo;historyLabel();addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&! /INPUT|TEXTAREA/.test(e.target.tagName)){if(e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}else if(e.key.toLowerCase()==='y'){e.preventDefault();redo();}}});
-async function outFile(name,data){try{const d=await claude.use('downloads');if(d){await d.save({filename:name,data});toast('Saved '+name);return;}}catch(e){if(e&&e.code==='declined'){toast('Save cancelled');return;}}
+function zipOne(name,data){const enc=new TextEncoder(),n=enc.encode(name),d=typeof data==='string'?enc.encode(data):new Uint8Array(data.buffer||data);
+  let c=~0;for(let i=0;i<d.length;i++){c^=d[i];for(let k=0;k<8;k++)c=(c>>>1)^(0xEDB88320&-(c&1));}c=~c>>>0;
+  const h=(len,f)=>{const b=new Uint8Array(len),v=new DataView(b.buffer);f(v);return b;},z=d.length,l=n.length;
+  const a=h(30,v=>{v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint32(14,c,true);v.setUint32(18,z,true);v.setUint32(22,z,true);v.setUint16(26,l,true);});
+  const m=h(46,v=>{v.setUint32(0,0x02014b50,true);v.setUint16(4,20,true);v.setUint16(6,20,true);v.setUint32(16,c,true);v.setUint32(20,z,true);v.setUint32(24,z,true);v.setUint16(28,l,true);});
+  const e=h(22,v=>{v.setUint32(0,0x06054b50,true);v.setUint16(8,1,true);v.setUint16(10,1,true);v.setUint32(12,46+l,true);v.setUint32(16,30+l+z,true);});
+  return new Blob([a,n,d,m,n,e]);}
+async function outFile(name,data){try{const d=await claude.use('downloads');if(d){if(!/\.(txt|json|md|svg|png|stl|zip|pdf|csv|html)$/i.test(name)){data=zipOne(name,data);name+='.zip';}await d.save({filename:name,data});toast('Saved '+name);return;}}catch(e){if(e&&e.code==='declined'){toast('Save cancelled');return;}}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Sent '+name+' to your downloads');}
 function clips(){const T=[],Q=r=>new THREE.Quaternion().setFromEuler(new THREE.Euler(r[0],r[1],r[2])).toArray();
   objs.forEach(o=>{const k=o.userData.keys;if(k.length<2||!o.visible)return;const t=k.map(x=>x.f/FPS);
@@ -845,11 +885,29 @@ function clips(){const T=[],Q=r=>new THREE.Quaternion().setFromEuler(new THREE.E
   if(rig&&rig.keys.length>1){const t=rig.keys.map(x=>x.f/FPS);for(const n in J)T.push(new THREE.QuaternionKeyframeTrack(J[n].name+'.quaternion',t,rig.keys.flatMap(x=>Q(x.j[n]||[0,0,0]))));
     T.push(new THREE.VectorKeyframeTrack(rig.hips.name+'.position',t,rig.keys.flatMap(x=>[rig.hips.position.x,rig.base+x.h,rig.hips.position.z])));}
   return T.length?[new THREE.AnimationClip('PJ_Take',-1,T)]:[];}
-function exportGLB(){const seen=new Set();objs.forEach(o=>{let n=o.name.replace(/[.\/\s]+/g,'_')||'Obj';if(seen.has(n)){let i=1;while(seen.has(n+'_'+i))i++;n+='_'+i;}seen.add(n);o.name=n;});
+function exportScene(fmt){const seen=new Set();objs.forEach(o=>{let n=o.name.replace(/[.\/\s]+/g,'_')||'Obj';if(seen.has(n)){let i=1;while(seen.has(n+'_'+i))i++;n+='_'+i;}seen.add(n);o.name=n;});
   if(rig){for(const n in J)J[n].name='J_'+n;if(!rig.hips.name)rig.hips.name='Hips';}
   const g=new THREE.Group();g.name='PJ_Scene';objs.filter(o=>o.visible).forEach(o=>{const c=o.clone();if(c.material&&c.material.isMeshMatcapMaterial)c.material=new THREE.MeshStandardMaterial({color:c.material.color,roughness:.65,side:THREE.DoubleSide});g.add(c);});if(rig){const cr=rig.root.clone(true);cr.traverse(o=>{if(o.isMesh&&o.material&&o.material.isMeshMatcapMaterial)o.material=new THREE.MeshStandardMaterial({color:o.material.color,roughness:.65,side:THREE.DoubleSide});});g.add(cr);}
   if(!g.children.length){toast('Add a shape first');return;}
-  new THREE.GLTFExporter().parse(g,b=>outFile('pj_scene.glb',b),{binary:true,onlyVisible:true,animations:clips()});drawScene();}
+  const junk=[];g.traverse(o=>{if(o!==g&&(!o.visible||(o.isMesh&&o.material&&o.material.isMeshBasicMaterial)))junk.push(o);});junk.forEach(o=>o.parent&&o.parent.remove(o));g.updateMatrixWorld(true);
+  const fail=e=>toast('Export failed: '+e.message);
+  try{
+    if(fmt==='obj')outFile('pj_scene.obj',new THREE.OBJExporter().parse(g));
+    else if(fmt==='stl')outFile('pj_scene.stl',new THREE.STLExporter().parse(g,{binary:true}).buffer);
+    else if(fmt==='ply')new THREE.PLYExporter().parse(g,d=>outFile('pj_scene.ply',d),{binary:false});
+    else new THREE.GLTFExporter().parse(g,d=>{
+      if(fmt==='gltf')outFile('pj_scene.gltf',JSON.stringify(d));
+      else if(fmt==='blend')outFile('pj_to_blend.py',blendScript(d));
+      else outFile('pj_scene.glb',d);},{binary:fmt!=='gltf',onlyVisible:true,animations:clips()});
+  }catch(e){fail(e);}
+  drawScene();}
+function exportGLB(){exportScene('glb');}
+function blendScript(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));
+  return ['# P&J Studio to Blender. Run: blender -b -P pj_to_blend.py (or open in the Text Editor and press Run)','import bpy, base64, os, tempfile',
+    'DATA = "'+btoa(s)+'"',"glb = os.path.join(tempfile.gettempdir(), 'pj_scene.glb')","open(glb, 'wb').write(base64.b64decode(DATA))",
+    'for o in list(bpy.data.objects): bpy.data.objects.remove(o)','bpy.ops.import_scene.gltf(filepath=glb)',
+    "here = os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() and os.path.isfile(__file__) else os.path.expanduser('~')",
+    "bpy.ops.wm.save_as_mainfile(filepath=os.path.join(here, 'pj_scene.blend'))"].join('\n');}
 function importGLB(f){f.arrayBuffer().then(b=>new THREE.GLTFLoader().parse(b,'',gl=>{let n=0;gl.scene.updateMatrixWorld(true);
   gl.scene.traverse(c=>{if(!c.isMesh)return;const geo=c.geometry.clone();geo.applyMatrix4(c.matrixWorld);const mt=c.material,m=add('Import',{geo,name:c.name||'Import',p:[0,0,0],quiet:true,color:'#'+(mt.color?mt.color.getHexString():'cccccc')});
     if(mt.map)m.material.map=mt.map;if(mt.roughness!==undefined)m.material.roughness=mt.roughness;if(mt.metalness!==undefined)m.material.metalness=mt.metalness;n++;});
@@ -913,6 +971,7 @@ const showSkins=on=>{skinPop.hidden=!on;skinBtn.setAttribute('aria-expanded',on)
   b.onclick=()=>{skin=n;try{localStorage.setItem('pj-skin',n);}catch(e){}paintSkin();skinPop.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));showSkins(false);};skinPop.append(b);});
 skinBtn.onclick=()=>showSkins(skinPop.hidden);document.addEventListener('pointerdown',e=>{if(!skinPop.contains(e.target)&&!skinBtn.contains(e.target))showSkins(false);},true);
 $('header').append(skinBtn,skinPop);dq.addEventListener('change',()=>setTimeout(paintSkin,60));new MutationObserver(paintSkin).observe(root,{attributeFilter:['data-theme']});paintSkin();
+window.pjExport=exportScene;
 function rs(){const r=main.getBoundingClientRect();renderer.setSize(r.width,r.height,false);cam.aspect=r.width/Math.max(r.height,1);cam.updateProjectionMatrix();}
 new ResizeObserver(rs).observe(main);rs();updCam();
 let last=performance.now();
@@ -980,6 +1039,21 @@ new MutationObserver(sync).observe(play,{childList:true});sync();
 q('#key').setAttribute('aria-label','Set key');
 dispatchEvent(new Event('resize'));
 })();
+</script>
+<script>
+/* docked control windows: nothing floats over the viewport */
+(()=>{const q=s=>document.querySelector(s),main=q('#main');
+const stage=document.createElement('div');stage.id='stage';main.before(stage);
+const opts=document.createElement('div');opts.id='opts';
+[q('#main>.shade'),q('#renderQuick'),q('#brushToggle'),q('#matcapBar')].forEach(e=>e&&opts.append(e));
+stage.append(opts);['#nav','#dock','#brush'].forEach(s=>{const e=q(s);if(e)stage.append(e);});stage.append(main);
+const b=document.createElement('button');b.type='button';b.className='ib';b.setAttribute('aria-label','Export');b.title='Export';
+b.innerHTML='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 14v6h14v-6"/></svg>';
+const pop=document.createElement('div');pop.id='exports';pop.hidden=true;
+[['P&J Studio project (.pjstudio)','project'],['Blender (.blend, via script)','blend'],['GLB (.glb)','glb'],['glTF (.gltf)','gltf'],['Wavefront (.obj)','obj'],['3D print (.stl)','stl'],['Point and mesh (.ply)','ply']].forEach(([label,f])=>{
+  const i=document.createElement('button');i.type='button';i.textContent=label;i.onclick=()=>{pop.hidden=true;if(f==='project')q('[data-command=exportProject]').click();else window.pjExport(f);};pop.append(i);});
+b.onclick=()=>pop.hidden=!pop.hidden;document.addEventListener('pointerdown',e=>{if(!pop.contains(e.target)&&!b.contains(e.target))pop.hidden=true;},true);
+q('body>header').append(b,pop);dispatchEvent(new Event('resize'));})();
 </script>
 </body>
 </html>
