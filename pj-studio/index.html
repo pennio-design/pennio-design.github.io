@@ -1337,8 +1337,9 @@ function mWeld(pa,ix){const h=new Map(),P=[],n=pa.length/3,map=new Uint32Array(n
  return{P:Float32Array.from(P),T:Uint32Array.from(T)};}
 function mNormals(m){const P=m.P,N=new Float32Array(P.length);for(let i=0;i<m.T.length;i+=3){const a=3*m.T[i],b=3*m.T[i+1],c=3*m.T[i+2],ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const q of[a,b,c]){N[q]+=nx;N[q+1]+=ny;N[q+2]+=nz;}}
  for(let i=0;i<N.length;i+=3){const l=Math.hypot(N[i],N[i+1],N[i+2])||1;N[i]/=l;N[i+1]/=l;N[i+2]/=l;}return N;}
-function mMirror(m,ax){const n=m.P.length/3,tl=m.T.length,P=new Float32Array(m.P.length*2),T=new Uint32Array(tl*2);P.set(m.P);
- for(let i=0;i<n;i++)for(let d=0;d<3;d++)P[3*(n+i)+d]=d===ax?-m.P[3*i+d]:m.P[3*i+d];
+function mMirror(m,ax,R){const n=m.P.length/3,tl=m.T.length,P=new Float32Array(m.P.length*2),T=new Uint32Array(tl*2);P.set(m.P);
+ if(R){const e=R.elements;for(let i=0;i<n;i++){const x=m.P[3*i],y=m.P[3*i+1],z=m.P[3*i+2],q=3*(n+i);P[q]=e[0]*x+e[4]*y+e[8]*z+e[12];P[q+1]=e[1]*x+e[5]*y+e[9]*z+e[13];P[q+2]=e[2]*x+e[6]*y+e[10]*z+e[14];}}
+ else for(let i=0;i<n;i++)for(let d=0;d<3;d++)P[3*(n+i)+d]=d===ax?-m.P[3*i+d]:m.P[3*i+d];
  T.set(m.T);for(let i=0;i<tl;i+=3){T[tl+i]=m.T[i]+n;T[tl+i+1]=m.T[i+2]+n;T[tl+i+2]=m.T[i+1]+n;}return mWeld(P,T);}
 function mArray(m,c,off){const k=m.P.length/3,tl=m.T.length,P=new Float32Array(m.P.length*c),T=new Uint32Array(tl*c);
  for(let j=0;j<c;j++){for(let i=0;i<k;i++)for(let d=0;d<3;d++)P[3*(j*k+i)+d]=m.P[3*i+d]+off[d]*j;for(let i=0;i<tl;i++)T[j*tl+i]=m.T[i]+j*k;}return{P,T};}
@@ -1358,13 +1359,24 @@ function mLoop(m){const P=m.P,T=m.T,n=P.length/3,E=new Map(),nb=Array.from({leng
  for(let i=0;i<T.length;i+=3){const a=T[i],b=T[i+1],c=T[i+2],ab=E.get(ek(a,b)).i,bc=E.get(ek(b,c)).i,ca=E.get(ek(c,a)).i;NT.set([a,ab,ca,b,bc,ab,c,ca,bc,ab,bc,ca],q);q+=12;}
  return{P:NP,T:NT};}
 /* ===== Modifiers (non-destructive stack), scene options, high quality render ===== */
-const MODDEF={sub:{t:'sub',on:1,lv:1,lr:2},mirror:{t:'mirror',on:1,ax:0},array:{t:'array',on:1,n:3,dx:1.2,dy:0,dz:0},solid:{t:'solid',on:1,th:.1},disp:{t:'disp',on:1,st:.15,sc:2}};
+/* Mirror object: mirror across another object's origin and local axes (e.g. ears -> head).
+   tg = target uuid (survives rename/undo), tn = target name (survives save/open, where uuids change). */
+function mirTarget(o,d){if(!d.tg&&!d.tn)return null;let t=d.tg?objs.find(x=>x.uuid===d.tg):null;
+ if(!t&&d.tn){t=objs.find(x=>x!==o&&x.name===d.tn)||null;if(t)d.tg=t.uuid;}
+ if(!t||t===o)return null;d.tn=t.name;return t;}
+function mirMat(o,d){const t=mirTarget(o,d);if(!t)return null;o.updateWorldMatrix(true,false);t.updateWorldMatrix(true,false);
+ const M=new THREE.Matrix4().copy(t.matrixWorld).invert().multiply(o.matrixWorld),
+  S=new THREE.Matrix4().makeScale(d.ax===0?-1:1,d.ax===1?-1:1,d.ax===2?-1:1);
+ return new THREE.Matrix4().copy(M).invert().multiply(S).multiply(M);}
+function modsKey(o,ms){return o.uuid+ms.map(d=>d.t+d.on+(d.tg||'')).join()+objs.map(x=>x.uuid+x.name).join();}
+let mirPick=null;
+const MODDEF={sub:{t:'sub',on:1,lv:1,lr:2},mirror:{t:'mirror',on:1,ax:0,tg:'',tn:''},array:{t:'array',on:1,n:3,dx:1.2,dy:0,dz:0},solid:{t:'solid',on:1,th:.1},disp:{t:'disp',on:1,st:.15,sc:2}};
 const MODNAME={sub:'Subdivision Surface',mirror:'Mirror',array:'Array',solid:'Solidify',disp:'Displace'};
 const MM=new WeakMap();let modsUi='';
 function modsEval(o,render){const g=o.geometry;let m=mWeld(g.attributes.position.array,g.index?g.index.array:null),sub=false;const cap=render?200000:60000;
  for(const d of o.userData.mods){if(!d.on)continue;
   if(d.t==='sub'){sub=true;const L=render?d.lr:d.lv;for(let i=0;i<L&&m.T.length<cap;i++)m=mLoop(m);}
-  else if(d.t==='mirror')m=mMirror(m,d.ax);
+  else if(d.t==='mirror')m=mMirror(m,d.ax,mirMat(o,d));
   else if(d.t==='array')m=mArray(m,Math.max(1,Math.round(d.n)),[d.dx,d.dy,d.dz]);
   else if(d.t==='solid')m=mSolid(m,d.th);
   else if(d.t==='disp')m=mDisp(m,d.st,d.sc);}
@@ -1378,11 +1390,11 @@ function modsTick(){const now=performance.now();
   if(!c){c=new THREE.Mesh(new THREE.BufferGeometry(),o.material);c.userData.modMesh=true;c.raycast=()=>{};c.castShadow=o.castShadow;c.receiveShadow=o.receiveShadow;o.add(c);MM.set(o,c);o.userData.modSig=null;
    o.raycast=function(r,h){THREE.Mesh.prototype.raycast.call(this,r,h);const k=MM.get(this);if(k&&mode==='object'){const n=h.length;THREE.Mesh.prototype.raycast.call(k,r,h);for(let i=n;i<h.length;i++)h[i].object=this;}};}
   if(c.material!==o.material)c.material=o.material;c.castShadow=o.castShadow;c.receiveShadow=o.receiveShadow;
-  const g=o.geometry,pa=g.attributes.position,sig=g.uuid+':'+pa.version+':'+pa.count+':'+JSON.stringify(ms)+(o.userData.modShade||'');
+  const g=o.geometry,pa=g.attributes.position,mx=ms.map(d=>{const R=d.t==='mirror'&&d.on?mirMat(o,d):null;return R?R.elements.map(v=>v.toFixed(4)).join():'';}).join('|'),sig=g.uuid+':'+pa.version+':'+pa.count+':'+JSON.stringify(ms)+mx+(o.userData.modShade||'');
   if(sig!==o.userData.modSig){o.userData.modSig=sig;o.userData.modT=now;o.userData.modP=1;}
   if(o.userData.modP&&(now-o.userData.modT>110||now-(o.userData.modL||0)>260)){o.userData.modP=0;o.userData.modL=now;const ng=modsEval(o,false);c.geometry.dispose();c.geometry=ng;}
   if(g.drawRange.count!==0)g.setDrawRange(0,0);});
- const pane=modsPane||(modsPane=$('#mods'));if(sel&&pane&&!pane.hidden){const sg=sel.uuid+(sel.userData.mods||[]).map(d=>d.t+d.on).join();if(sg!==modsUi)drawMods();}}
+ const pane=modsPane||(modsPane=$('#mods'));if(sel&&pane&&!pane.hidden){if(modsKey(sel,sel.userData.mods||[])!==modsUi)drawMods();}}
 let modsPane=null;
 function modsForExport(o,c){const r=c.children.filter(k=>k.userData&&k.userData.modMesh);if(!r.length)return;c.geometry=modsEval(o,true);r.forEach(k=>c.remove(k));}
 function applyMod(i){const o=sel,ms=o.userData.mods;if(i!==0){toast('Move it to the top to apply it');return;}
@@ -1405,7 +1417,15 @@ function drawMods(){const p=$('#mods');p.innerHTML='';
   const S=(l,mn,mx,st,k)=>{const f=document.createElement('label');f.className='fld';const sp=document.createElement('span');sp.textContent=l;const r=document.createElement('input');r.type='range';r.min=mn;r.max=mx;r.step=st;r.value=d[k];const out=document.createElement('output');const u=()=>out.textContent=(+r.value).toFixed(st<1?2:0);u();
    r.addEventListener('pointerdown',()=>pushHistory('Edit modifier'));r.oninput=()=>{d[k]=+r.value;u();};f.append(sp,r,out);c.append(f);};
   if(d.t==='sub'){S('Viewport',0,3,1,'lv');S('Render',0,4,1,'lr');}
-  if(d.t==='mirror'){const g=document.createElement('div');g.className='btns';g.style.marginTop='4px';['X','Y','Z'].forEach((a,j)=>g.append(mkb(a,()=>{pushHistory('Mirror axis');d.ax=j;drawMods();},'pill'+(d.ax===j?' pri':''))));c.append(g);}
+  if(d.t==='mirror'){const g=document.createElement('div');g.className='btns';g.style.marginTop='4px';['X','Y','Z'].forEach((a,j)=>g.append(mkb(a,()=>{pushHistory('Mirror axis');d.ax=j;drawMods();},'pill'+(d.ax===j?' pri':''))));c.append(g);
+   const f=document.createElement('label');f.className='fld';const sp=document.createElement('span');sp.textContent='Mirror obj';const se=document.createElement('select');se.setAttribute('aria-label','Mirror object');se.style.cssText='min-width:0;width:100%;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:0 6px';
+   const o0=document.createElement('option');o0.value='';o0.textContent='Itself (local origin)';se.append(o0);
+   objs.forEach(x=>{if(x===o)return;const op=document.createElement('option');op.value=x.uuid;op.textContent=x.name;se.append(op);});
+   const cur=mirTarget(o,d);se.value=cur?cur.uuid:'';
+   se.onchange=()=>{pushHistory('Mirror object');const t=objs.find(x=>x.uuid===se.value);d.tg=t?t.uuid:'';d.tn=t?t.name:'';drawMods();};
+   const pk=mkb(mirPick&&mirPick.d===d?'\u2026':'Pick',()=>{mirPick=mirPick&&mirPick.d===d?null:{o,d};if(mirPick)toast('Tap the object to mirror across');drawMods();},'mini');pk.title='Pick the mirror object in the viewport';pk.setAttribute('aria-label','Pick mirror object in the viewport');
+   f.append(sp,se,pk);c.append(f);
+   const hint=document.createElement('div');hint.className='empty';hint.style.padding='2px 0 0';hint.textContent=cur?'Mirrors across '+cur.name+'\u2019s origin and its '+['X','Y','Z'][d.ax]+' axis.':(d.tn?'\u201c'+d.tn+'\u201d was not found. Using local origin.':'Pick an object, e.g. the head, to mirror across its centre.');c.append(hint);}
   if(d.t==='array'){S('Count',1,12,1,'n');S('Offset X',-4,4,.05,'dx');S('Offset Y',-4,4,.05,'dy');S('Offset Z',-4,4,.05,'dz');}
   if(d.t==='solid')S('Thickness',-.5,.5,.01,'th');
   if(d.t==='disp'){S('Strength',-1,1,.01,'st');S('Scale',.2,8,.1,'sc');}
@@ -1413,7 +1433,11 @@ function drawMods(){const p=$('#mods');p.innerHTML='';
  H('Shading');const sg=document.createElement('div');sg.className='btns';sg.style.marginTop='4px';
  [['auto','Auto'],['smooth','Smooth'],['flat','Flat']].forEach(([k,l])=>sg.append(mkb(l,()=>{o.userData.modShade=k;drawMods();},'pill'+((o.userData.modShade||'auto')===k?' pri':''))));p.append(sg);
  const n=document.createElement('div');n.className='empty';n.textContent='Exports and renders use the Render level. Apply bakes a modifier into the mesh.';p.append(n);
- modsUi=o.uuid+ms.map(d=>d.t+d.on).join();}
+ modsUi=modsKey(o,ms);}
+(function(){const base=select;select=function(m){if(mirPick){const pk=mirPick;mirPick=null;
+  if(m&&m!==pk.o&&objs.includes(m)&&pk.o.userData.mods.includes(pk.d)){pushHistory('Mirror object');pk.d.tg=m.uuid;pk.d.tn=m.name;base(pk.o);drawMods();toast('Mirror across '+m.name);return;}
+  base(pk.o);drawMods();return;}
+  return base(m);};})();
 
 /* scene options */
 const SO={bg:'theme',bgc:'#1c1c24',fog:0,fogd:.04,grid:1,look:'Filmic',expo:1,cmv:0,preset:'Standard',size:'Viewport',fps:24,sharp:0};
