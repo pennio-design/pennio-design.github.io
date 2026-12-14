@@ -1935,6 +1935,72 @@ drawNodes=function(){const p=$('#nodes');p.innerHTML='';
 if(typeof drawNodes==='function'&&!$('#nodes').hidden)drawNodes();
 })();
 
+/* ===== v11: docked Board bay + Google Drive sync ===== */
+const PJ_GCLIENT='', PJ_GKEY=''; /* paste your Google OAuth web client ID / API key here to skip the in-app prompts */
+const GK={id:'pj-gcid',file:'pj-gfile',auto:'pj-gauto',key:'pj-gkey'};
+const lsx=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(e){}};
+const GD={tok:null,exp:0,cl:null,cb:null,fid:lsx(GK.file),ver:null,link:null,t:0};
+const gEl=(t,css,txt)=>{const e=document.createElement(t);if(css)e.style.cssText=css;if(txt)e.textContent=txt;return e;};
+function gList(title,items){return new Promise(res=>{const w=gEl('div','position:fixed;inset:0;z-index:90;background:rgba(10,10,30,.6);display:flex;align-items:center;justify-content:center;padding:16px'),c=gEl('div','background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:12px;max-width:360px;width:100%;max-height:70dvh;overflow:auto;display:flex;flex-direction:column;gap:6px'),done=v=>{w.remove();res(v);};
+ c.append(gEl('b','padding:2px 4px 6px',title));items.forEach(i=>{const b=gEl('button','text-align:left;justify-content:flex-start',i.label);b.className='pill';b.onclick=()=>done(i.k);c.append(b);});const x=gEl('button','',"Cancel");x.className='pill';x.onclick=()=>done(null);c.append(x);w.append(c);document.body.append(w);});}
+const gLoad=()=>window.google&&google.accounts?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>no(new Error('Could not load Google sign-in. Check your connection.'));document.head.append(s);});
+async function gAuth(force){if(GD.tok&&Date.now()<GD.exp-60000)return GD.tok;
+ let cid=PJ_GCLIENT||lsx(GK.id);if(!cid||force){cid=await dlg('Google OAuth web client ID. In Google Cloud, enable the Drive API and add https://pennio.agency as an authorised JavaScript origin.',cid||'');if(!cid)throw new Error('cancelled');lsx(GK.id,cid);GD.cl=null;}
+ await gLoad();
+ return new Promise((ok,no)=>{GD.cb={ok,no};if(!GD.cl)GD.cl=google.accounts.oauth2.initTokenClient({client_id:cid,scope:'https://www.googleapis.com/auth/drive.file',callback:r=>{if(r.error)return GD.cb.no(new Error(r.error));GD.tok=r.access_token;GD.exp=Date.now()+(r.expires_in||3600)*1000;GD.cb.ok(GD.tok);},error_callback:e=>GD.cb.no(new Error(e&&e.type==='popup_closed'?'cancelled':'Sign-in failed'))});GD.cl.requestAccessToken({prompt:GD.tok?'':'consent'});});}
+async function gApi(url,opt={},retry=1){const t=await gAuth(),r=await fetch(url,Object.assign({},opt,{headers:Object.assign({},opt.headers||{},{Authorization:'Bearer '+t})}));
+ if(r.status===401&&retry){GD.tok=null;return gApi(url,opt,0);}
+ if(!r.ok){let m='';try{m=(await r.json()).error.message;}catch(e){}const e=new Error(m||('Drive error '+r.status));e.status=r.status;throw e;}return r;}
+const GF='https://www.googleapis.com/drive/v3/files/';
+async function driveSave(quiet){try{setProjectStatus('Saving to Drive…');const json=JSON.stringify(projectDocument()),name=(projectName||'Untitled')+'.pjstudio';
+ if(GD.fid){try{const m=await(await gApi(GF+GD.fid+'?fields=version,trashed')).json();if(m.trashed)GD.fid=null;else if(GD.ver&&m.version!==GD.ver&&!await dlg('The Drive copy changed since you last synced, from another device or person. Overwrite it with this version?')){setProjectStatus('Drive save cancelled');return;}}catch(e){if(e.status===404||e.status===403)GD.fid=null;else throw e;}}
+ const b='pjb'+Date.now(),body='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name,mimeType:'application/vnd.pjstudio+json',appProperties:{pj:'1'}})+'\r\n--'+b+'\r\nContent-Type: application/vnd.pjstudio+json\r\n\r\n'+json+'\r\n--'+b+'--';
+ const u='https://www.googleapis.com/upload/drive/v3/files'+(GD.fid?'/'+GD.fid:'')+'?uploadType=multipart&fields=id,version,webViewLink',f=await(await gApi(u,{method:GD.fid?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body})).json();
+ GD.fid=f.id;GD.ver=f.version;GD.link=f.webViewLink;lsx(GK.file,f.id);projectDirty=false;setProjectStatus('Saved to Drive');if(quiet!==true)toast('Saved to Google Drive');return f;
+ }catch(e){if(e.message!=='cancelled'){setProjectStatus('Drive save failed');toast('Drive: '+e.message);}else setProjectStatus('Drive save cancelled');}}
+async function drivePublic(id){const k=PJ_GKEY||lsx(GK.key);if(!k)throw new Error('no key');const r=await fetch(GF+id+'?alt=media&key='+k);if(!r.ok)throw new Error('not public');return r.json();}
+async function driveOpen(id){try{
+ if(!id){const l=await(await gApi(GF+'?q='+encodeURIComponent("appProperties has { key='pj' and value='1' } and trashed=false")+'&orderBy='+encodeURIComponent('modifiedTime desc')+'&pageSize=20&fields=files(id,name,modifiedTime)')).json(),fs=l.files||[];
+  id=await gList(fs.length?'Open from Google Drive':'No P&J projects in Drive yet. Save one first.',fs.map(f=>({k:f.id,label:f.name+' · '+new Date(f.modifiedTime).toLocaleDateString()})));if(!id)return;}
+ let doc,own=false;try{doc=await(await gApi(GF+id+'?alt=media')).json();own=true;}catch(e){if(e.message==='cancelled')throw e;try{doc=await drivePublic(id);}catch(x){throw new Error('That file is private, or this app has no access to it. Ask the owner to share it with "anyone with the link", or open it from your own Drive list.');}}
+ await applyProjectDocument(doc);if(own){const m=await(await gApi(GF+id+'?fields=version,webViewLink')).json();GD.fid=id;GD.ver=m.version;GD.link=m.webViewLink;lsx(GK.file,id);setProjectStatus('Opened from Drive');}else{GD.fid=null;lsx(GK.file,null);setProjectStatus('Opened a shared copy. Saving to Drive makes your own.');}
+ toast('Project opened from Drive');}catch(e){if(e.message!=='cancelled')toast('Drive: '+e.message);}}
+async function driveShare(){try{
+ const s=await dlg('Share with: type an email to invite (add "edit" after it for edit rights), or type anyone for a view-only link.','');if(!s)return;
+ const[w,fl]=s.trim().split(/\s+/);if(w.toLowerCase()!=='anyone'&&!/^\S+@\S+\.\S+$/.test(w)){toast('Type a valid email or the word anyone');return;}
+ if(!GD.fid||projectDirty){if(!await driveSave(true)||!GD.fid)return;}
+ const perm=w.toLowerCase()==='anyone'?{type:'anyone',role:'reader'}:{type:'user',role:fl==='edit'?'writer':'reader',emailAddress:w};
+ await gApi(GF+GD.fid+'/permissions?sendNotificationEmail='+(perm.type==='user'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(perm)});
+ const link=location.origin+location.pathname+'?drive='+GD.fid,txt=perm.type==='anyone'?link:(GD.link||link);
+ try{await navigator.clipboard.writeText(txt);}catch(e){}
+ if(navigator.share){try{await navigator.share({title:projectName,text:'P&J Studio project',url:txt});}catch(e){}}
+ toast(perm.type==='anyone'?'Anyone with the link can view. Link copied.':'Invited '+w+(perm.role==='writer'?' as editor':' as viewer'));
+ }catch(e){if(e.message!=='cancelled')toast('Drive: '+e.message);}}
+async function driveSettings(){const au=lsx(GK.auto)==='1',k=await gList('Google Drive settings',[{k:'auto',label:'Autosave to Drive: '+(au?'on (tap to turn off)':'off (tap to turn on)')},{k:'cid',label:'Change OAuth client ID'},{k:'key',label:'Set API key (lets shared links open without sign-in)'},{k:'out',label:'Disconnect and forget this Drive file'}]);
+ if(k==='auto'){lsx(GK.auto,au?'0':'1');toast('Drive autosave '+(au?'off':'on'));}
+ if(k==='cid'){try{await gAuth(true);toast('Connected');}catch(e){}}
+ if(k==='key'){const v=await dlg('Google API key (browser key restricted to https://pennio.agency and the Drive API)',lsx(GK.key)||'');if(v)lsx(GK.key,v);}
+ if(k==='out'){if(GD.tok&&window.google)try{google.accounts.oauth2.revoke(GD.tok);}catch(e){}GD.tok=null;GD.fid=null;lsx(GK.file,null);setProjectStatus('Drive disconnected');toast('Disconnected from Drive');}}
+{const sps=setProjectStatus;setProjectStatus=function(s){sps(s);if(GD.fid){const sub=$('#sub');if(sub)sub.textContent=projectName+'.pjstudio · Drive';}};
+ const sp=scheduleProjectAutosave;scheduleProjectAutosave=function(){sp.apply(this,arguments);if(lsx(GK.auto)==='1'&&GD.fid&&GD.tok){clearTimeout(GD.t);GD.t=setTimeout(()=>{if(Date.now()<GD.exp-60000)driveSave(true);},25000);}};}
+menuCommands.drive=()=>driveSave();menuCommands.driveOpen=()=>driveOpen();menuCommands.driveShare=driveShare;
+addEventListener('load',()=>setTimeout(()=>{
+ const fm=$('#fileMenu'),db=fm&&fm.querySelector('[data-command=drive]');
+ if(db){db.innerHTML='Save to Google Drive <small>Sync</small>';[['Open from Google Drive',()=>driveOpen()],['Share via Google Drive…',driveShare],['Drive settings…',driveSettings]].forEach(([l,fn])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{document.querySelectorAll('.menu-pop').forEach(x=>x.hidden=true);fn();};db.after(b);db.after=db.after;});
+  const bs=[...fm.querySelectorAll('button')].filter(x=>/Open from Google|Share via Google|Drive settings/.test(x.textContent));bs.forEach(b=>db.parentNode.insertBefore(b,null));}
+ /* docked board bay */
+ const ex=$('#extra'),bay=document.createElement('section'),grip=document.createElement('div');bay.id='bay';grip.id='bayGrip';grip.innerHTML='<i></i>';bay.append(grip,bw);(ex||main).append(bay);
+ const sp=[...bw.querySelectorAll('.bh button')].find(b=>b.textContent==='Split');if(sp)sp.textContent='Tall';
+ const sync=()=>{const on=bw.classList.contains('on');document.body.classList.toggle('bayOpen',on);document.body.classList.toggle('bayTall',on&&!!BD.half);if(!on||!BD.half)document.body.style.removeProperty('--bayh');dispatchEvent(new Event('resize'));setTimeout(()=>{if(!BD.open)return;if(BD.mode==='auto')bdRender(RUI.list);BD.fitted=0;bdFit();},180);};
+ new MutationObserver(sync).observe(bw,{attributes:true,attributeFilter:['class']});
+ let g=null;grip.onpointerdown=e=>{grip.setPointerCapture(e.pointerId);g={y:e.clientY,h:bay.offsetHeight};};
+ grip.onpointermove=e=>{if(!g)return;document.body.style.setProperty('--bayh',Math.max(130,Math.min(innerHeight*.7,g.h+(g.y-e.clientY)))+'px');dispatchEvent(new Event('resize'));};
+ grip.onpointerup=grip.onpointercancel=()=>{if(g){g=null;if(BD.mode==='auto')bdRender(RUI.list);}};
+ const q=new URLSearchParams(location.search).get('drive');if(q)setTimeout(async()=>{if(await dlg('Open the shared project from Google Drive?')){await driveOpen(q);history.replaceState(null,'',location.pathname);}},900);
+},450));
+/* ===== end v11 ===== */
+
+
 })();
 </script>
 <script>
@@ -2258,5 +2324,26 @@ body.edit8 #e8{display:flex}
 @media (max-height:500px){.ng{height:calc(100dvh - 150px)}}
 </style>
 
+<style id="v11">
+body{display:flex;flex-direction:column;min-height:100dvh}
+#shell{flex:1 1 0;min-height:0;align-content:stretch}
+#shell>#extra{display:flex;flex-direction:column;gap:4px}
+#bay{display:none;flex:none;flex-direction:column;min-height:0;height:var(--bayh,34dvh);background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 -8px 28px #0004}
+body.bayOpen #bay{display:flex;animation:bayIn .24s ease-out}
+body.bayTall{--bayh:58dvh}
+@keyframes bayIn{from{opacity:0;transform:translateY(16px)}}
+#bayGrip{flex:none;height:18px;display:grid;place-items:center;touch-action:none;cursor:ns-resize}
+#bayGrip i{width:46px;height:4px;border-radius:9px;background:var(--mut);opacity:.5}
+#bay #rboard,#bay #rboard.half{position:static;display:none;flex:1;min-height:0;border:0;border-radius:0;box-shadow:none;left:auto;top:auto}
+#bay #rboard.on{display:flex}
+html body #ws button{transition:background .18s,color .18s,transform .12s}
+html body #ws button:active{transform:scale(.96)}
+html body #ws button.on{background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 50%,#7a5cff));color:var(--accink);box-shadow:0 4px 14px color-mix(in srgb,var(--acc) 40%,transparent)}
+#shell>#dock button{transition:background .15s,color .15s}
+#shell>#dock button[aria-pressed=true]{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc);box-shadow:inset 0 -3px 0 var(--acc)}
+#shell>#main{box-shadow:0 10px 30px #0004}
+#toast{background:var(--acc);color:var(--accink);font-weight:700;box-shadow:0 6px 20px #0005}
+.menu-pop button{transition:background .12s}
+</style>
 </body>
 </html>
