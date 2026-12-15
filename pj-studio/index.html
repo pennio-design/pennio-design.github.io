@@ -2963,5 +2963,38 @@ body[data-ws="Sculpt"] #dynChip,body[data-ws="Paint"] #dynChip{display:flex}
 })();
 </script>
 
+
+<style id="pjWorkingRail">
+/* Small, scoped overrides: retain the app's existing shell and viewport presets. */
+body>header{position:sticky;top:0;z-index:30;flex:0 0 auto}
+body>header #pjQuickSave,body>header #pjCloudSync{width:38px;height:38px;min-height:38px;flex:none;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
+body>header #pjQuickSave svg,body>header #pjCloudSync svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body>header #pjQuickSave:active,body>header #pjCloudSync:active{background:var(--bg)}
+@media(max-width:420px){body>header>button[title="Themes"],body>header>button[title="Export"]{display:none!important}}
+@media(max-width:760px){
+ #shell[data-viewport-layout="single"]{grid-template-columns:50px minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) auto auto!important;grid-template-areas:"head head" "tools view" "extra extra" "tl tl"!important}
+ #shell[data-viewport-layout="single"]>#dock{grid-area:tools!important;display:flex!important;flex-direction:column!important;align-self:stretch!important;width:50px!important;min-width:50px!important;max-width:50px!important;height:100%!important;max-height:100%!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;padding:3px!important;gap:3px!important;touch-action:pan-y!important}
+ #shell[data-viewport-layout="single"]>#dock button{display:flex!important;flex:0 0 auto!important;flex-direction:column!important;width:42px!important;min-width:42px!important;min-height:44px!important;height:auto!important;padding:3px 1px!important;font-size:8px!important;white-space:normal!important}
+ body[data-ws="Sculpt"] #shell[data-viewport-layout="single"]>#dock,body[data-ws="Paint"] #shell[data-viewport-layout="single"]>#dock{display:flex!important}
+ body[data-ws="Sculpt"] #shell[data-viewport-layout="single"]>#dock [data-tool="select"],body[data-ws="Sculpt"] #shell[data-viewport-layout="single"]>#dock [data-tool="move"],body[data-ws="Sculpt"] #shell[data-viewport-layout="single"]>#dock [data-tool="rotate"],body[data-ws="Sculpt"] #shell[data-viewport-layout="single"]>#dock [data-tool="scale"],body[data-ws="Paint"] #shell[data-viewport-layout="single"]>#dock [data-tool="select"],body[data-ws="Paint"] #shell[data-viewport-layout="single"]>#dock [data-tool="move"],body[data-ws="Paint"] #shell[data-viewport-layout="single"]>#dock [data-tool="rotate"],body[data-ws="Paint"] #shell[data-viewport-layout="single"]>#dock [data-tool="scale"]{display:none!important}
+ body[data-ws="Sculpt"] #shell[data-viewport-layout="single"]>#dock [data-tool="sculpt"],body[data-ws="Paint"] #shell[data-viewport-layout="single"]>#dock [data-tool="sculpt"]{display:flex!important}
+}
+</style>
+<script id="pjDirectFileActions">
+(()=>{
+ const q=s=>document.querySelector(s),head=q('body>header');if(!head)return;
+ const make=(id,label,path)=>{const b=document.createElement('button');b.type='button';b.id=id;b.className='ib';b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';return b;};
+ const undo=q('#undo');
+ const save=make('pjQuickSave','Save project','M5 3h12l4 4v14H3V3h2zm2 0v6h9V3M7 21v-8h10v8');
+ const sync=make('pjCloudSync','Sync to Google Drive','M7 18a4 4 0 010-8 5 5 0 019.7-1.4A4 4 0 1117 18H7zm5-8v9m-3-3 3 3 3-3');
+ head.insertBefore(save,undo||null);head.insertBefore(sync,undo||null);
+ save.addEventListener('click',()=>{const action=q('#fileMenu [data-command="save"]');if(action)action.click();});
+ sync.addEventListener('click',()=>{const action=q('#fileMenu [data-command="drive"]');if(action)action.click();else if(typeof toast==='function')toast('Cloud sync is not configured yet');});
+ const dock=q('#shell>#dock')||q('#dock');
+ const refresh=()=>{if(!dock)return;const ws=(document.body.dataset.ws||'Model');dock.setAttribute('aria-label',(ws==='Sculpt'||ws==='Paint')?'Sculpt and paint tools':ws+' workspace tools');dock.querySelectorAll('[data-tool]').forEach(b=>{b.title=({select:'Select object',move:'Move — drag an axis gizmo',rotate:'Rotate — drag an axis gizmo',scale:'Scale — drag an axis gizmo',sculpt:'Sculpt brush'})[b.dataset.tool]||b.textContent.trim();});};
+ refresh();new MutationObserver(refresh).observe(document.body,{attributes:true,attributeFilter:['data-ws']});
+})();
+</script>
+
 </body>
 </html>
