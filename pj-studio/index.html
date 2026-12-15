@@ -537,7 +537,7 @@ function remove(m){if(!m||!objs.includes(m))return;pushHistory('Delete '+m.name)
 
 /* camera gestures */
 const ptr=new Map();let two=null,moved=0,downT=0;
-const pinch=()=>{const [a,b]=[...ptr.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2}};
+const pinch=()=>{const [a,b]=[...ptr.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,a:Math.atan2(b.y-a.y,b.x-a.x)}};
 function pan(dx,dy){vt=null;const s=2*orb.r*Math.tan(THREE.MathUtils.degToRad(cam.fov/2))/(cv.clientHeight||600),r=new THREE.Vector3().setFromMatrixColumn(cam.matrix,0),u=new THREE.Vector3().setFromMatrixColumn(cam.matrix,1);orb.t.addScaledVector(r,-dx*s).addScaledVector(u,dy*s);}
 function xform(dx,dy){if(!sel)return;
   if(tool==='move'){const s=orb.r*.0022,r=new THREE.Vector3().setFromMatrixColumn(cam.matrix,0);r.y=0;r.normalize();
@@ -547,31 +547,32 @@ function xform(dx,dy){if(!sel)return;
   else if(tool==='scale'){const k=clamp(1-dy*.006,.9,1.1);sel.scale.multiplyScalar(k);sel.scale.clampScalar(.05,12);}
   syncProps();}
 /* Phase 1.1: sculpt-first primary pointer — view orbit/pan is two-finger (or explicit pan / middle/right mouse). */
-let sculptIntent=false;
+let sculptIntent=false,sculptOrbit=false,orbitM=false;
 function isSculptTool(){return tool==='sculpt'&&brush.tab!=='material';}
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;downT=Date.now();sculptIntent=false;
   if(ptr.size===2){two=pinch();gAxis=null;vt=null;sculptEnd();sculptIntent=false;}
   else{
-    const wantView=panMode||(e.pointerType==='mouse'&&(e.button===1||e.button===2||e.shiftKey||e.altKey))||(e.pointerType==='pen'&&(e.button===2||(e.buttons&2)));
-    panM=!!wantView;
-    if(!panM&&isSculptTool()){
+    const mouse=e.pointerType==='mouse',pen=e.pointerType==='pen',mods=e.shiftKey||e.altKey;
+    panM=panMode||(mouse&&(e.button===1||mods))||(pen&&(e.button===2||(e.buttons&2)));
+    orbitM=sculptOrbit||(!mods&&((mouse&&e.button===2)||(pen&&(e.buttons&2))));
+    if(!panM&&!orbitM&&isSculptTool()){
       spin=null;gAxis=null;sculptIntent=true;sculptStart(e);
       /* If stroke did not begin (missed mesh), keep intent so move still tries to dab and never orbits. */
-    }else if(!panM){spin=null;gStart(e);sculptStart(e);}
+    }else if(!panM&&!orbitM){spin=null;gStart(e);sculptStart(e);}
   }
   closeAdd();});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
-  if(ptr.size===2&&two){const n=pinch();pan(n.cx-two.cx,n.cy-two.cy);zoomAt(n.cx,n.cy,two.d/n.d);two=n;}
+  if(ptr.size===2&&two){const n=pinch(),twist=Math.atan2(Math.sin(n.a-two.a),Math.cos(n.a-two.a));pan(n.cx-two.cx,n.cy-two.cy);zoomAt(n.cx,n.cy,two.d/n.d);if(Math.abs(twist)>.003){orb.th-=twist;spin=null;}two=n;}
   else if(ptr.size===1){
     if(gAxis!==null)gDrag(dx,dy,e);
     else if(sculpting)sculptMove(e);
     else if(sculptIntent&&isSculptTool()){ /* stay in brush mode: attempt start/move, never orbit */ if(!sculpting)sculptStart(e); if(sculpting)sculptMove(e); }
     else if(panM)pan(dx,dy);
-    else if(!isSculptTool()){const k=.0085;orb.th-=dx*k;orb.ph=clamp(orb.ph-dy*k,.02,Math.PI-.02);spin={x:dx*k,y:dy*k,t:performance.now()};}
+    else if(orbitM||!isSculptTool()){const k=.0085;orb.th-=dx*k;orb.ph=clamp(orb.ph-dy*k,.02,Math.PI-.02);spin={x:dx*k,y:dy*k,t:performance.now()};}
   }
   updCam();});
-function up(e){const was=sculpting||gAxis!==null||sculptIntent;sculptEnd();gAxis=null;sculptIntent=false;if(!was&&ptr.size===1&&moved<8&&Date.now()-downT<450&&e.type==='pointerup'){dbl(e)||pick(e);}if(spin&&(ptr.size>1||performance.now()-spin.t>90))spin=null;ptr.delete(e.pointerId);two=null;panM=false;}
+function up(e){const was=sculpting||gAxis!==null||sculptIntent;sculptEnd();gAxis=null;sculptIntent=false;if(!was&&ptr.size===1&&moved<8&&Date.now()-downT<450&&e.type==='pointerup'){dbl(e)||pick(e);}if(spin&&(ptr.size>1||performance.now()-spin.t>90))spin=null;ptr.delete(e.pointerId);two=null;panM=false;orbitM=false;}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)){pan(e.deltaX||e.deltaY,e.deltaY||0);}else zoomAt(e.clientX,e.clientY,1+e.deltaY*(e.ctrlKey?.01:.0015));updCam();},{passive:false});
 /* navigation: zoom toward the fingers, true pan, inertia, double-tap frame, home, ortho */
@@ -1166,6 +1167,8 @@ function viewTick(){inertTick();if(!vt)return;const sh=(a,b)=>((b-a+Math.PI)%(2*
  updCam();if(d<.003)vt=null;}
 const nv=document.createElement('div');nv.id='nav';main.appendChild(nv);const viewToggle=document.createElement('button');viewToggle.className='nv view-toggle';viewToggle.textContent='Views';viewToggle.setAttribute('aria-expanded','true');viewToggle.onclick=()=>{const collapsed=nv.classList.toggle('collapsed');viewToggle.setAttribute('aria-expanded',String(!collapsed));};nv.appendChild(viewToggle);
 [['Home',homeView],['Fit',frameSel],['Pan',function(){panMode=!panMode;this.setAttribute('aria-pressed',String(panMode));toast(panMode?'Pan mode: drag to move the view':'Orbit mode: drag to rotate the view');}],['Front',()=>snapView('z'),'#5aa0ff'],['Right',()=>snapView('x'),'#ff5a6a'],['Top',()=>snapView('y'),'#6ee27a'],['Ortho',function(){toggleOrtho(this);}],['Snap',function(){snap=!snap;this.setAttribute('aria-pressed',snap);}],['Wire',function(){wire=!wire;objs.forEach(o=>o.material.wireframe=wire);flags();this.setAttribute('aria-pressed',wire);}]].forEach(([l,fn,c])=>{const b=document.createElement('button');b.className='nv';b.textContent=l;if(c)b.style.borderColor=c;if(l==='Snap'||l==='Wire'||l==='Ortho'||l==='Pan')b.setAttribute('aria-pressed','false');b.onclick=fn;nv.appendChild(b);});
+const sculptOrbitButton=document.createElement('button');sculptOrbitButton.className='nv';sculptOrbitButton.textContent='Orbit';sculptOrbitButton.title='In Sculpt mode, toggle viewport orbit instead of brush strokes';sculptOrbitButton.setAttribute('aria-label','Toggle sculpt viewport orbit');sculptOrbitButton.setAttribute('aria-pressed','false');sculptOrbitButton.style.display='none';sculptOrbitButton.onclick=()=>{sculptOrbit=!sculptOrbit;sculptOrbitButton.setAttribute('aria-pressed',String(sculptOrbit));sculptOrbitButton.textContent=sculptOrbit?'Orbit on':'Orbit';toast(sculptOrbit?'Sculpt orbit on — drag the viewport to orbit':'Sculpt brush on — drag the viewport to sculpt');};nv.appendChild(sculptOrbitButton);
+document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>{const active=tool==='sculpt';sculptOrbitButton.style.display=active?'block':'none';if(!active){sculptOrbit=false;sculptOrbitButton.setAttribute('aria-pressed','false');sculptOrbitButton.textContent='Orbit';}},0)));
 addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;const k=e.key.toLowerCase(),t={q:'select',g:'move',r:'rotate',s:'scale',b:'sculpt'}[k];
  if(t)document.querySelector('[data-tool='+t+']').click();else if(k==='f')frameSel();else if(k==='p'){panMode=!panMode;const pb=[...nv.children].find(x=>x.textContent==='Pan');if(pb)pb.setAttribute('aria-pressed',String(panMode));toast(panMode?'Pan mode: drag to move the view':'Orbit mode: drag to rotate the view');}else if(k==='1')snapView('z');else if(k==='3')snapView('x');else if(k==='7')snapView('y');
  else if(k==='z'&&(e.ctrlKey||e.metaKey))sUndo();else if((k==='delete'||k==='x')&&sel&&objs.includes(sel))remove(sel);});
@@ -3020,7 +3023,7 @@ body[data-ws="Sculpt"] #dynChip,body[data-ws="Paint"] #dynChip{display:flex}
       dyn.onclick=function(){if(typeof brush==='undefined')return;brush.dyn=!brush.dyn;sync();if(typeof drawBrush==='function')drawBrush();if(typeof refreshShelf==='function')refreshShelf();if(typeof toast==='function')toast(brush.dyn?'Dynamic topology on — strokes refine the mesh':'Dyntopo off');};
       var sym=document.createElement('button');sym.type='button';sym.id='symChipBtn';sym.textContent='Symmetry';
       sym.onclick=function(){if(typeof brush==='undefined')return;brush.sym=!brush.sym;sync();if(typeof drawBrush==='function')drawBrush();if(typeof toast==='function')toast('Symmetry '+(brush.sym?'on':'off'));};
-      var hint=document.createElement('small');hint.id='dynChipHint';hint.textContent='1-finger brush · 2-finger orbit';
+      var hint=document.createElement('small');hint.id='dynChipHint';hint.textContent='One finger: brush · Orbit toggle or two-finger view controls';
       chip.append(dyn,sym,hint);main.appendChild(chip);
     }
     function sync(){
@@ -3040,7 +3043,7 @@ body[data-ws="Sculpt"] #dynChip,body[data-ws="Paint"] #dynChip{display:flex}
   try{
     if(typeof go==='function'){
       var go0=go;
-      go=function(name,b){go0(name,b);if(name==='Sculpt'||name==='Paint'){var h=document.getElementById('hint');if(h)h.textContent='Sculpt: one finger brushes the mesh. Two fingers orbit / pinch-zoom.';}}
+      go=function(name,b){go0(name,b);if(name==='Sculpt'||name==='Paint'){var h=document.getElementById('hint');if(h)h.textContent='Sculpt: drag to brush; use Orbit to navigate with one finger. Two fingers pan / zoom; twist to orbit.';}}
     }
   }catch(e){}
 })();
