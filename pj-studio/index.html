@@ -2235,7 +2235,90 @@ setViewportLayout(vpLayout);addEventListener('load',()=>setTimeout(()=>setViewpo
 /* ===== end v11 ===== */
 
 
+/* Focused reliability pass: serialized persistence, validated load, and meaningful gizmo history. */
+(()=>{
+  // Serialize IndexedDB writes and let only the newest scheduled revision mark itself clean.
+  let revision=0, writeQueue=Promise.resolve();
+  const putBase=putLocalProject;
+  putLocalProject=function(doc){
+    const snapshot=JSON.parse(JSON.stringify(doc));
+    const task=writeQueue.catch(()=>{}).then(()=>putBase(snapshot));
+    writeQueue=task;return task;
+  };
+  scheduleProjectAutosave=function(){
+    const mine=++revision;projectDirty=true;setProjectStatus('Unsaved changes');
+    clearTimeout(projectSaveTimer);
+    projectSaveTimer=setTimeout(async()=>{
+      try{await putLocalProject(projectDocument());if(mine===revision){projectDirty=false;setProjectStatus('Saved on this device');}}
+      catch(e){if(mine===revision)setProjectStatus('Local save unavailable');}
+    },900);
+    if(typeof GD!=='undefined'&&lsx(GK.auto)==='1'&&GD.fid&&GD.tok){clearTimeout(GD.t);GD.t=setTimeout(()=>{if(Date.now()<GD.exp-60000)driveSave(true);},25000);}
+  };
+  // Validate all supported project geometry before applyProjectDocument can clear the live scene.
+  const applyBase=applyProjectDocument;
+  applyProjectDocument=async function(doc){
+    if(!doc||!['PJS1','PJS2'].includes(doc.format))throw new Error('This is not a valid P&J Studio project');
+    let objects=doc.objects;
+    if(!Array.isArray(objects)&&Array.isArray(doc.scenes)&&doc.scenes.length){const a=doc.scenes.find(x=>x.id===doc.activeSceneId)||doc.scenes[0];objects=a&&a.objects;}
+    if(!Array.isArray(objects))throw new Error('Project has no valid object list');
+    const loader=new THREE.BufferGeometryLoader();
+    for(const o of objects){
+      if(!o||typeof o!=='object')throw new Error('Project contains an invalid object');
+      if(o.geometry)loader.parse(o.geometry);
+      for(const key of ['position','rotation','scale'])if(o[key]!=null&&(!Array.isArray(o[key])||o[key].some(v=>!Number.isFinite(v))))throw new Error('Project contains invalid transform data');
+    }
+    return applyBase(doc);
+  };
+  // Save atomically from the UI's perspective: retain the old handle until the target write closes.
+  saveProject=async function(asNew=false){
+    const old=activeProjectHandle;let target=old;const saveRevision=revision;
+    try{
+      const name=(projectName||'Untitled').replace(/[^a-z0-9-_ ]/gi,'').trim()||'Untitled';
+      if((!target||asNew)&&window.showSaveFilePicker){target=await showSaveFilePicker({suggestedName:name+'.pjstudio',types:[{description:'P&J Studio project',accept:{'application/vnd.pjstudio+json':['.pjstudio']}}]});}
+      const doc=projectDocument(),blob=new Blob([JSON.stringify(doc)],{type:'application/vnd.pjstudio+json'});
+      if(target){const w=await target.createWritable();await w.write(blob);await w.close();activeProjectHandle=target;}
+      else await outFile(name+'.pjstudio',blob);
+      try{await putLocalProject(doc);if(saveRevision===revision){projectDirty=false;setProjectStatus('Saved');}else setProjectStatus('Unsaved changes');}
+      catch(e){if(saveRevision===revision)setProjectStatus(target?'Saved to file; local save unavailable':'Exported; local save unavailable');}
+      toast('Project saved');
+    }catch(e){activeProjectHandle=old;if(e.name!=='AbortError') {setProjectStatus('Save failed');toast('Save failed: '+e.message);}}
+  };
+  // Keep a file handle only when parsing, validation and local persistence all succeed.
+  openProjectFile=async function(file){
+    const old=activeProjectHandle;
+    try{const doc=JSON.parse(await file.text());await applyProjectDocument(doc);revision++;clearTimeout(projectSaveTimer);activeProjectHandle=null;projectDirty=false;try{await putLocalProject(doc);}catch(e){setProjectStatus('Opened; local save unavailable');return;}setProjectStatus('Project opened');}
+    catch(e){activeProjectHandle=old;toast('Could not open project: '+e.message);throw e;}
+  };
+  openProject=async function(){
+    try{if(!window.showOpenFilePicker){document.querySelector('#projectPicker').click();return;}
+      const [h]=await showOpenFilePicker({multiple:false,types:[{description:'P&J Studio project',accept:{'application/vnd.pjstudio+json':['.pjstudio','.json']}}]});
+      const file=await h.getFile();await openProjectFile(file);activeProjectHandle=h;setProjectStatus('Opened from device');
+    }catch(e){if(e.name!=='AbortError')toast('Open failed: '+e.message);}
+  };
+  // Ordinary object gizmos should not add undo entries on a click or no-op drag.
+  const startBase=gStart,dragBase=gDrag;
+  const historyPush=pushHistory;
+  gStart=function(e){
+    if(mode!=='object'){startBase(e);return;}
+    pushHistory=function(){};try{startBase(e);}finally{pushHistory=historyPush;}
+    if(gAxis!==null&&sel)g0._pjMoved=false;
+  };
+  gDrag=function(dx,dy,e){
+    if(gAxis!==null&&mode==='object'&&g0&&!g0._pjMoved){
+      if(Math.abs(dx)+Math.abs(dy)<1)return;
+      historyPush('Transform object');g0._pjMoved=true;
+    }
+    return dragBase(dx,dy,e);
+  };
+  cv.addEventListener('pointerup',()=>{if(mode==='object'&&g0&&g0._pjMoved)scheduleProjectAutosave();},{passive:true});
+  // Make workspace tools understandable to assistive tech and keep selection/context explicit.
+  const dock=document.querySelector('#shell>#dock')||document.querySelector('#dock');
+  if(dock){const sync=()=>{const ws=document.body.dataset.ws||'Model';dock.setAttribute('aria-label',ws+' workspace tools');dock.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-label',(b.title||b.textContent.trim())+' — '+ws+' workspace'));};sync();new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-ws']});}
 })();
+
+})();
+
+
 </script>
 <script>
 (()=>{
@@ -2995,6 +3078,7 @@ body>header #pjQuickSave:active,body>header #pjCloudSync:active{background:var(-
  refresh();new MutationObserver(refresh).observe(document.body,{attributes:true,attributeFilter:['data-ws']});
 })();
 </script>
+
 
 </body>
 </html>
