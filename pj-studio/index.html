@@ -4593,5 +4593,231 @@ body.classic #classicOpts{max-width:calc(100% - 70px);touch-action:pan-x;overflo
  document.addEventListener('pj:scriptDraft',event=>{const d=event.detail||{};window.PJScriptHandoff.load(d.code,d.title);});
 })();
 </script>
+
+<!-- v19 workspace chrome: one persistent top bar + vertical sculpt rail.
+     Owns: body>header.pj-topbar layout, and the #shell grid while body.pj-rail is set
+     (Sculpt / Paint workspaces). Moves (never clones) #menuBar, #ws, #projectScenes into
+     the header, and #bench, #brush, #brushToggle into #shell. Every element keeps its
+     id and its own listeners, so existing handlers, hotkeys and closures still apply. -->
+<style id="v19-topbar-rail">
+/* ---------- Persistent top bar ---------- */
+body>header.pj-topbar{position:sticky!important;top:0;z-index:30;flex:0 0 auto;display:flex!important;flex-wrap:nowrap;align-items:center;gap:6px;height:var(--pj-top-h,52px)!important;min-height:0!important;padding:0 8px!important;padding-block:0!important;background:var(--panel);border-bottom:1px solid var(--line);overflow:visible;box-sizing:border-box}
+body>header.pj-topbar>*{order:6;flex:none}
+body>header.pj-topbar>.ib:first-child{order:0}
+body>header.pj-topbar>.studio-mark{order:1}
+body>header.pj-topbar>h1{display:none!important}
+body>header.pj-topbar>#sub{order:2;flex:0 1 auto;min-width:0;max-width:180px;margin:0!important;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body>header.pj-topbar>#menuBar{order:3}
+body>header.pj-topbar>#ws{order:4}
+body>header.pj-topbar>#projectScenes{order:5}
+body>header.pj-topbar>#sceneMore{order:5}
+/* utilities keep their buttons; only sizes are normalised */
+body>header.pj-topbar>button.ib,body>header.pj-topbar>#undo,body>header.pj-topbar>#redo{width:40px!important;height:40px!important;min-height:40px!important;padding:0!important;border-radius:10px}
+body>header.pj-topbar>#pjQuickSave,body>header.pj-topbar>#pjCloudSync{width:36px!important;height:36px!important;min-height:36px!important}
+
+/* menus inline (wide) */
+body>header.pj-topbar>#menuBar{position:static!important;display:flex!important;flex-wrap:nowrap;align-items:center;gap:0;min-height:0;height:100%;padding:0!important;margin:0;border:0!important;border-radius:0;background:none!important;box-shadow:none!important;z-index:auto}
+body>header.pj-topbar>#menuBar>.menu-brand,body>header.pj-topbar>#menuBar>.menu-spacer,body>header.pj-topbar>#menuBar>#saveState{display:none!important}
+body>header.pj-topbar>#menuBar>button{min-height:36px!important;height:36px;padding:0 9px!important;border-radius:8px;font-size:13px;color:var(--ink)}
+body>header.pj-topbar>#menuBar>button[aria-expanded=true]{background:var(--bg);box-shadow:inset 0 -2px var(--acc)}
+
+/* workspace tabs: one row, scrolls, never wraps */
+body>header.pj-topbar>#ws{flex:1 1 0!important;min-width:120px;height:100%;display:flex!important;align-items:center;gap:2px;padding:0 4px!important;margin:0;overflow-x:auto;overflow-y:hidden;border:0!important;background:none!important;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}
+body>header.pj-topbar>#ws::-webkit-scrollbar{display:none}
+body>header.pj-topbar>#ws.fade-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+body>header.pj-topbar>#ws.fade-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px);mask-image:linear-gradient(90deg,transparent,#000 28px)}
+body>header.pj-topbar>#ws.fade-l.fade-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+body>header.pj-topbar>#ws button{flex:none!important;min-height:34px!important;height:34px!important;padding:0 11px!important;border:0!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;color:var(--mut)!important;font-size:13px!important;font-weight:600}
+body>header.pj-topbar>#ws button:hover{color:var(--ink)!important;background:var(--bg)!important}
+body>header.pj-topbar>#ws button.on{background:var(--acc)!important;color:var(--accink)!important;font-weight:700!important}
+
+/* scenes: compact chip group; actions in a popover */
+body>header.pj-topbar>#projectScenes{flex:0 1 auto;max-width:min(240px,24vw);height:100%;display:flex;align-items:center;gap:4px;padding:0!important;margin:0;border:0!important;border-radius:0;background:none!important;overflow-x:auto;scrollbar-width:none}
+body>header.pj-topbar>#projectScenes>strong{display:none}
+body>header.pj-topbar>#projectScenes .scene-tab{min-height:32px!important;padding:0 10px!important;font-size:12px}
+#sceneMore{width:32px;height:32px;min-height:32px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-weight:700;line-height:1}
+#sceneMore[aria-expanded=true]{background:var(--acc);color:var(--accink);border-color:transparent}
+body>header.pj-topbar>#sceneActions{position:fixed;z-index:40;display:flex;flex-direction:column;gap:2px;margin:0;padding:6px;min-width:180px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.3)}
+body>header.pj-topbar>#sceneActions[hidden]{display:none}
+body>header.pj-topbar>#sceneActions button{min-height:40px!important;padding:0 10px!important;border:0!important;border-radius:8px;background:none!important;text-align:left;font-size:13px!important}
+body>header.pj-topbar>#sceneActions button:hover{background:var(--bg)!important}
+
+/* single row: hamburger only when the inline menus do not fit */
+@media (min-width:1024px){body>header.pj-topbar>.ib:first-child{display:none!important}}
+@media (max-width:1023px){
+ body>header.pj-topbar>#menuBar{display:none!important}
+ body.menu-open>header.pj-topbar>#menuBar{display:flex!important;position:absolute!important;left:8px!important;right:8px!important;top:calc(100% + 4px)!important;bottom:auto!important;height:auto;flex-wrap:wrap;gap:2px;padding:8px!important;border:1px solid var(--line)!important;border-radius:14px;background:var(--panel)!important;box-shadow:0 12px 32px rgba(0,0,0,.3)!important;z-index:20}
+ body.menu-open>header.pj-topbar>#menuBar>button{min-height:44px!important;height:44px}
+ body.menu-open>header.pj-topbar>#menuBar>#saveState{display:block!important;width:100%;padding:4px 8px}
+}
+@media (max-width:1279px){body>header.pj-topbar>#sub{display:none!important}}
+
+/* phones in portrait: two fixed rows (tools / workspaces) */
+@media (max-width:699px) and (min-height:541px){
+ body>header.pj-topbar{--pj-top-h:92px;flex-wrap:wrap!important;align-content:stretch;row-gap:0;padding:0 4px!important}
+ body>header.pj-topbar::after{content:"";order:7;flex:0 0 100%;height:0}
+ body>header.pj-topbar>*{height:auto}
+ body>header.pj-topbar>.ib:first-child,body>header.pj-topbar>.studio-mark,body>header.pj-topbar>button.ib,body>header.pj-topbar>#undo,body>header.pj-topbar>#redo,body>header.pj-topbar>#pjQuickSave,body>header.pj-topbar>#pjCloudSync{align-self:center}
+ body>header.pj-topbar>.studio-mark{margin-right:auto}
+ body>header.pj-topbar>#projectScenes,body>header.pj-topbar>#sceneMore{order:8;align-self:center}
+ body>header.pj-topbar>#projectScenes{max-width:34vw;height:44px}
+ body>header.pj-topbar>#ws{order:9;flex:1 1 0!important;height:44px;min-width:0}
+ body>header.pj-topbar>button.ib,body>header.pj-topbar>#undo,body>header.pj-topbar>#redo{width:38px!important;height:44px!important;min-height:44px!important}
+ body>header.pj-topbar>#pjQuickSave,body>header.pj-topbar>#pjCloudSync{width:34px!important;height:34px!important;min-height:34px!important}
+ body>header.pj-topbar>#ws button{min-height:36px!important;height:36px!important;padding:0 10px!important}
+}
+/* short landscape phones: one slim row */
+@media (orientation:landscape) and (max-height:540px){
+ body>header.pj-topbar{--pj-top-h:44px}
+ body>header.pj-topbar>button.ib,body>header.pj-topbar>#undo,body>header.pj-topbar>#redo{width:36px!important;height:36px!important;min-height:36px!important}
+ body>header.pj-topbar>#ws button{min-height:30px!important;height:30px!important}
+ body>header.pj-topbar>#projectScenes .scene-tab{min-height:28px!important}
+}
+
+/* ---------- Vertical sculpt rail (Sculpt / Paint workspaces) ---------- */
+:root{--pj-rail-w:116px}
+@media (max-width:760px){:root{--pj-rail-w:56px}}
+html body.pj-rail:not(.classic) #shell{grid-template-columns:var(--pj-rail-w) auto minmax(0,1fr)!important;grid-template-rows:auto auto minmax(0,1fr) auto auto!important;grid-template-areas:"head head head" "tools bset view" "rail bset view" "extra extra extra" "tl tl tl"!important}
+html body.pj-rail.wide:not(.classic) #shell{grid-template-columns:var(--pj-rail-w) auto minmax(0,1fr) 270px!important;grid-template-areas:"head head head side" "tools bset view side" "rail bset view side" "extra extra extra side" "tl tl tl tl"!important}
+@media (max-width:760px){
+ html body.pj-rail:not(.classic) #shell{grid-template-columns:var(--pj-rail-w) minmax(0,1fr)!important;grid-template-rows:auto auto minmax(0,1fr) auto auto auto!important;grid-template-areas:"head head" "tools view" "rail view" "bset bset" "extra extra" "tl tl"!important}
+}
+html body.pj-rail:not(.classic) #shell>#vhead{grid-area:head!important}
+html body.pj-rail:not(.classic) #shell>#viewArea{grid-area:view!important;min-width:0;min-height:0}
+html body.pj-rail:not(.classic) #shell>#extra{grid-area:extra!important}
+html body.pj-rail:not(.classic) #shell>#tl{grid-area:tl!important}
+
+/* dock: workspace-level tools sit above the rail, same column */
+html body.pj-rail:not(.classic) #shell>#dock{grid-area:tools!important;display:flex!important;flex-direction:row!important;flex-wrap:nowrap;align-self:start!important;width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;max-height:none!important;min-height:0!important;padding:3px!important;gap:3px!important;overflow:hidden!important;border-radius:10px!important;background:var(--panel)!important;touch-action:auto!important}
+html body.pj-rail:not(.classic) #shell>#dock>[data-tool=select],html body.pj-rail:not(.classic) #shell>#dock>[data-tool=move],html body.pj-rail:not(.classic) #shell>#dock>[data-tool=rotate],html body.pj-rail:not(.classic) #shell>#dock>[data-tool=scale]{display:none!important}
+html body.pj-rail:not(.classic) #shell>#dock>button{flex:1 1 0!important;width:auto!important;min-width:0!important;min-height:44px!important;height:44px!important;padding:2px!important;font-size:9px!important;white-space:nowrap!important}
+@media (max-width:760px){html body.pj-rail:not(.classic) #shell>#dock{flex-direction:column!important}html body.pj-rail:not(.classic) #shell>#dock>button{flex:none!important}}
+
+/* the rail itself (#bench) */
+#shell>#bench{display:none}
+html body.pj-rail:not(.classic) #shell>#bench{grid-area:rail;display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0;max-height:none!important;padding:5px!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid var(--line);border-radius:10px;background:var(--panel);touch-action:pan-y}
+#railActive{display:flex;align-items:center;gap:6px;min-height:28px;padding:0 4px;font-size:11px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+#railActive::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--acc)}
+#railActive small{font-weight:500;color:var(--mut)}
+#shell>#bench #brushToggle{display:flex!important;position:static!important;align-items:center;justify-content:center;gap:6px;flex:none;width:100%;min-height:36px!important;height:36px;padding:0 6px!important;border:1px solid var(--line)!important;border-radius:8px!important;background:var(--bg)!important;color:var(--ink);font-size:11px!important;font-weight:600}
+#shell>#bench #brushToggle[aria-expanded=true]{background:var(--acc)!important;color:var(--accink)!important;border-color:transparent!important}
+#shell>#bench #brushToggle svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#shell>#bench>#shelf{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;overflow:visible!important;flex:none}
+#shell>#bench>#shelf button{position:relative;flex:none!important;width:auto!important;min-width:0!important;min-height:48px!important;padding:3px 2px!important;gap:1px;border-radius:8px!important;font-size:9px!important;line-height:1.05!important;overflow:hidden}
+#shell>#bench>#shelf button span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#shell>#bench>#shelf svg{width:24px!important;height:20px!important}
+#shell>#bench>#shelf button[aria-pressed=true]{background:var(--acc)!important;color:var(--accink)!important;border-color:transparent!important;box-shadow:0 0 0 2px var(--ink) inset}
+#shell>#bench>#bopts{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;gap:6px!important;padding:6px 0 0!important;border-top:1px solid var(--line);font-size:11px;flex:none}
+#shell>#bench>#bopts label{flex:none!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:2px!important}
+#shell>#bench>#bopts label input[type=range]{width:100%;min-width:0;height:24px}
+#shell>#bench>#bopts label.pc{flex-direction:row!important;align-items:center!important;justify-content:space-between}
+#shell>#bench>#bopts button{width:100%;min-height:36px!important;padding:0 6px!important}
+#shell>#bench>#shelf button{min-height:44px!important}
+#bopts [data-pj-dyn][aria-pressed=true]{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+#bopts [data-pj-dyn][hidden]{display:none!important}
+/* phones: icon rail; stroke options move under the viewport (see script) */
+@media (max-width:760px){
+ #railActive{display:none}
+ #shell>#bench #brushToggle{font-size:0!important;padding:0!important;min-height:44px!important;height:44px}
+ #shell>#bench #brushToggle svg{width:20px;height:20px}
+ #shell>#bench>#shelf{grid-template-columns:minmax(0,1fr)}
+ #shell>#bench>#shelf button{min-height:44px!important;font-size:0!important}
+ #shell>#bench>#shelf button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ #extra>#bopts{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center;gap:4px 8px!important;padding:4px 6px!important;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:11px}
+ #extra>#bopts label{flex:1 1 120px!important;display:flex!important;align-items:center!important;gap:6px!important}
+ #extra>#bopts button{min-height:36px!important;flex:1 0 auto}
+ html body:not(.pj-rail) #extra>#bopts{display:none!important}
+ #extra>#bopts{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 6px!important}
+ #extra>#bopts label{grid-column:span 3;flex:none!important;min-width:0}
+ #extra>#bopts label input{flex:1 1 0;min-width:0}
+ #extra>#bopts button{grid-column:span 2;min-width:0;padding:0 4px!important}
+ #extra>#bopts label.pc{grid-column:span 6}
+ html body.pj-rail:not(.classic) #shell>#extra{max-height:none!important;overflow:visible!important}
+}
+/* viewport header on phones and short landscape: one scrolling row, so nothing spills onto the canvas */
+@media (max-width:760px),(orientation:landscape) and (max-height:540px){
+ #shell>#vhead{display:flex!important;flex-wrap:nowrap!important;height:auto!important;max-height:none!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none;touch-action:pan-x}
+ #shell>#vhead>#opts,#shell>#vhead #viewportLookControls{flex-wrap:nowrap!important;flex:none!important}
+}
+body[data-ws=Sculpt] #shell>#bench>#bopts label.pc,body[data-ws=Sculpt] #shell>#extra>#bopts label.pc{display:none!important}
+/* active pills inside the docked settings panel (an older #brush rule painted them dark on dark) */
+html body.pj-rail #shell>#brush .pill.pri{background:var(--acc)!important;color:var(--accink)!important;border-color:transparent!important}
+/* full brush settings (#brush): docked next to the rail, never over the canvas */
+html body:not(.pj-rail) #shell>#brush{display:none!important}
+html body.pj-rail:not(.classic) #shell>#brush[style*="display: flex"]:not(.pj-closed):not(.floating-window):not(.pj-docked-max){display:flex!important}
+html body.pj-rail:not(.classic) #shell>#brush:not(.floating-window):not(.pj-docked-max){grid-area:bset;position:static!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:clamp(220px,22vw,280px)!important;max-width:none!important;height:auto!important;max-height:none!important;min-height:0;overflow:auto!important;flex-direction:column;gap:6px;margin:0;padding:8px!important;border:1px solid var(--line);border-radius:10px;background:var(--panel);box-shadow:none!important;z-index:auto!important;overscroll-behavior:contain}
+@media (max-width:760px){html body.pj-rail:not(.classic) #shell>#brush:not(.floating-window):not(.pj-docked-max){width:auto!important;max-height:28dvh!important}}
+/* the old floating chip over the canvas: its buttons now live in the rail */
+html body.pj-rail:not(.classic) #dynChip{top:auto;bottom:8px;pointer-events:none}
+html body.pj-rail:not(.classic) #dynChip button{display:none!important}
+@media (max-width:760px){html body.pj-rail:not(.classic) #dynChip{display:none!important}}
+@media (prefers-reduced-motion:no-preference){#shell>#bench>#shelf button,#shell>#bench #brushToggle,body>header.pj-topbar>#ws button{transition:background-color .12s ease,color .12s ease}}
+</style>
+<script id="v19-topbar-rail-js">
+(()=>{
+ const $=s=>document.querySelector(s),B=document.body;
+ const RAIL_WS=['Sculpt','Paint'],phone=matchMedia('(max-width:760px)');
+ function ready(){return $('body>header')&&$('#menuBar')&&$('#ws')&&$('#shell')&&$('#projectScenes')&&$('#bench')&&$('#brush')&&$('#brushToggle');}
+ function install(){
+  const head=$('body>header'),ws=$('#ws'),scenes=$('#projectScenes'),actions=$('#sceneActions'),shell=$('#shell'),bench=$('#bench'),shelf=$('#shelf'),bopts=$('#bopts'),brushPanel=$('#brush'),toggle=$('#brushToggle'),extra=$('#extra');
+  /* top bar */
+  head.classList.add('pj-topbar');
+  head.append($('#menuBar'),ws,scenes);
+  if(actions){
+   const more=document.createElement('button');more.type='button';more.id='sceneMore';more.textContent='⋯';more.title='Scene actions';more.setAttribute('aria-label','Scene actions');more.setAttribute('aria-haspopup','true');more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls','sceneActions');
+   actions.hidden=true;actions.setAttribute('role','menu');head.append(more,actions);
+   const close=()=>{actions.hidden=true;more.setAttribute('aria-expanded','false');};
+   more.onclick=()=>{if(!actions.hidden)return close();actions.hidden=false;more.setAttribute('aria-expanded','true');const r=more.getBoundingClientRect(),w=actions.offsetWidth;actions.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';actions.style.top=(r.bottom+6)+'px';};
+   actions.addEventListener('click',e=>{if(e.target.closest('button'))close();});
+   document.addEventListener('pointerdown',e=>{if(!actions.hidden&&!actions.contains(e.target)&&!more.contains(e.target))close();},true);
+   document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+   addEventListener('resize',close);
+  }
+  const fade=()=>{const max=ws.scrollWidth-ws.clientWidth;ws.classList.toggle('fade-l',ws.scrollLeft>2);ws.classList.toggle('fade-r',ws.scrollLeft<max-2);};
+  const showActive=()=>{const on=ws.querySelector('button.on');ws.querySelectorAll('button').forEach(b=>b===on?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));if(!on)return;const l=on.offsetLeft-ws.offsetLeft,r=l+on.offsetWidth;if(l<ws.scrollLeft+8)ws.scrollLeft=l-8;else if(r>ws.scrollLeft+ws.clientWidth-8)ws.scrollLeft=r-ws.clientWidth+8;fade();};
+  ws.addEventListener('scroll',fade,{passive:true});addEventListener('resize',fade);
+  new MutationObserver(showActive).observe(ws,{subtree:true,attributes:true,attributeFilter:['class'],childList:true});showActive();
+  /* rail */
+  const active=document.createElement('div');active.id='railActive';active.setAttribute('aria-live','polite');
+  toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Settings</span>';
+  toggle.title='Brush settings: stroke, falloff, symmetry, alpha';toggle.setAttribute('aria-label','Brush settings');toggle.setAttribute('aria-controls','brush');
+  bench.setAttribute('role','region');bench.setAttribute('aria-label','Sculpt tools');
+  bench.prepend(active,toggle);shell.append(bench,brushPanel);
+  shelf.querySelectorAll('button[data-k]').forEach(b=>{b.title=b.dataset.k+' brush';b.setAttribute('aria-label',b.dataset.k+' brush');});
+  const markActive=()=>{const b=shelf.querySelector('button[aria-pressed=true]');active.innerHTML='';const s=document.createElement('small');s.textContent=B.dataset.ws==='Paint'?'Paint':'Brush';active.append(s,' ',b?b.dataset.k:'None');};
+  new MutationObserver(markActive).observe(shelf,{subtree:true,attributes:true,attributeFilter:['aria-pressed']});markActive();
+  /* Dyntopo: proxy for the working toggle inside #brush (the brush state is private to the main script) */
+  const dyn=document.createElement('button');dyn.type='button';dyn.dataset.pjDyn='1';dyn.innerHTML='<span>Dyntopo</span>';dyn.title='Dynamic topology: strokes add detail';
+  const findIn=(re)=>[...brushPanel.querySelectorAll('button')].find(x=>re.test(x.textContent.trim()));
+  dyn.onclick=()=>{const t=findIn(/^Dyntopo /);if(t)t.click();};
+  bopts.append(dyn);
+  /* keep the rail's display in step with #brush (both edit the same private brush object) */
+  const fromPanel=()=>{const d=findIn(/^Dyntopo /);dyn.hidden=!d;if(d)dyn.setAttribute('aria-pressed',String(/ ON$/.test(d.textContent)));
+   const s=findIn(/^Symmetry/),inv=findIn(/^Subtract$/),flag=k=>bopts.querySelector('[data-flag="'+k+'"]');
+   if(s&&flag('sym'))flag('sym').setAttribute('aria-pressed',String(s.classList.contains('pri')));
+   if(inv&&flag('inv'))flag('inv').setAttribute('aria-pressed',String(inv.classList.contains('pri')));
+   brushPanel.querySelectorAll('label.fld').forEach(l=>{const n=l.querySelector('span')?.textContent,i=l.querySelector('input'),key=n==='Radius'?'r':n==='Strength'?'s':null;if(key&&i){const o=bopts.querySelector('input[data-key="'+key+'"]');if(o&&document.activeElement!==o)o.value=i.value;}});};
+  new MutationObserver(fromPanel).observe(brushPanel,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});fromPanel();
+  bopts.addEventListener('input',e=>{const key=e.target.dataset&&e.target.dataset.key;if(!key)return;const name=key==='r'?'Radius':key==='s'?'Strength':null;brushPanel.querySelectorAll('label.fld').forEach(l=>{if(l.querySelector('span')?.textContent!==name)return;const i=l.querySelector('input');if(i&&document.activeElement!==i){i.value=e.target.value;i.dispatchEvent(new Event('input'));}});});
+  bopts.addEventListener('click',e=>{if(e.target.closest('[data-flag]'))setTimeout(()=>{const s=findIn(/^Symmetry/);const f=bopts.querySelector('[data-flag=sym]');if(s&&f&&String(s.classList.contains('pri'))!==f.getAttribute('aria-pressed'))s.click();const v=findIn(/^Subtract$/),g=bopts.querySelector('[data-flag=inv]');if(v&&g&&String(v.classList.contains('pri'))!==g.getAttribute('aria-pressed'))v.click();},0);});
+  /* stroke options: in the rail on wide screens, under the viewport on phones */
+  const placeOpts=()=>{if(phone.matches){if(bopts.parentNode!==extra)extra.prepend(bopts);}else if(bopts.parentNode!==bench)bench.append(bopts);};
+  phone.addEventListener('change',()=>{placeOpts();dispatchEvent(new Event('resize'));});placeOpts();
+  /* rail visibility follows the workspace; the Sculpt tool and Brush settings open the Sculpt workspace */
+  const wsBtn=n=>[...ws.querySelectorAll('button')].find(b=>b.textContent.trim()===n);
+  const syncRail=()=>{const on=RAIL_WS.includes(B.dataset.ws);if(B.classList.contains('pj-rail')!==on){B.classList.toggle('pj-rail',on);dispatchEvent(new Event('resize'));}};
+  new MutationObserver(syncRail).observe(B,{attributes:true,attributeFilter:['data-ws','class']});syncRail();
+  const toSculpt=e=>{if(RAIL_WS.includes(B.dataset.ws))return;const b=wsBtn('Sculpt');if(!b)return;b.click();
+   /* entering from the dock leaves the settings panel closed, as the workspace tab does */
+   if(e&&e.currentTarget!==toggle)setTimeout(()=>{if(brushPanel.style.display==='flex')toggle.click();},0);};
+  document.querySelectorAll('#dock [data-tool=sculpt]').forEach(b=>b.addEventListener('click',toSculpt,true));
+  toggle.addEventListener('click',toSculpt,true);
+  toggle.addEventListener('click',()=>setTimeout(()=>dispatchEvent(new Event('resize')),0));
+  head.dataset.pjTopbar='v19';dispatchEvent(new Event('resize'));
+ }
+ let tries=0;const wait=()=>{if(ready())install();else if(++tries<120)setTimeout(wait,50);else console.warn('P&J v19 chrome: expected elements missing, layout left unchanged');};
+ if(document.readyState==='complete')setTimeout(wait,0);else addEventListener('load',()=>setTimeout(wait,0));
+})();
+</script>
 </body>
 </html>
