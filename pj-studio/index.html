@@ -413,6 +413,7 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
     </div>
     <div id="scene" class="pane"></div><div id="model" class="pane" hidden></div><div id="props" class="pane" hidden></div><div id="char" class="pane" hidden></div><div id="pipe" class="pane" hidden></div><div id="materials" class="pane" hidden></div><div id="nodes" class="pane" hidden></div><div id="mods" class="pane" hidden></div><div id="refs" class="pane" hidden></div><div id="world" class="pane" hidden></div><div id="script" class="pane" hidden><section class="pj-script-app" aria-label="JavaScript Script Runner">
  <div class="pj-script-head"><h2>Scripting · JavaScript Worker</h2><span class="pj-script-status" id="pj-script-status" data-state="idle" role="status">Idle</span></div>
+ <div class="pj-script-presets" id="pj-script-presets"><label for="pj-script-preset">Preset</label><select id="pj-script-preset" aria-describedby="pj-script-preset-desc"></select><button type="button" class="pill" id="pj-script-load">Load</button><button type="button" class="pill pri" id="pj-script-loadrun">Load &amp; run</button><button type="button" class="pill" id="pj-script-restore" hidden>Restore my script</button><p class="pj-script-preset-desc" id="pj-script-preset-desc"></p></div>
  <textarea id="pj-script-code" class="pj-script-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="JavaScript script" placeholder="// Build a scene with pj.createBox, pj.createSphere, and pj.createCylinder&#10;const id = pj.createBox('Blockout', { size: [1, 1, 1], pos: [0, 0.5, 0] });&#10;console.log('Created', id);"></textarea>
  <div class="pj-script-actions">
   <button type="button" class="pill pri" id="pj-script-run">Run</button><button type="button" class="pill" id="pj-script-stop" disabled>Stop</button>
@@ -485,6 +486,7 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/STLExporter.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/PLYExporter.js"></script>
 <script src="./pj-script-runner.js"></script>
+<script src="./pj-script-presets.js"></script>
 <script src="./pj-geometry-kernel.js"></script>
 <script>
 (function(){
@@ -577,7 +579,7 @@ function xform(dx,dy){if(!sel)return;
   else if(tool==='scale'){const k=clamp(1-dy*.006,.9,1.1);sel.scale.multiplyScalar(k);sel.scale.clampScalar(.05,12);}
   syncProps();}
 /* Phase 1.1: sculpt-first primary pointer — view orbit/pan is two-finger (or explicit pan / middle/right mouse). */
-let sculptIntent=false,sculptOrbit=false,orbitM=false,pendS=null,gT=0,gMax=0,gMoved=0;
+let rDrag=null,sculptIntent=false,sculptOrbit=false,orbitM=false,pendS=null,gT=0,gMax=0,gMoved=0;
 /* Touch: wait 70 ms (or 5 px) before a one-finger stroke starts, so a second finger turns it into navigation without leaving a dent.
    A stroke that begins off the mesh orbits instead, so one finger on the background always turns the view. */
 function beginS(ev){pendS=null;if(ptr.size!==1)return;sculptIntent=true;sculptStart(ev);if(!sculpting){sculptIntent=false;orbitM=true;}}
@@ -589,6 +591,8 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(!ptr.
     const mouse=e.pointerType==='mouse',pen=e.pointerType==='pen',mods=e.shiftKey||e.altKey;
     panM=panMode||(mouse&&(e.button===1||mods))||(pen&&(e.button===2||(e.buttons&2)));
     orbitM=sculptOrbit||(!mods&&((mouse&&e.button===2)||(pen&&(e.buttons&2))));
+    rDrag=null;if(mouse&&e.button===2&&!mods&&mode==='object'&&!isSculptTool()){const r=cv.getBoundingClientRect();ray.setFromCamera({x:((e.clientX-r.left)/r.width)*2-1,y:-((e.clientY-r.top)/r.height)*2+1},cam);const h=ray.intersectObjects(objs.filter(o=>o.visible))[0];
+     if(h){const n=cam.getWorldDirection(new THREE.Vector3());rDrag={o:h.object,pl:new THREE.Plane().setFromNormalAndCoplanarPoint(n,h.point),p0:h.point.clone(),s0:h.object.position.clone(),pushed:false};orbitM=false;spin=null;}}
     if(!panM&&!orbitM&&isSculptTool()){
       spin=null;gAxis=null;
       if(e.pointerType==='touch'){const ev={clientX:e.clientX,clientY:e.clientY,pointerType:'touch',pressure:e.pressure,pointerId:e.pointerId,button:0,buttons:1,shiftKey:false,altKey:false,ctrlKey:false};pendS={e:ev,t:setTimeout(()=>{if(pendS&&pendS.e===ev)beginS(ev);},70)};}
@@ -605,11 +609,12 @@ cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
     if(gAxis!==null)gDrag(dx,dy,e);
     else if(sculpting)sculptMove(e);
     else if(sculptIntent&&isSculptTool()){ /* stay in brush mode: attempt start/move, never orbit */ if(!sculpting)sculptStart(e); if(sculpting)sculptMove(e); }
+    else if(rDrag){const r=cv.getBoundingClientRect(),q=new THREE.Vector3();ray.setFromCamera({x:((e.clientX-r.left)/r.width)*2-1,y:-((e.clientY-r.top)/r.height)*2+1},cam);if(ray.ray.intersectPlane(rDrag.pl,q)&&moved>4){if(!rDrag.pushed){rDrag.pushed=true;pushHistory('Move '+rDrag.o.name);if(sel!==rDrag.o)select(rDrag.o);}const o=rDrag.o,d=q.sub(rDrag.p0);if(o.parent&&o.parent!==scene){const inv=new THREE.Matrix4().copy(o.parent.matrixWorld).invert(),a=rDrag.p0.clone().applyMatrix4(inv),b=rDrag.p0.clone().add(d).applyMatrix4(inv);d.copy(b.sub(a));}o.position.copy(rDrag.s0).add(d);syncProps();}}
     else if(panM)pan(dx,dy);
     else if(orbitM||!isSculptTool()){const k=.0085;orb.th-=dx*k;orb.ph=clamp(orb.ph-dy*k,.02,Math.PI-.02);spin={x:dx*k,y:dy*k,t:performance.now()};}
   }
   updCam();});
-function up(e){if(pendS&&ptr.size===1){clearTimeout(pendS.t);beginS(pendS.e);}const was=sculpting||gAxis!==null||sculptIntent||orbitM&&isSculptTool();sculptEnd();gAxis=null;sculptIntent=false;if(!was&&ptr.size===1&&moved<8&&Date.now()-downT<450&&e.type==='pointerup'){dbl(e)||pick(e);}if(spin&&(ptr.size>1||performance.now()-spin.t>90))spin=null;ptr.delete(e.pointerId);two=null;panM=false;orbitM=false;
+function up(e){if(pendS&&ptr.size===1){clearTimeout(pendS.t);beginS(pendS.e);}const was=sculpting||gAxis!==null||sculptIntent||orbitM&&isSculptTool();sculptEnd();gAxis=null;sculptIntent=false;if(!was&&ptr.size===1&&moved<8&&Date.now()-downT<450&&e.type==='pointerup'){dbl(e)||pick(e);}if(spin&&(ptr.size>1||performance.now()-spin.t>90))spin=null;ptr.delete(e.pointerId);two=null;panM=false;orbitM=false;if(rDrag&&rDrag.pushed)scheduleProjectAutosave&&scheduleProjectAutosave();rDrag=null;
   /* two-finger tap undoes, three-finger tap redoes (touch only) */
   if(!ptr.size&&e.type==='pointerup'&&e.pointerType==='touch'&&gMax>=2&&Date.now()-gT<320&&gMoved<30){const n=gMax;gMax=0;(n>=3?redo:undo)();}}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',up);
@@ -1248,7 +1253,9 @@ cv.addEventListener('pointermove',e=>{brushPointer={x:e.clientX,y:e.clientY};upd
 cv.addEventListener('pointerleave',()=>{brushCursor.style.display='none';brushRing.visible=false;brushContact.visible=false;});
 addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='['||e.key===']'){brush.r=clamp(brush.r+(e.key===']'?.05:-.05),.05,2.5);drawBrush();updateBrushCursor();}});
 /* 3D gizmo handles */
-const gz=new THREE.Group();gz.visible=false;scene.add(gz);let gAxis=null,g0=null,snap=false,vt=null;
+const gz=new THREE.Group();gz.visible=false;scene.add(gz);
+/* Gizmo size is fixed on screen (about 56 to 84 px ring radius), measured from the gizmo's own distance to the camera, not the orbit radius. */
+function gzSize(){const d=cam.position.distanceTo(gz.position)||1,h=cv.clientHeight||600,w=cv.clientWidth||800,px=Math.min(84,Math.max(56,Math.min(w,h)*.14));return 2*d*Math.tan(THREE.MathUtils.degToRad(cam.fov/2))/h*px/.9;}let gAxis=null,g0=null,snap=false,vt=null;
 const AXV=[new THREE.Vector3(1,0,0),new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,1)],AXC=[0xff5a6a,0x6ee27a,0x5aa0ff];
 function buildGizmo(){gz.children.slice().forEach(c=>gz.remove(c));for(let i=0;i<3;i++){const mt=new THREE.MeshBasicMaterial({color:AXC[i],depthTest:false,transparent:true}),g=new THREE.Group();
  const part=(geo,y)=>{const m=new THREE.Mesh(geo,mt);m.position.y=y||0;m.renderOrder=20;m.userData.axis=i;g.add(m);return m;};
@@ -1257,7 +1264,7 @@ function buildGizmo(){gz.children.slice().forEach(c=>gz.remove(c));for(let i=0;i
  g.rotation.z=i===0?-Math.PI/2:0;g.rotation.x=i===2?Math.PI/2:0;gz.add(g);}
  gz.children.slice().forEach(g=>{const axis=g.children[0].userData.axis,c=new THREE.Mesh(tool==='rotate'?new THREE.TorusGeometry(.9,.2,6,24):new THREE.CylinderGeometry(.22,.22,1.3,6),new THREE.MeshBasicMaterial({visible:false}));c.visible=false;tool==='rotate'?c.rotation.x=Math.PI/2:c.position.y=.65;c.userData.axis=axis;g.add(c);});
  if(tool==='scale'){const center=new THREE.Mesh(new THREE.BoxGeometry(.36,.36,.36),new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,transparent:true,opacity:.45}));center.renderOrder=21;center.userData.axis=3;gz.add(center);}}
-function gzUpdLegacy(){gz.visible=!!sel&&objs.includes(sel)&&sel.visible&&['move','rotate','scale'].includes(tool)&&!sculpting;if(gz.visible){sel.getWorldPosition(gz.position);gz.scale.setScalar(orb.r*.13);}}
+function gzUpdLegacy(){gz.visible=!!sel&&objs.includes(sel)&&sel.visible&&['move','rotate','scale'].includes(tool)&&!sculpting;if(gz.visible){sel.getWorldPosition(gz.position);gz.scale.setScalar(gzSize());}}
 function gStartLegacy(e){vt=null;gAxis=null;if(!gz.visible)return;gz.updateMatrixWorld(true);ray.setFromCamera(nd(e),cam);const h=ray.intersectObjects(gz.children,true)[0];if(!h)return;gAxis=h.object.userData.axis;g0={pos:sel.position.clone(),q:sel.quaternion.clone(),sc:sel.scale.clone(),acc:0};}
 function s2(v){const p=v.clone().project(cam),r=cv.getBoundingClientRect();return[(p.x+1)/2*r.width,(1-p.y)/2*r.height];}
 function gDragLegacy(dx,dy){if(gAxis===3&&tool==='scale'&&mode==='object'){g0.acc+=(dx-dy)*.006;const v=snap?Math.round(g0.acc/.1)*.1:g0.acc;sel.scale.copy(g0.sc).multiplyScalar(clamp(1+v,.05,12));syncProps();return;}const a=AXV[gAxis],w=sel.getWorldPosition(new THREE.Vector3()),A=s2(w),Bp=s2(w.clone().add(a)),sx=Bp[0]-A[0],sy=Bp[1]-A[1],l2=sx*sx+sy*sy||1;
@@ -1286,9 +1293,9 @@ const nv=document.createElement('div');nv.id='nav';main.appendChild(nv);const vi
 [['Home',homeView],['Fit',frameSel],['Pan',function(){panMode=!panMode;this.setAttribute('aria-pressed',String(panMode));toast(panMode?'Pan mode: drag to move the view':'Orbit mode: drag to rotate the view');}],['Front',()=>snapView('z'),'#5aa0ff'],['Right',()=>snapView('x'),'#ff5a6a'],['Top',()=>snapView('y'),'#6ee27a'],['Ortho',function(){toggleOrtho(this);}],['Snap',function(){snap=!snap;this.setAttribute('aria-pressed',snap);}],['Global',function(){const o=['global','local','view'];GSP.space=o[(o.indexOf(GSP.space)+1)%3];this.textContent=GSP.space[0].toUpperCase()+GSP.space.slice(1);toast('Transform space: '+GSP.space);}],['Wire',function(){wire=!wire;objs.forEach(o=>o.material.wireframe=wire);flags();this.setAttribute('aria-pressed',wire);}]].forEach(([l,fn,c])=>{const b=document.createElement('button');b.className='nv';b.textContent=l;if(c){b.style.borderColor=c;b.dataset.vb=l;b.title='Tap again for the opposite side';}if(l==='Snap'||l==='Wire'||l==='Ortho'||l==='Pan')b.setAttribute('aria-pressed','false');b.onclick=fn;nv.appendChild(b);});
 const sculptOrbitButton=document.createElement('button');sculptOrbitButton.className='nv';sculptOrbitButton.textContent='Orbit';sculptOrbitButton.title='In Sculpt mode, toggle viewport orbit instead of brush strokes';sculptOrbitButton.setAttribute('aria-label','Toggle sculpt viewport orbit');sculptOrbitButton.setAttribute('aria-pressed','false');sculptOrbitButton.style.display='none';sculptOrbitButton.onclick=()=>{sculptOrbit=!sculptOrbit;sculptOrbitButton.setAttribute('aria-pressed',String(sculptOrbit));sculptOrbitButton.textContent=sculptOrbit?'Orbit on':'Orbit';toast(sculptOrbit?'Sculpt orbit on — drag the viewport to orbit':'Sculpt brush on — drag the viewport to sculpt');};nv.appendChild(sculptOrbitButton);
 document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>{const active=tool==='sculpt';sculptOrbitButton.style.display=active?'block':'none';if(!active){sculptOrbit=false;sculptOrbitButton.setAttribute('aria-pressed','false');sculptOrbitButton.textContent='Orbit';}},0)));
-addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;const k=e.key.toLowerCase(),t={q:'select',g:'move',r:'rotate',s:'scale',b:'sculpt'}[k];
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;/* Ctrl, Cmd and Alt chords (undo, redo, loop cut, bevel) belong to their own handlers; reading them here undid twice and switched tools under Ctrl R. */if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase(),t={q:'select',g:'move',r:'rotate',s:'scale',b:'sculpt'}[k];
  if(t)document.querySelector('[data-tool='+t+']').click();else if(k==='f')frameSel();else if(k==='p'){panMode=!panMode;const pb=[...nv.children].find(x=>x.textContent==='Pan');if(pb)pb.setAttribute('aria-pressed',String(panMode));toast(panMode?'Pan mode: drag to move the view':'Orbit mode: drag to rotate the view');}else if(k==='1')snapView('z');else if(k==='3')snapView('x');else if(k==='7')snapView('y');
- else if(k==='z'&&(e.ctrlKey||e.metaKey))sUndo();else if((k==='delete'||k==='x')&&sel&&objs.includes(sel))remove(sel);});
+ else if((k==='delete'||k==='x')&&sel&&objs.includes(sel))remove(sel);});
 /* Blender-style modes: Object, Edit, Sculpt, Pose */
 let mode='object',em=null,boxOn=false,bx=null,ec=null;
 const MODES={object:'Object mode',edit:'Edit mode',sculpt:'Sculpt mode',pose:'Pose mode'},MD={object:'Select, move, rotate and scale whole shapes',edit:'Select vertices, then move, rotate or scale them',sculpt:'Brush on clay shapes',pose:'Rotate the joints of a rig'};
@@ -1332,7 +1339,7 @@ function gzUpd(){let ok=false;
  if(mode==='edit'&&em&&em.sel.size){ok=true;if(!(gAxis!==null&&tool!=='move'))eMed();gz.position.copy(em.med);if(gAxis===null)gz.quaternion.copy(spaceQuat());}
  else if(mode==='pose'&&rig&&J[curJ]){ok=true;J[curJ].getWorldPosition(gz.position);J[curJ].getWorldQuaternion(gz.quaternion);}
  else if(mode==='object'&&sel&&objs.includes(sel)&&sel.visible){ok=true;sel.getWorldPosition(gz.position);if(gAxis===null)gz.quaternion.copy(spaceQuat());}
- gz.visible=ok&&!sculpting&&(mode==='pose'||['move','rotate','scale'].includes(tool));if(gz.visible)gz.scale.setScalar(orb.r*.13);}
+ gz.visible=ok&&!sculpting&&(mode==='pose'||['move','rotate','scale'].includes(tool));if(gz.visible)gz.scale.setScalar(gzSize());}
 function gStart(e){vt=null;gAxis=null;if(!gz.visible)return;gz.updateMatrixWorld(true);ray.setFromCamera(nd(e),cam);const h=ray.intersectObjects(gz.children,true)[0];if(!h)return;gAxis=h.object.userData.axis;pushHistory(mode==='pose'?'Pose joint':mode==='edit'?'Edit vertices':'Transform object');g0={acc:0};
  if(mode==='edit'){const pos=em.m.geometry.attributes.position.array;g0.base=pos.slice();g0.med=em.med.clone();g0.w=eW();}
  else{const t=tgt();g0.pos=t.position.clone();g0.q=t.quaternion.clone();g0.sc=t.scale.clone();}}
@@ -4670,6 +4677,11 @@ body.classic #classicOpts{max-width:calc(100% - 70px);touch-action:pan-x;overflo
 .pj-script-editor{width:100%;min-height:180px;max-height:min(40dvh,420px);resize:vertical;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:12px;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2}
 .pj-script-actions button,.pj-script-files button{min-height:40px}
 .pj-script-note{font-size:11px;color:var(--mut);margin:0}
+.pj-script-presets{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pj-script-presets label{font-size:12px;color:var(--mut)}
+.pj-script-presets select{flex:1 1 180px;min-width:0;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 10px;font:inherit;font-size:13px}
+.pj-script-presets button{min-height:40px}
+.pj-script-preset-desc{flex-basis:100%;font-size:12px;color:var(--mut);margin:0}
 .pj-script-log{min-height:80px;max-height:min(28dvh,240px);overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
 .pj-script-log-row{white-space:pre-wrap;overflow-wrap:anywhere;padding:2px 4px;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
 .pj-script-log-row[data-level="warn"]{color:#a66a08}.pj-script-log-row[data-level="error"]{color:#c34b4b}
@@ -4720,6 +4732,19 @@ body.classic #classicOpts{max-width:calc(100% - 70px);touch-action:pan-x;overflo
  q('#pj-script-clear').onclick=()=>{runner.stop();code.value='';log.replaceChildren();entries.length=0;writeLog('info','Cleared.');showFiles({});};
  const input=q('#pj-script-file-input');
  q('#pj-script-open').onclick=()=>input.click();
+ /* Presets: loading one keeps what was in the editor so it can be put back. */
+ (function(){
+  const P=window.PJ_SCRIPT_PRESETS||[],pick=q('#pj-script-preset'),desc=q('#pj-script-preset-desc'),restore=q('#pj-script-restore');
+  if(!pick||!P.length){const box=q('#pj-script-presets');if(box)box.hidden=true;return;}
+  P.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;pick.appendChild(o);});
+  let saved=null;const cur=()=>P.find(p=>p.id===pick.value)||P[0];
+  const show=()=>{desc.textContent=cur().desc;};pick.onchange=show;show();
+  function load(){const p=cur();if(code.value.trim()&&!P.some(x=>x.code===code.value)){saved=code.value;restore.hidden=false;}code.value=p.code;code.scrollTop=0;writeLog('info','Loaded preset: '+p.name+'. Change the CAPITALISED settings at the top, then Run.');return p;}
+  q('#pj-script-load').onclick=load;
+  q('#pj-script-loadrun').onclick=()=>{load();files.replaceChildren();runner.run(code.value);};
+  restore.onclick=()=>{if(saved==null)return;code.value=saved;saved=null;restore.hidden=true;writeLog('info','Your script is back.');};
+  window.__pjScriptPreset=(id,run)=>{const i=P.findIndex(p=>p.id===id);if(i<0)return false;pick.selectedIndex=i;show();load();if(run){files.replaceChildren();return runner.run(code.value);}return true;};
+ })();
  input.onchange=async()=>{const file=input.files&&input.files[0];if(!file)return;try{code.value=await file.text();writeLog('info','Loaded '+file.name+' for review.');}catch(error){writeLog('error','Could not read script: '+error.message);}input.value='';};
  window.PJScriptHandoff=Object.freeze({load(script,title){
   code.value=String(script||'');if(title)q('#pj-script-status').title=String(title);
@@ -5115,6 +5140,9 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
   (window.__pjLightPresets?window.__pjLightPresets():[]).forEach(n=>add('Lighting',n,()=>window.__pjLightPreset(n)));
   add('Panel','Lighting panel',()=>window.__pjSetLight&&window.__pjSetLight(true));
   add('Panel','Brush settings',()=>{setMode(cur()==='paint'?'paint':'sculpt');$('#brushToggle')?.click();});
+  const openScript=()=>{window.__PJOpenPanel&&window.__PJOpenPanel('sheet','script');};
+  add('Panel','Script editor',openScript);
+  (window.PJ_SCRIPT_PRESETS||[]).forEach(p=>add('Script preset',p.name,()=>{openScript();window.__pjScriptPreset&&window.__pjScriptPreset(p.id,true);}));
   add('Animation','Onion skin',()=>window.__pjOnion('onion'));add('Animation','Motion path',()=>window.__pjOnion('path'));
   add('Animation','Dope sheet',()=>$('#dopeBtn')?.click());add('Animation','Play / pause',()=>$('#play')?.click());
   const e8=$('#e8');if(e8)e8.querySelectorAll('button[title]').forEach(b=>{const t=b.title;if(!t||/Collapse/.test(t))return;add('Edit tool',t,()=>{if(cur()!=='edit')setMode('edit');setTimeout(()=>b.click(),0);});});
