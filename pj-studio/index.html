@@ -2278,13 +2278,13 @@ function targets(){const t=T8(),P=POS(),m=em.m,v=new THREE.Vector3(),out=[];m.up
 const segD=(px,py,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy||1,t=clamp(((px-a[0])*dx+(py-a[1])*dy)/l,0,1),x=a[0]+t*dx-px,y=a[1]+t*dy-py;return x*x+y*y;};
 const side=(p,a,b)=>(p[0]-b[0])*(a[1]-b[1])-(a[0]-b[0])*(p[1]-b[1]);
 const inTri=(px,py,a,b,c)=>{const p=[px,py],d1=side(p,a,b),d2=side(p,b,c),d3=side(p,c,a);return!((d1<0||d2<0||d3<0)&&(d1>0||d2>0||d3>0));};
-function tapHit(px,py){const L=targets();let best=null,bd=1e12;
+function tapHit(px,py){const L=targets(),DG=cm==='e'?diagSet():null;let best=null,bd=1e12;
  L.forEach(o=>{const dd=(o.x-px)**2+(o.y-py)**2;let k;
-  if(cm==='v'){k=dd<1296?dd:1e13;}else if(cm==='e'){const d=segD(px,py,o.a,o.b);k=d<900?d:1e13;}
+  if(cm==='v'){k=dd<1296?dd:1e13;}else if(cm==='e'){const d=segD(px,py,o.a,o.b);k=d<900?d+(DG&&DG.has(o.id)?600:0):1e13;}
   else{const hit=inTri(px,py,o.tri[0],o.tri[1],o.tri[2]);k=hit?dd-1e7:(dd<900?dd:1e13);}
   if(k<bd){bd=k;best=o.id;}});
  return bd>=1e13?null:best;}
-function tapPick(e){const r=cv.getBoundingClientRect(),h=tapHit(e.clientX-r.left,e.clientY-r.top);
+function tapPick(e){if(LC.arm){LC.arm=false;sync();const k=edgeAt(e);if(k===null){toast('No edge there. Loop cut cancelled');return;}loopCutAt(k);return;}const r=cv.getBoundingClientRect(),h=tapHit(e.clientX-r.left,e.clientY-r.top);
  if(h===null){if(op==='new')put(new Set());return;}apply([h],op==='sub'?'sub':op==='new'?'new':'tog');}
 const mp0=modePick;modePick=function(e){if(mode==='edit'&&em){tapPick(e);return true;}return mp0(e);};
 /* drag selection: box, lasso, brush */
@@ -2327,10 +2327,10 @@ function frame(){requestAnimationFrame(frame);document.body.classList.toggle('ed
   const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(t.T.length*9),3));
   const F=new THREE.Mesh(fg,new THREE.MeshBasicMaterial({color:0xff7a2f,transparent:true,opacity:.38,depthTest:false,side:THREE.DoubleSide}));
   ov.userData.L=L;ov.userData.F=F;[L,F].forEach(o=>{o.renderOrder=14;o.frustumCulled=false;ov.add(o);});em.m.add(ov);}
- const P=POS(),r=em.s.reps,S=selW(),L=ov.userData.L.geometry.attributes,F=ov.userData.F.geometry,fa=F.attributes.position.array;let i=0;
+ const DG=t.E.size<20000?diagSet():null,P=POS(),r=em.s.reps,S=selW(),L=ov.userData.L.geometry.attributes,F=ov.userData.F.geometry,fa=F.attributes.position.array;let i=0;
  ov.userData.E.forEach(e=>{const a=r[e.a],b=r[e.b],on=S.has(e.a)&&S.has(e.b),k=6*i++;
   L.position.array[k]=P[3*a];L.position.array[k+1]=P[3*a+1];L.position.array[k+2]=P[3*a+2];L.position.array[k+3]=P[3*b];L.position.array[k+4]=P[3*b+1];L.position.array[k+5]=P[3*b+2];
-  const c=on?[1,.55,.2]:[.42,.42,.7];for(let j=0;j<2;j++)for(let q=0;q<3;q++)L.color.array[k+3*j+q]=c[q];});
+  const c=on?[1,.55,.2]:DG&&DG.has(e.a<e.b?e.a+'_'+e.b:e.b+'_'+e.a)?[.24,.24,.4]:[.42,.42,.7];for(let j=0;j<2;j++)for(let q=0;q<3;q++)L.color.array[k+3*j+q]=c[q];});
  L.position.needsUpdate=L.color.needsUpdate=true;let n=0;
  t.T.forEach(q=>{if(!full(S,q))return;q.forEach(v=>{const c=r[v];fa[n++]=P[3*c];fa[n++]=P[3*c+1];fa[n++]=P[3*c+2];});});
  F.setDrawRange(0,n/3);F.attributes.position.needsUpdate=true;
@@ -2341,9 +2341,9 @@ requestAnimationFrame(frame);
 const K=(P,v)=>Math.round(P[3*v]*1e4)+','+Math.round(P[3*v+1]*1e4)+','+Math.round(P[3*v+2]*1e4);
 const nrm=(P,q)=>{const u=[0,1,2].map(k=>P[3*q[1]+k]-P[3*q[0]+k]),v=[0,1,2].map(k=>P[3*q[2]+k]-P[3*q[0]+k]);return[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];};
 const unit=a=>{const l=Math.hypot(...a);return l?a.map(x=>x/l):[0,1,0];};
-function mesh(label,fn){if(!em)return;const t=T8(),P0=POS(),P=[];em.s.reps.forEach(c=>P.push(P0[3*c],P0[3*c+1],P0[3*c+2]));
+function mesh(label,fn,any){if(!em)return;const t=T8(),P0=POS(),P=[];em.s.reps.forEach(c=>P.push(P0[3*c],P0[3*c+1],P0[3*c+2]));
  const T=t.T.map(q=>q.slice()),S=selW(),Fs=[];T.forEach((q,f)=>{if(full(S,q))Fs.push(f);});
- if(!S.size){toast('Select something first');return;}
+ if(!S.size&&!any){toast('Select something first');return;}
  const r=fn(P,T,S,Fs);if(!r)return;
  pushHistory(label);const m=em.m,pos=new Float32Array(T.length*9);
  T.forEach((q,i)=>q.forEach((v,k)=>{pos[9*i+3*k]=P[3*v];pos[9*i+3*k+1]=P[3*v+1];pos[9*i+3*k+2]=P[3*v+2];}));
@@ -2389,6 +2389,64 @@ const flatten=()=>inplace('Flatten',(S,P,set)=>{const t=T8(),c=cen(S,P),Pw=[];em
  S.forEach(i=>{const r=em.s.reps[i],p=[0,1,2].map(k=>P[3*r+k]),d=(p[0]-c[0])*n[0]+(p[1]-c[1])*n[1]+(p[2]-c[2])*n[2];set(i,p.map((x,k)=>x-n[k]*d));});});
 const sphere=()=>inplace('To sphere',(S,P,set)=>{const c=cen(S,P);let R=0;S.forEach(i=>{const r=em.s.reps[i];R+=Math.hypot(P[3*r]-c[0],P[3*r+1]-c[1],P[3*r+2]-c[2])/S.size;});
  S.forEach(i=>{const r=em.s.reps[i],d=[0,1,2].map(k=>P[3*r+k]-c[k]),l=Math.hypot(...d)||1;set(i,d.map((x,k)=>c[k]+(x/l*R-x)*.6+x));});});
+/* ---------- loop cut and bevel ----------
+   The edit mesh is triangles. Quads are rebuilt by pairing each triangle with the neighbour across its longest edge when that
+   neighbour's longest edge is the same one and the two are close to coplanar. That recovers the quads of boxes, cylinders, planes
+   and UV spheres. Unpaired triangles stay triangles; a loop stops at them, as Blender's loop cut stops at triangles. */
+const LC={cuts:1,arm:false},BV={w:.2};
+const fan=(T,c)=>{for(let i=1;i<c.length-1;i++)T.push([c[0],c[i],c[i+1]]);};
+const newell=(P,c)=>{const n=[0,0,0];c.forEach((v,i)=>{const w=c[(i+1)%c.length];n[0]+=(P[3*v+1]-P[3*w+1])*(P[3*v+2]+P[3*w+2]);n[1]+=(P[3*v+2]-P[3*w+2])*(P[3*v]+P[3*w]);n[2]+=(P[3*v]-P[3*w])*(P[3*v+1]+P[3*w+1]);});return n;};
+const orient=(P,c,n)=>{const m=newell(P,c);return m[0]*n[0]+m[1]*n[1]+m[2]*n[2]<0?c.slice().reverse():c;};
+function polys(P,T){const ek=(a,b)=>a<b?a+'_'+b:b+'_'+a,d2=(a,b)=>(P[3*a]-P[3*b])**2+(P[3*a+1]-P[3*b+1])**2+(P[3*a+2]-P[3*b+2])**2,TE=new Map();
+ T.forEach((q,f)=>{for(let k=0;k<3;k++){const key=ek(q[k],q[(k+1)%3]);let l=TE.get(key);if(!l)TE.set(key,l=[]);l.push(f);}});
+ const lg=f=>{const q=T[f];let b=0,bl=-1;for(let k=0;k<3;k++){const l=d2(q[k],q[(k+1)%3]);if(l>bl+1e-12){bl=l;b=k;}}return b;};
+ const pair=new Int32Array(T.length).fill(-1);
+ T.forEach((q,f)=>{if(pair[f]>=0)return;const k=lg(f),key=ek(q[k],q[(k+1)%3]),fs=TE.get(key);if(!fs||fs.length!==2)return;const g=fs[0]===f?fs[1]:fs[0];if(pair[g]>=0)return;
+  const r=T[g],kg=lg(g);if(ek(r[kg],r[(kg+1)%3])!==key)return;const n1=unit(nrm(P,q)),n2=unit(nrm(P,r));if(n1[0]*n2[0]+n1[1]*n2[1]+n1[2]*n2[2]<.75)return;pair[f]=g;pair[g]=f;});
+ const F=[],done=new Uint8Array(T.length);
+ T.forEach((q,f)=>{if(done[f])return;done[f]=1;const g=pair[f];if(g<0){F.push(q.slice());return;}done[g]=1;const k=lg(f),d0=q[k],d1=q[(k+1)%3],x=q[(k+2)%3],y=T[g].find(v=>v!==d0&&v!==d1);F.push([d1,x,d0,y]);});
+ const E=new Map();F.forEach((c,p)=>c.forEach((v,i)=>{const w=c[(i+1)%c.length],key=ek(v,w);let e=E.get(key);if(!e)E.set(key,e={a:Math.min(v,w),b:Math.max(v,w),f:[]});e.f.push(p);}));
+ return{F,E,ek,d2};}
+function loopCutAt(key0){mesh(LC.cuts>1?'Loop cut x'+LC.cuts:'Loop cut',(P,T,S)=>{const{F,E,ek}=polys(P,T);let k0=key0;
+ if(!k0)for(const[k,e]of E){if(S.has(e.a)&&S.has(e.b)&&e.f.some(p=>F[p].length===4)){k0=k;break;}}
+ if(!k0||!E.has(k0)){toast(key0?'That edge is a diagonal or not on a quad. Tap an edge of a quad.':'Select an edge of a quad, or tap Loop cut and then tap an edge');return null;}
+ const ring=new Set([k0]),quads=new Map(),caps=new Map();
+ const walk=from=>{let k=k0,fp=from,first=null;for(let n=0;n<100000;n++){const p=E.get(k).f.find(x=>x!==fp&&!quads.has(x)&&!caps.has(x));if(p===undefined)return first;if(first===null)first=p;
+   const c=F[p];if(c.length!==4){caps.set(p,k);return first;}const i=c.findIndex((v,j)=>ek(v,c[(j+1)%4])===k),ko=ek(c[(i+2)%4],c[(i+3)%4]);quads.set(p,{i,k,ko});
+   if(ring.has(ko))return first;ring.add(ko);fp=p;k=ko;}return first;};
+ const f1=walk(-1);walk(f1===null?-1:f1);
+ if(!quads.size){toast('No quad loop runs through that edge');return null;}
+ for(const k of ring){for(const p of E.get(k).f){const q=quads.get(p);if(q?(q.k!==k&&q.ko!==k):caps.get(p)!==k){toast('That loop crosses itself, so it was not cut');return null;}}}
+ const N=LC.cuts,nv=new Map(),out=new Set();
+ ring.forEach(k=>{const e=E.get(k),ids=[];for(let j=1;j<=N;j++){const t=j/(N+1),id=P.length/3;for(let d=0;d<3;d++)P.push(P[3*e.a+d]+(P[3*e.b+d]-P[3*e.a+d])*t);ids.push(id);out.add(id);}nv.set(k,ids);});
+ const seq=(x,y)=>{const k=ek(x,y),ids=nv.get(k);return[x,...(x===E.get(k).a?ids:ids.slice().reverse()),y];};
+ const NF=F.filter((c,p)=>!quads.has(p)&&!caps.has(p));
+ quads.forEach((q,p)=>{const c=F[p],i=q.i,A=seq(c[i],c[(i+1)%4]),Bq=seq(c[(i+3)%4],c[(i+2)%4]);for(let j=0;j<=N;j++)NF.push([A[j],A[j+1],Bq[j+1],Bq[j]]);});
+ caps.forEach((k,p)=>{const c=F[p],n=c.length,i=c.findIndex((v,j)=>ek(v,c[(j+1)%n])===k),A=seq(c[i],c[(i+1)%n]),rest=[];for(let j=2;j<n;j++)rest.push(c[(i+j)%n]);
+  if(n===3){for(let j=0;j<=N;j++)NF.push([A[j],A[j+1],rest[0]]);}else NF.push(A.concat(rest));});
+ T.length=0;NF.forEach(c=>fan(T,c));toast('Loop cut: '+ring.size+' edges, '+quads.size+' faces');return out;},true);}
+function bevel(){mesh('Bevel',(P,T,S)=>{const{F,E,ek,d2}=polys(P,T),sel=new Set();E.forEach((e,k)=>{if(e.f.length===2&&S.has(e.a)&&S.has(e.b))sel.add(k);});
+ if(!sel.size){toast('Select the edges to bevel: both ends of each edge, not diagonals');return null;}
+ let minL=Infinity;sel.forEach(k=>{const e=E.get(k);minL=Math.min(minL,Math.sqrt(d2(e.a,e.b)));});const w=BV.w*minL,vs=new Set();sel.forEach(k=>{const e=E.get(k);vs.add(e.a);vs.add(e.b);});
+ const out=new Set(),qE=new Map(),corner=new Map(),add=p=>{const id=P.length/3;P.push(p[0],p[1],p[2]);out.add(id);return id;},dir=(v,u)=>unit([0,1,2].map(k=>P[3*u+k]-P[3*v+k]));
+ const onEdge=(v,u)=>{const key=v+'>'+u;if(qE.has(key))return qE.get(key);const s=Math.min(w,Math.sqrt(d2(v,u))*.45),d=dir(v,u),id=add([0,1,2].map(k=>P[3*v+k]+d[k]*s));qE.set(key,id);return id;};
+ const FN=F.map(c=>unit(newell(P,c)));
+ const NF=F.map((c,p)=>{const n=c.length,o=[];c.forEach((v,i)=>{if(!vs.has(v)){o.push(v);return;}const pv=c[(i-1+n)%n],nx=c[(i+1)%n],sa=sel.has(ek(pv,v)),sb=sel.has(ek(v,nx));let C;
+   if(sa&&sb){const u1=dir(v,pv),u2=dir(v,nx),cs=u1[0]*u2[0]+u1[1]*u2[1]+u1[2]*u2[2],sn=Math.max(.25,Math.sqrt(Math.max(0,1-cs*cs))),t=Math.min(w/sn,Math.min(Math.sqrt(d2(v,pv)),Math.sqrt(d2(v,nx)))*.45);C=[add([0,1,2].map(k=>P[3*v+k]+(u1[k]+u2[k])*t))];}
+   else if(sa)C=[onEdge(v,nx)];else if(sb)C=[onEdge(v,pv)];else C=[onEdge(v,pv),onEdge(v,nx)];
+   corner.set(p+':'+v,C);o.push(...C);});return o;});
+ sel.forEach(k=>{const e=E.get(k),[p,q]=e.f,n=FN[p].map((x,i)=>x+FN[q][i]);NF.push(orient(P,[corner.get(p+':'+e.a)[0],corner.get(p+':'+e.b)[0],corner.get(q+':'+e.b)[0],corner.get(q+':'+e.a)[0]],n));});
+ vs.forEach(v=>{const around=[];let p0=E.get([...sel].find(k=>{const e=E.get(k);return e.a===v||e.b===v;})).f[0],p=p0;
+  const nextOut=p=>{const c=F[p],i=c.indexOf(v),nx=c[(i+1)%c.length],e=E.get(ek(v,nx));return e.f.find(x=>x!==p);};
+  for(let n=0;n<64&&p!==undefined;n++){around.push(p);p=nextOut(p);if(p===p0)break;}
+  if(p!==p0)return;const pts=[];around.forEach(p=>corner.get(p+':'+v).forEach(id=>{if(pts[pts.length-1]!==id)pts.push(id);}));if(pts[0]===pts[pts.length-1])pts.pop();
+  if(pts.length>=3){const n=[0,0,0];around.forEach(p=>{for(let k=0;k<3;k++)n[k]+=FN[p][k];});NF.push(orient(P,pts,n));}});
+ T.length=0;NF.forEach(c=>fan(T,c));toast('Bevel: '+sel.size+' edges');return out;});}
+function diagSet(){if(em.dg&&em.dg.t===T8())return em.dg.s;const t=T8(),P0=POS(),P=[];em.s.reps.forEach(c=>P.push(P0[3*c],P0[3*c+1],P0[3*c+2]));const{E}=polys(P,t.T),s=new Set();t.E.forEach((e,k)=>{if(!E.has(k))s.add(k);});em.dg={t,s};return s;}
+window.__pjEditEdges=()=>{if(!em)return[];const c0=cm,DG=diagSet();cm='e';const L=targets();cm=c0;const r=cv.getBoundingClientRect();return L.filter(o=>!DG.has(o.id)).map(o=>({id:o.id,x:o.x+r.left,y:o.y+r.top}));};
+function loopCutTool(){if(!em)return;const t=T8(),S=selW();let has=false;t.E.forEach(e=>{if(S.has(e.a)&&S.has(e.b))has=true;});
+ if(has&&!LC.arm){loopCutAt(null);return;}LC.arm=!LC.arm;sync();toast(LC.arm?'Tap an edge to cut a loop across it':'Loop cut cancelled');}
+function edgeAt(e){const r=cv.getBoundingClientRect(),c0=cm,px=e.clientX-r.left,py=e.clientY-r.top,DG=diagSet();cm='e';const L=targets();cm=c0;let best=null,bd=1600;L.forEach(o=>{if(DG.has(o.id))return;const d=segD(px,py,o.a,o.b);if(d<bd){bd=d;best=o.id;}});return best;}
 /* ---------- selection helpers ---------- */
 const nbW=i=>[...em.s.nb.get(em.s.reps[i])].map(c=>T8().w.get(c));
 const setV=S=>{fromW(S);derive();commit();};
@@ -2431,6 +2489,9 @@ function build(){
  const g4=grp(a,'Adjust');[['Grow',grow],['Shrink',shrink],['Linked',linked],['Loop',loopSelect],['All',all],['None',none],['Invert',invert]].forEach(([l,f])=>btn(g4,l,l,l,f));
  cnt=mk('span','cnt',a);
  const m1=grp(b,'Build');[['Extrude',extrude],['Inset',inset],['Poke',poke],['Duplicate',dup],['Delete',del]].forEach(([l,f])=>btn(m1,l,l,l,f));
+ const mc=grp(b,'Cut');btn(mc,'LoopCut','Loop cut','Loop cut: tap an edge of a quad, or cut through the selected edge (Ctrl R)',loopCutTool);btn(mc,'Bevel','Bevel','Bevel the selected edges (Ctrl B)',bevel);
+ {const mk2=(lab,mn,mx,st,get,set,fmt)=>{const w=mk('label','cutv',mc);w.title=lab;const i=mk('input','',w);i.type='range';i.min=mn;i.max=mx;i.step=st;i.value=get();i.setAttribute('aria-label',lab);const o=mk('output','',w);o.textContent=fmt(+i.value);i.oninput=()=>{set(+i.value);o.textContent=fmt(+i.value);};};
+  mk2('Loop cuts',1,6,1,()=>LC.cuts,v=>LC.cuts=v,v=>v+(v>1?' cuts':' cut'));mk2('Bevel width (share of the shortest selected edge)',.05,.45,.01,()=>BV.w,v=>BV.w=v,v=>'Width '+Math.round(v*100)+'%');}
  const m2=grp(b,'Clean');[['Merge',merge],['Weld',weld],['Flip',flip],['Smooth',smooth],['Flatten',flatten],['Sphere',sphere]].forEach(([l,f])=>btn(m2,l,l,l,f));
  const m3=grp(b,'Edit');btn(m3,'Soft','Soft','Proportional editing',()=>{em.soft=!em.soft;sync();});
  sfs=mk('input','',m3);sfs.type='range';sfs.min=.1;sfs.max=3;sfs.step=.05;sfs.value=1;sfs.title='Falloff radius';sfs.oninput=()=>{if(em)em.rad=+sfs.value;};
@@ -2439,9 +2500,11 @@ function build(){
  sync();}
 function sync(){['v','e','f'].forEach(k=>B['cm'+k]&&B['cm'+k].classList.toggle('on',cm===k));['tap','box','lasso','brush'].forEach(k=>B['tl'+k]&&B['tl'+k].classList.toggle('on',tl===k));
  ['new','add','sub'].forEach(k=>B['op'+k]&&B['op'+k].classList.toggle('on',op===k));if(B.Soft)B.Soft.classList.toggle('on',!!(em&&em.soft));
- if(brs)brs.hidden=tl!=='brush';if(sfs)sfs.hidden=!(em&&em.soft);}
+ if(B.LoopCut)B.LoopCut.classList.toggle('on',LC.arm);if(brs)brs.hidden=tl!=='brush';if(sfs)sfs.hidden=!(em&&em.soft);}
 function info(){if(!em||!cnt)return;const t=T8(),S=selW();let e=0,f=0;t.E.forEach(x=>{if(S.has(x.a)&&S.has(x.b))e++;});t.T.forEach(q=>{if(full(S,q))f++;});cnt.textContent=S.size+'v '+e+'e '+f+'f';sync();}
 build();
+addEventListener('keydown',e=>{if(mode!=='edit'||!em||/INPUT|TEXTAREA/.test(e.target.tagName)||!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey)return;const k=e.key.toLowerCase();if(k==='r'){e.preventDefault();loopCutTool();}else if(k==='b'){e.preventDefault();bevel();}else if(k==='escape'&&LC.arm){LC.arm=false;sync();}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&LC.arm){LC.arm=false;sync();toast('Loop cut cancelled');}});
 addEventListener('keydown',e=>{if(mode!=='edit'||!em||/INPUT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey)return;const k=e.key.toLowerCase();
  const f={t:()=>setTl('tap'),b:()=>setTl('box'),l:()=>setTl('lasso'),c:()=>setTl('brush'),e:extrude,i:inset,x:del,delete:del,a:()=>e.altKey?none():all()}[k];if(f){e.preventDefault();f();}});
 /* ---------- modifiers promoted to the workspace group ---------- */
@@ -4973,6 +5036,8 @@ html body.pj-edit.pj-rail:not(.classic) #shell>#dock>[data-tool]{display:flex!im
 html body.pj-edit.pj-rail:not(.classic) #shell>#dock{flex-wrap:wrap!important}
 html body.pj-edit.pj-rail:not(.classic) #shell>#dock>button{flex:1 0 30%!important}
 #shell>#e8{display:none!important}
+#e8 .cutv{display:flex;align-items:center;gap:4px;flex:none;font-size:11px;color:var(--mut)}#e8 .cutv input{flex:1 1 auto;min-width:60px}#e8 .cutv output{min-width:72px;text-align:right;font-variant-numeric:tabular-nums}
+html body.pj-edit.edit8 #shell>#e8 .cutv{grid-column:1/-1}
 html body.pj-edit.edit8.pj-rail:not(.classic) #shell>#e8{grid-area:rail;display:flex!important;flex-direction:column;gap:6px;position:static!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:auto!important;height:auto!important;min-width:0;min-height:0;max-height:none!important;margin:0;padding:6px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;border-radius:14px;box-shadow:none;backdrop-filter:none}
 html body.pj-edit.edit8 #shell>#e8 .r{display:flex;flex-direction:column;align-items:stretch;gap:6px;overflow:visible;flex:none;min-width:0}
 html body.pj-edit.edit8 #shell>#e8 .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:0;padding:6px;border:0!important;border-radius:12px;background:rgba(var(--fg-rgb,255,255,255),.04)}
