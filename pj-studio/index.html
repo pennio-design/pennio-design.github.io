@@ -407,11 +407,22 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
         <button data-tab="materials">Materials</button><button data-tab="nodes">Nodes</button>
       </div></div>
       <div class="window-group"><small>INSPECT</small><div class="tabs">
-        <button data-tab="props">Properties</button><button data-tab="mods">Modifiers</button><button data-tab="refs">Board</button><button data-tab="world">Scene options</button><button data-tab="pipe">Pipeline</button><button data-tab="help">Help</button>
+        <button data-tab="props">Properties</button><button data-tab="mods">Modifiers</button><button data-tab="refs">Board</button><button data-tab="world">Scene options</button><button data-tab="pipe">Pipeline</button><button data-tab="script">Scripting</button><button data-tab="help">Help</button>
       </div></div>
       <button id="close">Done</button>
     </div>
-    <div id="scene" class="pane"></div><div id="model" class="pane" hidden></div><div id="props" class="pane" hidden></div><div id="char" class="pane" hidden></div><div id="pipe" class="pane" hidden></div><div id="materials" class="pane" hidden></div><div id="nodes" class="pane" hidden></div><div id="mods" class="pane" hidden></div><div id="refs" class="pane" hidden></div><div id="world" class="pane" hidden></div>
+    <div id="scene" class="pane"></div><div id="model" class="pane" hidden></div><div id="props" class="pane" hidden></div><div id="char" class="pane" hidden></div><div id="pipe" class="pane" hidden></div><div id="materials" class="pane" hidden></div><div id="nodes" class="pane" hidden></div><div id="mods" class="pane" hidden></div><div id="refs" class="pane" hidden></div><div id="world" class="pane" hidden></div><div id="script" class="pane" hidden><section class="pj-script-app" aria-label="JavaScript Script Runner">
+ <div class="pj-script-head"><h2>Scripting · JavaScript Worker</h2><span class="pj-script-status" id="pj-script-status" data-state="idle" role="status">Idle</span></div>
+ <textarea id="pj-script-code" class="pj-script-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="JavaScript script" placeholder="// Build a scene with pj.createBox, pj.createSphere, and pj.createCylinder&#10;const id = pj.createBox('Blockout', { size: [1, 1, 1], pos: [0, 0.5, 0] });&#10;console.log('Created', id);"></textarea>
+ <div class="pj-script-actions">
+  <button type="button" class="pill pri" id="pj-script-run">Run</button><button type="button" class="pill" id="pj-script-stop" disabled>Stop</button>
+  <button type="button" class="pill" id="pj-script-open">Open .js</button><button type="button" class="pill" id="pj-script-clear">Clear</button>
+  <input id="pj-script-file-input" type="file" accept=".js,text/javascript,application/javascript" hidden>
+ </div>
+ <p class="pj-script-note">Scripts run in a worker and can still access browser capabilities. Run code you trust.</p>
+ <div><strong>Console</strong><div class="pj-script-log" id="pj-script-log" role="log" aria-live="polite"><div class="pj-script-log-row">Ready.</div></div></div>
+ <div><strong>Generated files</strong><div class="pj-script-files" id="pj-script-files"><span class="pj-script-note">No virtual files yet.</span></div></div>
+</section></div>
     <div id="help" class="pane" hidden>
       <div class="help-switch" role="tablist" aria-label="Help resources">
         <button type="button" class="help-mode on" data-help-mode="manual">Manual</button>
@@ -473,6 +484,7 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/OBJExporter.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/STLExporter.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/PLYExporter.js"></script>
+<script src="./pj-script-runner.js"></script>
 <script>
 (function(){
 const $=s=>document.querySelector(s), clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -529,10 +541,11 @@ function newSpot(kind){const n=objs.length,a=n*2.399963,r=n?1.3*Math.sqrt(n):0;r
 const objs=[];let sel=null,count=0,tool='select';
 // Scene transaction history: geometry, transforms, visibility, materials, membership and selection.
 const history={undo:[],redo:[],limit:60,restoring:false};
-function captureState(){return {items:objs.map(o=>({o,geo:o.geometry.clone(),pos:o.position.toArray(),rot:o.rotation.toArray(),scale:o.scale.toArray(),visible:o.visible,name:o.name,color:o.material&&o.material.color?o.material.color.getHex():0xffffff,wire:!!(o.material&&o.material.wireframe),kind:o.userData.kind,keys:JSON.parse(JSON.stringify(o.userData.keys||[])),mods:JSON.parse(JSON.stringify(o.userData.mods||[])),curvePoints:o.userData.curvePoints?JSON.parse(JSON.stringify(o.userData.curvePoints)):null,curveClosed:!!o.userData.curveClosed})),rigState:typeof rig!=='undefined'&&rig?{position:rig.root.position.toArray(),joints:Object.keys(J).map(k=>[k,J[k].rotation.toArray()]),keys:JSON.parse(JSON.stringify(rig.keys||[]))}:null,selected:sel,count};}
+let scriptHistoryBatch=null;
+function captureState(){return {items:objs.map(o=>({o,geo:o.geometry.clone(),pos:o.position.toArray(),rot:o.rotation.toArray(),scale:o.scale.toArray(),visible:o.visible,name:o.name,color:o.material&&o.material.color?o.material.color.getHex():0xffffff,wire:!!(o.material&&o.material.wireframe),kind:o.userData.kind,keys:JSON.parse(JSON.stringify(o.userData.keys||[])),mods:JSON.parse(JSON.stringify(o.userData.mods||[])),curvePoints:o.userData.curvePoints?JSON.parse(JSON.stringify(o.userData.curvePoints)):null,curveClosed:!!o.userData.curveClosed,id:o.userData.id,scriptGroupId:o.userData.scriptGroupId||null,scriptGroupName:o.userData.scriptGroupName||null,scriptMaterial:o.userData.scriptMaterial?JSON.parse(JSON.stringify(o.userData.scriptMaterial)):null,roughness:o.material&&Number.isFinite(o.material.roughness)?o.material.roughness:.55,metalness:o.material&&Number.isFinite(o.material.metalness)?o.material.metalness:0})),rigState:typeof rig!=='undefined'&&rig?{position:rig.root.position.toArray(),joints:Object.keys(J).map(k=>[k,J[k].rotation.toArray()]),keys:JSON.parse(JSON.stringify(rig.keys||[]))}:null,selected:sel,count};}
 function disposeState(st){st.items.forEach(x=>x.geo.dispose());}
-function pushHistory(label){if(history.restoring||!history.ready)return;const snap=captureState();snap.label=label||'Edit';history.undo.push(snap);if(history.undo.length>history.limit)disposeState(history.undo.shift());history.redo.forEach(disposeState);history.redo=[];historyLabel();}
-function restoreState(st){history.restoring=true;if(typeof em!=='undefined'&&em)exitEdit();const keep=new Set(st.items.map(x=>x.o));objs.slice().forEach(o=>{if(!keep.has(o)){scene.remove(o);const i=objs.indexOf(o);if(i>=0)objs.splice(i,1);}});st.items.forEach(x=>{const o=x.o;if(!objs.includes(o))objs.push(o);scene.add(o);o.geometry.dispose();o.geometry=x.geo.clone();delete o.userData.sc;o.userData.modSig=null;o.position.fromArray(x.pos);o.rotation.set(x.rot[0],x.rot[1],x.rot[2],x.rot[3]);o.scale.fromArray(x.scale);o.visible=x.visible;o.name=x.name;o.userData.kind=x.kind;o.userData.keys=JSON.parse(JSON.stringify(x.keys));o.userData.mods=JSON.parse(JSON.stringify(x.mods||[]));o.userData.curvePoints=x.curvePoints?JSON.parse(JSON.stringify(x.curvePoints)):null;o.userData.curveClosed=x.curveClosed;if(o.material&&o.material.color)o.material.color.setHex(x.color);if(o.material)o.material.wireframe=x.wire;});count=st.count;if(st.rigState&&typeof rig!=='undefined'&&rig){rig.root.position.fromArray(st.rigState.position);st.rigState.joints.forEach(([k,r])=>{if(J[k])J[k].rotation.set(r[0],r[1],r[2],r[3]);});rig.keys=JSON.parse(JSON.stringify(st.rigState.keys));}sel=st.selected&&objs.includes(st.selected)?st.selected:null;history.restoring=false;select(sel);historyLabel();}
+function pushHistory(label){if(history.restoring||!history.ready)return;if(scriptHistoryBatch){scriptHistoryBatch.mutations++;return;}const snap=captureState();snap.label=label||'Edit';history.undo.push(snap);if(history.undo.length>history.limit)disposeState(history.undo.shift());history.redo.forEach(disposeState);history.redo=[];historyLabel();}
+function restoreState(st){history.restoring=true;if(typeof em!=='undefined'&&em)exitEdit();const keep=new Set(st.items.map(x=>x.o));objs.slice().forEach(o=>{if(!keep.has(o)){scene.remove(o);const i=objs.indexOf(o);if(i>=0)objs.splice(i,1);}});st.items.forEach(x=>{const o=x.o;if(!objs.includes(o))objs.push(o);scene.add(o);o.geometry.dispose();o.geometry=x.geo.clone();delete o.userData.sc;o.userData.modSig=null;o.position.fromArray(x.pos);o.rotation.set(x.rot[0],x.rot[1],x.rot[2],x.rot[3]);o.scale.fromArray(x.scale);o.visible=x.visible;o.name=x.name;o.userData.kind=x.kind;o.userData.keys=JSON.parse(JSON.stringify(x.keys));o.userData.mods=JSON.parse(JSON.stringify(x.mods||[]));o.userData.curvePoints=x.curvePoints?JSON.parse(JSON.stringify(x.curvePoints)):null;o.userData.curveClosed=x.curveClosed;o.userData.id=x.id;o.userData.scriptGroupId=x.scriptGroupId;o.userData.scriptGroupName=x.scriptGroupName;o.userData.scriptMaterial=x.scriptMaterial?JSON.parse(JSON.stringify(x.scriptMaterial)):null;if(o.material&&o.material.color)o.material.color.setHex(x.color);if(o.material){o.material.wireframe=x.wire;o.material.roughness=x.roughness;o.material.metalness=x.metalness;}});count=st.count;if(st.rigState&&typeof rig!=='undefined'&&rig){rig.root.position.fromArray(st.rigState.position);st.rigState.joints.forEach(([k,r])=>{if(J[k])J[k].rotation.set(r[0],r[1],r[2],r[3]);});rig.keys=JSON.parse(JSON.stringify(st.rigState.keys));}sel=st.selected&&objs.includes(st.selected)?st.selected:null;history.restoring=false;select(sel);historyLabel();}
 function historyLabel(){const u=$('#undo'),r=$('#redo');if(u){u.textContent=history.undo.length?'Undo':'Undo';u.disabled=!history.undo.length;u.title=history.undo.length?'Undo '+(history.undo.at(-1).label||'edit'):'Nothing to undo';}if(r){r.disabled=!history.redo.length;r.title=history.redo.length?'Redo '+(history.redo.at(-1).label||'edit'):'Nothing to redo';}}
 function undo(){if(!history.undo.length){toast('Nothing to undo');return;}const current=captureState();history.redo.push(current);const prev=history.undo.pop();restoreState(prev);disposeState(prev);toast('Undo');}
 function redo(){if(!history.redo.length){toast('Nothing to redo');return;}const current=captureState();history.undo.push(current);const next=history.redo.pop();restoreState(next);disposeState(next);toast('Redo');}
@@ -613,7 +626,7 @@ function closeAdd(){addm.classList.remove('on');$('#addb').setAttribute('aria-ex
 $('#addb').onclick=()=>{const o=addm.classList.toggle('on');$('#addb').setAttribute('aria-expanded',o);};
 const sheet=$('#sheet');
 function openSheet(tab){sheet.classList.add('on');$('#panels').setAttribute('aria-expanded','true');if(tab)setTab(tab);closeAdd();}
-function setTab(t){document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));['scene','model','props','char','pipe','materials','nodes','help','mods','world','refs'].forEach(id=>$('#'+id).hidden=t!==id);if(t==='mods')drawMods();if(t==='refs')drawRefs();if(t==='world')drawWorld();if(t==='model')drawModel();if(t==='pipe')drawPipe();if(t==='char')drawChar();if(t==='materials')drawMaterials();if(t==='nodes')drawNodes();}
+function setTab(t){document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));['scene','model','props','char','pipe','materials','nodes','help','mods','world','refs','script'].forEach(id=>$('#'+id).hidden=t!==id);if(t==='mods')drawMods();if(t==='refs')drawRefs();if(t==='world')drawWorld();if(t==='model')drawModel();if(t==='pipe')drawPipe();if(t==='char')drawChar();if(t==='materials')drawMaterials();if(t==='nodes')drawNodes();}
 document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 function closeSheet(){sheet.classList.remove('on');$('#panels').setAttribute('aria-expanded','false');}
 $('#panels').setAttribute('aria-expanded','false');$('#panels').onclick=()=>sheet.classList.contains('on')?closeSheet():openSheet(sel?'props':'scene');
@@ -713,9 +726,9 @@ let activeProjectHandle=null,projectName='Untitled',projectDirty=false,projectSa
 function setProjectStatus(s){const n=$('#saveState'),sub=$('#sub');if(n)n.textContent=s;if(sub)sub.textContent=projectName+'.pjstudio · '+(activeProjectHandle?'File':'Local');}
 function openProjectDB(){return new Promise((resolve,reject)=>{const q=indexedDB.open(PROJECT_DB,1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains(PROJECT_STORE))q.result.createObjectStore(PROJECT_STORE,{keyPath:'id'});};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});}
 async function putLocalProject(doc){const db=await openProjectDB();return new Promise((resolve,reject)=>{const tx=db.transaction(PROJECT_STORE,'readwrite');tx.objectStore(PROJECT_STORE).put({id:'autosave',name:doc.name,updatedAt:Date.now(),document:doc});tx.oncomplete=()=>{db.close();resolve();};tx.onerror=()=>{db.close();reject(tx.error);};});}
-function projectDocument(){return {format:'PJS1',application:'P&J Studio',version:1,name:projectName,updatedAt:new Date().toISOString(),frame,render:SO.cyc,character:characterDoc(),camera:{target:orb.t.toArray(),radius:orb.r,theta:orb.th,phi:orb.ph},objects:objs.map(o=>({id:o.userData.id||(o.userData.id=(typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():'id-'+Math.random().toString(36).slice(2))),kind:o.userData.kind,name:o.name,color:'#'+o.material.color.getHexString(),position:o.position.toArray(),rotation:[o.rotation.x,o.rotation.y,o.rotation.z],scale:o.scale.toArray(),wireframe:!!o.material.wireframe,visible:o.visible,keys:o.userData.keys||[],mods:o.userData.mods||[],curvePoints:o.userData.curvePoints||null,curveClosed:!!o.userData.curveClosed,geometry:o.geometry.toJSON()}))};}
+function projectDocument(){return {format:'PJS1',application:'P&J Studio',version:1,name:projectName,updatedAt:new Date().toISOString(),frame,render:SO.cyc,character:characterDoc(),camera:{target:orb.t.toArray(),radius:orb.r,theta:orb.th,phi:orb.ph},objects:objs.map(o=>({id:o.userData.id||(o.userData.id=(typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():'id-'+Math.random().toString(36).slice(2))),kind:o.userData.kind,name:o.name,color:'#'+o.material.color.getHexString(),position:o.position.toArray(),rotation:[o.rotation.x,o.rotation.y,o.rotation.z],scale:o.scale.toArray(),wireframe:!!o.material.wireframe,visible:o.visible,keys:o.userData.keys||[],mods:o.userData.mods||[],curvePoints:o.userData.curvePoints||null,curveClosed:!!o.userData.curveClosed,scriptGroupId:o.userData.scriptGroupId||null,scriptGroupName:o.userData.scriptGroupName||null,scriptMaterial:o.userData.scriptMaterial||null,roughness:Number.isFinite(o.material.roughness)?o.material.roughness:.55,metalness:Number.isFinite(o.material.metalness)?o.material.metalness:0,geometry:o.geometry.toJSON()}))};}
 function scheduleProjectAutosave(){projectDirty=true;setProjectStatus('Unsaved changes');clearTimeout(projectSaveTimer);projectSaveTimer=setTimeout(async()=>{try{await putLocalProject(projectDocument());projectDirty=false;setProjectStatus('Saved on this device');}catch(e){setProjectStatus('Local save unavailable');}},900);}
-async function applyProjectDocument(doc){if(!doc||(doc.format!=='PJS1'&&doc.format!=='PJS2')||(!Array.isArray(doc.objects)&&!(Array.isArray(doc.scenes)&&doc.scenes.length)))throw new Error('This is not a valid P&J Studio project');if(!Array.isArray(doc.objects)&&Array.isArray(doc.scenes)){const act=(doc.scenes.find(s=>s.id===doc.activeSceneId)||doc.scenes[0]);doc.objects=act&&act.objects||[];}history.undo.forEach(disposeState);history.redo.forEach(disposeState);history.undo=[];history.redo=[];history.ready=false;objs.slice().forEach(o=>{scene.remove(o);o.geometry?.dispose();});objs.length=0;sel=null;const loader=new THREE.BufferGeometryLoader();doc.objects.forEach(o=>{const geo=o.geometry?loader.parse(o.geometry):null;const m=add(o.kind,{geo,name:o.name,color:o.color,p:o.position||[0,.6,0],r:o.rotation||[0,0,0],s:o.scale||[1,1,1],wire:o.wireframe,vis:o.visible,keys:o.keys||[],mods:o.mods,curvePoints:o.curvePoints,curveClosed:o.curveClosed,quiet:true});if(o.id)m.userData.id=o.id;else if(!m.userData.id)m.userData.id=(typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():'id-'+Math.random().toString(36).slice(2));});if(!objs.length)add('Sphere',{name:'Sphere',color:'#'+DEFCOL,p:[0,.6,0],quiet:true});projectName=doc.name||'Untitled';if(doc.render)SO.cyc=Object.assign({},CYC_DEF,doc.render);applyCharacter(doc.character||null);frame=Number.isFinite(doc.frame)?doc.frame:0;if(doc.camera){orb.t.fromArray(doc.camera.target||[0,1,0]);orb.r=doc.camera.radius||9;orb.th=doc.camera.theta||.7;orb.ph=doc.camera.phi||1.1;updCam();}setFrame(frame);select(objs[0]||null);history.ready=true;projectDirty=false;setProjectStatus('Project opened');}
+async function applyProjectDocument(doc){if(!doc||(doc.format!=='PJS1'&&doc.format!=='PJS2')||(!Array.isArray(doc.objects)&&!(Array.isArray(doc.scenes)&&doc.scenes.length)))throw new Error('This is not a valid P&J Studio project');if(!Array.isArray(doc.objects)&&Array.isArray(doc.scenes)){const act=(doc.scenes.find(s=>s.id===doc.activeSceneId)||doc.scenes[0]);doc.objects=act&&act.objects||[];}history.undo.forEach(disposeState);history.redo.forEach(disposeState);history.undo=[];history.redo=[];history.ready=false;objs.slice().forEach(o=>{scene.remove(o);o.geometry?.dispose();});objs.length=0;sel=null;const loader=new THREE.BufferGeometryLoader();doc.objects.forEach(o=>{const geo=o.geometry?loader.parse(o.geometry):null;const m=add(o.kind,{geo,name:o.name,color:o.color,p:o.position||[0,.6,0],r:o.rotation||[0,0,0],s:o.scale||[1,1,1],wire:o.wireframe,vis:o.visible,keys:o.keys||[],mods:o.mods,curvePoints:o.curvePoints,curveClosed:o.curveClosed,quiet:true});if(o.id)m.userData.id=o.id;else if(!m.userData.id)m.userData.id=(typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():'id-'+Math.random().toString(36).slice(2));m.userData.scriptGroupId=o.scriptGroupId||null;m.userData.scriptGroupName=o.scriptGroupName||null;m.userData.scriptMaterial=o.scriptMaterial||null;if(Number.isFinite(o.roughness))m.material.roughness=o.roughness;if(Number.isFinite(o.metalness))m.material.metalness=o.metalness;});if(!objs.length)add('Sphere',{name:'Sphere',color:'#'+DEFCOL,p:[0,.6,0],quiet:true});projectName=doc.name||'Untitled';if(doc.render)SO.cyc=Object.assign({},CYC_DEF,doc.render);applyCharacter(doc.character||null);frame=Number.isFinite(doc.frame)?doc.frame:0;if(doc.camera){orb.t.fromArray(doc.camera.target||[0,1,0]);orb.r=doc.camera.radius||9;orb.th=doc.camera.theta||.7;orb.ph=doc.camera.phi||1.1;updCam();}setFrame(frame);select(objs[0]||null);history.ready=true;projectDirty=false;setProjectStatus('Project opened');}
 async function saveProject(asNew=false){const doc=projectDocument(),name=(projectName||'Untitled').replace(/[^a-z0-9-_ ]/gi,'').trim()||'Untitled',blob=new Blob([JSON.stringify(doc)],{type:'application/vnd.pjstudio+json'});try{if((!activeProjectHandle||asNew)&&window.showSaveFilePicker){activeProjectHandle=await showSaveFilePicker({suggestedName:name+'.pjstudio',types:[{description:'P&J Studio project',accept:{'application/vnd.pjstudio+json':['.pjstudio']}}]});}if(activeProjectHandle){const w=await activeProjectHandle.createWritable();await w.write(blob);await w.close();}else await outFile(name+'.pjstudio',blob);await putLocalProject(doc);projectDirty=false;setProjectStatus('Saved');toast('Project saved');}catch(e){if(e.name!=='AbortError')toast('Save failed: '+e.message);}}
 async function openProjectFile(file){try{const doc=JSON.parse(await file.text());await applyProjectDocument(doc);activeProjectHandle=null;await putLocalProject(doc);}catch(e){toast('Could not open project: '+e.message);}}
 async function openProject(){try{if(window.showOpenFilePicker){const [h]=await showOpenFilePicker({multiple:false,types:[{description:'P&J Studio project',accept:{'application/vnd.pjstudio+json':['.pjstudio','.json']}}]});activeProjectHandle=h;const file=await h.getFile();await openProjectFile(file);activeProjectHandle=h;setProjectStatus('Opened from device');return;}$('#projectPicker').click();}catch(e){if(e.name!=='AbortError')toast('Open failed: '+e.message);}}
@@ -2898,6 +2911,141 @@ function installViewportAppearance(){
 /* Deliberate bridge: the only thing that leaves the IIFE. */
 window.__pjInstallViewportAppearance=installViewportAppearance;
 
+/* Controlled bridge for the Web Worker script runner. The worker receives only queued commands. */
+function beginScriptUndoTransaction(label){
+ if(scriptHistoryBatch)throw new Error('A script history transaction is already open.');
+ if(!history.ready)throw new Error('Scene history is not ready.');
+ scriptHistoryBatch={label:label||'Run Script',snapshot:captureState(),mutations:0};
+}
+function commitScriptUndoTransaction(){
+ const batch=scriptHistoryBatch;if(!batch)throw new Error('No script history transaction is open.');
+ scriptHistoryBatch=null;
+ if(batch.mutations){
+  batch.snapshot.label=batch.label;history.undo.push(batch.snapshot);
+  if(history.undo.length>history.limit)disposeState(history.undo.shift());
+  history.redo.forEach(disposeState);history.redo=[];historyLabel();
+ }else disposeState(batch.snapshot);
+ select(sel);scheduleProjectAutosave();
+ document.dispatchEvent(new CustomEvent('pj:sceneGraphChanged',{detail:{source:'script'}}));
+}
+function rollbackScriptUndoTransaction(){
+ const batch=scriptHistoryBatch;if(!batch)return;
+ scriptHistoryBatch=null;
+ const before=new Set(batch.snapshot.items.map(item=>item.o));
+ objs.slice().forEach(o=>{if(!before.has(o)){scene.remove(o);const i=objs.indexOf(o);if(i>=0)objs.splice(i,1);o.geometry&&o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m&&m.dispose&&m.dispose());else o.material&&o.material.dispose&&o.material.dispose();}});
+ restoreState(batch.snapshot);disposeState(batch.snapshot);
+}
+function scriptNumber(n,label,min,max){
+ n=Number(n);if(!Number.isFinite(n)||n<min||n>max)throw new RangeError(label+' must be between '+min+' and '+max+'.');return n;
+}
+function scriptVector(v,label,positive){
+ if(!Array.isArray(v)||v.length!==3)throw new TypeError(label+' must contain three numbers.');
+ return v.map((n,i)=>{const x=scriptNumber(n,label+'['+i+']',positive?0.0001:-100000,100000);return x;});
+}
+function applyScriptCommand(command){
+ if(!command||typeof command.type!=='string'||!command.payload||typeof command.payload!=='object')throw new TypeError('Invalid scene command.');
+ const p=command.payload;
+ if(command.type==='CLEAR_SELECTION'){if(sel){pushHistory('Clear selection');select(null);}return;}
+ if(command.type==='CREATE_SPHERE'||command.type==='CREATE_CYLINDER'||command.type==='CREATE_BOX'){
+  if(typeof p.id!=='string'||!p.id||objs.some(o=>o.userData.id===p.id))throw new Error('Invalid or duplicate script object ID.');
+  if(typeof p.name!=='string'||p.name.length>120)throw new TypeError('Object name must be a string of at most 120 characters.');
+  const pos=scriptVector(p.pos||[0,0,0],'position',false),rot=scriptVector(p.rot||[0,0,0],'rotation',false);
+  let kind,geo,scale=[1,1,1];
+  if(command.type==='CREATE_SPHERE'){kind='Sphere';scale=scriptVector(p.radius||[.1,.1,.1],'radius',true);geo=new THREE.SphereGeometry(1,24,16);}
+  else if(command.type==='CREATE_CYLINDER'){
+   kind='Cylinder';const rb=scriptNumber(p.rBottom,'bottom radius',.0001,100000),rt=scriptNumber(p.rTop,'top radius',.0001,100000),h=scriptNumber(p.height,'height',.0001,100000);
+   geo=new THREE.CylinderGeometry(rt,rb,h,24,1,false);
+  }else{kind='Cube';const sz=scriptVector(p.size||[.1,.1,.1],'size',true);geo=new THREE.BoxGeometry(sz[0],sz[1],sz[2]);}
+  try{
+   const m=add(kind,{geo,name:p.name,p:pos,r:rot,s:scale,quiet:true});
+   m.userData.id=p.id;m.userData.scriptMaterial={color:'#'+m.material.color.getHexString(),roughness:.55,metalness:0,wireframe:false};
+   return m;
+  }catch(error){geo.dispose();throw error;}
+ }
+ if(command.type==='GROUP'){
+  if(typeof p.id!=='string'||!p.id||objs.some(o=>o.userData.id===p.id))throw new Error('Invalid or duplicate group ID.');
+  if(typeof p.name!=='string'||p.name.length>120||!Array.isArray(p.childIds)||p.childIds.length>500)throw new TypeError('Invalid group definition.');
+  const children=p.childIds.map(id=>objs.find(o=>o.userData.id===id)).filter(Boolean);
+  if(children.length!==p.childIds.length||!children.length)throw new Error('Group contains a missing object ID.');
+  pushHistory('Group '+p.name);
+  children.forEach(o=>{o.userData.scriptGroupId=p.id;o.userData.scriptGroupName=p.name;});
+  return;
+ }
+ if(command.type==='SET_MATERIAL'){
+  if(typeof p.targetId!=='string'||!p.targetId||!p.materialConfig||typeof p.materialConfig!=='object')throw new TypeError('Invalid material command.');
+  const targets=objs.filter(o=>o.userData.id===p.targetId||o.userData.scriptGroupId===p.targetId);
+  if(!targets.length)throw new Error('Material target was not found: '+p.targetId);
+  const cfg=p.materialConfig,color=cfg.color;
+  if(color!==undefined&&!(typeof color==='string'&&/^#?[0-9a-f]{6}$/i.test(color)))throw new TypeError('Material color must be a six-digit hex color.');
+  if(cfg.roughness!==undefined)scriptNumber(cfg.roughness,'roughness',0,1);
+  if(cfg.metalness!==undefined)scriptNumber(cfg.metalness,'metalness',0,1);
+  if(cfg.wireframe!==undefined&&typeof cfg.wireframe!=='boolean')throw new TypeError('wireframe must be true or false.');
+  pushHistory('Set material');
+  targets.forEach(o=>{
+   const m=o.material;if(color!==undefined&&m.color)m.color.set(String(color).startsWith('#')?color:'#'+color);
+   if(cfg.roughness!==undefined)m.roughness=Number(cfg.roughness);
+   if(cfg.metalness!==undefined)m.metalness=Number(cfg.metalness);
+   if(cfg.wireframe!==undefined)m.wireframe=cfg.wireframe;
+   const prior=o.userData.scriptMaterial||{};
+   o.userData.scriptMaterial=Object.assign({},prior,cfg,{color:color===undefined?prior.color:(String(color).startsWith('#')?color:'#'+color)});
+  });
+  return;
+ }
+ throw new Error('Unsupported scene command: '+command.type);
+}
+function importScriptOBJ(filename,content){
+ if(!/\.obj$/i.test(filename))throw new Error('Only OBJ virtual files can be imported into the scene.');
+ if(content.length>8*1024*1024)throw new RangeError('OBJ file is larger than 8 MiB.');
+ const vertices=[],uvs=[],positions=[],texcoords=[],lines=content.split(/\r?\n/);
+ if(lines.length>500000)throw new RangeError('OBJ file has too many lines.');
+ let faceCount=0,allUV=true;
+ const resolve=(raw,len,label)=>{const n=Number(raw);if(!Number.isInteger(n)||n===0)throw new Error('Invalid OBJ '+label+' index.');const ix=n>0?n-1:len+n;if(ix<0||ix>=len)throw new Error('OBJ '+label+' index is out of range.');return ix;};
+ for(const rawLine of lines){
+  const line=rawLine.trim();if(!line||line[0]==='#')continue;
+  const parts=line.split(/\s+/),op=parts[0];
+  if(op==='v'){
+   if(parts.length<4)throw new Error('OBJ vertex is incomplete.');
+   const v=parts.slice(1,4).map(Number);if(v.some(x=>!Number.isFinite(x)||Math.abs(x)>100000))throw new Error('OBJ has an invalid vertex.');
+   vertices.push(v);
+  }else if(op==='vt'){
+   const uv=parts.slice(1,3).map(Number);if(uv.length<2||uv.some(x=>!Number.isFinite(x)))throw new Error('OBJ has invalid texture coordinates.');
+   uvs.push(uv);
+  }else if(op==='f'){
+   const refs=parts.slice(1).map(token=>{
+    const a=token.split('/');const vi=resolve(a[0],vertices.length,'vertex');
+    let ti=null;if(a[1])ti=resolve(a[1],uvs.length,'texture');return {vi,ti};
+   });
+   if(refs.length<3)throw new Error('OBJ face needs at least three vertices.');
+   for(let i=1;i<refs.length-1;i++){
+    const tri=[refs[0],refs[i],refs[i+1]];
+    tri.forEach(ref=>{positions.push(...vertices[ref.vi]);if(ref.ti===null){allUV=false;texcoords.push(0,0);}else texcoords.push(...uvs[ref.ti]);});
+    faceCount++;if(faceCount>250000)throw new RangeError('OBJ exceeds the triangle limit.');
+   }
+  }
+ }
+ if(!faceCount)throw new Error('OBJ contains no faces.');
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ if(allUV&&texcoords.length===positions.length/3*2)geo.setAttribute('uv',new THREE.Float32BufferAttribute(texcoords,2));
+ geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();
+ try{
+  const name=filename.replace(/\.obj$/i,'').slice(0,120)||'OBJ Import';
+  const m=add('OBJ',{geo,name,p:[0,0,0],quiet:true});
+  m.userData.id='obj_import_'+(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2));
+  if(typeof frameObject==='function')frameObject(m);
+  return m;
+ }catch(error){geo.dispose();throw error;}
+}
+window.__PJScriptHost=Object.freeze({
+ beginUndoTransaction:beginScriptUndoTransaction,
+ commitUndoTransaction:commitScriptUndoTransaction,
+ rollbackUndoTransaction:rollbackScriptUndoTransaction,
+ isUndoTransactionOpen:()=>!!scriptHistoryBatch,
+ applyCommand:applyScriptCommand,
+ importOBJ:importScriptOBJ
+});
+
+
 })();
 
 
@@ -4380,6 +4528,77 @@ body.classic #classicOpts{max-width:calc(100% - 70px);touch-action:pan-x;overflo
  const openPanels=()=>{if(pipeline.endpoint&&pipeline.auto&&navigator.onLine)pipeline.syncAll();};
  window.addEventListener('online',openPanels);
  setInterval(()=>{if(pipeline.endpoint&&pipeline.auto&&navigator.onLine)pipeline.syncAll();},60000);
+})();
+</script>
+
+<style id="pj-script-runner-style">
+#script.pane{padding:12px;overscroll-behavior:contain}
+.pj-script-app{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-height:100%}
+.pj-script-head,.pj-script-actions,.pj-script-files{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pj-script-head{justify-content:space-between}
+.pj-script-head h2{font-size:14px;margin:0}
+.pj-script-status{font-size:12px;color:var(--mut)}
+.pj-script-status[data-state="running"],.pj-script-status[data-state="applying"]{color:var(--acc)}
+.pj-script-editor{width:100%;min-height:180px;max-height:min(40dvh,420px);resize:vertical;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:12px;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2}
+.pj-script-actions button,.pj-script-files button{min-height:40px}
+.pj-script-note{font-size:11px;color:var(--mut);margin:0}
+.pj-script-log{min-height:80px;max-height:min(28dvh,240px);overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
+.pj-script-log-row{white-space:pre-wrap;overflow-wrap:anywhere;padding:2px 4px;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+.pj-script-log-row[data-level="warn"]{color:#a66a08}.pj-script-log-row[data-level="error"]{color:#c34b4b}
+.pj-script-files{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));align-items:stretch}
+.pj-script-file{border:1px solid var(--line);border-radius:9px;padding:8px;display:grid;gap:7px;min-width:0}
+.pj-script-file-name{overflow-wrap:anywhere;font-size:12px}
+@media(max-width:600px){#script.pane{padding:8px}.pj-script-editor{min-height:140px;max-height:34dvh}.pj-script-log{max-height:22dvh}.pj-script-actions button{flex:1 1 76px}}
+</style>
+
+<script>
+(function(){
+ const q=s=>document.querySelector(s),code=q('#pj-script-code'),log=q('#pj-script-log'),files=q('#pj-script-files');
+ if(!code||!window.PJScriptRunner)return;
+ const entries=[];
+ const writeLog=(level,message)=>{
+  const row=document.createElement('div');row.className='pj-script-log-row';row.dataset.level=level||'info';row.textContent=String(message);
+  log.appendChild(row);entries.push(row);while(entries.length>300){entries.shift().remove();}log.scrollTop=log.scrollHeight;
+ };
+ const status=q('#pj-script-status'),runButton=q('#pj-script-run'),stopButton=q('#pj-script-stop');
+ const runner=new PJScriptRunner({sceneAdapter:window.__PJScriptHost,onLog:writeLog,onStateChange(state){
+  status.dataset.state=state;status.textContent=state==='running'?'Running':state==='applying'?'Applying scene commands':'Idle';
+  runButton.disabled=state==='running'||state==='applying';stopButton.disabled=state!=='running'&&state!=='applying';
+ }});
+ function download(name,text){
+  const blob=new Blob([text],{type:/\.obj$/i.test(name)?'text/plain;charset=utf-8':'application/octet-stream'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
+ function showFiles(result){
+  files.replaceChildren();
+  Object.keys(result).forEach(name=>{
+   const card=document.createElement('article');card.className='pj-script-file';
+   const label=document.createElement('strong');label.className='pj-script-file-name';label.textContent=name;
+   const actions=document.createElement('div');actions.className='pj-script-actions';
+   const save=document.createElement('button');save.type='button';save.className='pill';save.textContent='Download';
+   save.onclick=()=>download(name,String(result[name]));
+   actions.appendChild(save);
+   if(/\.obj$/i.test(name)){
+    const imp=document.createElement('button');imp.type='button';imp.className='pill';imp.textContent='Import into Scene';
+    imp.onclick=async()=>{imp.disabled=true;try{await runner.importFile(name,String(result[name]));}catch(_){}finally{imp.disabled=false;}};
+    actions.appendChild(imp);
+   }
+   card.append(label,actions);files.appendChild(card);
+  });
+  if(!Object.keys(result).length){const empty=document.createElement('span');empty.className='pj-script-note';empty.textContent='No virtual files yet.';files.appendChild(empty);}
+ }
+ q('#pj-script-run').onclick=()=>{files.replaceChildren();runner.run(code.value);};
+ q('#pj-script-stop').onclick=()=>runner.stop();
+ q('#pj-script-clear').onclick=()=>{runner.stop();code.value='';log.replaceChildren();entries.length=0;writeLog('info','Cleared.');showFiles({});};
+ const input=q('#pj-script-file-input');
+ q('#pj-script-open').onclick=()=>input.click();
+ input.onchange=async()=>{const file=input.files&&input.files[0];if(!file)return;try{code.value=await file.text();writeLog('info','Loaded '+file.name+' for review.');}catch(error){writeLog('error','Could not read script: '+error.message);}input.value='';};
+ window.PJScriptHandoff=Object.freeze({load(script,title){
+  code.value=String(script||'');if(title)q('#pj-script-status').title=String(title);
+  const tab=document.querySelector('.tabs [data-tab="script"]');if(tab)tab.click();
+  code.focus();writeLog('info','Script draft loaded for review; press Run when ready.');
+ }});
+ document.addEventListener('pj:scriptDraft',event=>{const d=event.detail||{};window.PJScriptHandoff.load(d.code,d.title);});
 })();
 </script>
 </body>
