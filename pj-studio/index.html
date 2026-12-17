@@ -1805,6 +1805,7 @@ function refreshShelf(){const S=shelf;S.innerHTML='';const tab=brush.tab||'sculp
 function placeShelf(){const d=$('#dock'),m=$('#main');if(m){const mr=m.getBoundingClientRect();document.documentElement.style.setProperty('--sh-right',Math.round(innerWidth-mr.right+4)+'px');document.documentElement.style.setProperty('--sh-top',Math.round(mr.top+4)+'px');document.documentElement.style.setProperty('--sh-bot',Math.round(innerHeight-mr.bottom+4)+'px');}if(!d||shelf.style.display==='none')return;const r=d.getBoundingClientRect();if(r.width>=r.height){shelf.style.left='6px';shelf.style.right='6px';shelf.style.bottom=Math.max(6,innerHeight-r.top+6)+'px';}else{shelf.style.left=(r.right+8)+'px';shelf.style.right='8px';shelf.style.bottom='8px';}}
 function syncShelf(){shelf.style.display=tool==='sculpt'?'flex':'none';if(tool==='sculpt'&&matchMedia('(orientation:landscape) and (max-height:540px)').matches)setBrushPanel(false);if(tool==='sculpt'){refreshShelf();placeShelf();requestAnimationFrame(placeShelf);setTimeout(placeShelf,250);}}
 {const _db=drawBrush;drawBrush=function(){_db();refreshShelf();};}
+window.__pjBrushShelf={THUMB,refresh:()=>refreshShelf()};
 document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>setTimeout(syncShelf,0)));addEventListener('resize',placeShelf);addEventListener('orientationchange',()=>setTimeout(placeShelf,200));setTimeout(syncShelf,0);
 document.addEventListener('pointerdown',dismissPanels,true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){dismissPanels(null);setLight(false);setBrushPanel(false);}});
@@ -3210,6 +3211,24 @@ window.__PJScriptHost=Object.freeze({
  isUndoTransactionOpen:()=>!!scriptHistoryBatch,
  applyCommand:applyScriptCommand,
  importOBJ:importScriptOBJ
+});
+/* Bridge for the add-on modules loaded after this script (pj-sculpt-plus.js,
+   pj-retopo.js, pj-workspaces.js). Getters read the live editor state; wrap()
+   swaps one of the named internal functions for a wrapped version, so every
+   caller inside this script picks the new one up. */
+window.__pjCore=Object.freeze({
+ THREE,
+ get sel(){return sel;},get objs(){return objs;},get scene(){return scene;},get cam(){return cam;},get renderer(){return renderer;},
+ get mode(){return mode;},get tool(){return tool;},get brush(){return brush;},get orb(){return orb;},get frame(){return frame;},
+ get sculpting(){return sculpting;},set sculpting(v){sculpting=!!v;},get gb(){return gb;},set gb(v){gb=v;},get hook(){return hook;},set hook(v){hook=v;},
+ get rig(){return rig;},J,cv,ray,nd:e=>nd(e),SCULPT_KINDS,PAINT_KINDS,
+ select:m=>select(m),add:(k,o)=>add(k,o),pushHistory:l=>pushHistory(l),toast:t=>toast(t),drawScene:()=>drawScene(),
+ prep:m=>prep(m),aff:(p,r,s)=>aff(p,r,s),ctr:wp=>ctr(wp),rad:()=>rad(),renorm:(m,s)=>renorm(m,s),surfaceHit:e=>surfaceHit(e),
+ mirrorDelta:(v,s)=>mirrorDelta(v,s),tangentPlane:h=>tangentPlane(h),drawBrush:()=>drawBrush(),setMode:m=>setMode(m),updCam:()=>updCam(),
+ wrap(name,f){switch(name){
+  case 'dab':dab=f(dab);break;case 'sculptStart':sculptStart=f(sculptStart);break;case 'sculptMove':sculptMove=f(sculptMove);break;
+  case 'sculptEnd':sculptEnd=f(sculptEnd);break;case 'setC':setC=f(setC);break;case 'swapGeo':swapGeo=f(swapGeo);break;
+  default:throw new Error('pjCore.wrap: '+name+' cannot be wrapped');}}
 });
 
 
@@ -4971,6 +4990,18 @@ html body.pj-light:not(.classic) #shell>#dock{grid-area:tools!important}
  html body.pj-rail.pj-light:not(.classic) #shell{grid-template-columns:var(--pj-rail-w) minmax(0,1fr)!important;grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto!important;grid-template-areas:"head head" "tools view" "rail view" "bset bset" "light light" "extra extra" "tl tl"!important}
  html body.pj-light:not(.classic) #shell>#lightPanel:not(.floating-window):not(.pj-docked-max){width:auto!important;max-height:30dvh!important}
 }
+/* short landscape phones: height is the scarce axis, so the brush rail gets its own
+   column beside the dock (it was squeezed to ~12px under it), and the stroke options
+   under the viewport fold into one row */
+@media (orientation:landscape) and (max-height:540px){
+ html body.pj-rail:not(.classic) #shell{grid-template-columns:auto var(--pj-rail-w) minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) auto auto auto!important;grid-template-areas:"head head head" "tools rail view" "bset bset bset" "extra extra extra" "tl tl tl"!important}
+ html body.pj-rail.wide:not(.classic) #shell{grid-template-columns:auto var(--pj-rail-w) minmax(0,1fr) 270px!important;grid-template-areas:"head head head side" "tools rail view side" "bset bset bset side" "extra extra extra side" "tl tl tl tl"!important}
+ html body.pj-rail.pj-light:not(.classic) #shell{grid-template-columns:auto var(--pj-rail-w) minmax(0,1fr) auto!important;grid-template-rows:auto minmax(0,1fr) auto auto auto!important;grid-template-areas:"head head head head" "tools rail view light" "bset bset bset bset" "extra extra extra extra" "tl tl tl tl"!important}
+ html body.pj-rail:not(.classic) #shell>#dock{flex-direction:column!important;align-self:stretch!important;width:56px!important;overflow-x:hidden!important;overflow-y:auto!important}
+ html body.pj-rail:not(.classic) #shell>#dock>button{flex:none!important}
+ html body.pj-rail:not(.classic) #shell>#bench{align-self:stretch}
+ #extra>#bopts{grid-template-columns:repeat(12,minmax(0,1fr))!important}
+}
 </style>
 <script id="v19-topbar-rail-js">
 (()=>{
@@ -5210,5 +5241,6 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
  window.PJSearch={open:openSearch,close:closeSearch,items:()=>collect().map(x=>x.g+': '+x.l)};
 })();
 </script>
+<script src="./pj-sculpt-plus.js"></script>
 </body>
 </html>
