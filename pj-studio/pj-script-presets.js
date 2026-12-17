@@ -41,6 +41,13 @@
       const d = sub(b, a), L = len(d) / 2 * (k || 1);
       return keep(g, pj.createSphere(name, { radius: [w, L, t], pos: lerp(a, b, 0.5), rot: orient(d, hint || [0, 0, 1]) }));
     }
+    /* Tapered form from a to b. rings: [t (0 at a, 1 at b), rx, rz, xOff, zOff];
+       rz and zOff point toward hint, rx and xOff across it. s = 1 or -1 mirrors xOff. */
+    function form(name, g, a, b, rings, hint, opts, s) {
+      const d = sub(b, a), L = len(d), o = opts || {};
+      return keep(g, pj.createForm(name, { pos: a, rot: orient(d, hint || [0, 0, 1]), power: o.power || 2, caps: o.caps == null ? [1, 1] : o.caps,
+        rings: rings.map(r => [r[0] * L, r[1], r[2], (r[3] || 0) * (s || 1), r[4] || 0]) }));
+    }
     function blob(name, g, c, r, rot) { return keep(g, pj.createSphere(name, { radius: r, pos: c, rot: rot || [0, 0, 0] })); }
     function box(name, g, c, size, rot) { return keep(g, pj.createBox(name, { size, pos: c, rot: rot || [0, 0, 0] })); }
     function cyl(name, g, a, b, r0, r1, hint) {
@@ -182,58 +189,147 @@
   }
 
   function mannequin() {
-    /* Proportion mannequin for blocking: base forms only (head egg, ribcage,
-       pelvis, tapered limbs, ball joints, hand and foot blocks), measured in
-       head units so you can change the canon. */
-    const HEIGHT = 1.75;     // metres
-    const HEADS = 7.5;       // 7.5 realistic, 8 heroic, 6 stylised, 3 chibi-ish
-    const BODY = "male";     // "male" (wide shoulders) or "female" (wide hips)
-    const ARM_ANGLE = 35;    // degrees from the body
-    const JOINTS = true;     // ball joints at shoulders, elbows, wrists, hips, knees, ankles
+    /* Primary forms blockout: the big masses a figure sculptor blocks first.
+       Each mass is one smooth tapered form in one flat colour, with a clean
+       break where it meets the next. Measured in head units: chin 1 head
+       down, nipples 2, navel 3, crotch at half the height.
+       Male: chest barrel that slopes up into the neck, waist band, briefs,
+       deltoid caps, ball joints at elbow and knee, glutes as the tops of the
+       thighs.
+       Female: bust in the chest's profile, trapezius and deltoid as one cap,
+       belly tucked under the chest, glutes inside the pelvis. */
+    const BODY = "male";      // "male" or "female"
+    const HEIGHT = BODY === "female" ? 1.68 : 1.8;   // metres
+    const HEADS = 7.5;        // 7 stocky, 7.5 realistic, 8 idealised
+    const ARM_ANGLE = 22;     // degrees from the body (0 = arms down, 90 = T-pose)
 
-    const h = HEIGHT / HEADS;                       // one head
-    const f = BODY === "female";
-    const sh = (f ? 0.82 : 1) * h * 1.0;            // half shoulder width
-    const hip = (f ? 0.8 : 0.68) * h;               // half hip width
-    const y = k => HEIGHT - k * h;                  // k heads down from the top
-    const a = ARM_ANGLE * Math.PI / 180;
+    const F = BODY === "female", h = HEIGHT / HEADS, a = ARM_ANGLE * Math.PI / 180;
+    const P = (x, k, z) => [x * h, HEIGHT - k * h, z * h];   // x and z in heads, k = heads down from the crown
+    const R = rings => rings.map(r => [r[0], r[1] * h, r[2] * h, (r[3] || 0) * h, (r[4] || 0) * h]);
+    const crotch = HEADS / 2, knee = crotch + 0.48 * (HEADS - crotch), ankle = HEADS - 0.3, hip = crotch - 0.8;
+    /* Rings are [t, half width, half depth, side offset, front offset], t = 0..1
+       along the form. Limbs pass -s, so a positive side offset points away
+       from the body. */
 
-    blob("Head", "head", [0, y(0.5), 0], [0.36 * h, 0.5 * h, 0.44 * h]);
-    seg("Jaw", "head", [0, y(0.55), 0.06 * h], [0, y(0.95), 0.12 * h], 0.27 * h, 0.27 * h, [0, 0, 1]);
-    cyl("Neck", "torso", [0, y(1.25), 0], [0, y(0.85), -0.04 * h], 0.2 * h, 0.18 * h);
-    blob("Ribcage", "torso", [0, y(1.95), 0], [(f ? 0.62 : 0.72) * h, 0.8 * h, 0.5 * h], [-0.15, 0, 0]);
-    blob("Abdomen", "torso", [0, y(2.85), 0.02 * h], [(f ? 0.5 : 0.52) * h, 0.45 * h, 0.4 * h]);
-    blob("Pelvis", "torso", [0, y(3.45), 0], [hip * 1.1, 0.45 * h, 0.45 * h], [0.12, 0, 0]);
+    /* Head: an egg, narrow end at the chin, the skull full behind. */
+    form("Head", "head", P(0, 0.96, 0), P(0, 0.36, 0),
+      R([[0, .13, .1, 0, .27], [.22, .25, .24, 0, .18], [.5, .315, .38, 0, .06], [.8, .335, .43, 0, -.02], [1, .325, .425, 0, -.04]]),
+      [0, 0, 1], { caps: [.6, .95] });
+    sides((s, n, m) => blob("Ear " + n, F ? "head" : "neck", m(P(.315, .53, -.03)), [.05 * h, .13 * h, .085 * h], [.15, 0, -.1 * s]));
+    /* Neck: rises forward from the chest into the skull. */
+    form("Neck", "neck", P(0, 1.62, -.07), P(0, .72, .03),
+      R(F ? [[0, .21, .21], [.45, .19, .2], [1, .19, .19]] : [[0, .3, .28], [.45, .28, .26], [1, .26, .25]]),
+      [0, 0, 1], { caps: [.4, .6] });
 
-    const joint = (n, p, r) => { if (JOINTS) blob(n, "joints", p, [r, r, r]); };
+    if (F) {
+      /* Chest: waist to shoulders, the bust carried in its front profile. */
+      form("Chest", "chest", P(0, 2.75, 0), P(0, 1.4, 0),
+        R([[0, .55, .4, 0, .01], [.18, .53, .38, 0, .03], [.35, .55, .42, 0, .06], [.53, .59, .48, 0, .1], [.7, .63, .44, 0, .06], [.86, .62, .38, 0, .01], [1, .5, .3, 0, -.03]]),
+        [0, 0, 1], { power: 2.4, caps: [.2, .45] });
+      /* Belly: an inverted teardrop tucked under the chest, standing a little proud. */
+      form("Belly", "belly", P(0, crotch - .35, .22), P(0, 2.2, .22),
+        R([[0, .07, .12], [.35, .26, .22], [.7, .4, .23], [1, .42, .21]]),
+        [0, 0, 1], { caps: [.8, .6] });
+      /* Pelvis: hips and glutes in one mass, narrowing to the crotch. */
+      form("Pelvis", "pelvis", P(0, crotch + .05, -.04), P(0, 2.7, .01),
+        R([[0, .2, .3], [.16, .52, .45, 0, -.05], [.3, .74, .5, 0, -.09], [.5, .73, .47, 0, -.05], [.76, .63, .4, 0, -.01], [1, .55, .38, 0, -.02]]),
+        [0, 0, 1], { power: 2.3, caps: [.5, .2] });
+    } else {
+      /* Chest: a barrel, widest under the arms, sloping up into the neck. */
+      form("Chest", "chest", P(0, 2.45, 0), P(0, 1.18, 0),
+        R([[0, .56, .42, 0, .02], [.25, .65, .46, 0, .03], [.5, .71, .5, 0, .04], [.7, .73, .48, 0, .03], [.84, .68, .43], [.93, .5, .37, 0, -.03], [1, .3, .31, 0, -.04]]),
+        [0, 0, 1], { power: 2.4, caps: [.3, .35] });
+      form("Waist", "waist", P(0, hip + .15, .01), P(0, 2.3, .02),
+        R([[0, .56, .41], [.5, .52, .39], [1, .55, .4]]), [0, 0, 1], { power: 2.3, caps: [.15, .15] });
+      /* Briefs: a V from the hips to the crotch. */
+      form("Briefs", "pelvis", P(0, crotch + .05, -.02), P(0, hip, 0),
+        R([[0, .16, .26], [.25, .36, .38, 0, -.03], [.55, .57, .45, 0, -.04], [.85, .61, .44, 0, -.01], [1, .58, .42, 0, .01]]),
+        [0, 0, 1], { power: 2.3, caps: [.5, .25] });
+    }
+
     sides((s, n, m) => {
-      const S = [sh * 0.95, y(1.55), 0];
-      const dir = [Math.sin(a), -Math.cos(a), 0];
-      const E = add(S, mul(dir, 1.45 * h)), Wr = add(E, mul(unit([Math.sin(a * 0.85), -Math.cos(a * 0.85), 0.1]), 1.3 * h));
-      joint("Shoulder " + n, m(S), 0.25 * h);
-      cyl("Upper arm " + n, "limbs", m(S), m(E), 0.2 * h, 0.16 * h);
-      joint("Elbow " + n, m(E), 0.15 * h);
-      cyl("Forearm " + n, "limbs", m(E), m(Wr), 0.16 * h, 0.11 * h);
-      joint("Wrist " + n, m(Wr), 0.1 * h);
-      const Hn = add(Wr, mul(unit([Math.sin(a * 0.85), -Math.cos(a * 0.85), 0.1]), 0.75 * h));
-      seg("Hand " + n, "hands", m(Wr), m(Hn), 0.2 * h, 0.08 * h, [s * Math.cos(a), Math.sin(a), 0], 1);
-      const Hp = [hip * 0.6, y(3.7), 0], K = [hip * 0.62, y(5.6), 0.04 * h], A = [hip * 0.66, y(HEADS - 0.25), -0.02 * h];
-      joint("Hip " + n, m(Hp), 0.3 * h);
-      cyl("Thigh " + n, "limbs", m(Hp), m(K), 0.3 * h, 0.2 * h);
-      joint("Knee " + n, m(K), 0.19 * h);
-      cyl("Shin " + n, "limbs", m(K), m(A), 0.19 * h, 0.12 * h);
-      joint("Ankle " + n, m(A), 0.12 * h);
-      box("Foot " + n, "hands", m([A[0], 0.07 * h, 0.35 * h]), [0.34 * h, 0.14 * h, 1.05 * h], [0, s * -0.08, 0]);
+      /* Arm: shoulder joint, elbow at the waist, wrist at the crotch. */
+      const S = P(F ? .6 : .7, 1.52, -.03), dA = [Math.sin(a), -Math.cos(a), 0];
+      const dF = unit([Math.sin(a + .1), -Math.cos(a + .1), .08]);    // the forearm carries a little outward
+      const E = add(S, mul(dA, 1.45 * h)), Wr = add(E, mul(dF, 1.2 * h));
+      const at = (o, d, k) => add(o, mul(d, k * h));
+      if (F) {
+        /* Trapezius and deltoid as one cap, arching from the neck over the shoulder. */
+        form("Shoulder " + n, "shoulders", m(P(.17, 1.2, -.05)), m(at(S, dA, .5)),
+          R([[0, .07, .18], [.3, .12, .21, .09], [.55, .2, .24, .15], [.82, .18, .22, .05], [1, .14, .18]]), [0, 0, 1], { caps: [.6, .7] }, -s);
+        form("Upper arm " + n, "upperarms", m(at(S, dA, .05)), m(E),
+          R([[0, .17, .18], [.35, .17, .19, 0, .01], [.8, .14, .15], [1, .13, .14]]), [0, 0, 1], { caps: [.7, .6] }, -s);
+        form("Forearm " + n, "forearms", m(at(E, dF, -.06)), m(Wr),
+          R([[0, .145, .15], [.22, .16, .15], [.6, .13, .11], [1, .1, .075]]), [0, 0, 1], { caps: [.7, .6] }, -s);
+      } else {
+        form("Deltoid " + n, "shoulders", m(at(S, dA, -.06)), m(at(S, dA, .6)),
+          R([[0, .22, .25], [.4, .25, .27, .02], [1, .18, .2, .01]]), [0, 0, 1], { caps: [.9, .7] }, -s);
+        form("Upper arm " + n, "upperarms", m(at(S, dA, .15)), m(at(E, dA, -.1)),
+          R([[0, .18, .2], [.4, .2, .22, 0, .015], [.85, .17, .18], [1, .16, .17]]), [0, 0, 1], { caps: [.6, .6] }, -s);
+        blob("Elbow " + n, "elbows", m(E), [.16 * h, .16 * h, .16 * h]);
+        form("Forearm " + n, "forearms", m(at(E, dF, .08)), m(Wr),
+          R([[0, .16, .16], [.22, .19, .17], [.6, .15, .13], [1, .12, .085]]), [0, 0, 1], { caps: [.6, .6] }, -s);
+      }
+
+      /* Hand: palm widening to the knuckles, four fingers on an arched
+         knuckle line (middle longest, little about three quarters), each
+         curling a little toward the palm, and a two-part thumb on the front
+         edge of the palm, angled away from it. */
+      const k = F ? .9 : 1, M = v => [v[0] * s, v[1], v[2]];
+      const inward = [-Math.cos(a + .1), -Math.sin(a + .1), 0], palm = unit(add(mul(inward, .85), [0, 0, .5]));
+      let across = unit(cross(dF, palm)); if (across[2] < 0) across = mul(across, -1);   // toward the thumb
+      const H1 = at(Wr, dF, .42 * k);
+      form("Palm " + n, "hands", m(at(Wr, dF, .03)), m(H1),
+        R([[0, .125 * k, .075 * k], [.5, .17 * k, .088 * k], [1, .185 * k, .075 * k]]), M(palm), { power: 2.35, caps: [.45, .3] });
+      [["Index", .72, .9], ["Middle", .24, 1], ["Ring", -.24, .93], ["Little", -.72, .74]].forEach(([fn, off, f]) => {
+        const base = add(add(H1, mul(across, off * .133 * k * h)), mul(dF, (f - .95) * .05 * h));
+        const dir = unit(add(add(dF, mul(across, off * .03)), mul(palm, .12)));
+        const L = .36 * k * f * h, wd = .048 * k * (fn === "Little" ? .86 : 1);
+        form(fn + " finger " + n, "hands", m(base), m(add(base, mul(dir, L))),
+          R([[0, wd, wd * .95], [.4, wd * .92, wd * .88, 0, .018 * f], [.75, wd * .82, wd * .8, 0, .04 * f], [1, wd * .7, wd * .68, 0, .053 * f]]), M(palm), { caps: [.6, .9] });
+      });
+      const T0 = add(add(at(Wr, dF, .09), mul(across, .098 * k * h)), mul(palm, .044 * h));
+      const tDir = unit(add(add(mul(dF, .82), mul(across, .38)), mul(palm, .42)));
+      const T1 = add(T0, mul(tDir, .2 * k * h)), T2 = add(T1, mul(unit(add(tDir, mul(palm, .25))), .147 * k * h));
+      blob("Thenar " + n, "hands", m(add(add(at(Wr, dF, .17), mul(across, .08 * k * h)), mul(palm, .053 * h))), [.08 * k * h, .115 * k * h, .058 * k * h], orient(M(dF), M(palm)));
+      form("Thumb base " + n, "hands", m(T0), m(T1), R([[0, .075 * k, .062 * k], [.6, .067 * k, .058 * k], [1, .053 * k, .049 * k]]), M(palm), { caps: [.6, .5] });
+      form("Thumb tip " + n, "hands", m(T1), m(T2), R([[0, .049 * k, .044 * k], [1, .038 * k, .036 * k]]), M(palm), { caps: [.4, .9] });
+
+      /* Leg: the femur angles in to the knee; the thigh is full high on the
+         outside; the calf is high outside, low inside. */
+      const K = P(F ? .22 : .24, knee, .03), A = P(F ? .22 : .25, ankle, -.07);
+      if (F) {
+        form("Thigh " + n, "thighs", m(P(.4, crotch - .3, -.02)), m(K),
+          R([[0, .37, .4, 0, -.03], [.12, .38, .42, .01, -.03], [.35, .36, .38, .02, .02], [.62, .29, .32, .01, .02], [.88, .21, .24, 0, .01], [1, .19, .22]]),
+          [0, 0, 1], { power: 2.1, caps: [.6, .5] }, -s);
+        form("Lower leg " + n, "lowerlegs", m(add(K, [0, .08 * h, -.01 * h])), m(A),
+          R([[0, .18, .2], [.17, .2, .24, .01, -.06], [.34, .19, .23, -.005, -.05], [.72, .125, .14, 0, -.01], [1, .11, .12]]),
+          [0, 0, 1], { caps: [.5, .6] }, -s);
+      } else {
+        form("Thigh " + n, "thighs", m(P(.36, crotch - .35, -.02)), m(add(K, [0, .2 * h, 0])),
+          R([[0, .33, .4, 0, -.04], [.12, .35, .43, .01, -.08], [.35, .34, .37, .015, 0], [.62, .3, .32, .01, .02], [.88, .23, .25, 0, .01], [1, .2, .22]]),
+          [0, 0, 1], { power: 2.1, caps: [.6, .5] }, -s);
+        blob("Knee " + n, "knees", m(add(K, [0, 0, .01 * h])), [.2 * h, .21 * h, .21 * h]);
+        form("Lower leg " + n, "lowerlegs", m(add(K, [0, -.18 * h, -.01 * h])), m(A),
+          R([[0, .19, .2], [.15, .22, .26, .01, -.07], [.32, .21, .25, -.005, -.06], [.7, .14, .15, 0, -.01], [1, .12, .13]]),
+          [0, 0, 1], { caps: [.5, .6] }, -s);
+      }
+      /* Foot: a wedge on a flat sole. Its rings stand on the floor, so each
+         ring's height offset equals its half height minus the axis height. */
+      const fy = .1, fk = F ? .9 : 1;
+      form("Foot " + n, "feet", m(P(.25, HEADS - fy, -.2)), m(P(.3, HEADS - fy, F ? .63 : .7)),
+        R([[0, .13, .14], [.25, .15, .22], [.5, .17, .17], [.78, .19, .11], [1, .17, .07]].map(r => [r[0], r[1] * fk, r[2] * fk, 0, r[2] * fk - fy])),
+        [0, 1, 0], { power: 2.6, caps: [.6, .7] });
     });
-    finish({ head: { color: "#d9c9b0" }, torso: { color: "#c9b79a" }, limbs: { color: "#c3b092" },
-      joints: { color: "#f26522", roughness: 0.4 }, hands: { color: "#b39d7c" } }, "Mannequin");
-    console.log("Mannequin: " + HEADS + " heads, " + HEIGHT + " m, " + BODY + ". One head = " + h.toFixed(3) + " m.");
-    pj.writeVirtualFile("proportions.txt", [
-      "Height " + HEIGHT + " m, " + HEADS + " heads, one head " + h.toFixed(3) + " m",
-      "Chin " + y(1).toFixed(3), "Nipples " + y(2).toFixed(3), "Navel " + y(3).toFixed(3),
-      "Crotch " + y(HEADS / 2).toFixed(3), "Knee " + y(5.6).toFixed(3),
-      "Shoulder width " + (2 * sh).toFixed(3), "Hip width " + (2 * hip).toFixed(3)
-    ].join("\n"));
+
+    const C = hex => ({ color: hex, roughness: .85 });
+    finish(F ? { head: C("#e0675e"), neck: C("#55c068"), shoulders: C("#45c3d6"), chest: C("#8a4fd0"), belly: C("#e0609f"),
+        pelvis: C("#b2d64e"), upperarms: C("#e2ae38"), forearms: C("#e0554d"), hands: C("#55c068"), thighs: C("#6672d8"),
+        lowerlegs: C("#55c068"), feet: C("#e3ad7a") }
+      : { head: C("#4f9a86"), neck: C("#b27fa3"), chest: C("#8a5fae"), waist: C("#a978b5"), pelvis: C("#78ad5a"),
+        shoulders: C("#a5a24a"), upperarms: C("#9468b0"), elbows: C("#5f86c8"), forearms: C("#5f84c4"), hands: C("#9cc06a"),
+        thighs: C("#a3a052"), knees: C("#8662b8"), lowerlegs: C("#4fa79a"), feet: C("#cf8a86") }, "Blockout");
+    console.log("Primary forms blockout: " + BODY + ", " + HEIGHT + " m, " + HEADS + " heads (one head = " + h.toFixed(3) + " m). Set BODY to \"" + (F ? "male" : "female") + "\" for the other figure.");
   }
 
   function headPlanes() {
@@ -403,8 +499,9 @@
   const P = (id, name, desc, fn) => ({ id, name, desc, code: body(fn) + "\n\n" + H + "\n" });
 
   window.PJ_SCRIPT_PRESETS = Object.freeze([
-    P("anatomy", "Character: anatomy blockout", "Male, 8 heads, A-pose. Muscles laid along their fibres, coloured by group.", anatomy),
-    P("mannequin", "Character: proportion mannequin", "Base forms and ball joints in head units. Male or female, any canon.", mannequin),
+    P("blockout", "Character: primary forms blockout", "The big masses blocked first: tapered forms with clean joint breaks. Male or female.", mannequin),
+    P("anatomy", "Character: muscle map", "Male, 8 heads, A-pose. Muscles laid along their fibres, coloured by group.", anatomy),
+
     P("head", "Character: head planes", "Cranium, brow, sockets, cheekbones, nose wedge, jaw and ears.", headPlanes),
     P("hand", "Character: hand blockout", "Palm, three phalanges per finger, knuckles, thumb.", handBlockout),
     P("lookdev", "Look dev: stage and shader balls", "Floor, wall, sweep, plinths, rough, gloss and metal balls.", lookdevStage),

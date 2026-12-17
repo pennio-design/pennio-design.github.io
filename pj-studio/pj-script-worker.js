@@ -70,6 +70,28 @@ const pj = Object.freeze({
       pos: vector(opts.pos, [0, 0, 0], "pos"), rot: vector(opts.rot, [0, 0, 0], "rot") });
     return objectId;
   },
+  /* A lofted, tapered form: elliptical (or squarer, with power > 2) rings
+     along local Y, rounded caps at the ends. rings: [[y, rx, rz, xOff?, zOff?], ...]
+     with y increasing. The profile is smoothed between rings. */
+  createForm(name, opts = {}) {
+    const objectId = id(name);
+    const rings = opts.rings;
+    if (!Array.isArray(rings) || rings.length < 2 || rings.length > 64) throw new TypeError("createForm rings must be an array of 2 to 64 rings.");
+    const clean = rings.map((r, i) => {
+      if (!Array.isArray(r) || r.length < 3 || r.length > 5 || r.some(n => !Number.isFinite(Number(n)))) throw new TypeError("Ring " + i + " must be [y, rx, rz, xOff?, zOff?] numbers.");
+      const v = r.map(Number);
+      if (v[1] <= 0 || v[2] <= 0) throw new RangeError("Ring " + i + " radii must be greater than 0.");
+      if (i && v[0] <= Number(rings[i - 1][0])) throw new RangeError("Ring y values must increase.");
+      return [v[0], v[1], v[2], v[3] || 0, v[4] || 0];
+    });
+    const caps = opts.caps == null ? [1, 1] : Array.isArray(opts.caps) ? opts.caps.map(Number) : [Number(opts.caps), Number(opts.caps)];
+    if (caps.length !== 2 || caps.some(c => !Number.isFinite(c) || c < 0 || c > 2)) throw new RangeError("caps must be a number or [start, end], each 0 to 2.");
+    const power = opts.power == null ? 2 : Number(opts.power);
+    if (!Number.isFinite(power) || power < 1.2 || power > 8) throw new RangeError("power must be between 1.2 and 8.");
+    enqueue("CREATE_FORM", { id: objectId, name: String(name || "Form"), rings: clean, caps, power,
+      pos: vector(opts.pos, [0, 0, 0], "pos"), rot: vector(opts.rot, [0, 0, 0], "rot") });
+    return objectId;
+  },
   createBox(name, opts = {}) {
     const objectId = id(name);
     enqueue("CREATE_BOX", { id: objectId, name: String(name || "Box"),

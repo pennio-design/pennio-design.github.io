@@ -502,7 +502,7 @@ let orthographicCam=null;
 let orthoHeight=2*9*Math.tan(THREE.MathUtils.degToRad(27)/2);
 const orb={th:.7,ph:1.1,r:9,t:new THREE.Vector3(0,1,0)};
 function updateCameraAspect(w,h){const aspect=Math.max(.001,w/Math.max(1,h));perspectiveCam.aspect=aspect;perspectiveCam.updateProjectionMatrix();if(orthographicCam){orthographicCam.left=-orthoHeight*aspect/2;orthographicCam.right=orthoHeight*aspect/2;orthographicCam.top=orthoHeight/2;orthographicCam.bottom=-orthoHeight/2;orthographicCam.aspect=aspect;orthographicCam.updateProjectionMatrix();}}
-function updCam(){cam.position.set(orb.t.x+orb.r*Math.sin(orb.ph)*Math.sin(orb.th),orb.t.y+orb.r*Math.cos(orb.ph),orb.t.z+orb.r*Math.sin(orb.ph)*Math.cos(orb.th));cam.lookAt(orb.t);cam.updateMatrix();cam.updateMatrixWorld();}
+function updCam(){cam.position.set(orb.t.x+orb.r*Math.sin(orb.ph)*Math.sin(orb.th),orb.t.y+orb.r*Math.cos(orb.ph),orb.t.z+orb.r*Math.sin(orb.ph)*Math.cos(orb.th));cam.lookAt(orb.t);cam.updateMatrix();cam.updateMatrixWorld();/* Depth precision falls with distance squared over near. The narrow-lens Ortho view sits about 12x further out, so a fixed 0.02 near plane made touching surfaces flicker; scale near with the view distance. */if(cam.isPerspectiveCamera){const n=Math.max(.02,orb.r*.03);if(Math.abs(cam.near-n)>n*.05){cam.near=n;cam.updateProjectionMatrix();}}}
 /* Public camera bridge for the studio shell. Keeps Three.js internals private while
    allowing the optics controls to update the live camera deterministically. */
 window.__PJCameraEngine={
@@ -3077,16 +3077,37 @@ function scriptVector(v,label,positive){
  if(!Array.isArray(v)||v.length!==3)throw new TypeError(label+' must contain three numbers.');
  return v.map((n,i)=>{const x=scriptNumber(n,label+'['+i+']',positive?0.0001:-100000,100000);return x;});
 }
+/* Lofted form for scripts: rings [y,rx,rz,xOff,zOff] along local Y, smoothed with Catmull-Rom,
+   superellipse sections (power 2 = ellipse), rounded caps whose length is caps x the end ring's mean radius. */
+function formGeometry(rings,caps,power){
+ const n=rings.length,R=[],cr=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t),at=i=>rings[Math.max(0,Math.min(n-1,i))];
+ const steps=Math.max(3,Math.ceil(48/(n-1)));
+ for(let i=0;i<n-1;i++)for(let k=0;k<steps;k++){const t=k/steps,a=at(i-1),b=at(i),c=at(i+1),d=at(i+2);R.push([b[0]+(c[0]-b[0])*t,...[1,2,3,4].map(j=>cr(a[j],b[j],c[j],d[j],t))]);}
+ R.push(rings[n-1].slice());R.forEach(r=>{r[1]=Math.max(r[1],1e-4);r[2]=Math.max(r[2],1e-4);});
+ const capRings=(r,dir,c)=>{const out=[],m=(r[1]+r[2])/2*c,K=c>0?6:0;for(let k=1;k<K;k++){const f=k/K*Math.PI/2;out.push([r[0]+dir*m*Math.sin(f),r[1]*Math.cos(f),r[2]*Math.cos(f),r[3],r[4]]);}return {rings:out,pole:[r[0]+dir*m,r[3],r[4]]};};
+ const c0=capRings(R[0],-1,caps[0]),c1=capRings(R[R.length-1],1,caps[1]);
+ const all=c0.rings.reverse().concat(R,c1.rings),S=32,pos=[],idx=[],e=2/power;
+ all.forEach(r=>{for(let j=0;j<S;j++){const th=j/S*Math.PI*2,c=Math.cos(th),s=Math.sin(th);pos.push(r[3]+r[1]*Math.sign(c)*Math.pow(Math.abs(c),e),r[0],r[4]+r[2]*Math.sign(s)*Math.pow(Math.abs(s),e));}});
+ for(let i=0;i<all.length-1;i++)for(let j=0;j<S;j++){const a=i*S+j,b=i*S+(j+1)%S,c=a+S,d=b+S;idx.push(a,c,b,b,c,d);}
+ const p0=pos.length/3;pos.push(c0.pole[1],c0.pole[0],c0.pole[2]);const p1=p0+1;pos.push(c1.pole[1],c1.pole[0],c1.pole[2]);const L=(all.length-1)*S;
+ for(let j=0;j<S;j++){idx.push(p0,j,(j+1)%S);idx.push(p1,L+(j+1)%S,L+j);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();return g;
+}
 function applyScriptCommand(command){
  if(!command||typeof command.type!=='string'||!command.payload||typeof command.payload!=='object')throw new TypeError('Invalid scene command.');
  const p=command.payload;
  if(command.type==='CLEAR_SELECTION'){if(sel){pushHistory('Clear selection');select(null);}return;}
- if(command.type==='CREATE_SPHERE'||command.type==='CREATE_CYLINDER'||command.type==='CREATE_BOX'){
+ if(command.type==='CREATE_SPHERE'||command.type==='CREATE_CYLINDER'||command.type==='CREATE_BOX'||command.type==='CREATE_FORM'){
   if(typeof p.id!=='string'||!p.id||objs.some(o=>o.userData.id===p.id))throw new Error('Invalid or duplicate script object ID.');
   if(typeof p.name!=='string'||p.name.length>120)throw new TypeError('Object name must be a string of at most 120 characters.');
   const pos=scriptVector(p.pos||[0,0,0],'position',false),rot=scriptVector(p.rot||[0,0,0],'rotation',false);
   let kind,geo,scale=[1,1,1];
-  if(command.type==='CREATE_SPHERE'){kind='Sphere';scale=scriptVector(p.radius||[.1,.1,.1],'radius',true);geo=new THREE.SphereGeometry(1,24,16);}
+  if(command.type==='CREATE_FORM'){
+   kind='Form';if(!Array.isArray(p.rings)||p.rings.length<2||p.rings.length>64)throw new TypeError('Form needs 2 to 64 rings.');
+   const rings=p.rings.map((r,i)=>{if(!Array.isArray(r)||r.length!==5)throw new TypeError('Form ring '+i+' is invalid.');const v=r.map((x,j)=>scriptNumber(x,'ring '+i,j===1||j===2?.0001:-100000,100000));if(i&&v[0]<=Number(p.rings[i-1][0]))throw new RangeError('Form ring heights must increase.');return v;});
+   const caps=(Array.isArray(p.caps)&&p.caps.length===2?p.caps:[1,1]).map(c=>scriptNumber(c,'caps',0,2)),pw=scriptNumber(p.power==null?2:p.power,'power',1.2,8);
+   geo=formGeometry(rings,caps,pw);
+  }else if(command.type==='CREATE_SPHERE'){kind='Sphere';scale=scriptVector(p.radius||[.1,.1,.1],'radius',true);geo=new THREE.SphereGeometry(1,24,16);}
   else if(command.type==='CREATE_CYLINDER'){
    kind='Cylinder';const rb=scriptNumber(p.rBottom,'bottom radius',.0001,100000),rt=scriptNumber(p.rTop,'top radius',.0001,100000),h=scriptNumber(p.height,'height',.0001,100000);
    geo=new THREE.CylinderGeometry(rt,rb,h,24,1,false);
