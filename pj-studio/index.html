@@ -1689,15 +1689,15 @@ function drawLight(){const P=lightPanel;P.innerHTML='';const H=t=>{const h=docum
  [['Key light','k'],['Fill light','f'],['Rim light','r']].forEach(([t,k])=>{H(t);const v=LS[k],ci=document.createElement('input');ci.type='color';ci.value=v[0];ci.oninput=()=>{v[0]=ci.value;applyLights();ballDraw();};P.appendChild(ci);S('Intensity',0,3,.05,()=>v[1],x=>v[1]=x);S('Azimuth',-180,180,5,()=>v[2],x=>v[2]=x,x=>x+'°');S('Elevation',-10,85,1,()=>v[3],x=>v[3]=x,x=>x+'°');});
  H('Scene');S('Ambient',0,2,.05,()=>LS.amb,x=>LS.amb=x);S('Exposure',.3,2,.05,()=>LS.expo,x=>LS.expo=x);
  const r=document.createElement('div');r.className='row2';r.append(T('Shadows',shadows,()=>{shadows=!shadows;renderer.shadowMap.enabled=shadows;lk.castShadow=shadows;objs.forEach(o=>o.castShadow=o.receiveShadow=shadows);scene.traverse(o=>o.material&&(o.material.needsUpdate=true));}),T('Filmic tone map',LS.aces,()=>{LS.aces=!LS.aces;setTone();}),T('Lit view',false,litView),T('MatCap view',false,()=>setMatcap(activeMatcap)));P.appendChild(r);
- const n=document.createElement('p');n.className='note';n.textContent='MatCap materials are unlit, so lights only shade the scene in Lit view. Tap outside this panel to close it.';P.appendChild(n);}
+ const n=document.createElement('p');n.className='note';n.textContent='MatCap materials are unlit, so lights only shade the scene in Lit view. Press Esc or × to close it.';P.appendChild(n);}
 function setLight(on){placeShelf();lightPanel.style.display=on?'flex':'none';if(on){if(!LS.init){LS.init=true;applyLights();}drawLight();}}
-menuCommands.lighting=()=>setLight(true);
+menuCommands.lighting=()=>setLight(true);window.__pjSetLight=setLight;
 function setBrushPanel(on){bb.style.display=on?'flex':'none';brushToggle.setAttribute('aria-expanded',String(on));}
 function dismissPanels(e){const t=e&&e.target&&e.target.closest?e.target:null,inn=q=>t&&t.closest(q);if(e&&e.target===cv){['productionDeck','projectAssetLibrary'].forEach(id=>{const d=document.getElementById(id);if(d)d.hidden=true;});if(typeof hideContext==='function')hideContext();}
  if(!inn('.menu-pop,[data-menu]')){document.querySelectorAll('.menu-pop').forEach(x=>x.hidden=true);document.querySelectorAll('[data-menu]').forEach(x=>x.setAttribute('aria-expanded','false'));}
  if(addm.classList.contains('on')&&!(t&&(addm.contains(t)||inn('#addb'))))closeAdd();
- if(lightPanel.style.display==='flex'&&!inn('#lightPanel'))setLight(false);
- if(bb.style.display==='flex'&&!inn('#brush,#brushToggle,#brushShelf')&&!(t===cv&&tool==='sculpt'))setBrushPanel(false);}
+ if(lightPanel.style.display==='flex'&&!inn('#lightPanel')&&!(e&&document.body.classList.contains('pj-light')))setLight(false);
+ if(bb.style.display==='flex'&&!inn('#brush,#brushToggle,#brushShelf')&&!(t===cv&&tool==='sculpt')&&!(e&&document.body.classList.contains('pj-bset')))setBrushPanel(false);}
 
 {const st=document.createElement('style');st.textContent='#brushShelf{position:fixed;left:6px;right:6px;display:none;flex-direction:column;gap:5px;z-index:15;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 8px 24px rgba(20,18,60,.22)}#brushShelf .row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x}#brushShelf .row>*{flex:0 0 auto}#brushShelf .tab,#brushShelf .pill2{min-height:32px;padding:0 12px;border:1px solid var(--line);border-radius:99px;background:var(--bg);font-size:12px;white-space:nowrap}#brushShelf .tab.on,#brushShelf .pill2.on{background:var(--acc);color:var(--accink);border-color:transparent}#brushShelf .card{width:62px;height:70px;justify-content:flex-start;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:10.5px;line-height:1.1}#brushShelf .card.on{box-shadow:0 0 0 2px var(--acc) inset}#brushShelf.min .row.b,#brushShelf.min .row.p{display:none}';document.head.appendChild(st);}
 const shelf=document.createElement('div');shelf.id='brushShelf';document.body.appendChild(shelf);
@@ -4752,6 +4752,22 @@ html body.pj-rail:not(.classic) #dynChip{top:auto;bottom:8px;pointer-events:none
 html body.pj-rail:not(.classic) #dynChip button{display:none!important}
 @media (max-width:760px){html body.pj-rail:not(.classic) #dynChip{display:none!important}}
 @media (prefers-reduced-motion:no-preference){#shell>#bench>#shelf button,#shell>#bench #brushToggle,body>header.pj-topbar>#ws button{transition:background-color .12s ease,color .12s ease}}
+/* ---------- Lighting panel: docked beside the viewport in every workspace ---------- */
+:root{--pj-panel-w:clamp(220px,22vw,280px)}
+html body:not(.pj-light) #shell>#lightPanel:not(.floating-window):not(.pj-docked-max){display:none!important}
+html body.pj-light:not(.classic) #shell>#lightPanel:not(.floating-window):not(.pj-docked-max){grid-area:light;display:flex!important;flex-direction:column;gap:6px;position:static!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:var(--pj-panel-w)!important;max-width:none!important;height:auto!important;max-height:none!important;min-width:0;min-height:0;margin:0;padding:8px!important;overflow:auto!important;border:1px solid var(--line);border-radius:10px;background:var(--panel);box-shadow:none!important;z-index:auto!important;overscroll-behavior:contain}
+html body.pj-light:not(.pj-rail):not(.classic) #shell{grid-template-columns:50px minmax(0,1fr) auto!important;grid-template-rows:auto minmax(0,1fr) auto auto!important;grid-template-areas:"head head head" "tools view light" "extra extra extra" "tl tl tl"!important}
+html body.pj-light.wide:not(.pj-rail):not(.classic) #shell{grid-template-columns:60px minmax(0,1fr) auto 270px!important;grid-template-areas:"tools head head side" "tools view light side" "tools extra extra side" "tl tl tl tl"!important}
+html body.pj-rail.pj-light:not(.classic) #shell{grid-template-columns:var(--pj-rail-w) auto minmax(0,1fr) auto!important;grid-template-areas:"head head head head" "tools bset view light" "rail bset view light" "extra extra extra extra" "tl tl tl tl"!important}
+html body.pj-rail.pj-light.wide:not(.classic) #shell{grid-template-columns:var(--pj-rail-w) auto minmax(0,1fr) auto 270px!important;grid-template-areas:"head head head head side" "tools bset view light side" "rail bset view light side" "extra extra extra extra side" "tl tl tl tl tl"!important}
+html body.pj-light:not(.classic) #shell>#vhead{grid-area:head!important}
+html body.pj-light:not(.classic) #shell>#viewArea{grid-area:view!important;min-width:0;min-height:0}
+html body.pj-light:not(.classic) #shell>#dock{grid-area:tools!important}
+@media (max-width:760px){
+ html body.pj-light:not(.pj-rail):not(.classic) #shell{grid-template-columns:50px minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) auto auto auto!important;grid-template-areas:"head head" "tools view" "light light" "extra extra" "tl tl"!important}
+ html body.pj-rail.pj-light:not(.classic) #shell{grid-template-columns:var(--pj-rail-w) minmax(0,1fr)!important;grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto!important;grid-template-areas:"head head" "tools view" "rail view" "bset bset" "light light" "extra extra" "tl tl"!important}
+ html body.pj-light:not(.classic) #shell>#lightPanel:not(.floating-window):not(.pj-docked-max){width:auto!important;max-height:30dvh!important}
+}
 </style>
 <script id="v19-topbar-rail-js">
 (()=>{
@@ -4813,6 +4829,33 @@ html body.pj-rail:not(.classic) #dynChip button{display:none!important}
   document.querySelectorAll('#dock [data-tool=sculpt]').forEach(b=>b.addEventListener('click',toSculpt,true));
   toggle.addEventListener('click',toSculpt,true);
   toggle.addEventListener('click',()=>setTimeout(()=>dispatchEvent(new Event('resize')),0));
+  /* docked panels (#brush, #lightPanel): body.pj-bset / body.pj-light say "open and docked".
+     Two mechanisms open and close them: the app's inline display, and the window manager's
+     pj-open / pj-closed classes. Reconcile them so either one can reopen what the other closed. */
+  const dockWatch=(el,cls)=>{if(!el)return;if(el.parentNode!==shell)shell.append(el);let busy=false;
+   const sync=()=>{if(busy)return;busy=true;const d=el.style.display;
+    if(d==='flex'&&el.classList.contains('pj-closed')){el.classList.remove('pj-closed');delete el.dataset.pjClosed;}
+    if(d==='none'&&el.classList.contains('pj-open'))el.classList.remove('pj-open');
+    const open=(d==='flex'||el.classList.contains('pj-open'))&&d!=='none'&&!el.classList.contains('pj-closed')&&!el.classList.contains('floating-window')&&!el.classList.contains('pj-docked-max')&&!B.classList.contains('classic');
+    if(B.classList.contains(cls)!==open){B.classList.toggle(cls,open);requestAnimationFrame(()=>dispatchEvent(new Event('resize')));}
+    busy=false;};
+   new MutationObserver(sync).observe(el,{attributes:true,attributeFilter:['style','class']});new MutationObserver(sync).observe(B,{attributes:true,attributeFilter:['class']});sync();
+   /* drawBrush / drawLight rebuild the panel with innerHTML, which drops the window manager's
+      title bar (Float, minimise, maximise, ×). Put the same bar back and keep content inside .win-content. */
+   const bar=el.querySelector(':scope>.winbar'),res=el.querySelector(':scope>.win-resize');if(!bar)return;
+   let box=el.querySelector(':scope>.win-content');if(!box){box=document.createElement('div');box.className='win-content';}
+   const frame=()=>{const stray=[...el.childNodes].filter(n=>n!==bar&&n!==box&&n!==res);if(!stray.length&&bar.parentNode===el&&box.parentNode===el)return;box.append(...stray);el.prepend(bar);bar.after(box);if(res)el.append(res);};
+   new MutationObserver(frame).observe(el,{childList:true});frame();};
+  dockWatch(brushPanel,'pj-bset');dockWatch($('#lightPanel'),'pj-light');
+  /* below 1280px only one docked panel at a time: the one just opened wins */
+  {let was={bset:B.classList.contains('pj-bset'),light:B.classList.contains('pj-light')};
+   new MutationObserver(()=>{const now={bset:B.classList.contains('pj-bset'),light:B.classList.contains('pj-light')};
+    if(innerWidth<1280&&now.bset&&now.light){
+     if(!was.light){brushPanel.style.display='none';brushPanel.classList.remove('pj-open');toggle.setAttribute('aria-expanded','false');}
+     else if(!was.bset&&typeof window.__pjSetLight==='function'){window.__pjSetLight(false);$('#lightPanel')?.classList.remove('pj-open');}}
+    was={bset:B.classList.contains('pj-bset'),light:B.classList.contains('pj-light')};}).observe(B,{attributes:true,attributeFilter:['class']});}
+  /* View > Panels > Lighting only un-hides the panel; draw and initialise it the way the app's own setLight does */
+  const lp=$('#lightPanel');if(lp)new MutationObserver(()=>{if(B.classList.contains('pj-light')&&!lp.querySelector('input')&&typeof window.__pjSetLight==='function')window.__pjSetLight(true);}).observe(B,{attributes:true,attributeFilter:['class']});
   head.dataset.pjTopbar='v19';dispatchEvent(new Event('resize'));
  }
  let tries=0;const wait=()=>{if(ready())install();else if(++tries<120)setTimeout(wait,50);else console.warn('P&J v19 chrome: expected elements missing, layout left unchanged');};
