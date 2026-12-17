@@ -4593,5 +4593,27 @@ body.classic #classicOpts{max-width:calc(100% - 70px);touch-action:pan-x;overflo
  document.addEventListener('pj:scriptDraft',event=>{const d=event.detail||{};window.PJScriptHandoff.load(d.code,d.title);});
 })();
 </script>
+<style id="pj-no-history-nav">html,body{overscroll-behavior:none}</style>
+<script id="pj-no-history-nav-js">
+/* Keep the tab in the studio: the mouse's Back/Forward side buttons, a sideways
+   trackpad swipe that no panel can scroll, and Alt+Left/Right all used to send
+   the tab back a page mid-work (December 2026). */
+(()=>{
+ const sideBtn=e=>{if(e.button===3||e.button===4){e.preventDefault();e.stopPropagation();}};
+ ['pointerdown','pointerup','mousedown','mouseup','auxclick'].forEach(t=>addEventListener(t,sideBtn,true));
+ addEventListener('keydown',e=>{if((e.altKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))||e.key==='BrowserBack'||e.key==='BrowserForward')e.preventDefault();},true);
+ addEventListener('wheel',e=>{
+  if(Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;
+  for(let el=e.target;el&&el.nodeType===1&&el!==document.documentElement;el=el.parentElement){
+   if(el.scrollWidth>el.clientWidth+1&&/auto|scroll/.test(getComputedStyle(el).overflowX)){
+    const canGo=e.deltaX<0?el.scrollLeft>0:el.scrollLeft+el.clientWidth<el.scrollWidth-1;
+    if(canGo)return;
+   }
+  }
+  e.preventDefault();
+ },{passive:false,capture:true});
+ addEventListener('beforeunload',e=>{try{if(typeof projectDirty!=='undefined'&&projectDirty){e.preventDefault();e.returnValue='';}}catch(_){}});
+})();
+</script>
 </body>
 </html>
