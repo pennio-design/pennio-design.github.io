@@ -2704,8 +2704,55 @@ const iv=(g,n,i,dp)=>{const l=lnk(g,n,i);return l?get(g,l.f,'v',dp+1):+(n.d['i'+
 function compile(quiet){if(!sel)return;const g=graph(sel),u=g.nodes.find(n=>n.t==='out'),L=lnk(g,u,0),b=L&&g.nodes.find(n=>n.id===L.f&&n.t==='bsdf');
  if(!b){toast('Connect a BSDF to Material Output');return;}
  nodeState.base='#'+ic(g,b,0,0).getHexString();nodeState.roughness=clamp(iv(g,b,1,0),0,1);nodeState.metalness=clamp(iv(g,b,2,0),0,1);
- nodeState.emissive='#'+ic(g,b,3,0).getHexString();nodeState.emissiveIntensity=clamp(iv(g,b,4,0),0,10);applyPBR();if(!quiet)toast('Graph compiled to material');}
+ nodeState.emissive='#'+ic(g,b,3,0).getHexString();nodeState.emissiveIntensity=clamp(iv(g,b,4,0),0,10);applyPBR();const procOn=patchGraph(sel.material,sel,g,b);if(!quiet)toast(procOn?'Graph compiled: procedural shader':'Graph compiled to material');}
 const okLink=(ft,tt)=>ft==='s'?tt==='s':tt!=='s';
+/* Procedural nodes. They are evaluated per pixel in the object's own space, so a texture sticks to the object and
+   is independent of its size (coordinates run about -0.5 to 0.5 across its longest side). A slider spec is
+   [label, min, max, step, key, default]; a choice spec is [label, [options], key, default index]. */
+Object.assign(NT,{
+ noise:{n:'Noise',o:'v',p:[['Scale',1,40,.5,'s',8],['Detail',1,6,1,'d',4]]},
+ checker:{n:'Checker',o:'c',i:[['Colour A','c'],['Colour B','c']],p:[['Scale',1,40,1,'s',8]],d:{i0:'#e9e9e9',i1:'#2b2b2f'}},
+ gradient:{n:'Gradient',o:'v',p:[['Axis',['X','Y','Z'],'a',1]]},
+ brick:{n:'Bricks',o:'v',p:[['Scale',1,40,1,'s',10],['Mortar',.02,.3,.01,'m',.08]]},
+ ramp:{n:'Colour ramp',o:'c',i:[['Fac','v'],['Colour 1','c'],['Colour 2','c']],p:[['Start',0,1,.01,'a',.3],['End',0,1,.01,'b',.7]],d:{i0:.5,i1:'#2a2522',i2:'#d9c9a8'}},
+ mix:{n:'Mix',o:'c',i:[['Fac','v'],['A','c'],['B','c']],d:{i0:.5,i1:'#ffffff',i2:'#000000'}},
+ math:{n:'Math',o:'v',i:[['A','v'],['B','v']],p:[['Operation',['Add','Multiply','Power','Min','Max'],'op',1]]},
+ fresnel:{n:'Fresnel',o:'v',p:[['Power',.5,8,.1,'pw',3]]},
+ invert:{n:'Invert',o:'v',i:[['Value','v']]}});
+const PROC=new Set(['noise','checker','gradient','brick','ramp','mix','math','fresnel','invert']);
+const fnum=x=>{x=+x;return(isFinite(x)?x:0).toFixed(4);},gcol=c=>{const q=new THREE.Color(c||'#ffffff');return'vec3('+fnum(q.r)+','+fnum(q.g)+','+fnum(q.b)+')';};
+const pnum=(n,k,d)=>n.d[k]===undefined?d:+n.d[k];
+function gIn(g,n,i,ty,dp){const l=lnk(g,n,i);if(l)return gOut(g,l.f,ty,dp+1);const kind=NT[n.t].i[i][1],raw=n.d['i'+i];
+ if(ty==='c')return kind==='c'?gcol(raw||'#ffffff'):'vec3('+fnum(raw===undefined?.5:raw)+')';
+ if(kind==='c'){const q=new THREE.Color(raw||'#ffffff');return fnum((q.r+q.g+q.b)/3);}return fnum(raw===undefined?.5:raw);}
+function gOut(g,id,ty,dp){const n=g.nodes.find(x=>x.id===id),T=n&&NT[n.t];if(!n||!T||dp>12)return ty==='c'?'vec3(1.0)':'1.0';
+ const I=(i,t)=>gIn(g,n,i,t,dp);let e,from='v';
+ switch(n.t){
+  case'rgb':from='c';e=gcol(n.d.c);break;
+  case'val':e=fnum(n.d.v);break;
+  case'mul':from='c';e='('+I(0,'c')+'*'+I(1,'c')+')';break;
+  case'noise':e='pjFbm(pjQ*'+fnum(pnum(n,'s',8))+','+fnum(pnum(n,'d',4))+')';break;
+  case'checker':from='c';e='mix('+I(1,'c')+','+I(0,'c')+',mod(floor(pjQ.x*'+fnum(pnum(n,'s',8))+')+floor(pjQ.y*'+fnum(pnum(n,'s',8))+')+floor(pjQ.z*'+fnum(pnum(n,'s',8))+'),2.0))';break;
+  case'gradient':e='clamp(pjQ['+Math.round(pnum(n,'a',1))+']+0.5,0.0,1.0)';break;
+  case'brick':e='pjBrick(pjQ,'+fnum(pnum(n,'s',10))+','+fnum(pnum(n,'m',.08))+')';break;
+  case'ramp':{from='c';const a=pnum(n,'a',.3),b=Math.max(a+.001,pnum(n,'b',.7));e='mix('+I(1,'c')+','+I(2,'c')+',smoothstep('+fnum(a)+','+fnum(b)+','+I(0,'v')+'))';break;}
+  case'mix':from='c';e='mix('+I(1,'c')+','+I(2,'c')+',clamp('+I(0,'v')+',0.0,1.0))';break;
+  case'math':{const a=I(0,'v'),b=I(1,'v'),op=Math.round(pnum(n,'op',1));e=['('+a+'+'+b+')','('+a+'*'+b+')','pow(max('+a+',0.0),'+b+')','min('+a+','+b+')','max('+a+','+b+')'][op]||'('+a+'*'+b+')';break;}
+  case'fresnel':e='pow(1.0-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.0,1.0),'+fnum(pnum(n,'pw',3))+')';break;
+  case'invert':e='(1.0-'+I(0,'v')+')';break;
+  default:e='1.0';}
+ if(from===ty)return e;return ty==='c'?'vec3('+e+')':'dot('+e+',vec3(0.3333))';}
+const hasProc=(g,id,dp)=>{if(dp>12)return false;const n=g.nodes.find(x=>x.id===id);if(!n)return false;if(PROC.has(n.t))return true;return g.links.some(l=>l.t===id&&hasProc(g,l.f,dp+1));};
+const GLSL_FN='varying vec3 pjP;uniform vec3 pjMid;uniform float pjSize;\nfloat pjH(vec3 p){p=fract(p*0.3183099+.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat pjN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mix(pjH(i),pjH(i+vec3(1,0,0)),f.x),mix(pjH(i+vec3(0,1,0)),pjH(i+vec3(1,1,0)),f.x),f.y),mix(mix(pjH(i+vec3(0,0,1)),pjH(i+vec3(1,0,1)),f.x),mix(pjH(i+vec3(0,1,1)),pjH(i+vec3(1,1,1)),f.x),f.y),f.z);}\nfloat pjFbm(vec3 p,float oct){float a=0.5,s=0.0;for(int i=0;i<6;i++){if(float(i)>=oct)break;s+=a*pjN(p);p=p*2.03+7.1;a*=0.5;}return s/(1.0-pow(0.5,oct));}\nfloat pjBrick(vec3 q,float sc,float mo){vec2 b=vec2(q.x+q.z,q.y)*sc;b.x+=floor(b.y)*0.5;vec2 f=fract(b);return step(mo,f.x)*step(mo*2.0,f.y);}\n';
+function patchGraph(m,o,g,b){
+ const proc=[0,1,2,3,4].some(i=>{const l=lnk(g,b,i);return l&&hasProc(g,l.f,0);});
+ if(!proc){if(m.userData.pjNG){m.onBeforeCompile=function(){};delete m.customProgramCacheKey;delete m.userData.pjNG;m.needsUpdate=true;}return false;}
+ const geo=o.geometry;if(!geo.boundingBox)geo.computeBoundingBox();const bb=geo.boundingBox,mid=bb.getCenter(new THREE.Vector3()),sz=Math.max(.001,bb.getSize(new THREE.Vector3()).toArray().reduce((a,c)=>Math.max(a,c),0));
+ const code='vec3 pjQ=(pjP-pjMid)/pjSize;\n diffuseColor.rgb='+gIn(g,b,0,'c',0)+';\n roughnessFactor=clamp('+gIn(g,b,1,'v',0)+',0.0,1.0);\n metalnessFactor=clamp('+gIn(g,b,2,'v',0)+',0.0,1.0);\n totalEmissiveRadiance='+gIn(g,b,3,'c',0)+'*('+gIn(g,b,4,'v',0)+');';
+ m.onBeforeCompile=sh=>{sh.uniforms.pjMid={value:mid};sh.uniforms.pjSize={value:sz};
+  sh.vertexShader='varying vec3 pjP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n pjP=transformed;');
+  sh.fragmentShader=GLSL_FN+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n '+code);};
+ let h=0;for(let i=0;i<code.length;i++)h=(h*31+code.charCodeAt(i))|0;const key='pjng'+h;m.customProgramCacheKey=()=>key;m.userData.pjNG=true;m.needsUpdate=true;return true;}
 drawNodes=function(){const p=$('#nodes');p.innerHTML='';
  if(!sel||!objs.includes(sel)){p.innerHTML='<div class="empty">Select a shape to edit its material graph.</div>';return;}
  const g=graph(sel),hint=mk('p','note',p);hint.textContent='Drag from an output dot to an input dot to connect. Tap a connected input to unlink. Drag headers to move nodes.';
@@ -2723,6 +2770,9 @@ drawNodes=function(){const p=$('#nodes');p.innerHTML='';
    const up=()=>{hd.removeEventListener('pointermove',mv);hd.removeEventListener('pointerup',up);};hd.addEventListener('pointermove',mv);hd.addEventListener('pointerup',up);});
   if(n.t==='rgb'){const r=mk('div','nr',el),i=mk('input','',r);i.type='color';i.value=n.d.c;i.onchange=()=>{n.d.c=i.value;compile(true);};}
   if(n.t==='val'){const r=mk('div','nr',el),i=mk('input','',r);i.type='range';i.min=0;i.max=1;i.step=.01;i.value=n.d.v;i.dataset.def=.5;i.onchange=()=>{n.d.v=+i.value;compile(true);};}
+  (T.p||[]).forEach(sp=>{const r=mk('div','nr',el),lab=mk('span','',r);lab.textContent=sp[0];
+   if(Array.isArray(sp[1])){const sel_=mk('select','',r);sp[1].forEach((t,k)=>{const op=mk('option','',sel_);op.value=k;op.textContent=t;});sel_.value=pnum(n,sp[2],sp[3]);sel_.onchange=()=>{n.d[sp[2]]=+sel_.value;compile(true);};}
+   else{const i=mk('input','',r);i.type='range';i.min=sp[1];i.max=sp[2];i.step=sp[3];i.value=pnum(n,sp[4],sp[5]);i.dataset.def=sp[5];i.onchange=()=>{n.d[sp[4]]=+i.value;compile(true);};}});
   if(T.o){const r=mk('div','nr no',el);mk('span','',r).textContent=T.o==='s'?'BSDF':T.o==='c'?'Colour':'Value';const o=mk('button','pt o',r);o.dataset.n=n.id;o.style.background=PC[T.o];o.setAttribute('aria-label',T.n+' output');
    o.addEventListener('pointerdown',ev=>{ev.preventDefault();o.setPointerCapture(ev.pointerId);const ir=inner.getBoundingClientRect(),rc=o.getBoundingClientRect(),a=[rc.left+rc.width/2-ir.left,rc.top+rc.height/2-ir.top];let moved=false;
     const mv=e2=>{if(Math.hypot(e2.clientX-ev.clientX,e2.clientY-ev.clientY)>6)moved=true;tmp={a,x:e2.clientX-ir.left,y:e2.clientY-ir.top};wires();};
@@ -2740,8 +2790,19 @@ drawNodes=function(){const p=$('#nodes');p.innerHTML='';
   g.links=g.links.filter(l=>!(l.t===t&&l.i===i));g.links.push({f,t,i});redo(true);}
  requestAnimationFrame(wires);
  const bt=mk('div','btns',p),ab=(l,f,pri)=>{const b=mk('button','pill'+(pri?' pri':''),bt);b.textContent=l;b.onclick=f;};
- const add=(t,l)=>ab('+ '+l,()=>{g.nodes.push({id:++g.id,t,x:20+Math.random()*30,y:20+Math.random()*60,d:t==='rgb'?{c:'#ffffff'}:t==='val'?{v:.5,l:'Value'}:{i0:'#ffffff',i1:'#ffffff'}});drawNodes();});
- add('rgb','RGB');add('val','Value');add('mul','Multiply');ab('Reset graph',()=>{delete sel.userData.ng;drawNodes();});ab('Compile',()=>compile(false),true);};
+ const defData=t=>{const T=NT[t],d=t==='rgb'?{c:'#ffffff'}:t==='val'?{v:.5,l:'Value'}:t==='mul'?{i0:'#ffffff',i1:'#ffffff'}:{};(T.p||[]).forEach(sp=>{if(Array.isArray(sp[1]))d[sp[2]]=sp[3];else d[sp[4]]=sp[5];});Object.assign(d,T.d||{});return d;};
+ const add=(t,l)=>ab('+ '+l,()=>{g.nodes.push({id:++g.id,t,x:20+Math.random()*30,y:20+Math.random()*60,d:defData(t)});drawNodes();});
+ add('rgb','RGB');add('val','Value');add('mul','Multiply');['noise','checker','gradient','brick','ramp','mix','math','fresnel','invert'].forEach(t=>add(t,NT[t].n));
+ {mk('div','grp',p).textContent='Procedural materials';const pb=mk('div','btns',p);const mkN=(t,x,y,d)=>{const q={id:++g.id,t,x,y,d:Object.assign(defData(t),d||{})};g.nodes.push(q);return q;};
+  const L=(f,t,i)=>g.links.push({f:f.id,t:t.id,i});
+  const build=(name)=>{const bsdf=g.nodes.find(n=>n.t==='bsdf'),out=g.nodes.find(n=>n.t==='out');g.nodes=[bsdf,out];g.links=[{f:bsdf.id,t:out.id,i:0}];bsdf.x=370;bsdf.y=30;out.x=560;out.y=60;
+   if(name==='Brick wall'){const br=mkN('brick',6,6,{s:12,m:.07}),nz=mkN('noise',6,170,{s:30,d:3}),rc=mkN('ramp',190,6,{a:0,b:1,i1:'#7d3b27',i2:'#b4603f'}),mx=mkN('mix',190,200,{i1:'#cfc7b8'});L(nz,rc,0);L(rc,mx,2);L(br,mx,0);L(mx,bsdf,0);const r=mkN('val',6,340,{v:.9,l:'Roughness'});L(r,bsdf,1);}
+   if(name==='Marble'){const nz=mkN('noise',6,6,{s:5,d:5}),rc=mkN('ramp',190,6,{a:.35,b:.65,i1:'#eeeae2',i2:'#6e7076'});L(nz,rc,0);L(rc,bsdf,0);const r=mkN('val',6,180,{v:.18,l:'Roughness'});L(r,bsdf,1);}
+   if(name==='Mud plaster'){const n1=mkN('noise',6,6,{s:6,d:5}),n2=mkN('noise',6,170,{s:40,d:3}),rc=mkN('ramp',190,6,{a:.2,b:.8,i1:'#8d6a47',i2:'#c4a173'}),mx=mkN('mix',190,200,{i0:.25,i2:'#6b4f35'});L(n1,rc,0);L(rc,mx,1);L(n2,mx,0);L(mx,bsdf,0);const r=mkN('val',6,340,{v:1,l:'Roughness'});L(r,bsdf,1);}
+   if(name==='Rim glow'){const f=mkN('fresnel',6,6,{pw:2.5}),rc=mkN('ramp',190,6,{a:0,b:1,i1:'#000000',i2:'#4cc2ff'});L(f,rc,0);L(rc,bsdf,3);bsdf.d.i0='#202a36';const s=mkN('val',6,180,{v:1.5,l:'Strength'});L(s,bsdf,4);}
+   compile(false);drawNodes();};
+  ['Brick wall','Marble','Mud plaster','Rim glow'].forEach(nm=>{const b=mk('button','pill',pb);b.textContent=nm;b.onclick=()=>build(nm);});}
+ab('Reset graph',()=>{delete sel.userData.ng;drawNodes();});ab('Compile',()=>compile(false),true);};
 if(typeof drawNodes==='function'&&!$('#nodes').hidden)drawNodes();
 })();
 
