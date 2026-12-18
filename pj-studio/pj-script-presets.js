@@ -1099,44 +1099,434 @@
     }
   }
 
-  function castTunde() {
-    /* Tunde: tall and lean, about 7.3 heads. Square jaw, short
-       crop with a squared hairline and a chin strap. A clay
-       blockout for turnarounds: change LOOK and Run again. headScale makes
-       the head bigger or smaller, jaw widens it, sides sets the facets. */
+  function meshKit() {
+    /* One continuous all-quad body per character, modelled ring by ring:
+       16 around the torso, neck and head, 10 around each arm and leg, 4
+       around each finger. Mannequin joints are groove loops (a pinched ring
+       between two full ones) at the shoulder, elbow, wrist, waist, knee and
+       ankle. Hair and beard are separate closed quad shells over the head.
+       Everything is in fractions of the height (h) or of the head (Hh). */
+    function castMesh(L, X) {
+      const h = L.height, Hh = h / L.heads, fem = L.body === "female";
+      const HS = L.headScale || 1, JAW = L.jaw || 1, AP = (L.apose || 40) * Math.PI / 180;
+      const B = newMesh();
+      const N = 16, TAU = Math.PI * 2;
+
+      /* ---- torso: rings from the crotch to the neck base ---- */
+      const yc = .78 * h, ru = (fem ? .031 : .036) * h, rf = (fem ? .03 : .034) * h, xs = (fem ? .094 : .108) * h;
+      const sA = yc - .809 * ru, sB = yc - .309 * ru, sC = yc + .309 * ru, sD = yc + .809 * ru;
+      // y, half width, front depth, back depth, z centre, bust (all x h except y)
+      const T = fem ? [
+        [.475, .088, .045, .058, 0, 0], [.505, .103, .054, .07, -.004, 0], [.54, .099, .055, .064, 0, 0],
+        [.578, .085, .05, .052, 0, 0], [.603, .077, .047, .048, 0, 0], [.615, .072, .044, .045, 0, 0], [.627, .077, .047, .048, 0, 0],
+        [.664, .083, .052, .05, 0, .008], [.703, .088, .056, .052, 0, .02], [sA / h, .09, .055, .052, 0, .012],
+        [sB / h, .09, .052, .052, 0, 0], [sC / h, .087, .048, .05, 0, 0], [sD / h, .08, .042, .046, 0, 0],
+        [.822, .058, .03, .04, -.004, 0], [.835, .031, .026, .03, -.006, 0]
+      ] : [
+        [.47, .085, .045, .055, 0, 0], [.5, .097, .055, .064, -.002, 0], [.535, .096, .056, .061, 0, 0],
+        [.575, .088, .055, .053, 0, 0], [.6, .084, .052, .05, 0, 0], [.612, .079, .049, .047, 0, 0], [.624, .084, .052, .05, 0, 0],
+        [.665, .096, .061, .055, 0, .004], [.712, .103, .067, .06, 0, .007], [sA / h, .104, .066, .06, 0, .004],
+        [sB / h, .104, .062, .06, 0, 0], [sC / h, .1, .057, .058, 0, 0], [sD / h, .092, .05, .055, 0, 0],
+        [.823, .066, .034, .045, -.004, 0], [.836, .035, .029, .033, -.006, 0]
+      ];
+      const iA = 9, iB = 10, iC = 11, iD = 12;
+      const ring = [];
+      T.forEach((r, i) => {
+        const pts = superRing(r[0] * h, r[1] * h, r[2] * h, r[3] * h, r[4] * h, 2.5, (P, k) => {
+          if (r[5] && Math.cos(k * TAU / N) > .2) {           // chest: soft bust or pectoral plane
+            const g = Math.exp(-Math.pow((Math.abs(P[0]) - .045 * h) / (.032 * h), 2));
+            P[2] += r[5] * h * g;
+          }
+          if (i === 1 && Math.cos(k * TAU / N) < -.3) P[2] -= .006 * h * Math.abs(Math.sin(k * TAU / N) * 2); // glutes
+        });
+        ring.push(pts.map(P => B.v(P)));
+      });
+      // shoulder holes: the 10-vertex loop of each arm, replacing k3..k5 on rings sA..sD
+      const holePos = m => { const t = m * TAU / 10; return [xs, yc + ru * Math.cos(t), rf * Math.sin(t)]; };
+      const HOLE = [[iD, 4], [iD, 3], [iC, 3], [iB, 3], [iA, 3], [iA, 4], [iA, 5], [iB, 5], [iC, 5], [iD, 5]];
+      const holeL = [], holeR = [];
+      HOLE.forEach(([ri, k], m) => {
+        const p = holePos(m);
+        B.set(ring[ri][k], p); B.set(ring[ri][N - k], [-p[0], p[1], p[2]]);
+        holeL.push(ring[ri][k]); holeR.push(ring[ri][N - k]);
+      });
+      for (let i = 0; i < ring.length - 1; i++) for (let k = 0; k < N; k++) {
+        const hole = i >= iA && i < iD && (k === 3 || k === 4 || k === 11 || k === 12);
+        if (!hole) B.q(ring[i][k], ring[i][(k + 1) % N], ring[i + 1][(k + 1) % N], ring[i + 1][k]);
+      }
+
+      /* ---- arms and hands (built on the left, mirrored for the right) ---- */
+      const d = [Math.sin(AP), -Math.cos(AP), 0], P0 = [xs + .016 * h, yc - .024 * h, 0];
+      const armFrame = (g) => ({ u: [Math.cos(g), Math.sin(g), 0], f: [0, 0, 1] });
+      const roundRing = (c, g, a, b) => { const { u, f } = armFrame(g); return range(10).map(m => { const t = m * TAU / 10; return add3(c, add3(mul3(u, a * Math.cos(t)), mul3(f, b * Math.sin(t)))); }); };
+      const AR = fem ? [[.016, .033, .031], [.055, .029, .028], [.1, .026, .027], [.14, .024, .024], [.156, .022, .022], [.165, .019, .019], [.174, .021, .022],
+        [.2, .023, .025], [.24, .02, .022], [.272, .016, .019], [.284, .015, .018], [.291, .0135, .0155], [.298, .0145, .0175]]
+        : [[.02, .037, .035], [.06, .033, .032], [.1, .031, .033], [.14, .028, .028], [.162, .026, .026], [.172, .0225, .0225], [.182, .025, .026],
+        [.21, .027, .029], [.25, .024, .026], [.285, .019, .021], [.298, .0175, .02], [.306, .0155, .0175], [.314, .017, .02]];
+      const AH = fem ? [[.315, .011, .03], [.337, .0105, .034], [.358, .0095, .035]] : [[.335, .013, .034], [.36, .012, .039], [.385, .011, .041]];
+      const handRing = (c, T, W) => { const { u, f } = armFrame(AP), pos = [];
+        const row = [0, 1, 2, 3, 4].map(i => -W + i * W / 2);
+        const BK = [8, 9, 0, 1, 2], PM = [7, 6, 5, 4, 3];
+        for (let i = 0; i < 5; i++) {
+          const bulge = 1 + .25 * (1 - Math.pow(row[i] / W, 2));
+          pos[BK[i]] = add3(c, add3(mul3(u, T * bulge), mul3(f, row[i])));
+          pos[PM[i]] = add3(c, add3(mul3(u, -T * bulge * .9), mul3(f, row[i])));
+        }
+        return pos; };
+      function buildArm(loop, side) {
+        const mir = p => side < 0 ? [-p[0], p[1], p[2]] : p;
+        const rings = [roundRing([xs + .014 * h, yc - .005 * h, 0], AP + (Math.PI / 2 - AP) * .55, .039 * h, .037 * h)];
+        AR.forEach(([s, a, b]) => rings.push(roundRing(add3(P0, mul3(d, s * h)), AP, a * h, b * h)));
+        AH.forEach(([s, T, W]) => rings.push(handRing(add3(P0, mul3(d, s * h)), T * h, W * h)));
+        const idx = B.loft(loop, rings.map(r => r.map(mir)));
+        const kn = idx[idx.length - 1], hb0 = idx[idx.length - 3], hb1 = idx[idx.length - 2];
+        // thumb from the face on the front edge of the palm
+        B.drop(hb0[2], hb0[3], hb1[3], hb1[2]);
+        const { u, f } = armFrame(AP), td = mir(norm3(add3(add3(mul3(d, .55), mul3(f, .75)), mul3(u, -.35))));
+        B.extrude([hb0[2], hb1[2], hb1[3], hb0[3]], td, [[.012, .9], [.026, .8], [.04, .7], [.05, .55]].map(([o, s]) => [o * h * (fem ? .9 : 1), s]));
+        // fingers from the four faces of the knuckle ring: pinky to index
+        const BK = [8, 9, 0, 1, 2], PM = [7, 6, 5, 4, 3], LEN = [.033, .041, .045, .042];
+        for (let i = 0; i < 4; i++) {
+          const lp = [kn[BK[i]], kn[BK[i + 1]], kn[PM[i + 1]], kn[PM[i]]], len = LEN[i] * h * (fem ? .92 : 1);
+          const curl = mir(norm3(add3(d, mul3(u, -.12))));
+          B.extrude(lp, curl, [[.004, .82], [len * .45 / h, .8], [len * .75 / h, .74], [len / h, .6]].map(([o, s], j) => [j ? o * h : o * h, s]));
+        }
+      }
+      buildArm(holeL, 1); buildArm(holeR, -1);
+
+      /* ---- legs and feet ---- */
+      const R0 = ring[0], cr = B.v([0, T[0][0] * h - .014 * h, -.004 * h]);
+      const LG = fem ? [[.452, .054, -.003, .056, .062], [.41, .051, .002, .05, .055], [.37, .049, .004, .044, .048], [.33, .047, .004, .038, .041],
+        [.302, .046, .004, .034, .036], [.288, .046, .004, .03, .032], [.275, .046, .004, .032, .034], [.24, .046, -.003, .032, .036],
+        [.2, .046, -.002, .029, .032], [.15, .046, 0, .023, .025], [.1, .046, 0, .018, .02], [.07, .046, 0, .017, .019], [.06, .046, 0, .015, .017], [.05, .046, 0, .017, .02]]
+        : [[.448, .053, -.002, .056, .06], [.41, .052, .002, .05, .054], [.37, .05, .004, .045, .048], [.33, .049, .004, .039, .041],
+        [.3, .048, .004, .035, .036], [.285, .048, .004, .031, .032], [.272, .048, .004, .033, .034], [.24, .048, -.003, .034, .038],
+        [.2, .048, -.002, .031, .034], [.15, .048, 0, .025, .027], [.1, .048, 0, .02, .022], [.07, .048, 0, .019, .02], [.06, .048, 0, .0165, .018], [.05, .048, 0, .019, .021]];
+      function buildLeg(loop, side) {
+        const mir = p => side < 0 ? [-p[0], p[1], p[2]] : p;
+        const lx = LG[0][1] * h, phL = loop.map(i => { const p = B.get(i); return Math.atan2(p[2], side * p[0] - lx); });
+        const even = m => ((4 - m) * 36 - 18) * Math.PI / 180;
+        const rings = LG.map(([y, cx, cz, rx, rz], j) => {
+          const bl = Math.min(1, (j + 1) / 2.5);
+          return range(10).map(m => {
+            const ph = lerpAng(phL[m], even(m), bl);
+            let x = cx * h + rx * h * Math.cos(ph), z = cz * h + rz * h * Math.sin(ph), yy = y * h;
+            if (j === 5 && Math.sin(ph) > .4) z += .004 * h;                 // kneecap
+            if (j === 0 && Math.sin(ph) < -.3) yy -= .006 * h * -Math.sin(ph); // glute fold
+            return mir([x, yy, z]);
+          });
+        });
+        // the foot bends forward: rings turn from facing down to facing front
+        const FT = [[30, .034, .002, .022, .034], [60, .026, .03, .026, .03], [80, .021, .06, .029, .022], [90, .017, .092, .03, .017], [90, .012, .118, .027, .012]];
+        FT.forEach(([bd, cy, cz, rx, rz]) => {
+          const be = bd * Math.PI / 180, ez = [0, Math.sin(be), Math.cos(be)];
+          rings.push(range(10).map(m => {
+            const ph = even(m); let p = [LG[0][1] * h * .98 + rx * h * Math.cos(ph), cy * h, cz * h];
+            p = add3(p, mul3(ez, rz * h * Math.sin(ph)));
+            if (bd < 50 && Math.sin(ph) < 0) { p[2] -= .012 * h * -Math.sin(ph); p[1] -= .004 * h * -Math.sin(ph); }
+            p[1] = Math.max(0, p[1]);
+            return mir(p);
+          }));
+        });
+        const idx = B.loft(loop, rings), toe = idx[idx.length - 1];
+        // cap the toe: top row m9,m0..m3 against bottom row m8..m4
+        const top = [9, 0, 1, 2, 3], bot = [8, 7, 6, 5, 4];
+        for (let i = 0; i < 4; i++) B.q(toe[top[i]], toe[top[i + 1]], toe[bot[i + 1]], toe[bot[i]]);
+      }
+      buildLeg([0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => R0[k]).concat([cr]), 1);
+      buildLeg([0, 15, 14, 13, 12, 11, 10, 9, 8].map(k => R0[k]).concat([cr]), -1);
+
+      /* ---- neck and head ---- */
+      const chin = h - Hh, HZ = .012 * h;
+      // head rings, left half k0 (front centre) to k8 (back centre): [x, t, z] in heads above the chin
+      const HD = [
+        [[0, -.09, .2], [.075, -.09, .19], [.15, -.09, .15], [.2, -.085, .075], [.22, -.08, -.02], [.205, -.07, -.12], [.155, -.06, -.2], [.075, -.05, -.23], [0, -.05, -.24]],
+        [[0, .02, .3], [.08, .03, .28], [.15, .06, .22], [.21, .1, .12], [.235, .13, 0], [.21, .13, -.13], [.16, .12, -.23], [.08, .11, -.28], [0, .11, -.29]],
+        [[0, .065, .38], [.075, .07, .36], [.15, .11, .3], [.225, .17, .17], [.255, .22, .02], [.245, .24, -.15], [.19, .25, -.29], [.1, .25, -.35], [0, .25, -.36]],
+        [[0, .2, .4], [.08, .2, .385], [.16, .22, .325], [.25, .26, .2], [.28, .3, .03], [.28, .33, -.18], [.22, .35, -.34], [.12, .36, -.41], [0, .36, -.42]],
+        [[0, .31, .48], [.07, .32, .4], [.17, .34, .355], [.27, .37, .23], [.3, .4, .03], [.3, .42, -.2], [.24, .44, -.37], [.13, .45, -.45], [0, .45, -.46]],
+        [[0, .43, .45], [.07, .43, .375], [.18, .45, .35], [.29, .47, .24], [.32, .5, .04], [.32, .52, -.2], [.26, .54, -.38], [.14, .55, -.46], [0, .55, -.47]],
+        [[0, .52, .405], [.09, .52, .35], [.195, .515, .32], [.3, .53, .24], [.33, .58, .04], [.33, .6, -.2], [.27, .62, -.38], [.14, .63, -.46], [0, .63, -.47]],
+        [[0, .61, .42], [.09, .62, .405], [.2, .625, .375], [.3, .62, .25], [.335, .66, .04], [.335, .68, -.2], [.28, .7, -.37], [.14, .71, -.45], [0, .71, -.46]],
+        [[0, .76, .39], [.1, .76, .37], [.21, .76, .31], [.3, .77, .2], [.32, .79, .02], [.31, .8, -.18], [.26, .81, -.34], [.13, .82, -.42], [0, .82, -.43]],
+        [[0, .9, .3], [.085, .9, .285], [.175, .905, .24], [.25, .91, .15], [.27, .92, .01], [.26, .925, -.14], [.215, .93, -.27], [.11, .935, -.33], [0, .935, -.34]]
+      ];
+      const fx = fem ? .93 : 1;
+      const headRings = HD.map((half, j) => {
+        const jaw = j <= 3 ? (fem ? .92 : JAW) : 1, jawZ = fem && j <= 2 ? .96 : 1;
+        const pt = ([x, t, z]) => [x * Hh * HS * fx * jaw, chin + t * Hh * HS + (HS - 1) * Hh * .3, HZ + z * Hh * HS * jawZ];
+        const full = [];
+        for (let k = 0; k < N; k++) { const s = k <= 8 ? half[k] : half[N - k]; const p = pt(s); if (k > 8) p[0] = -p[0]; full.push(p); }
+        return full;
+      });
+      const hIdx = B.loft(ring[ring.length - 1], headRings);
+      const hr = hIdx.slice(1), headTop = hr[hr.length - 1];
+      B.gridCap16(headTop, chin + (HS * Hh) + (HS - 1) * Hh * .3);
+      // ears: two stacked faces just behind the side, pushed out and flattened
+      [1, -1].forEach(s => {
+        const kA = s > 0 ? 4 : 12, kB = s > 0 ? 5 : 11, r = hr;
+        B.patchOut([[r[4][kA], r[4][kB], r[5][kB], r[5][kA]], [r[5][kA], r[5][kB], r[6][kB], r[6][kA]]], [s, .1, -.25], [.045 * Hh * HS, .085 * Hh * HS], [.9, .7]);
+      });
+      B.orient();
+      const body = B.emit(L.name + " body", X);
+      pj.setMaterial(body, { color: L.clay || "#a9a9a9", roughness: .7, metalness: 0 });
+
+      /* ---- hair and beard: separate closed shells over the head faces ---- */
+      const centre = [0, chin + .55 * Hh * HS, HZ - .03 * Hh];
+      const faceAt = (j, k) => [hr[j][k], hr[j][(k + 1) % N], hr[j + 1][(k + 1) % N], hr[j + 1][k]];
+      const colMin = (lim) => { const out = []; for (let j = 0; j < hr.length - 1; j++) for (let k = 0; k < N; k++) { const kk = Math.min(k, N - 1 - k); if (j >= lim[kk]) out.push(faceAt(j, k)); } return out.concat(B.capFaces); };
+      const hairId = [];
+      if (L.hair === "short") {
+        hairId.push(shellMesh(B, colMin([8, 8, 8, 7, 6, 4, 3, 2]), centre, .028 * Hh, .004 * Hh, L.name + " hair"));
+      }
+      if (L.hair === "cornrows") {
+        const H2 = newMesh();
+        shellInto(H2, B, colMin([8, 8, 8, 7, 6, 4, 3, 2]), centre, .012 * Hh, .002 * Hh);
+        const rows = L.rows || 7, tris = [];
+        B.F.forEach(f => { const P = f.map(k => B.V[k]); if (P.every(p => p[1] > chin + .1 * Hh)) tris.push([P[0], P[1], P[2]], [P[0], P[2], P[3]]); });
+        // distance from the head centre to the head surface along D (ray against the head's own faces)
+        const surfR = D => { let best = 0; tris.forEach(([a, b, c]) => { const e1 = sub3(b, a), e2 = sub3(c, a), pv = cross3(D, e2), det = e1[0] * pv[0] + e1[1] * pv[1] + e1[2] * pv[2]; if (Math.abs(det) < 1e-12) return;
+          const tv = sub3(centre, a), u = (tv[0] * pv[0] + tv[1] * pv[1] + tv[2] * pv[2]) / det; if (u < 0 || u > 1) return; const qv = cross3(tv, e1), v = (D[0] * qv[0] + D[1] * qv[1] + D[2] * qv[2]) / det; if (v < 0 || u + v > 1) return;
+          const t = (e2[0] * qv[0] + e2[1] * qv[1] + e2[2] * qv[2]) / det; if (t > best) best = t; }); return best || .45 * Hh; };
+        for (let r = 0; r < rows; r++) {
+          const s = (r - (rows - 1) / 2) / ((rows - 1) / 2) * .82, path = [];
+          for (let i = 0; i <= 14; i++) {
+            const a = .95 - i / 14 * 2.6, conv = 1 - .7 * smooth(0, 1, i / 14);
+            const D = norm3([s * conv * .95, Math.cos(a), Math.sin(a)]);
+            path.push(add3(centre, mul3(D, surfR(D) + .02 * Hh)));
+          }
+          tubeInto(H2, path, .021 * Hh, .015 * Hh, 6, centre);
+        }
+        const bc = add3(centre, [0, -.3 * Hh, -.5 * Hh]);
+        blobInto(H2, bc, [.16 * Hh, .14 * Hh, .13 * Hh], 8, 6);
+        H2.orient(); hairId.push(H2.emit(L.name + " hair", X));
+      }
+      if (L.hair === "long") {
+        const H2 = newMesh();
+        shellInto(H2, B, colMin([8, 8, 8, 6, 3, 3, 2, 2]), centre, .03 * Hh, .004 * Hh, P => {
+          const part = Math.exp(-Math.pow(P[0] / (.03 * Hh), 2)) * (P[2] > centre[2] - .2 * Hh ? 1 : 0);
+          return -part * .02 * Hh;
+        });
+        // the fall: a curved slab from the temples round the back, hanging past the shoulders
+        const len = (L.hairLength || 3) * Hh, rows = [];
+        for (let r = 0; r <= 8; r++) {
+          const t = r / 8, y = chin + .82 * Hh * HS - t * (len + .2 * Hh), row = [];
+          for (let c = 0; c <= 12; c++) {
+            const a = (-115 + c / 12 * 230) * Math.PI / 180;               // 0 is straight back
+            const flare = .9 + .5 * smooth(.1, .45, t), rx = .36 * Hh * HS * flare, rz = .47 * Hh * HS * (1 + .1 * smooth(.1, .45, t));
+            row.push([Math.sin(a) * rx, y, centre[2] - Math.cos(a) * rz - .02 * Hh]);
+          }
+          rows.push(row);
+        }
+        slabInto(H2, rows, .035 * Hh, centre);
+        H2.orient(); hairId.push(H2.emit(L.name + " hair", X));
+      }
+      if (L.beard === "strap") {
+        const f = []; for (let j = 0; j < 6; j++) for (let k = 0; k < N; k++) {
+          const kk = Math.min(k, N - 1 - k);
+          if ((j === 1 && kk <= 3) || (j === 2 && kk >= 1 && kk <= 3) || (j >= 3 && j <= 4 && kk === 3)) f.push(faceAt(j, k));  // under the chin, along the jaw, sideburns
+        }
+        hairId.push(shellMesh(B, f, centre, .016 * Hh, .002 * Hh, L.name + " beard"));
+      }
+      hairId.forEach(id => pj.setMaterial(id, { color: L.hairClay || "#8a8a8a", roughness: .8, metalness: 0 }));
+      pj.group(L.name, [body].concat(hairId));
+      return body;
+    }
+
+    /* ---- a small quad mesh builder ---- */
+    function newMesh() {
+      const V = [], F = [], M = {
+        V, F, capFaces: [],
+        v(p) { V.push(p.slice()); return V.length - 1; },
+        get(i) { return V[i]; }, set(i, p) { V[i] = p.slice(); },
+        q(a, b, c, d) { F.push([a, b, c, d]); },
+        drop(a, b, c, d) { const s = [a, b, c, d].sort().join(); const i = F.findIndex(f => f && f.slice().sort().join() === s); if (i < 0) throw new Error("drop: no such face"); F.splice(i, 1); },
+        loft(loop, rings) {
+          let prev = loop; const out = [loop];
+          rings.forEach(r => { const cur = r.map(p => M.v(p)); for (let m = 0; m < cur.length; m++) { const n = (m + 1) % cur.length; M.q(prev[m], prev[n], cur[n], cur[m]); } out.push(cur); prev = cur; });
+          return out;
+        },
+        // extrude a loop along dir: steps are [distance, scale] about its centroid
+        extrude(loop, dir, steps) {
+          const c0 = loop.reduce((a, i) => add3(a, V[i]), [0, 0, 0]).map(x => x / loop.length);
+          const rings = steps.map(([o, s]) => loop.map(i => add3(add3(c0, mul3(dir, o)), mul3(sub3(V[i], c0), s))));
+          const idx = M.loft(loop, rings), e = idx[idx.length - 1];
+          M.q(e[0], e[1], e[2], e[3]);
+          return idx;
+        },
+        // push a patch of faces out along dir: offsets and scales per step
+        patchOut(faces, dir, offs, scales) {
+          faces.forEach(f => M.drop(...f));
+          const ek = (a, b) => a + "_" + b, cnt = new Map();
+          faces.forEach(f => f.forEach((a, i) => { const b = f[(i + 1) % 4], k = a < b ? ek(a, b) : ek(b, a); cnt.set(k, (cnt.get(k) || 0) + 1); }));
+          const vs = [...new Set(faces.flat())], c0 = vs.reduce((a, i) => add3(a, V[i]), [0, 0, 0]).map(x => x / vs.length), D = norm3(dir);
+          let prev = new Map(vs.map(i => [i, i]));
+          offs.forEach((o, s) => {
+            const cur = new Map(vs.map(i => [i, M.v(add3(add3(c0, mul3(D, o)), mul3(sub3(V[i], c0), scales[s])))]));
+            faces.forEach(f => f.forEach((a, i) => { const b = f[(i + 1) % 4], k = a < b ? ek(a, b) : ek(b, a); if (cnt.get(k) === 1) M.q(prev.get(a), prev.get(b), cur.get(b), cur.get(a)); }));
+            prev = cur;
+          });
+          faces.forEach(f => M.q(...f.map(i => prev.get(i))));
+        },
+        // 4 x 4 grid over a 16 ring (corners at k 2, 6, 10, 14), domed to the crown
+        gridCap16(r, crownY) {
+          const g = range(5).map(() => []);
+          for (let i = 0; i <= 4; i++) { g[i][0] = r[(14 + i) % 16]; g[4][i] = r[2 + i]; g[4 - i][4] = r[6 + i]; g[0][4 - i] = r[10 + i]; }
+          const P = (i, j) => V[g[i][j]], avgY = r.reduce((a, i) => a + V[i][1], 0) / 16;
+          for (let i = 1; i < 4; i++) for (let j = 1; j < 4; j++) {
+            const u = i / 4, w = j / 4, p = [0, 0, 0];
+            for (let a = 0; a < 3; a++) p[a] = (1 - w) * P(i, 0)[a] + w * P(i, 4)[a] + (1 - u) * P(0, j)[a] + u * P(4, j)[a]
+              - ((1 - u) * (1 - w) * P(0, 0)[a] + u * (1 - w) * P(4, 0)[a] + (1 - u) * w * P(0, 4)[a] + u * w * P(4, 4)[a]);
+            const dome = Math.sin(Math.PI * u) * Math.sin(Math.PI * w);
+            p[1] += (crownY - avgY) * Math.pow(dome, .6) * 1.0;
+            p[0] *= 1 + .08 * dome; p[2] *= 1 + .02 * dome;
+            g[i][j] = M.v(p);
+          }
+          for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const f = [g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1]]; M.q(...f); M.capFaces.push(f); }
+        },
+        // consistent winding per connected part, outward by signed volume
+        orient() {
+          const ek = (a, b) => a < b ? a + "_" + b : b + "_" + a, E = new Map();
+          F.forEach((f, fi) => f.forEach((a, i) => { const k = ek(a, f[(i + 1) % 4]); (E.get(k) || E.set(k, []).get(k)).push(fi); }));
+          const seen = new Uint8Array(F.length);
+          for (let s = 0; s < F.length; s++) {
+            if (seen[s]) continue; const part = [s], st = [s]; seen[s] = 1;
+            while (st.length) {
+              const fi = st.pop(), f = F[fi];
+              f.forEach((a, i) => { const b = f[(i + 1) % 4]; (E.get(ek(a, b)) || []).forEach(gi => {
+                if (seen[gi]) return; const g = F[gi], j = g.indexOf(a);
+                if (g[(j + 1) % 4] === b) g.reverse();              // same direction: flip the neighbour
+                seen[gi] = 1; part.push(gi); st.push(gi);
+              }); });
+            }
+            let vol = 0; part.forEach(fi => { const f = F[fi]; [[0, 1, 2], [0, 2, 3]].forEach(([a, b, c]) => { const A = V[f[a]], Bv = V[f[b]], C = V[f[c]]; vol += A[0] * (Bv[1] * C[2] - Bv[2] * C[1]) - A[1] * (Bv[0] * C[2] - Bv[2] * C[0]) + A[2] * (Bv[0] * C[1] - Bv[1] * C[0]); }); });
+            if (vol < 0) part.forEach(fi => F[fi].reverse());
+          }
+        },
+        emit(name, X) {
+          const used = new Map(), verts = [], faces = [];
+          F.forEach(f => { faces.push(4); f.forEach(i => { if (!used.has(i)) { used.set(i, used.size); verts.push(V[i][0] + X, V[i][1], V[i][2]); } faces.push(used.get(i)); }); });
+          return pj.createMesh(name, { verts: verts.map(n => +n.toFixed(5)), faces, flat: true });
+        }
+      };
+      return M;
+    }
+    // a closed shell over some faces of mesh S: an outer copy, an inner copy and a rim
+    function shellInto(M, S, faces, c, tOut, tIn, push) {
+      const vs = [...new Set(faces.flat())], out = new Map(), inn = new Map();
+      const nrm = i => { const p = S.V[i]; return norm3([(p[0] - c[0]) * 1.3, p[1] - c[1], p[2] - c[2]]); };
+      vs.forEach(i => { const p = S.V[i], n = nrm(i), e = push ? push(p) : 0; out.set(i, M.v(add3(p, mul3(n, tOut + e)))); inn.set(i, M.v(add3(p, mul3(n, tIn)))); });
+      const ek = (a, b) => a < b ? a + "_" + b : b + "_" + a, cnt = new Map();
+      faces.forEach(f => f.forEach((a, i) => { const k = ek(a, f[(i + 1) % 4]); cnt.set(k, (cnt.get(k) || 0) + 1); }));
+      faces.forEach(f => { M.q(...f.map(i => out.get(i))); M.q(...f.map(i => inn.get(i)).reverse());
+        f.forEach((a, i) => { const b = f[(i + 1) % 4]; if (cnt.get(ek(a, b)) === 1) M.q(out.get(a), inn.get(a), inn.get(b), out.get(b)); }); });
+    }
+    function shellMesh(S, faces, c, tOut, tIn, name) { const M = newMesh(); shellInto(M, S, faces, c, tOut, tIn); M.orient(); return M.emit(name, S.__X || 0); }
+    // a tube along a path, n sides, radii across and up, capped both ends
+    function tubeInto(M, path, a, b, n, tubeC) {
+      let prev = null, first = null;
+      path.forEach((p, i) => {
+        const t = norm3(sub3(path[Math.min(i + 1, path.length - 1)], path[Math.max(i - 1, 0)])), up = norm3(sub3(p, tubeC)), side = norm3(cross3(t, up)), nu = cross3(side, t);
+        const taper = i === 0 || i === path.length - 1 ? .55 : 1;
+        const cur = range(n).map(m => { const th = m * Math.PI * 2 / n; return M.v(add3(p, add3(mul3(side, a * taper * Math.cos(th)), mul3(nu, b * taper * Math.sin(th))))); });
+        if (prev) for (let m = 0; m < n; m++) M.q(prev[m], prev[(m + 1) % n], cur[(m + 1) % n], cur[m]); else first = cur;
+        prev = cur;
+      });
+      stripCap(M, first); stripCap(M, prev);
+    }
+    function stripCap(M, r) { const n = r.length / 2 - 1; for (let i = 0; i < n; i++) M.q(r[i], r[i + 1], r[r.length - 2 - i], r[r.length - 1 - i]); }
+    // a rounded blob: rings of n around, strip-capped
+    function blobInto(M, c, R, n, rings) {
+      let prev = null, first = null;
+      for (let j = 0; j < rings; j++) {
+        const a = -Math.PI / 2 + (j + .5) / rings * Math.PI, y = Math.sin(a), s = Math.cos(a);
+        const cur = range(n).map(m => { const t = m * Math.PI * 2 / n; return M.v([c[0] + R[0] * s * Math.cos(t), c[1] + R[1] * y, c[2] + R[2] * s * Math.sin(t)]); });
+        if (prev) for (let m = 0; m < n; m++) M.q(prev[m], prev[(m + 1) % n], cur[(m + 1) % n], cur[m]); else first = cur;
+        prev = cur;
+      }
+      stripCap(M, first); stripCap(M, prev);
+    }
+    // a thick sheet from a grid of points (rows x columns), closed all round
+    function slabInto(M, rows, t, c) {
+      const R = rows.length, C = rows[0].length, o = [], n = [];
+      rows.forEach((row, r) => { o.push([]); n.push([]); row.forEach((p, k) => {
+        const d = norm3([p[0] - c[0], 0, p[2] - c[2]]);
+        o[r].push(M.v(add3(p, mul3(d, t * .5)))); n[r].push(M.v(add3(p, mul3(d, -t * .5)))); }); });
+      for (let r = 0; r < R - 1; r++) for (let k = 0; k < C - 1; k++) { M.q(o[r][k], o[r][k + 1], o[r + 1][k + 1], o[r + 1][k]); M.q(n[r][k], n[r + 1][k], n[r + 1][k + 1], n[r][k + 1]); }
+      for (let k = 0; k < C - 1; k++) { M.q(o[0][k], n[0][k], n[0][k + 1], o[0][k + 1]); M.q(o[R - 1][k], o[R - 1][k + 1], n[R - 1][k + 1], n[R - 1][k]); }
+      for (let r = 0; r < R - 1; r++) { M.q(o[r][0], o[r + 1][0], n[r + 1][0], n[r][0]); M.q(o[r][C - 1], n[r][C - 1], n[r + 1][C - 1], o[r + 1][C - 1]); }
+    }
+    function superRing(y, W, Fd, Bd, zc, p, mod) {
+      const out = [], e = 2 / p;
+      for (let k = 0; k < 16; k++) {
+        const a = k * Math.PI * 2 / 16, s = Math.sin(a), c = Math.cos(a);
+        const P = [W * Math.sign(s) * Math.pow(Math.abs(s), e), y, zc + (c >= 0 ? Fd : Bd) * Math.sign(c) * Math.pow(Math.abs(c), e)];
+        if (Math.abs(P[0]) < 1e-9) P[0] = 0;
+        if (mod) mod(P, k); out.push(P);
+      }
+      return out;
+    }
+    function range(n) { return Array.from({ length: n }, (_, i) => i); }
+    function add3(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+    function sub3(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+    function mul3(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
+    function cross3(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+    function norm3(a) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+    function smooth(a, b, x) { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+    function lerpAng(a, b, t) { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * t; }
+  }
+
+  function meshTunde() {
+    /* Tunde as one continuous all-quad mesh: tall and lean, about 7.3 heads,
+       square jaw, short crop with a squared hairline and a chin strap. The
+       body is one closed quad mesh (no separate parts); hair and beard are
+       their own closed quad shells. Change LOOK and Run again: apose is the
+       arm angle from the body in degrees, headScale and jaw shape the head. */
     const LOOK = {
-      name: "Tunde", body: "male", height: 1.85, heads: 7.3, arm: 10,
-      headScale: 1.08, jaw: 1.12,
-      hair: "short", beard: "strap", sides: 10,
+      name: "Tunde", body: "male", height: 1.85, heads: 7.3, apose: 40,
+      headScale: 1.08, jaw: 1.12, hair: "short", beard: "strap",
       clay: "#a9a9a9", hairClay: "#8a8a8a"
     };
-    cast(LOOK, 0);
-    console.log(LOOK.name + ": " + LOOK.heads + " heads, " + LOOK.height + " m, one clay colour. Hair and beard are their own group, ready to groom.");
+    castMesh(LOOK, 0);
+    console.log(LOOK.name + ": one quad mesh, " + LOOK.heads + " heads, " + LOOK.height + " m. Hair and beard are separate shells.");
   }
 
-  function castBola() {
-    /* Bola: about 7 heads, slim, with
-       cornrows from the hairline over the crown into a bun at the nape.
-       ROWS in LOOK sets the number of cornrows; bun "back" or "side". */
+  function meshBola() {
+    /* Bola as one continuous all-quad mesh, about 7 heads: cornrows from the
+       hairline over the crown into a bun at the nape. ROWS in LOOK sets the
+       number of cornrows. */
     const LOOK = {
-      name: "Bola", body: "female", height: 1.66, heads: 7, arm: 9,
-      headScale: 1.1, hair: "cornrows", rows: 7, bun: "back", sides: 10,
+      name: "Bola", body: "female", height: 1.66, heads: 7, apose: 38,
+      headScale: 1.1, hair: "cornrows", rows: 7,
       clay: "#a9a9a9", hairClay: "#8e8e8e"
     };
-    cast(LOOK, 0);
-    console.log(LOOK.name + ": " + LOOK.heads + " heads, " + LOOK.height + " m, " + LOOK.rows + " cornrows into a " + LOOK.bun + " bun.");
+    castMesh(LOOK, 0);
+    console.log(LOOK.name + ": one quad mesh, " + LOOK.heads + " heads, " + LOOK.rows + " cornrows into a bun.");
   }
 
-  function castAda() {
-    /* Ada: about 7.2 heads. Long straight hair with a centre part, falling
-       to the waist behind and past the shoulders in front. hairLength is in heads from the crown. */
+  function meshAda() {
+    /* Ada as one continuous all-quad mesh, about 7.2 heads: long straight
+       hair with a centre part. hairLength is how far the hair falls below the
+       temples, in heads. */
     const LOOK = {
-      name: "Ada", body: "female", height: 1.7, heads: 7.2, arm: 9,
-      headScale: 1.08, hair: "long", hairLength: 3.2, sides: 10,
+      name: "Ada", body: "female", height: 1.7, heads: 7.2, apose: 38,
+      headScale: 1.08, hair: "long", hairLength: 3,
       clay: "#a9a9a9", hairClay: "#8e8e8e"
     };
-    cast(LOOK, 0);
-    console.log(LOOK.name + ": " + LOOK.heads + " heads, " + LOOK.height + " m, long hair to " + LOOK.hairLength + " heads.");
+    castMesh(LOOK, 0);
+    console.log(LOOK.name + ": one quad mesh, " + LOOK.heads + " heads, long hair.");
+  }
+
+  function meshLineup() {
+    /* Tunde, Bola and Ada side by side, SPACING metres apart, each one quad mesh. */
+    const SPACING = 1.6;
+    const LOOKS = [
+      { name: "Tunde", body: "male", height: 1.85, heads: 7.3, apose: 40, headScale: 1.08, jaw: 1.12, hair: "short", beard: "strap", clay: "#a9a9a9", hairClay: "#8a8a8a" },
+      { name: "Bola", body: "female", height: 1.66, heads: 7, apose: 38, headScale: 1.1, hair: "cornrows", rows: 7, clay: "#a9a9a9", hairClay: "#8e8e8e" },
+      { name: "Ada", body: "female", height: 1.7, heads: 7.2, apose: 38, headScale: 1.08, hair: "long", hairLength: 3, clay: "#a9a9a9", hairClay: "#8e8e8e" }
+    ];
+    LOOKS.forEach((L, i) => castMesh(L, (i - 1) * SPACING));
+    console.log("Cast: " + LOOKS.map(L => L.name).join(", ") + ", one quad mesh each, " + SPACING + " m apart.");
   }
 
   function castLineup() {
@@ -1168,13 +1558,17 @@
   const PT = (id, name, desc, fn) => ({ id, name, desc, code: body(fn) + "\n\n" + TK + "\n\n" + H + "\n" });
   const CK = body(castKit);
   const PC = (id, name, desc, fn) => ({ id, name, desc, code: body(fn) + "\n\n" + CK + "\n\n" + H + "\n" });
+  /* Quad-mesh cast: the mesh kit is self-contained (no shared helpers). */
+  const MK = body(meshKit);
+  const PM = (id, name, desc, fn) => ({ id, name, desc, code: body(fn) + "\n\n" + MK + "\n" });
 
   window.PJ_SCRIPT_PRESETS = Object.freeze([
     P("blockout", "Character: primary forms blockout", "The big masses blocked first: tapered forms with clean joint breaks, five fingers and five toes. Male or female.", mannequin),
-    PC("cast-tunde", "Cast: Tunde", "Clay blockout, 7.3 heads: square jaw, short crop, chin strap. Faceted, mannequin joints.", castTunde),
-    PC("cast-bola", "Cast: Bola", "Clay blockout, 7 heads: cornrows into a bun at the nape.", castBola),
-    PC("cast-ada", "Cast: Ada", "Clay blockout, 7.2 heads: long straight hair with a centre part.", castAda),
-    PC("cast-lineup", "Cast: Tunde, Bola and Ada", "The three clay blockouts side by side for turnarounds.", castLineup),
+    PM("cast-tunde", "Cast: Tunde (quad mesh)", "One continuous all-quad body, 7.3 heads: square jaw, short crop, chin strap. Hair and beard are separate shells.", meshTunde),
+    PM("cast-bola", "Cast: Bola (quad mesh)", "One continuous all-quad body, 7 heads: cornrows into a bun at the nape.", meshBola),
+    PM("cast-ada", "Cast: Ada (quad mesh)", "One continuous all-quad body, 7.2 heads: long straight hair with a centre part.", meshAda),
+    PM("cast-lineup", "Cast: Tunde, Bola and Ada (quad meshes)", "The three quad-mesh bodies side by side for turnarounds.", meshLineup),
+    PC("cast-parts", "Cast: blockout in parts", "The earlier clay blockout of all three, built from separate faceted forms.", castLineup),
     PT("toon-stocky", "Stylized: stocky guy, tee and shorts", "Low-poly toon blockout, about 4.4 heads: bald, full beard, glasses, boxy tee, shorts, high-top sneakers.", toonStocky),
     PT("toon-agbada", "Stylized: agbada and fila", "Low-poly blockout of a tall man in agbada and fila, short beard, trousers, loafers.", toonAgbada),
     PT("toon-gele", "Stylized: buba, iro and gele", "Low-poly blockout of a woman in buba, iro and gele, coral beads, clutch, heels.", toonGele),
