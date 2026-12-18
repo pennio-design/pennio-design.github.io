@@ -158,8 +158,8 @@
       centres.forEach(([p, ms]) => { const AL = C.aff(p, rl, s), n = areaNormal(AL, nor); if (!n) return; const v = new V3();
         AL.forEach(([c, f]) => { v.set(pos[3 * c] - p.x, pos[3 * c + 1] - p.y, pos[3 * c + 2] - p.z); const r = v.clone().applyAxisAngle(n, strength * f * .22 * sign * ms); push(c, r.x - v.x, r.y - v.y, r.z - v.z); }); });
     } else if (k === 'Planes') {
-      centres.forEach(([p, ms]) => { const AL = C.aff(p, rl, s); if (!planeN) planeN = areaNormal(AL, nor); if (!planeN) return;
-        const n = C.mirrorDelta(planeN, ms), q = p.clone().addScaledVector(n, strength * .05 * rl * sign);
+      centres.forEach(([p, ms]) => { const AL = C.aff(p, rl, s), an = areaNormal(AL, nor); if (!an) return; planeN = planeN ? planeN.clone().lerp(C.mirrorDelta(an, ms), .35).normalize() : C.mirrorDelta(an, ms);
+        const n = C.mirrorDelta(planeN, ms), q = new V3(); let qw = 0; AL.forEach(([c, f]) => { q.x += pos[3 * c] * f; q.y += pos[3 * c + 1] * f; q.z += pos[3 * c + 2] * f; qw += f; }); if (qw > 0) q.multiplyScalar(1 / qw); else q.copy(p); q.addScaledVector(n, strength * .05 * rl * sign);
         AL.forEach(([c, f]) => { const d = (pos[3 * c] - q.x) * n.x + (pos[3 * c + 1] - q.y) * n.y + (pos[3 * c + 2] - q.z) * n.z, w = Math.min(1, strength * .55 * f); push(c, -n.x * d * w, -n.y * d * w, -n.z * d * w); }); });
     }
     if (!acc.size) return;
