@@ -303,7 +303,7 @@
     const b = document.createElement('button'); b.type = 'button'; b.dataset.pjAoPanel = '1'; b.textContent = 'Ambient occlusion';
     b.onclick = () => setAO(!(AO.on && !AO.failed)); row.appendChild(b);
     const s = document.createElement('label'); s.className = 'pj-ao-strength'; s.dataset.pjAoPanel = 'strength';
-    const i = document.createElement('input'); i.type = 'range'; i.min = '0'; i.max = '1.5'; i.step = '.05'; i.value = String(AO.strength);
+    const i = document.createElement('input'); i.type = 'range'; i.min = '0'; i.max = '1.5'; i.step = '.05'; i.value = String(AO.strength); i.dataset.def = '1';
     const out = document.createElement('span'); out.textContent = Math.round(AO.strength * 100) + '%';
     i.oninput = () => { setStrength(i.value); out.textContent = Math.round(AO.strength * 100) + '%'; };
     s.append('AO strength', i, out); row.after(s);

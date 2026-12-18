@@ -465,7 +465,7 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
 </main>
 <div id="tl">
   <button id="play" class="pill pri" aria-label="Play animation">Play</button>
-  <div class="rng"><div id="ticks"></div><input id="fr" type="range" min="0" max="120" value="0" aria-label="Frame"></div>
+  <div class="rng"><div id="ticks"></div><input id="fr" type="range" min="0" max="120" value="0" aria-label="Frame" data-noreset></div>
   <span id="fl">Frame 0</span>
   <button id="key" class="pill">Set key</button><button id="dopeBtn" class="pill">Dope</button>
 </div>
@@ -676,7 +676,7 @@ function drawProps(){const p=$('#props');p.innerHTML='';inputs=[];
   fields.forEach(([g,list])=>{const h=document.createElement('div');h.className='grp';h.textContent=g;p.appendChild(h);
     list.forEach(([l,mn,mx,st,get,set])=>{const f=document.createElement('label');f.className='fld';
       const s=document.createElement('span');s.textContent=l;const i=document.createElement('input');i.type='range';i.min=mn;i.max=mx;i.step=st;
-      const out=document.createElement('output');
+      i.dataset.def=g==='Size'?1:g==='Material'?(l==='rough'?.55:0):0;const out=document.createElement('output');
       i.oninput=()=>{set(sel,+i.value);out.textContent=(+i.value).toFixed(st<1?2:0);};
       inputs.push({i,out,get,st});f.append(s,i,out);p.appendChild(f);});});
   const c=document.createElement('div');c.className='fld';c.innerHTML='<span>Color</span>';
@@ -877,7 +877,7 @@ function drawChar(){if(!rig&&sec!=='render'){buildChar();orb.t.set(0,.9,2);orb.r
  const H=t=>{const d=document.createElement('div');d.className='grp';d.textContent=t;p.appendChild(d);};
  const B=(l,fn,c)=>{const b=document.createElement('button');b.className='pill '+(c||'');b.textContent=l;b.onclick=fn;return b;};
  const row=(...bs)=>{const d=document.createElement('div');d.className='btns';d.append(...bs);p.appendChild(d);};
- const S=(l,mn,mx,st,get,set)=>{const f=document.createElement('label');f.className='fld';const s=document.createElement('span');s.textContent=l;const i=document.createElement('input');i.type='range';i.min=mn;i.max=mx;i.step=st;i.value=get();const o=document.createElement('output');const u=()=>o.textContent=(+i.value).toFixed(st<1?2:0);u();i.oninput=()=>{set(+i.value);u();};f.append(s,i,o);p.appendChild(f);};
+ const S=(l,mn,mx,st,get,set)=>{const f=document.createElement('label');f.className='fld';const s=document.createElement('span');s.textContent=l;const i=document.createElement('input');i.type='range';i.min=mn;i.max=mx;i.step=st;i.value=get();{const z={Height:1,Head:1,Build:1,Legs:1,Arms:1,Strands:700,Length:.6,Droop:.8,Curl:.1,Scale:1}[l];if(z!=null)i.dataset.def=z;}const o=document.createElement('output');const u=()=>o.textContent=(+i.value).toFixed(st<1?2:0);u();i.oninput=()=>{set(+i.value);u();};f.append(s,i,o);p.appendChild(f);};
  const T=(l,on,fn)=>B(l,()=>{fn();drawChar();},on?'pri':'');
  const C=(v,fn)=>{const f=document.createElement('div');f.className='fld';f.innerHTML='<span>Color</span>';const i=document.createElement('input');i.type='color';i.value=v;i.oninput=()=>fn(i.value);f.appendChild(i);p.appendChild(f);};
  if(sec==='model'){H('Base model');row(...['Human','Dog','Cat'].map(n=>B(n,()=>species(n),n===spName?'pri':'')));if(spName!=='Human'){blockUI(p,H,B,row,S);return;}H('Proportions');
@@ -937,7 +937,7 @@ function blockUI(p,H,B,row,S){H('Blocking rig');S('Scale',.4,2.5,.05,()=>rig.roo
  H('Rig definition (JSON)');const t=document.createElement('textarea');t.value=JSON.stringify(rig.def);t.spellcheck=false;t.style.cssText='width:100%;height:140px;font:12px/1.3 monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px';p.appendChild(t);
  row(B('Apply JSON',()=>{try{loadDef(JSON.parse(t.value));markers();drawChar();toast('Rig loaded');}catch(e){toast('JSON error: '+e.message);}},'pri'),B('Copy JSON',()=>{try{navigator.clipboard.writeText(t.value);toast('Copied');}catch(e){toast('Copy blocked');}}));}
 /* sculpting */
-let sculpting=false,sc0=null,gb=null,lastStroke=null,strokePressure=1;const brush={k:'Draw',r:.35,s:.5,inv:false,sym:true,pressure:true,stabilize:.18,axis:'x',symOffset:0,dyn:false,detail:.05,dm:'Brush',dr:.25,dp:10,dc:true,cap:50,alpha:'None',aScale:12,paint:'#c0503c'};
+let sculpting=false,sc0=null,gb=null,lastStroke=null,strokePressure=1;const brush={k:'Draw',r:.35,s:.5,inv:false,sym:true,pressure:true,stabilize:.18,axis:'x',symOffset:0,dyn:false,detail:.05,dm:'Brush',dr:.25,dp:10,dc:true,cap:50,alpha:'None',aScale:12,paint:'#c0503c'},BRUSH0=Object.assign({},brush);
 const brushRing=new THREE.Mesh(new THREE.TorusGeometry(1,.009,8,72),new THREE.MeshBasicMaterial({color:0xffb38a,depthTest:true,depthWrite:false,transparent:true,opacity:.98}));brushRing.visible=false;brushRing.renderOrder=8;scene.add(brushRing);
 const brushContact=new THREE.Mesh(new THREE.SphereGeometry(.012,12,8),new THREE.MeshBasicMaterial({color:0xffd4b8,depthTest:true,depthWrite:false}));brushContact.visible=false;brushContact.renderOrder=9;scene.add(brushContact);
 function tangentPlane(hit){return new THREE.Plane().setFromNormalAndCoplanarPoint(cam.getWorldDirection(new THREE.Vector3()).negate(),hit.point.clone());return new THREE.Plane().setFromNormalAndCoplanarPoint(hit.normal.clone().normalize(),hit.point.clone());}
@@ -1233,7 +1233,7 @@ function presetRow2(tab){const defs=tab==='paint'?paintPresets:sculptPresets,g=d
  Object.entries(defs).forEach(([n,d])=>mk(n,d));customPresets.filter(p=>(PAINT_KINDS.includes(p.d.k)?'paint':'sculpt')===tab).forEach(p=>mk(p.n,p.d));
  const sv=document.createElement('button');sv.textContent='+ Save current';sv.onclick=()=>{const d={};['k','r','s','stabilize','inv','dyn','detail','dm','dr','dp','dc','cap','alpha','aScale','sym','axis','pressure'].forEach(k=>d[k]=brush[k]);customPresets.push({n:'Custom '+(customPresets.length+1),d});try{localStorage.setItem('pjBrushPresets',JSON.stringify(customPresets));}catch(e){}drawBrush();toast('Preset saved');};g.appendChild(sv);bb.appendChild(g);}
 function materialTab(){pbrRows(n=>{applyPreset(n);drawBrush();});const m=okMesh()?sel.material:null;
- if(m&&m.isMeshStandardMaterial){['roughness','metalness'].forEach(k=>{const w=document.createElement('label');w.className='fld';const a=document.createElement('span');a.textContent=k[0].toUpperCase()+k.slice(1,5);const i=document.createElement('input');i.type='range';i.min=0;i.max=1;i.step=.01;i.value=m[k];const o=document.createElement('output');o.textContent=(+m[k]).toFixed(2);i.oninput=()=>{m[k]=+i.value;o.textContent=(+i.value).toFixed(2);};w.append(a,i,o);bb.appendChild(w);});
+ if(m&&m.isMeshStandardMaterial){['roughness','metalness'].forEach(k=>{const w=document.createElement('label');w.className='fld';const a=document.createElement('span');a.textContent=k[0].toUpperCase()+k.slice(1,5);const i=document.createElement('input');i.type='range';i.min=0;i.max=1;i.step=.01;i.value=m[k];i.dataset.def=k==='roughness'?.55:0;const o=document.createElement('output');o.textContent=(+m[k]).toFixed(2);i.oninput=()=>{m[k]=+i.value;o.textContent=(+i.value).toFixed(2);};w.append(a,i,o);bb.appendChild(w);});
   if(!m.vertexColors){const ci=document.createElement('input');ci.type='color';ci.value='#'+m.color.getHexString();ci.oninput=()=>m.color.set(ci.value);bb.appendChild(ci);}}
  else{const n=document.createElement('p');n.className='note';n.textContent=okMesh()?'Pick a PBR preset to edit roughness, metalness and base color.':'Select a mesh to edit its material.';bb.appendChild(n);}
  chipRow('MatCap view',Object.keys(matcapDefs),n=>n===activeMatcap,n=>{setMatcap(n);drawBrush();});
@@ -1242,7 +1242,7 @@ function materialTab(){pbrRows(n=>{applyPreset(n);drawBrush();});const m=okMesh(
 function drawBrush(){bb.innerHTML='';if(!brush.tab)brush.tab='sculpt';const tb=document.createElement('div');tb.className='seg';[['sculpt','Sculpt'],['paint','Texture paint'],['material','Material']].forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.className=brush.tab===k?'on':'';b.onclick=()=>setBrushTab(k);tb.appendChild(b);});bb.appendChild(tb);
  if(brush.tab==='material'){materialTab();return;}
  const tab=brush.tab;bb.appendChild(brushPreview());
- const sl=(l,mn,mx,st,key,fmt)=>{const f=document.createElement('label');f.className='fld';const label=document.createElement('span');label.textContent=l;const i=document.createElement('input');i.type='range';i.min=mn;i.max=mx;i.step=st;i.value=brush[key];const o=document.createElement('output');const update=()=>o.textContent=fmt?fmt(+i.value):(+i.value).toFixed(2);update();i.oninput=()=>{brush[key]=+i.value;update();updateBrushCursor();drawPreview();};f.append(label,i,o);bb.appendChild(f);};
+ const sl=(l,mn,mx,st,key,fmt)=>{const f=document.createElement('label');f.className='fld';const label=document.createElement('span');label.textContent=l;const i=document.createElement('input');i.type='range';i.min=mn;i.max=mx;i.step=st;i.value=brush[key];i.dataset.def=BRUSH0[key];const o=document.createElement('output');const update=()=>o.textContent=fmt?fmt(+i.value):(+i.value).toFixed(2);update();i.oninput=()=>{brush[key]=+i.value;update();updateBrushCursor();drawPreview();};f.append(label,i,o);bb.appendChild(f);};
  sl('Radius',.05,2.5,.01,'r',v=>v.toFixed(2));sl('Strength',.01,1,.01,'s',v=>Math.round(v*100)+'%');sl('Stabilizer',0,.85,.01,'stabilize',v=>Math.round(v*100)+'%');
  const actions=document.createElement('div');actions.className='btns brush-size-actions';const addBtn=(label,fn,on)=>{const b=document.createElement('button');b.className='pill'+(on?' pri':'');b.textContent=label;b.onclick=fn;actions.appendChild(b);};
  addBtn('−',()=>{brush.r=Math.max(.05,+(brush.r-.05).toFixed(2));drawBrush();updateBrushCursor();});addBtn('+',()=>{brush.r=Math.min(2.5,+(brush.r+.05).toFixed(2));drawBrush();updateBrushCursor();});
@@ -1334,7 +1334,7 @@ function drawE(){eb.innerHTML='';if(!em)return;const r=document.createElement('d
  const B2=(l,fn,on)=>{const b=document.createElement('button');b.className='pill'+(on?' pri':'');b.textContent=l;b.onclick=fn;r.appendChild(b);};
  B2('All',()=>{em.s.reps.forEach(c=>em.sel.add(c));eRefresh();});B2('None',()=>{em.sel.clear();eRefresh();});B2('Invert',()=>{em.s.reps.forEach(c=>em.sel.has(c)?em.sel.delete(c):em.sel.add(c));eRefresh();});
  B2('Box',()=>{boxOn=!boxOn;drawE();},boxOn);B2('Soft',()=>{em.soft=!em.soft;drawE();},em.soft);B2('Undo',sUndo);eb.appendChild(r);
- if(em.soft){const f=document.createElement('label');f.className='fld';f.innerHTML='<span>Falloff</span>';const i=document.createElement('input');i.type='range';i.min=.1;i.max=3;i.step=.05;i.value=em.rad;i.oninput=()=>em.rad=+i.value;f.append(i,document.createElement('output'));eb.appendChild(f);}
+ if(em.soft){const f=document.createElement('label');f.className='fld';f.innerHTML='<span>Falloff</span>';const i=document.createElement('input');i.type='range';i.min=.1;i.max=3;i.step=.05;i.value=em.rad;i.dataset.def=1;i.oninput=()=>em.rad=+i.value;f.append(i,document.createElement('output'));eb.appendChild(f);}
  ec=document.createElement('div');ec.style.cssText='font-size:12px;color:var(--mut)';eb.appendChild(ec);eRefresh();}
 function boxStart(e){if(!boxOn||!em||gAxis!==null)return;bx={x:e.clientX,y:e.clientY,x1:e.clientX,y1:e.clientY,d:document.createElement('div')};bx.d.id='bx';main.appendChild(bx.d);sculpting=true;boxMove(e);}
 function boxMove(e){if(!bx)return;bx.x1=e.clientX;bx.y1=e.clientY;const r=main.getBoundingClientRect(),s=bx.d.style;s.left=Math.min(bx.x,bx.x1)-r.left+'px';s.top=Math.min(bx.y,bx.y1)-r.top+'px';s.width=Math.abs(bx.x1-bx.x)+'px';s.height=Math.abs(bx.y1-bx.y)+'px';}
@@ -1448,7 +1448,7 @@ function ensurePBR(o){if(!o)return null;if(o.material.isMeshMatcapMaterial){cons
 function applyPBR(){if(!sel){toast('Select a mesh first');return;}pushHistory('Edit material');const m=ensurePBR(sel);m.color.set(nodeState.base);m.roughness=nodeState.roughness;m.metalness=nodeState.metalness;m.emissive.set(nodeState.emissive);m.emissiveIntensity=nodeState.emissiveIntensity;m.needsUpdate=true;sel.userData.materialGraph={...nodeState};drawScene();toast('Principled material applied');}
 function drawMaterials(){const p=$('#materials');p.innerHTML='';const h=document.createElement('div');h.className='grp';h.textContent='Material properties · Principled BSDF';p.appendChild(h);if(!sel){p.innerHTML+='<div class="empty">Select a mesh to edit its material.</div>';return;}const m=ensurePBR(sel);nodeState={...nodeState,base:'#'+m.color.getHexString(),roughness:m.roughness,metalness:m.metalness,emissive:'#'+m.emissive.getHexString(),emissiveIntensity:m.emissiveIntensity||0,...(sel.userData.materialGraph||{})};
 const color=(label,key)=>{const row=document.createElement('label');row.className='fld';const s=document.createElement('span');s.textContent=label;const i=document.createElement('input');i.type='color';i.value=nodeState[key];i.oninput=()=>{nodeState[key]=i.value;applyPBR();};row.append(s,i);p.appendChild(row);};
-const range=(label,key,max,step)=>{const row=document.createElement('label');row.className='fld';const s=document.createElement('span');s.textContent=label;const i=document.createElement('input');i.type='range';i.min=0;i.max=max;i.step=step;i.value=nodeState[key];const o=document.createElement('output');o.textContent=Number(i.value).toFixed(2);i.oninput=()=>{nodeState[key]=+i.value;o.textContent=(+i.value).toFixed(2);applyPBR();};row.append(s,i,o);p.appendChild(row);};
+const range=(label,key,max,step)=>{const row=document.createElement('label');row.className='fld';const s=document.createElement('span');s.textContent=label;const i=document.createElement('input');i.type='range';i.min=0;i.max=max;i.step=step;i.value=nodeState[key];{const z={roughness:.55,metalness:0,emissiveIntensity:0}[key];if(z!=null)i.dataset.def=z;}const o=document.createElement('output');o.textContent=Number(i.value).toFixed(2);i.oninput=()=>{nodeState[key]=+i.value;o.textContent=(+i.value).toFixed(2);applyPBR();};row.append(s,i,o);p.appendChild(row);};
 color('Base colour','base');range('Roughness','roughness',1,.01);range('Metallic','metalness',1,.01);color('Emission','emissive');range('Emission strength','emissiveIntensity',5,.05);
 const b=document.createElement('div');b.className='btns';p.appendChild(b);modelButton(b,'MatCap preview',()=>setMatcap('Clay'));modelButton(b,'PBR material',applyPBR,true);modelButton(b,'New material',()=>{pushHistory('New material');sel.material=new THREE.MeshStandardMaterial({color:nodeState.base,roughness:.55,metalness:0,side:THREE.DoubleSide});sel.userData.materialGraph={...nodeState};drawMaterials();});}
 function drawNodes(){const p=$('#nodes');p.innerHTML='<div class="grp">Material node editor</div><p class="note">A compact Principled material graph with editable inputs. This is a starter node workspace, not yet a free-form Blender shader graph. The supported surface values map to glTF metallic-roughness PBR on export.</p><div class="node-card"><strong>Colour / Value inputs</strong><span class="node-port">Base Colour</span><span class="node-port">Roughness</span><span class="node-port">Metallic</span><span class="node-port">Emission</span><div class="node-connection">Inputs → Principled Surface</div></div><div class="node-card"><strong>Principled BSDF</strong><span class="node-port">Base Colour</span><span class="node-port">Roughness</span><span class="node-port">Metallic</span><span class="node-port">Emission</span><div class="node-connection">BSDF → Material Output / Surface</div></div><div class="node-card"><strong>Material Output</strong><span class="node-port">Surface</span><span class="node-port">Volume</span><span class="node-port">Displacement</span></div><div class="btns"><button class="pill" id="nodeEdit">Edit node values</button><button class="pill pri" id="nodeApply">Compile / Apply</button></div>';
@@ -1541,7 +1541,7 @@ const stage=$('#stage')||main.parentNode,el=(t,id)=>{const e=document.createElem
 const P={Draw:'M2 20H8C11 20 11 9 16 9S21 20 24 20H30','Draw Sharp':'M2 20H10L16 6L22 20H30',Clay:'M2 20H7C9 20 9 13 12 13H20C23 13 23 20 25 20H30','Clay Strips':'M2 21H6V15H13V21H19V11H26V21H30',Inflate:'M2 22H10C2 4 30 4 22 22H30',Pinch:'M2 20C12 20 15 16 16 7C17 16 20 20 30 20',Crease:'M2 12H10L16 24L22 12H30',Flatten:'M2 20C8 6 8 14 12 14H20C24 14 24 6 30 20',Smooth:'M2 19C10 13 22 13 30 19','Snake Hook':'M2 23H9C14 23 12 8 20 6S29 9 26 13',Grab:'M2 22H8C16 22 14 6 26 6V12C20 14 22 22 30 22',Scrape:'M2 20C6 8 10 8 12 14H22L26 20H30',Fill:'M2 14H8C10 22 20 22 22 14H30M10 18H20',Thumb:'M2 18H8C10 24 22 24 24 18H30',Layer:'M2 22H8V14H24V22H30',Blob:'M2 22H8C6 6 26 6 24 22H30',Relax:'M2 18C7 14 9 20 14 17S22 14 30 17',Paint:'M6 24C8 14 14 20 18 14L26 4',Erase:'M8 20L18 8L26 14L16 26ZM6 26H28',Soften:'M4 16h4M12 16h4M20 16h3M27 16h1'};
 const shelf=el('div','shelf');shelf.setAttribute('aria-label','Brushes');
 Object.entries(P).forEach(([k,d])=>{const b=btn(k,()=>{Object.assign(brush,{k,preset:'',inv:false,alpha:'None',dyn:false});if(k==='Snake Hook')brush.s=.6;if(brush.tab==='material')brush.tab='sculpt';sync();if(typeof drawBrush==='function')drawBrush();},'<svg viewBox="0 0 32 30" aria-hidden="true"><path d="'+d+'"/></svg>');b.dataset.k=k;shelf.append(b);});
-const opts=el('div','bopts');[['Size','r',.05,1.5],['Strength','s',.05,1]].forEach(([n,key,a,z])=>{const l=el('label'),i=el('input');l.textContent=n;i.type='range';i.min=a;i.max=z;i.step=.01;i.value=brush[key];i.oninput=()=>brush[key]=+i.value;i.dataset.key=key;l.append(i);opts.append(l);});
+const opts=el('div','bopts');[['Size','r',.05,1.5],['Strength','s',.05,1]].forEach(([n,key,a,z])=>{const l=el('label'),i=el('input');l.textContent=n;i.type='range';i.min=a;i.max=z;i.step=.01;i.value=brush[key];i.dataset.def=BRUSH0[key];i.oninput=()=>brush[key]=+i.value;i.dataset.key=key;l.append(i);opts.append(l);});
 [['Mirror','sym'],['Invert','inv']].forEach(([n,key])=>{const b=btn(n,()=>{brush[key]=!brush[key];sync();});b.dataset.flag=key;opts.append(b);});
 if('paint' in brush){const l=el('label'),c=el('input');c.type='color';c.value=brush.paint;c.oninput=()=>brush.paint=c.value;l.className='pc';l.append('Colour',c);opts.append(l);}
 const bench=el('div','bench');bench.append(shelf,opts);
@@ -1563,7 +1563,7 @@ let ws=$('#ws');if(!ws){ws=el('nav','ws');(stage.parentNode.id==='area'?stage.pa
 const tool=t=>$('#dock [data-tool="'+t+'"]')?.click();
 const deck=el('section','productionDeck');deck.setAttribute('aria-label','Production workspace tools');
 const deckHead=el('div','productionDeckHead'),deckTitle=el('strong'),deckClose=el('button');deckTitle.textContent='Production tools';deckClose.type='button';deckClose.textContent='Hide';deckClose.onclick=()=>{deck.hidden=true;};deckHead.append(deckTitle,deckClose);const deckBody=el('div','productionDeckBody');deck.append(deckHead,deckBody);
-function field(label,type,value,min,max,step,fn){const l=el('label','pws-field'),s=el('span');s.textContent=label;const i=el('input');i.type=type;i.value=value;if(type==='range'){i.min=min;i.max=max;i.step=step;}i.oninput=()=>fn(type==='range'?+i.value:i.value);l.append(s,i);return l;}
+function field(label,type,value,min,max,step,fn,def){const l=el('label','pws-field'),s=el('span');s.textContent=label;const i=el('input');i.type=type;if(type==='range'){i.min=min;i.max=max;i.step=step;if(def!=null)i.dataset.def=def;}i.value=value;i.oninput=()=>fn(type==='range'?+i.value:i.value);l.append(s,i);return l;}
 function action(label,fn,primary=false){const b=el('button');b.type='button';b.className='pill'+(primary?' pri':'');b.textContent=label;b.onclick=fn;return b;}
 function selectedMesh(){if(!sel||!sel.isMesh){toast('Select a mesh first');return false;}return true;}
 function meshStats(){if(!selectedMesh())return;const g=sel.geometry,p=g.attributes.position;let tris=triCount(sel),verts=p?p.count:0,uv=!!g.attributes.uv;deckBody.querySelector('#pwsStats').textContent=verts.toLocaleString()+' vertices · '+tris.toLocaleString()+' triangles · UVs '+(uv?'present':'missing');}
@@ -1610,7 +1610,7 @@ function openWorkspacePanel(name){deck.hidden=false;deckBody.innerHTML='';deckTi
   const pb=action(TP.on?'Paint: ON':'Paint: off',()=>{if(!selectedMesh())return;TP.on=!TP.on;pb.textContent=TP.on?'Paint: ON':'Paint: off';pb.classList.toggle('pri',TP.on);if(TP.on&&!sel.userData.paintCanvas)pjMakePaint(sel);if(TP.on)toast('Paint on: one finger paints, turn off to orbit');},TP.on);
   const eb=action(TP.erase?'Eraser: ON':'Eraser: off',()=>{TP.erase=!TP.erase;eb.textContent=TP.erase?'Eraser: ON':'Eraser: off';eb.classList.toggle('pri',TP.erase);},TP.erase);
   const r1=el('div','pws-actions');r1.append(pb,eb,action('Undo stroke',pjUndoPaint),action('New / reset texture',()=>{if(!selectedMesh())return;if(sel.userData.paintTex){sel.userData.paintBase=sel.userData.paintBase||'#ffffff';}pjMakePaint(sel);toast('Paint texture reset');}));deckBody.append(r1);
-  deckBody.append(field('Size','range',TP.size,4,160,1,v=>TP.size=v),field('Opacity','range',TP.alpha,.05,1,.05,v=>TP.alpha=v),field('Color','color',TP.color,0,0,0,v=>TP.color=v));
+  deckBody.append(field('Size','range',TP.size,4,160,1,v=>TP.size=v,36),field('Opacity','range',TP.alpha,.05,1,.05,v=>TP.alpha=v,.85),field('Color','color',TP.color,0,0,0,v=>TP.color=v));
   const r2=el('div','pws-actions');[['Albedo map…','map'],['Roughness map…','roughnessMap'],['Bump map…','bumpMap']].forEach(([l,slot])=>{const fi=el('input');fi.type='file';fi.accept='image/png,image/jpeg,image/webp';fi.hidden=true;fi.onchange=()=>{pjImportMap(slot,fi.files[0]);fi.value='';};r2.append(action(l,()=>fi.click()),fi);});deckBody.append(r2);
   note('Imported albedo is drawn into the paint canvas so you can keep painting on it. Roughness shows in Rendered or Lit view. Vertex-colour paint is still under Sculpt > Paint.');
   deckBody.append(action('Open material properties',()=>{openSheet('materials');}));
@@ -1621,10 +1621,10 @@ function openWorkspacePanel(name){deck.hidden=false;deckBody.innerHTML='';deckTi
  } else if(name==='Camera'){
   note('Camera and viewport framing controls. These adjust the working camera; a separate multi-camera scene rig is a future milestone.');
   deckBody.append(action('Perspective',()=>snapView('z')),action('Front',()=>snapView('z')),action('Right',()=>snapView('x')),action('Top',()=>snapView('y')),action('Frame selection',frameSel));
-  deckBody.append(field('Field of view','range',cam.fov,20,90,1,v=>{cam.fov=v;cam.updateProjectionMatrix();}));
+  deckBody.append(field('Field of view','range',cam.fov,20,90,1,v=>{cam.fov=v;cam.updateProjectionMatrix();},27));
  } else if(name==='Render'){
   note('Render settings and still-image output. Quality presets and scene output controls are available in the render panel.');
-  deckBody.append(field('Exposure','range',renderer.toneMappingExposure||1,.3,2,.05,v=>{renderer.toneMappingExposure=v;}),action('Open scene / render settings',()=>openSheet('world')),action('Render still',()=>renderHQ(),true));
+  deckBody.append(field('Exposure','range',renderer.toneMappingExposure||1,.3,2,.05,v=>{renderer.toneMappingExposure=v;},1),action('Open scene / render settings',()=>openSheet('world')),action('Render still',()=>renderHQ(),true));
  } else if(name==='Keyframes'){
   note('Keyframe tools operate on the selected object and the current frame. The main timeline remains docked at the bottom.');
   deckBody.append(action('Insert keyframe',()=>$('#key').click(),true),action('Previous frame',()=>setFrame(Math.max(0,frame-1))),action('Next frame',()=>setFrame(Math.min(120,frame+1))),action('Open graph editor',()=>goByName('Graph Editor')));
@@ -1750,12 +1750,12 @@ function setTone(){renderer.toneMapping=LS.aces?THREE.ACESFilmicToneMapping:THRE
 function litView(){objs.forEach(o=>{const m=o.material;if(m&&m.isMeshMatcapMaterial&&lookFor(o)){o.material=lookFor(o);return;}if(m&&m.isMeshMatcapMaterial){const r=new THREE.MeshStandardMaterial({color:m.color,roughness:.6,vertexColors:m.vertexColors,side:THREE.DoubleSide,wireframe:!!m.wireframe});window.__pjApplyTex&&window.__pjApplyTex(o,r,m);o.material=r;}});toast('Lit view: lights now shade the scene');}
 const lightPanel=document.createElement('div');lightPanel.id='lightPanel';main.appendChild(lightPanel);
 function drawLight(){const P=lightPanel;P.innerHTML='';const H=t=>{const h=document.createElement('div');h.className='grp';h.textContent=t;P.appendChild(h);},
- S=(l,mn,mx,stp,get,set,fmt)=>{const w=document.createElement('label');w.className='fld';const a=document.createElement('span');a.textContent=l;const i=document.createElement('input');i.type='range';i.min=mn;i.max=mx;i.step=stp;i.value=get();const o=document.createElement('output');const u=()=>o.textContent=fmt?fmt(+i.value):(+i.value).toFixed(2);u();i.oninput=()=>{set(+i.value);u();applyLights();ballDraw();};w.append(a,i,o);P.appendChild(w);},
+ S=(l,mn,mx,stp,get,set,fmt,def)=>{const w=document.createElement('label');w.className='fld';const a=document.createElement('span');a.textContent=l;const i=document.createElement('input');i.type='range';i.min=mn;i.max=mx;i.step=stp;i.value=get();if(def!=null)i.dataset.def=def;const o=document.createElement('output');const u=()=>o.textContent=fmt?fmt(+i.value):(+i.value).toFixed(2);u();i.oninput=()=>{set(+i.value);u();applyLights();ballDraw();};w.append(a,i,o);P.appendChild(w);},
  T=(l,on,fn)=>{const b=document.createElement('button');b.textContent=l;b.className=on?'on':'';b.onclick=()=>{fn();drawLight();};return b;};
  const c=document.createElement('canvas');c.width=c.height=72;c.style.cssText='align-self:center;border-radius:50%;border:1px solid var(--line)';P._ball=c;P.appendChild(c);ballDraw();
  H('Lighting presets');const g=document.createElement('div');g.className='seg';Object.keys(LPRE).forEach(n=>{const b=document.createElement('button');b.textContent=n;b.className=LS.name===n?'on':'';b.onclick=()=>{LS.name=n;Object.assign(LS,JSON.parse(JSON.stringify(LPRE[n])));applyLights();drawLight();};g.appendChild(b);});P.appendChild(g);
- [['Key light','k'],['Fill light','f'],['Rim light','r']].forEach(([t,k])=>{H(t);const v=LS[k],ci=document.createElement('input');ci.type='color';ci.value=v[0];ci.oninput=()=>{v[0]=ci.value;applyLights();ballDraw();};P.appendChild(ci);S('Intensity',0,3,.05,()=>v[1],x=>v[1]=x);S('Azimuth',-180,180,5,()=>v[2],x=>v[2]=x,x=>x+'°');S('Elevation',-10,85,1,()=>v[3],x=>v[3]=x,x=>x+'°');});
- H('Scene');S('Ambient',0,2,.05,()=>LS.amb,x=>LS.amb=x);S('Exposure',.3,2,.05,()=>LS.expo,x=>LS.expo=x);
+ const P0=LPRE[LS.name]||LPRE.Studio;[['Key light','k'],['Fill light','f'],['Rim light','r']].forEach(([t,k])=>{H(t);const v=LS[k],ci=document.createElement('input');ci.type='color';ci.value=v[0];ci.oninput=()=>{v[0]=ci.value;applyLights();ballDraw();};P.appendChild(ci);S('Intensity',0,3,.05,()=>v[1],x=>v[1]=x,null,P0[k]&&P0[k][1]);S('Azimuth',-180,180,5,()=>v[2],x=>v[2]=x,x=>x+'°',P0[k]&&P0[k][2]);S('Elevation',-10,85,1,()=>v[3],x=>v[3]=x,x=>x+'°',P0[k]&&P0[k][3]);});
+ H('Scene');S('Ambient',0,2,.05,()=>LS.amb,x=>LS.amb=x,null,P0.amb);S('Exposure',.3,2,.05,()=>LS.expo,x=>LS.expo=x,null,1);
  const r=document.createElement('div');r.className='row2';r.append(T('Shadows',shadows,()=>{shadows=!shadows;renderer.shadowMap.enabled=shadows;lk.castShadow=shadows;objs.forEach(o=>o.castShadow=o.receiveShadow=shadows);scene.traverse(o=>o.material&&(o.material.needsUpdate=true));}),T('Filmic tone map',LS.aces,()=>{LS.aces=!LS.aces;setTone();}),T('Lit view',false,litView),T('MatCap view',false,()=>setMatcap(activeMatcap)));P.appendChild(r);
  const n=document.createElement('p');n.className='note';n.textContent='MatCap materials are unlit, so lights only shade the scene in Lit view. Press Esc or × to close it.';P.appendChild(n);}
 function setLight(on){placeShelf();lightPanel.style.display=on?'flex':'none';if(on){if(!LS.init){LS.init=true;applyLights();}drawLight();}}
@@ -1987,7 +1987,7 @@ function drawMods(){const p=$('#mods');p.innerHTML='';
    bt('\u2191','Move up',()=>{if(i){pushHistory('Reorder modifier');[ms[i-1],ms[i]]=[ms[i],ms[i-1]];drawMods();}}),
    bt('\u2193','Move down',()=>{if(i<ms.length-1){pushHistory('Reorder modifier');[ms[i+1],ms[i]]=[ms[i],ms[i+1]];drawMods();}}),
    bt('Apply','Apply to the mesh',()=>applyMod(i)),bt('\u2715','Remove modifier',()=>{pushHistory('Remove modifier');ms.splice(i,1);drawMods();}));c.append(h);
-  const S=(l,mn,mx,st,k)=>{const f=document.createElement('label');f.className='fld';const sp=document.createElement('span');sp.textContent=l;const r=document.createElement('input');r.type='range';r.min=mn;r.max=mx;r.step=st;r.value=d[k];const out=document.createElement('output');const u=()=>out.textContent=(+r.value).toFixed(st<1?2:0);u();
+  const S=(l,mn,mx,st,k)=>{const f=document.createElement('label');f.className='fld';const sp=document.createElement('span');sp.textContent=l;const r=document.createElement('input');r.type='range';r.min=mn;r.max=mx;r.step=st;r.value=d[k];{const z=(MODDEF[d.t]||{})[k];if(z!=null)r.dataset.def=z;}const out=document.createElement('output');const u=()=>out.textContent=(+r.value).toFixed(st<1?2:0);u();
    r.addEventListener('pointerdown',()=>pushHistory('Edit modifier'));r.oninput=()=>{d[k]=+r.value;u();};f.append(sp,r,out);c.append(f);};
   if(d.t==='sub'){S('Viewport',0,3,1,'lv');S('Render',0,4,1,'lr');}
   if(d.t==='mirror'){const g=document.createElement('div');g.className='btns';g.style.marginTop='4px';['X','Y','Z'].forEach((a,j)=>g.append(mkb(a,()=>{pushHistory('Mirror axis');d.ax=j;drawMods();},'pill'+(d.ax===j?' pri':''))));c.append(g);
@@ -2200,7 +2200,7 @@ function drawCyc(p){const c=SO.cyc,H=t=>{const d=document.createElement('div');d
  const row=(...b)=>{const d=document.createElement('div');d.className='btns';d.style.marginTop='4px';d.append(...b);p.append(d);};
  const B=(l,on,fn)=>{const b=document.createElement('button');b.className='pill'+(on?' pri':'');b.textContent=l;b.onclick=()=>{fn();cycSave();drawPipe();};return b;};
  const S=(l,mn,mx,st,k,fmt)=>{const f=document.createElement('label');f.className='fld';const sp=document.createElement('span');sp.textContent=l;const bd=document.createElement('em');bd.className='bdg';bd.textContent='Blender';sp.append(bd);
-  const r=document.createElement('input');r.type='range';r.min=mn;r.max=mx;r.step=st;r.value=c[k];const o=document.createElement('output');const u=()=>o.textContent=fmt?fmt(+r.value):(+r.value);u();r.oninput=()=>{c[k]=+r.value;c.pre='Custom';u();cycSave();};f.append(sp,r,o);p.append(f);};
+  const r=document.createElement('input');r.type='range';r.min=mn;r.max=mx;r.step=st;r.value=c[k];{const z=Object.assign({},CYC_DEF,CYC_PRE[c.pre]||{})[k];if(z!=null)r.dataset.def=z;}const o=document.createElement('output');const u=()=>o.textContent=fmt?fmt(+r.value):(+r.value);u();r.oninput=()=>{c[k]=+r.value;c.pre='Custom';u();cycSave();};f.append(sp,r,o);p.append(f);};
  const T=(l,k)=>B(l,!!c[k],()=>{c[k]=c[k]?0:1;c.pre='Custom';});
  H('Cycles render settings');const n=document.createElement('p');n.className='note';n.textContent='These controls drive Blender. Exposure, frame rate and size come from Scene options. Samples and bounces do not change this viewport; they apply when the Blender script runs.';p.append(n);
  row(...Object.keys(CYC_PRE).map(k=>B(k,c.pre===k,()=>Object.assign(c,CYC_PRE[k],{pre:k,ad:1,dn:1}))));
@@ -2224,12 +2224,12 @@ function drawWorld(){const p=$('#world');p.innerHTML='';
  const H=t=>{const d=document.createElement('div');d.className='grp';d.textContent=t;p.appendChild(d);};
  const row=(...b)=>{const d=document.createElement('div');d.className='btns';d.style.marginTop='4px';d.append(...b);p.append(d);};
  const B=(l,on,fn)=>{const b=document.createElement('button');b.className='pill'+(on?' pri':'');b.textContent=l;b.onclick=()=>{fn();applySO();drawWorld();};return b;};
- const S=(l,mn,mx,st,get,set)=>{const f=document.createElement('label');f.className='fld';const sp=document.createElement('span');sp.textContent=l;const r=document.createElement('input');r.type='range';r.min=mn;r.max=mx;r.step=st;r.value=get();const out=document.createElement('output');const u=()=>out.textContent=(+r.value).toFixed(2);u();r.oninput=()=>{set(+r.value);u();applySO();};f.append(sp,r,out);p.append(f);};
+ const S=(l,mn,mx,st,get,set,def)=>{const f=document.createElement('label');f.className='fld';const sp=document.createElement('span');sp.textContent=l;const r=document.createElement('input');r.type='range';r.min=mn;r.max=mx;r.step=st;r.value=get();if(def!=null)r.dataset.def=def;const out=document.createElement('output');const u=()=>out.textContent=(+r.value).toFixed(2);u();r.oninput=()=>{set(+r.value);u();applySO();};f.append(sp,r,out);p.append(f);};
  H('World');row(B('Theme',SO.bg==='theme',()=>SO.bg='theme'),B('Solid color',SO.bg==='color',()=>SO.bg='color'));
  if(SO.bg==='color'){const f=document.createElement('div');f.className='fld';f.innerHTML='<span>Color</span>';const i=document.createElement('input');i.type='color';i.value=SO.bgc;i.oninput=()=>{SO.bgc=i.value;applySO();};f.append(i);p.append(f);}
- const hl=hemiL();if(hl)S('Ambient',0,2,.05,()=>hl.intensity,v=>hl.intensity=v);
- row(B('Grid',SO.grid,()=>SO.grid=SO.grid?0:1),B('Fog',SO.fog,()=>SO.fog=SO.fog?0:1));if(SO.fog)S('Fog density',.005,.2,.005,()=>SO.fogd,v=>SO.fogd=v);
- H('Color management');row(B('Standard',SO.look==='Standard',()=>SO.look='Standard'),B('Filmic',SO.look==='Filmic',()=>SO.look='Filmic'),B('Apply to viewport',SO.cmv,()=>SO.cmv=SO.cmv?0:1));S('Exposure',.3,2.5,.05,()=>SO.expo,v=>SO.expo=v);
+ const hl=hemiL();if(hl)S('Ambient',0,2,.05,()=>hl.intensity,v=>hl.intensity=v,LS.init?(LPRE[LS.name]||LPRE.Studio).amb:.85);
+ row(B('Grid',SO.grid,()=>SO.grid=SO.grid?0:1),B('Fog',SO.fog,()=>SO.fog=SO.fog?0:1));if(SO.fog)S('Fog density',.005,.2,.005,()=>SO.fogd,v=>SO.fogd=v,.04);
+ H('Color management');row(B('Standard',SO.look==='Standard',()=>SO.look='Standard'),B('Filmic',SO.look==='Filmic',()=>SO.look='Filmic'),B('Apply to viewport',SO.cmv,()=>SO.cmv=SO.cmv?0:1));S('Exposure',.3,2.5,.05,()=>SO.expo,v=>SO.expo=v,1);
  H('Viewport quality');row(B('Balanced 2\u00d7',!SO.sharp,()=>SO.sharp=0),B('Sharp up to 3\u00d7',SO.sharp,()=>SO.sharp=1));
  H('Animation');row(...[12,24,30,60].map(f=>B(f+' fps',SO.fps===f,()=>SO.fps=f)));
  H('Render');row(...Object.keys(PRESETS).map(n=>B(n,SO.preset===n,()=>SO.preset=n)));row(...['Viewport',...Object.keys(SIZES)].map(n=>B(n,SO.size===n,()=>SO.size=n)));
@@ -2503,17 +2503,17 @@ function build(){
  const a=mk('div','r',bar),b=mk('div','r',bar);
  const g1=grp(a,'Mode');[['v','Vert'],['e','Edge'],['f','Face']].forEach(([k,l])=>btn(g1,'cm'+k,l,l+' select mode',()=>setCm(k)));
  const g2=grp(a,'Tool');[['tap','Tap'],['box','Box'],['lasso','Lasso'],['brush','Brush']].forEach(([k,l])=>btn(g2,'tl'+k,l,l+' selection tool',()=>setTl(k)));
- brs=mk('input','',g2);brs.type='range';brs.min=14;brs.max=90;brs.value=BR;brs.title='Brush size';brs.oninput=()=>{BR=+brs.value;};
+ brs=mk('input','',g2);brs.type='range';brs.min=14;brs.max=90;brs.value=BR;brs.dataset.def=36;brs.title='Brush size';brs.oninput=()=>{BR=+brs.value;};
  const g3=grp(a,'How');[['new','New'],['add','Add'],['sub','Sub']].forEach(([k,l])=>btn(g3,'op'+k,l,l+' selection',()=>{op=k;sync();}));
  const g4=grp(a,'Adjust');[['Grow',grow],['Shrink',shrink],['Linked',linked],['Loop',loopSelect],['All',all],['None',none],['Invert',invert]].forEach(([l,f])=>btn(g4,l,l,l,f));
  cnt=mk('span','cnt',a);
  const m1=grp(b,'Build');[['Extrude',extrude],['Inset',inset],['Poke',poke],['Duplicate',dup],['Delete',del]].forEach(([l,f])=>btn(m1,l,l,l,f));
  const mc=grp(b,'Cut');btn(mc,'LoopCut','Loop cut','Loop cut: tap an edge of a quad, or cut through the selected edge (Ctrl R)',loopCutTool);btn(mc,'Bevel','Bevel','Bevel the selected edges (Ctrl B)',bevel);
- {const mk2=(lab,mn,mx,st,get,set,fmt)=>{const w=mk('label','cutv',mc);w.title=lab;const i=mk('input','',w);i.type='range';i.min=mn;i.max=mx;i.step=st;i.value=get();i.setAttribute('aria-label',lab);const o=mk('output','',w);o.textContent=fmt(+i.value);i.oninput=()=>{set(+i.value);o.textContent=fmt(+i.value);};};
-  mk2('Loop cuts',1,6,1,()=>LC.cuts,v=>LC.cuts=v,v=>v+(v>1?' cuts':' cut'));mk2('Bevel width (share of the shortest selected edge)',.05,.45,.01,()=>BV.w,v=>BV.w=v,v=>'Width '+Math.round(v*100)+'%');}
+ {const mk2=(lab,mn,mx,st,get,set,fmt,def)=>{const w=mk('label','cutv',mc);w.title=lab;const i=mk('input','',w);i.type='range';i.min=mn;i.max=mx;i.step=st;i.value=get();if(def!=null)i.dataset.def=def;i.setAttribute('aria-label',lab);const o=mk('output','',w);o.textContent=fmt(+i.value);i.oninput=()=>{set(+i.value);o.textContent=fmt(+i.value);};};
+  mk2('Loop cuts',1,6,1,()=>LC.cuts,v=>LC.cuts=v,v=>v+(v>1?' cuts':' cut'),1);mk2('Bevel width (share of the shortest selected edge)',.05,.45,.01,()=>BV.w,v=>BV.w=v,v=>'Width '+Math.round(v*100)+'%',.2);}
  const m2=grp(b,'Clean');[['Merge',merge],['Weld',weld],['Flip',flip],['Smooth',smooth],['Flatten',flatten],['Sphere',sphere]].forEach(([l,f])=>btn(m2,l,l,l,f));
  const m3=grp(b,'Edit');btn(m3,'Soft','Soft','Proportional editing',()=>{em.soft=!em.soft;sync();});
- sfs=mk('input','',m3);sfs.type='range';sfs.min=.1;sfs.max=3;sfs.step=.05;sfs.value=1;sfs.title='Falloff radius';sfs.oninput=()=>{if(em)em.rad=+sfs.value;};
+ sfs=mk('input','',m3);sfs.type='range';sfs.min=.1;sfs.max=3;sfs.step=.05;sfs.value=1;sfs.dataset.def=1;sfs.title='Falloff radius';sfs.oninput=()=>{if(em)em.rad=+sfs.value;};
  btn(m3,'Undo','Undo','Undo',()=>undo());btn(m3,'Mods','Modifiers','Open modifiers',()=>openSheet('mods'));
  btn(m3,'Hide','\u25be','Collapse tools',()=>bar.classList.toggle('min'));B.Hide.onclick=()=>bar.classList.toggle('min');B.Mods.onclick=()=>openSheet('mods');B.Undo.onclick=()=>undo();
  sync();}
@@ -2567,7 +2567,7 @@ drawNodes=function(){const p=$('#nodes');p.innerHTML='';
    const mv=e2=>{n.x=Math.max(0,e2.clientX-sx);n.y=Math.max(0,e2.clientY-sy);el.style.left=n.x+'px';el.style.top=n.y+'px';wires();};
    const up=()=>{hd.removeEventListener('pointermove',mv);hd.removeEventListener('pointerup',up);};hd.addEventListener('pointermove',mv);hd.addEventListener('pointerup',up);});
   if(n.t==='rgb'){const r=mk('div','nr',el),i=mk('input','',r);i.type='color';i.value=n.d.c;i.onchange=()=>{n.d.c=i.value;compile(true);};}
-  if(n.t==='val'){const r=mk('div','nr',el),i=mk('input','',r);i.type='range';i.min=0;i.max=1;i.step=.01;i.value=n.d.v;i.onchange=()=>{n.d.v=+i.value;compile(true);};}
+  if(n.t==='val'){const r=mk('div','nr',el),i=mk('input','',r);i.type='range';i.min=0;i.max=1;i.step=.01;i.value=n.d.v;i.dataset.def=.5;i.onchange=()=>{n.d.v=+i.value;compile(true);};}
   if(T.o){const r=mk('div','nr no',el);mk('span','',r).textContent=T.o==='s'?'BSDF':T.o==='c'?'Colour':'Value';const o=mk('button','pt o',r);o.dataset.n=n.id;o.style.background=PC[T.o];o.setAttribute('aria-label',T.n+' output');
    o.addEventListener('pointerdown',ev=>{ev.preventDefault();o.setPointerCapture(ev.pointerId);const ir=inner.getBoundingClientRect(),rc=o.getBoundingClientRect(),a=[rc.left+rc.width/2-ir.left,rc.top+rc.height/2-ir.top];let moved=false;
     const mv=e2=>{if(Math.hypot(e2.clientX-ev.clientX,e2.clientY-ev.clientY)>6)moved=true;tmp={a,x:e2.clientX-ir.left,y:e2.clientY-ir.top};wires();};
@@ -2579,7 +2579,7 @@ drawNodes=function(){const p=$('#nodes');p.innerHTML='';
    const lk=lnk(g,n,i);pt.classList.toggle('on',!!lk);mk('span','',r).textContent=lab;
    pt.onclick=()=>{if(sup)return;if(pend){join(pend,n.id,i);}else if(lk){g.links.splice(g.links.indexOf(lk),1);redo(true);}};
    if(!lk&&ty!=='s'){const c=mk('input','',r);if(ty==='c'){c.type='color';c.value=n.d['i'+i]||'#ffffff';c.onchange=()=>{n.d['i'+i]=c.value;compile(true);};}
-    else{c.type='range';c.min=0;c.max=n.t==='bsdf'&&i===4?5:1;c.step=.01;c.value=n.d['i'+i]===undefined?.5:n.d['i'+i];c.onchange=()=>{n.d['i'+i]=+c.value;compile(true);};}}});});
+    else{c.type='range';c.min=0;c.max=n.t==='bsdf'&&i===4?5:1;c.step=.01;c.value=n.d['i'+i]===undefined?.5:n.d['i'+i];c.dataset.def=.5;c.onchange=()=>{n.d['i'+i]=+c.value;compile(true);};}}});});
  function join(f,t,i){const fn=g.nodes.find(q=>q.id===f),tn=g.nodes.find(q=>q.id===t);if(!fn||!tn||fn===tn)return;const ty=NT[tn.t].i[i][1];
   if(!okLink(NT[fn.t].o,ty)){toast('Those sockets cannot connect');pend=null;wires();return;}
   g.links=g.links.filter(l=>!(l.t===t&&l.i===i));g.links.push({f,t,i});redo(true);}
@@ -5243,5 +5243,6 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 </script>
 <script src="./pj-sculpt-plus.js"></script>
 <script src="./pj-viewport-ao.js"></script>
+<script src="./pj-slider-reset.js"></script>
 </body>
 </html>
