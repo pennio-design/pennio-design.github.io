@@ -5226,7 +5226,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
  function collect(){const L=[],add=(g,l,run)=>L.push({g,l,run,id:g+'|'+l});
   MODES.forEach(([k,l])=>add('Mode',l+' Mode',()=>setMode(k)));
   if(window.PJRetopo)window.PJRetopo.commands().forEach(([l,run])=>add('Retopology',l.replace(/^Retopology: /,''),run));
-  if(window.PJCursor)window.PJCursor.commands().forEach(([l,run])=>add('3D cursor',l,run));
+  if(window.PJCursor)window.PJCursor.commands().forEach(([l,run])=>add('3D cursor',l,run));if(window.PJCastScans)window.PJCastScans.commands().forEach(([l,run])=>add('Cast scans',l,run));
   const MN={fileMenu:'File',editMenu:'Edit',viewMenu:'View',objectMenu:'Object',sculptMenu:'Sculpt',helpMenu:'Help'};
   document.querySelectorAll('.menu-pop').forEach(sec=>{const g=MN[sec.id]||(sec.id||'Menu').replace(/Menu$/,'').replace(/^./,c=>c.toUpperCase());sec.querySelectorAll('button').forEach(b=>{const t=b.textContent.trim();if(!t)return;const c=b.dataset.command;add(g,t,()=>{if(c&&window.__pjCmd&&window.__pjCmd[c])window.__pjCmd[c]();else b.click();});});});
   document.querySelectorAll('#ws button').forEach(b=>{const t=b.textContent.trim();if(t)add('Workspace',t,()=>b.click());});
@@ -5271,6 +5271,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script src="./pj-slider-reset.js"></script>
 <script src="./pj-retopo.js"></script>
 <script src="./pj-cursor.js"></script>
+<script src="./pj-cast-scans.js"></script>
 <script src="./pj-hscroll.js"></script>
 <script src="./pj-icons.js"></script>
 </body>
