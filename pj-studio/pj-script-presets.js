@@ -77,6 +77,44 @@
       });
       return ids;
     }
+    /* Mesh building. V is a flat vertex list [x, y, z, ...] and F a flat face
+       list [4, a, b, c, d, ...], filled by mbox, mbeam and your own loops, then
+       turned into one object by mesh(). One mesh is one scene command, so a wall
+       of 600 bricks costs the same as a single box. */
+    function mesh(name, g, V, F, flat) { return keep(g, pj.createMesh(name, { verts: V, faces: F, flat: flat !== false })); }
+    /* Turn the faces added since index f0 so they face away from point c (inv: toward it). Convex shapes only. */
+    function outward(V, F, f0, c, inv) {
+      for (let i = f0; i < F.length;) {
+        const n = F[i], idx = F.slice(i + 1, i + 1 + n), p = idx.map(k => [V[3 * k], V[3 * k + 1], V[3 * k + 2]]);
+        const nrm = cross(sub(p[1], p[0]), sub(p[2], p[0])), m = mul(p.reduce(add, [0, 0, 0]), 1 / n), s = dot(nrm, sub(m, c));
+        if (inv ? s > 0 : s < 0) idx.reverse().forEach((k, j) => { F[i + 1 + j] = k; });
+        i += n + 1;
+      }
+    }
+    /* Axis box at c with size s, turned ry radians about Y. */
+    function mbox(V, F, c, s, ry) {
+      const n = V.length / 3, ca = Math.cos(ry || 0), sa = Math.sin(ry || 0), f0 = F.length;
+      for (let i = 0; i < 8; i++) {
+        const x = ((i & 1) - 0.5) * s[0], y = (((i >> 1) & 1) - 0.5) * s[1], z = (((i >> 2) & 1) - 0.5) * s[2];
+        V.push(c[0] + x * ca + z * sa, c[1] + y, c[2] - x * sa + z * ca);
+      }
+      [[0, 2, 3, 1], [4, 5, 7, 6], [1, 3, 7, 5], [0, 4, 6, 2], [2, 6, 7, 3], [0, 1, 5, 4]].forEach(q => F.push(4, n + q[0], n + q[1], n + q[2], n + q[3]));
+      outward(V, F, f0, c);
+    }
+    /* Square-section beam from a to b, w wide (across) and t deep (toward hint, default up). */
+    function mbeam(V, F, a, b, w, t, hint) {
+      const d = unit(sub(b, a)); let s = cross(d, hint || [0, 1, 0]); if (len(s) < 1e-6) s = cross(d, [1, 0, 0]);
+      s = unit(s); const u = unit(cross(s, d)), n = V.length / 3, f0 = F.length;
+      [a, b].forEach(p => [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([i, j]) => { const q = add(p, add(mul(s, i * w / 2), mul(u, j * t / 2))); V.push(q[0], q[1], q[2]); }));
+      [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]].forEach(q => F.push(4, n + q[0], n + q[1], n + q[2], n + q[3]));
+      outward(V, F, f0, lerp(a, b, 0.5));
+    }
+    /* Smooth value noise in 2D, seeded by reseed(); about 0 to 1. */
+    function noise2(x, y) {
+      const hash = (i, j) => { let h = (i * 374761393 + j * 668265263 + seed_ * 2654435761) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
+      const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+      return (hash(xi, yi) * (1 - u) + hash(xi + 1, yi) * u) * (1 - v) + (hash(xi, yi + 1) * (1 - u) + hash(xi + 1, yi + 1) * u) * v;
+    }
     var seed_ = 7;
     function rand() { seed_ = (seed_ * 16807) % 2147483647; return (seed_ - 1) / 2147483646; }
     function rnd(lo, hi) { return lo + (hi - lo) * rand(); }
@@ -530,6 +568,590 @@
     finish({ wall: { color: "#d6c7b2", roughness: 0.9 }, trim: { color: "#f1ede6" },
       glass: { color: "#26323d", roughness: 0.05, metalness: 0.6 }, frames: { color: "#1d1d1f", metalness: 0.8, roughness: 0.35 } }, "Facade");
     console.log("Facade: " + FLOORS + " floors x " + BAYS + " bays, " + W.toFixed(1) + " m wide, " + H + " m tall.");
+  }
+
+  function roomShell() {
+    /* Room with a door and windows. Each wall is cut around its openings, so the
+       holes are real. Walls, floor, ceiling, skirting, door leaf, glass and frames
+       are separate objects grouped by material. Front wall is +Z, back is -Z. */
+    const WIDTH = 5, DEPTH = 4, HEIGHT = 2.7, WALL = 0.2;
+    const DOOR_W = 0.9, DOOR_H = 2.1, DOOR_AT = 1.0;           // door in the front wall, metres from its left end
+    const WINDOWS = 2, WIN_W = 1.3, WIN_H = 1.2, WIN_SILL = 0.9; // spread along the back wall; one more in the left wall
+    const CEILING = true, SKIRTING = 0.1;
+    function wall(name, cx, cz, length, ry, ops) {
+      const ca = Math.cos(ry), sa = Math.sin(ry), at = u => [cx + u * ca, cz - u * sa];
+      const piece = (nm, g, u0, u1, y0, y1) => { if (u1 - u0 < 0.005 || y1 - y0 < 0.005) return; const p = at((u0 + u1) / 2); box(nm, g, [p[0], (y0 + y1) / 2, p[1]], [u1 - u0, y1 - y0, WALL], [0, ry, 0]); };
+      ops.sort((a, b) => a.u - b.u);
+      let cur = -length / 2;
+      ops.forEach((o, i) => {
+        const a = o.u - o.w / 2, b = o.u + o.w / 2;
+        piece(name + " " + (i + 1), "walls", cur, a, 0, HEIGHT);
+        piece(name + " lintel " + (i + 1), "walls", a, b, o.y1, HEIGHT);
+        piece(name + " sill " + (i + 1), "walls", a, b, 0, o.y0);
+        const p = at(o.u);
+        if (o.door) {
+          box("Door leaf", "door", [p[0], o.y1 / 2, p[1]], [o.w - 0.06, o.y1 - 0.03, 0.04], [0, ry, 0]);
+          box("Door frame top", "frames", [p[0], o.y1 - 0.02, p[1]], [o.w, 0.06, WALL + 0.02], [0, ry, 0]);
+        } else {
+          box("Glass " + (i + 1), "glass", [p[0], (o.y0 + o.y1) / 2, p[1]], [o.w - 0.06, o.y1 - o.y0 - 0.06, 0.02], [0, ry, 0]);
+          box("Mullion V " + (i + 1), "frames", [p[0], (o.y0 + o.y1) / 2, p[1]], [0.05, o.y1 - o.y0, 0.06], [0, ry, 0]);
+          box("Transom " + (i + 1), "frames", [p[0], (o.y0 + o.y1) / 2, p[1]], [o.w, 0.05, 0.06], [0, ry, 0]);
+          box("Cill " + (i + 1), "frames", [p[0], o.y0 - 0.02, p[1]], [o.w + 0.1, 0.04, WALL + 0.08], [0, ry, 0]);
+        }
+        cur = b;
+      });
+      piece(name + " end", "walls", cur, length / 2, 0, HEIGHT);
+    }
+    const L = WIDTH + 2 * WALL;
+    wall("Front wall", 0, DEPTH / 2 + WALL / 2, L, 0, [{ u: -WIDTH / 2 + DOOR_AT + DOOR_W / 2, w: DOOR_W, y0: 0, y1: DOOR_H, door: true }]);
+    const back = []; for (let i = 0; i < WINDOWS; i++) back.push({ u: -WIDTH / 2 + WIDTH * (i + 1) / (WINDOWS + 1), w: WIN_W, y0: WIN_SILL, y1: WIN_SILL + WIN_H });
+    wall("Back wall", 0, -DEPTH / 2 - WALL / 2, L, 0, back);
+    wall("Left wall", -WIDTH / 2 - WALL / 2, 0, DEPTH, Math.PI / 2, [{ u: 0, w: WIN_W, y0: WIN_SILL, y1: WIN_SILL + WIN_H }]);
+    wall("Right wall", WIDTH / 2 + WALL / 2, 0, DEPTH, Math.PI / 2, []);
+    box("Floor", "floor", [0, -0.05, 0], [L, 0.1, DEPTH + 2 * WALL]);
+    if (CEILING) box("Ceiling", "ceiling", [0, HEIGHT + 0.05, 0], [L, 0.1, DEPTH + 2 * WALL]);
+    [[0, -DEPTH / 2 + 0.01, WIDTH, 0.02], [0, DEPTH / 2 - 0.01, WIDTH, 0.02]].forEach(([x, z, w, d], i) => box("Skirting " + (i + 1), "trim", [x, SKIRTING / 2, z], [w, SKIRTING, d]));
+    [-1, 1].forEach((s, i) => box("Skirting side " + (i + 1), "trim", [s * (WIDTH / 2 - 0.01), SKIRTING / 2, 0], [0.02, SKIRTING, DEPTH]));
+    finish({ walls: { color: "#e8e3da", roughness: 0.92 }, floor: { color: "#9b7653", roughness: 0.55 }, ceiling: { color: "#f4f2ee", roughness: 0.95 },
+      trim: { color: "#f7f5f1", roughness: 0.6 }, door: { color: "#6b4a32", roughness: 0.5 }, frames: { color: "#2a2a2c", roughness: 0.4, metalness: 0.6 },
+      glass: { color: "#7fa3b8", roughness: 0.05, metalness: 0.3 } }, "Room");
+    console.log("Room " + WIDTH + " x " + DEPTH + " x " + HEIGHT + " m. Hide the ceiling and front wall for an overhead or cutaway view.");
+  }
+
+  function gableHouse() {
+    /* Simple house: walls, gable roof with overhang, chimney, door, porch step and windows.
+       Roof ridge runs along X; the long walls face +Z (front) and -Z. */
+    const WIDTH = 9, DEPTH = 6.5, STOREYS = 2, STOREY = 2.8, PITCH = 34, OVERHANG = 0.55, WINDOW_BAYS = 3;
+    const WIN_W = 1.1, WIN_H = 1.3, WIN_SILL = 0.9, SLAB = 0.18;
+    const H = STOREYS * STOREY, p = PITCH * Math.PI / 180, rise = (DEPTH / 2) * Math.tan(p), ov = DEPTH / 2 + OVERHANG;
+    box("Plinth", "stone", [0, 0.15, 0], [WIDTH + 0.3, 0.3, DEPTH + 0.3]);
+    box("Walls", "walls", [0, 0.3 + (H - 0.3) / 2, 0], [WIDTH, H - 0.3, DEPTH]);
+    for (let f = 1; f < STOREYS; f++) box("Floor band " + f, "trim", [0, f * STOREY, 0], [WIDTH + 0.08, 0.1, DEPTH + 0.08]);
+    /* gable fill: a triangular prism on the walls, as one mesh */
+    const V = [], F = [];
+    V.push(-WIDTH / 2, H, -DEPTH / 2, -WIDTH / 2, H, DEPTH / 2, -WIDTH / 2, H + rise, 0, WIDTH / 2, H, -DEPTH / 2, WIDTH / 2, H, DEPTH / 2, WIDTH / 2, H + rise, 0);
+    const f0 = F.length; F.push(3, 0, 1, 2,  3, 3, 5, 4,  4, 0, 3, 4, 1,  4, 3, 0, 2, 5,  4, 4, 1, 2, 5);
+    outward(V, F, f0, [0, H + rise / 3, 0]);
+    mesh("Gable fill", "walls", V, F);
+    const Ls = ov / Math.cos(p), ridge = H + rise, eave = ridge - ov * Math.tan(p);
+    [1, -1].forEach(s => box("Roof " + (s > 0 ? "front" : "back"), "roof", [0, (ridge + eave) / 2 + 0.07, s * ov / 2], [WIDTH + 2 * OVERHANG, 0.14, Ls], [s * p, 0, 0]));
+    box("Ridge cap", "roof", [0, ridge + 0.12, 0], [WIDTH + 2 * OVERHANG, 0.12, 0.3]);
+    box("Chimney", "stone", [WIDTH * 0.28, H + rise * 0.7, -DEPTH * 0.18], [0.7, rise * 1.4 + 0.9, 0.7]);
+    box("Chimney cap", "trim", [WIDTH * 0.28, H + rise * 1.4 + 0.5, -DEPTH * 0.18], [0.85, 0.1, 0.85]);
+    const win = (nm, x, y, z, ry) => { box(nm + " frame", "frames", [x, y, z], [WIN_W + 0.12, WIN_H + 0.12, 0.05], [0, ry, 0]); box(nm, "glass", [x, y, z], [WIN_W, WIN_H, 0.08], [0, ry, 0]); };
+    for (let f = 0; f < STOREYS; f++) {
+      const y = f * STOREY + WIN_SILL + WIN_H / 2 + (f === 0 ? 0.2 : 0);
+      for (let b = 0; b < WINDOW_BAYS; b++) {
+        const x = -WIDTH / 2 + WIDTH * (b + 0.5) / WINDOW_BAYS;
+        if (!(f === 0 && b === Math.floor(WINDOW_BAYS / 2))) win("Window F" + (f + 1) + "." + (b + 1), x, y, DEPTH / 2 + 0.01, 0);
+        win("Window back " + (f + 1) + "." + (b + 1), x, y, -DEPTH / 2 - 0.01, 0);
+      }
+      win("Window side " + (f + 1), WIDTH / 2 + 0.01, y, 0, Math.PI / 2);
+      win("Window side L" + (f + 1), -WIDTH / 2 - 0.01, y, 0, Math.PI / 2);
+    }
+    box("Door", "door", [0, 1.1 + 0.3, DEPTH / 2 + 0.02], [1.0, 2.2, 0.08]);
+    box("Door canopy", "roof", [0, 2.55, DEPTH / 2 + 0.5], [1.8, 0.1, 1.1]);
+    [-1, 1].forEach((s, i) => cyl("Canopy post " + (i + 1), "trim", [s * 0.8, 0.3, DEPTH / 2 + 0.95], [s * 0.8, 2.5, DEPTH / 2 + 0.95], 0.06, 0.06));
+    box("Step 1", "stone", [0, 0.1, DEPTH / 2 + 0.55], [1.8, 0.2, 1.1]);
+    box("Step 2", "stone", [0, 0.05, DEPTH / 2 + 1.0], [1.8, 0.1, 0.9]);
+    finish({ walls: { color: "#e4d8c3", roughness: 0.92 }, stone: { color: "#8d867b", roughness: 0.9 }, trim: { color: "#f2eee6", roughness: 0.6 },
+      roof: { color: "#5a4a44", roughness: 0.8 }, frames: { color: "#f2eee6", roughness: 0.5 }, glass: { color: "#34424d", roughness: 0.05, metalness: 0.5 },
+      door: { color: "#5b3a29", roughness: 0.5 } }, "House");
+    console.log("House " + WIDTH + " x " + DEPTH + " m, " + STOREYS + " storeys, " + PITCH + " degree roof.");
+  }
+
+  function colonnade() {
+    /* Colonnade with round arches: steps, columns with base and capital, an arch between each pair,
+       entablature and cornice. Arches are one mesh. Run along X, front toward +Z. */
+    const BAYS = 6, SPAN = 3.4, COL_R = 0.3, COL_H = 5.2, DEPTH = 1.8, STEPS = 3, ARCH_T = 0.38, SEG = 14, SHOW_ARCHES = true;
+    const total = BAYS * SPAN, R = (SPAN - 2 * COL_R) / 2, springY = COL_H - R - ARCH_T - 0.1;
+    for (let s = 0; s < STEPS; s++) box("Step " + (s + 1), "stone", [0, 0.09 + 0.18 * s, 0], [total + 1.6 + 0.5 * (STEPS - s), 0.18, DEPTH + 1.2 + 0.5 * (STEPS - s)]);
+    const y0 = STEPS * 0.18;
+    for (let i = 0; i <= BAYS; i++) {
+      const x = -total / 2 + i * SPAN;
+      box("Plinth " + (i + 1), "stone", [x, y0 + 0.15, 0], [COL_R * 2.7, 0.3, COL_R * 2.7]);
+      cyl("Shaft " + (i + 1), "stone", [x, y0 + 0.3, 0], [x, y0 + COL_H - 0.35, 0], COL_R, COL_R * 0.84);
+      box("Capital " + (i + 1), "stone", [x, y0 + COL_H - 0.18, 0], [COL_R * 3.1, 0.3, COL_R * 3.1]);
+      box("Abacus " + (i + 1), "stone", [x, y0 + COL_H + 0.02, 0], [COL_R * 3.5, 0.1, COL_R * 3.5]);
+    }
+    if (SHOW_ARCHES) {
+      const V = [], F = [], d = COL_R * 2.2;
+      for (let b = 0; b < BAYS; b++) {
+        const cx = -total / 2 + (b + 0.5) * SPAN, n0 = V.length / 3, f0 = F.length;
+        for (let k = 0; k <= SEG; k++) {
+          const a = Math.PI * k / SEG, c = Math.cos(a), s = Math.sin(a);
+          [d / 2, -d / 2].forEach(z => { V.push(cx + R * c, y0 + springY + R * s, z, cx + (R + ARCH_T) * c, y0 + springY + (R + ARCH_T) * s, z); });
+        }
+        /* vertices per step k: 0 inner+z, 1 outer+z, 2 inner-z, 3 outer-z */
+        const q = (k, j) => n0 + k * 4 + j;
+        for (let k = 0; k < SEG; k++) {
+          F.push(4, q(k, 0), q(k, 1), q(k + 1, 1), q(k + 1, 0));       // front face (+z)
+          F.push(4, q(k + 1, 2), q(k + 1, 3), q(k, 3), q(k, 2));        // back face (-z)
+          F.push(4, q(k, 1), q(k, 3), q(k + 1, 3), q(k + 1, 1));        // extrados, faces away from the opening
+        }
+        outward(V, F, f0, [cx, y0 + springY, 0]);
+        const f1 = F.length;
+        for (let k = 0; k < SEG; k++) F.push(4, q(k, 0), q(k + 1, 0), q(k + 1, 2), q(k, 2)); // intrados, faces the opening
+        outward(V, F, f1, [cx, y0 + springY, 0], true);
+      }
+      mesh("Arches", "stone", V, F);
+    }
+    box("Architrave", "stone", [0, y0 + COL_H + 0.4, 0], [total + COL_R * 4, 0.6, DEPTH]);
+    box("Frieze", "trim", [0, y0 + COL_H + 0.95, 0], [total + COL_R * 4 - 0.1, 0.5, DEPTH - 0.1]);
+    box("Cornice", "stone", [0, y0 + COL_H + 1.35, 0.1], [total + COL_R * 4 + 0.5, 0.3, DEPTH + 0.5]);
+    finish({ stone: { color: "#d8cdb8", roughness: 0.9 }, trim: { color: "#cbbfa6", roughness: 0.9 } }, "Colonnade");
+    console.log("Colonnade: " + BAYS + " bays of " + SPAN + " m, columns " + COL_H + " m, arch radius " + R.toFixed(2) + " m.");
+  }
+
+  function rotunda() {
+    /* Rotunda: stepped base, drum, ring of columns with a ring entablature, and a hollow dome with an oculus.
+       The dome is one lat-long shell mesh (outer and inner surface, with the oculus and base rims closed). */
+    const R = 6, DRUM_H = 5, COLUMNS = 16, COL_H = 5.6, RINGS = 14, SEG = 40, OCULUS = 0.14, SHELL = 0.4, STEPS = 3;
+    const Rc = R + 1.6, a0 = OCULUS * Math.PI / 2;
+    for (let s = 0; s < STEPS; s++) cyl("Step " + (s + 1), "stone", [0, 0.18 * s, 0], [0, 0.18 * (s + 1), 0], Rc + 1.8 - s * 0.55, Rc + 1.8 - s * 0.55);
+    const y0 = STEPS * 0.18;
+    cyl("Drum", "stone", [0, y0, 0], [0, y0 + DRUM_H, 0], R, R);
+    const V = [], F = [];
+    for (let i = 0; i < COLUMNS; i++) {
+      const a = Math.PI * 2 * i / COLUMNS, x = Math.cos(a) * Rc, z = Math.sin(a) * Rc, a2 = Math.PI * 2 * (i + 0.5) / COLUMNS;
+      cyl("Column " + (i + 1), "stone", [x, y0, z], [x, y0 + COL_H, z], 0.34, 0.28);
+      mbox(V, F, [x, y0 + COL_H + 0.1, z], [0.8, 0.2, 0.8], -a);
+      mbox(V, F, [Math.cos(a2) * Rc, y0 + COL_H + 0.55, Math.sin(a2) * Rc], [2 * Rc * Math.sin(Math.PI / COLUMNS) + 0.3, 0.7, 0.9], -a2 - Math.PI / 2);
+      /* drum window */
+      mbox(V, F, [Math.cos(a2) * (R + 0.02), y0 + DRUM_H * 0.55, Math.sin(a2) * (R + 0.02)], [0.9, 1.8, 0.12], -a2 + Math.PI / 2);
+    }
+    mesh("Ring entablature and windows", "stone", V, F);
+    /* dome shell */
+    const DV = [], DF = [], top = y0 + DRUM_H, rows = RINGS + 1;
+    const at = (k, j, r) => { const pol = a0 + (Math.PI / 2 - a0) * k / RINGS, a = Math.PI * 2 * j / SEG; return [r * Math.sin(pol) * Math.cos(a), top + r * Math.cos(pol), r * Math.sin(pol) * Math.sin(a)]; };
+    for (let k = 0; k < rows; k++) for (let j = 0; j < SEG; j++) DV.push(...at(k, j, R + 0.2));
+    for (let k = 0; k < rows; k++) for (let j = 0; j < SEG; j++) DV.push(...at(k, j, R + 0.2 - SHELL));
+    const oi = (k, j) => k * SEG + (j % SEG), ii = (k, j) => rows * SEG + k * SEG + (j % SEG), c0 = [0, top, 0];
+    let f0 = DF.length;
+    for (let k = 0; k < RINGS; k++) for (let j = 0; j < SEG; j++) DF.push(4, oi(k, j), oi(k + 1, j), oi(k + 1, j + 1), oi(k, j + 1));
+    outward(DV, DF, f0, c0);
+    f0 = DF.length;
+    for (let k = 0; k < RINGS; k++) for (let j = 0; j < SEG; j++) DF.push(4, ii(k, j), ii(k + 1, j), ii(k + 1, j + 1), ii(k, j + 1));
+    outward(DV, DF, f0, c0, true);
+    f0 = DF.length;
+    for (let j = 0; j < SEG; j++) DF.push(4, oi(0, j), oi(0, j + 1), ii(0, j + 1), ii(0, j));
+    outward(DV, DF, f0, [0, top + R * 2, 0], true);       // oculus rim faces the hole (toward the axis, up)
+    f0 = DF.length;
+    for (let j = 0; j < SEG; j++) DF.push(4, oi(RINGS, j), oi(RINGS, j + 1), ii(RINGS, j + 1), ii(RINGS, j));
+    outward(DV, DF, f0, [0, top + 5, 0]);                 // base rim faces down
+    mesh("Dome", "dome", DV, DF, false);
+    finish({ stone: { color: "#d9d1c1", roughness: 0.9 }, dome: { color: "#7e9c8a", roughness: 0.5, metalness: 0.4 } }, "Rotunda");
+    console.log("Rotunda: dome radius " + R + " m on a " + DRUM_H + " m drum, " + COLUMNS + " columns, oculus " + (R * Math.sin(a0)).toFixed(2) + " m radius.");
+  }
+
+  function stairFlights() {
+    /* Stair with treads, risers, stringers, balusters and handrails. SHAPE is "straight", "L" or "U" (with a landing).
+       Starts at the origin and climbs toward +Z. */
+    const SHAPE = "U", STEPS = 20, RISE = 0.17, GOING = 0.28, WIDTH = 1.1, TREAD = 0.045, RAIL_H = 0.9, GAP = 0.12, BALUSTER_EVERY = 2;
+    const V = [], F = [], SV = [], SF = [], RV = [], RF = [], BV = [], BF = [];
+    const n1 = SHAPE === "straight" ? STEPS : Math.ceil(STEPS / 2), n2 = STEPS - n1;
+    function flight(p0, d, n, yStart) {
+      /* p0 = [x, z] where the first riser sits, d = [dx, dz] unit direction */
+      const ry = Math.atan2(d[0], d[1]), side = [d[1], -d[0]];
+      for (let i = 0; i < n; i++) {
+        const c = (i + 0.5) * GOING, y = yStart + (i + 1) * RISE;
+        mbox(V, F, [p0[0] + d[0] * c, y - TREAD / 2, p0[1] + d[1] * c], [WIDTH, TREAD, GOING], ry);
+        mbox(V, F, [p0[0] + d[0] * i * GOING, y - RISE / 2, p0[1] + d[1] * i * GOING], [WIDTH - 0.04, RISE, 0.02], ry);
+      }
+      const a = [p0[0], yStart, p0[1]], b = [p0[0] + d[0] * n * GOING, yStart + n * RISE, p0[1] + d[1] * n * GOING];
+      [-1, 1].forEach(s => {
+        const off = [side[0] * s * (WIDTH / 2 + 0.03), 0, side[1] * s * (WIDTH / 2 + 0.03)];
+        mbeam(SV, SF, add(a, off), add(b, off), 0.05, 0.3, [0, 1, 0]);
+        mbeam(RV, RF, add(add(a, off), [0, RAIL_H, 0]), add(add(b, off), [0, RAIL_H, 0]), 0.06, 0.05, [0, 1, 0]);
+        for (let i = 0; i <= n; i += BALUSTER_EVERY) {
+          const t = i / n, p = add(add(a, mul(sub(b, a), t)), off);
+          mbeam(BV, BF, add(p, [0, 0.02, 0]), add(p, [0, RAIL_H, 0]), 0.025, 0.025, [1, 0, 0]);
+        }
+      });
+    }
+    const landY = n1 * RISE, z1 = n1 * GOING;
+    flight([0, 0], [0, 1], n1, 0);
+    if (SHAPE === "U") {
+      const xw = WIDTH + GAP;
+      mbox(V, F, [xw / 2, landY - TREAD / 2, z1 + WIDTH / 2], [WIDTH + xw, TREAD, WIDTH], 0);
+      flight([xw, z1], [0, -1], n2, landY);
+    } else if (SHAPE === "L") {
+      mbox(V, F, [0, landY - TREAD / 2, z1 + WIDTH / 2], [WIDTH, TREAD, WIDTH], 0);
+      flight([WIDTH / 2, z1 + WIDTH / 2], [1, 0], n2, landY);
+    }
+    mesh("Treads and risers", "wood", V, F);
+    mesh("Stringers", "frame", SV, SF);
+    mesh("Handrails", "rail", RV, RF);
+    mesh("Balusters", "frame", BV, BF);
+    finish({ wood: { color: "#a67c52", roughness: 0.5 }, frame: { color: "#26262a", roughness: 0.4, metalness: 0.7 }, rail: { color: "#6b4a32", roughness: 0.45 } }, "Stair");
+    console.log("Stair " + SHAPE + ": " + STEPS + " steps, rise " + RISE + " m, going " + GOING + " m, total height " + (STEPS * RISE).toFixed(2) + " m. 2R + G = " + (2 * RISE + GOING).toFixed(2) + " m (comfortable is about 0.63).");
+  }
+
+  function trussBridge() {
+    /* Warren truss bridge along X: top and bottom chords, diagonals, verticals, cross beams, deck and two abutments.
+       All members are one mesh. */
+    const SPAN = 28, BAYS = 8, HEIGHT = 3.6, WIDTH = 4.4, MEMBER = 0.2, DECK = 0.3, ABUTMENT = 2.2;
+    const V = [], F = [], dx = SPAN / BAYS, z = WIDTH / 2;
+    const P = (i, top, zz) => [-SPAN / 2 + i * dx, top ? HEIGHT : 0, zz];
+    [z, -z].forEach(zz => {
+      for (let i = 0; i < BAYS; i++) {
+        mbeam(V, F, P(i, 0, zz), P(i + 1, 0, zz), MEMBER, MEMBER * 1.2, [0, 1, 0]);
+        if (i > 0 && i < BAYS - 1) mbeam(V, F, P(i, 1, zz), P(i + 1, 1, zz), MEMBER, MEMBER * 1.2, [0, 1, 0]);
+        const up = i % 2 === 0;
+        mbeam(V, F, up ? P(i, 0, zz) : P(i, 1, zz), up ? P(i + 1, 1, zz) : P(i + 1, 0, zz), MEMBER * 0.8, MEMBER * 0.8, [0, 0, 1]);
+      }
+      for (let i = 1; i < BAYS; i++) mbeam(V, F, P(i, 0, zz), P(i, 1, zz), MEMBER * 0.7, MEMBER * 0.7, [0, 0, 1]);
+    });
+    for (let i = 1; i < BAYS; i++) { mbeam(V, F, P(i, 1, z), P(i, 1, -z), MEMBER * 0.6, MEMBER * 0.6, [0, 1, 0]); }
+    for (let i = 0; i <= BAYS; i++) mbeam(V, F, P(i, 0, z), P(i, 0, -z), 0.18, 0.4, [0, 1, 0]);
+    mesh("Truss", "steel", V, F);
+    box("Deck", "deck", [0, DECK / 2 + 0.2, 0], [SPAN, DECK, WIDTH + 0.6]);
+    [-1, 1].forEach((s, i) => { box("Abutment " + (i + 1), "concrete", [s * (SPAN / 2 + 1.2), -ABUTMENT / 2 + 0.2, 0], [2.4, ABUTMENT + 0.4, WIDTH + 1.2]); box("Bearing " + (i + 1), "concrete", [s * (SPAN / 2 - 0.1), -0.05, 0], [0.8, 0.25, WIDTH]); });
+    finish({ steel: { color: "#8c1f1f", roughness: 0.55, metalness: 0.6 }, deck: { color: "#3b3b40", roughness: 0.85 }, concrete: { color: "#a9a8a2", roughness: 0.95 } }, "Truss bridge");
+    console.log("Truss bridge: " + SPAN + " m span, " + BAYS + " bays, " + HEIGHT + " m deep.");
+  }
+
+  function twistTower() {
+    /* Tower of stacked floor plates, each turned and scaled slightly from the one below.
+       TWIST is degrees per floor; TAPER is how much smaller the top is (0.4 = 60 percent of the base).
+       STEPPED turns it into a setback tower: no twist, the plate size drops in four stages. */
+    const FLOORS = 44, FLOOR_H = 3.7, PLATE = 28, TWIST = 2.0, TAPER = 0.4, SLAB = 0.45, STEPPED = false, PODIUM = 2;
+    const V = [], F = [], G = [], GF = [];
+    for (let i = 0; i < FLOORS; i++) {
+      const t = i / (FLOORS - 1), s = STEPPED ? 1 - TAPER * Math.floor(t * 4) / 3 : 1 - TAPER * t, ry = STEPPED ? 0 : i * TWIST * Math.PI / 180, y = i * FLOOR_H + PODIUM;
+      mbox(V, F, [0, y + SLAB / 2, 0], [PLATE * s, SLAB, PLATE * s * 0.82], ry);
+      mbox(G, GF, [0, y + SLAB + (FLOOR_H - SLAB) / 2, 0], [PLATE * s - 0.9, FLOOR_H - SLAB, PLATE * s * 0.82 - 0.9], ry);
+    }
+    mesh("Floor plates", "slab", V, F);
+    mesh("Glazing", "glass", G, GF);
+    cyl("Core", "core", [0, 0, 0], [0, FLOORS * FLOOR_H + PODIUM + 5, 0], PLATE * 0.16, PLATE * 0.12);
+    box("Podium", "slab", [0, PODIUM / 2, 0], [PLATE * 1.5, PODIUM, PLATE * 1.3]);
+    box("Roof plant", "core", [0, FLOORS * FLOOR_H + PODIUM + 1.2, 0], [PLATE * (1 - TAPER) * 0.5, 2.4, PLATE * (1 - TAPER) * 0.4]);
+    finish({ slab: { color: "#e9e9e6", roughness: 0.7 }, glass: { color: "#5f86a0", roughness: 0.08, metalness: 0.7 }, core: { color: "#7d7f82", roughness: 0.8 } }, "Tower");
+    console.log("Tower: " + FLOORS + " floors, " + (FLOORS * FLOOR_H).toFixed(0) + " m, " + (STEPPED ? "setbacks" : (FLOORS * TWIST).toFixed(0) + " degrees of twist") + ".");
+  }
+
+  function brickWall() {
+    /* Brick wall as ONE mesh: every brick is modelled, with a mortar slab behind.
+       BOND: "running" (each course offset by half a brick), "stack" (joints line up) or "flemish" (stretchers and headers alternate).
+       JITTER moves each brick a little so it looks laid by hand. The wall faces +Z. */
+    const WIDTH = 4, HEIGHT = 2.4, BRICK_L = 0.215, BRICK_H = 0.065, BRICK_D = 0.1025, MORTAR = 0.01, BOND = "running", JITTER = 0.003, SEED = 11;
+    reseed(SEED);
+    const V = [], F = [], rows = Math.floor(HEIGHT / (BRICK_H + MORTAR));
+    let count = 0;
+    for (let r = 0; r < rows; r++) {
+      const y = r * (BRICK_H + MORTAR) + BRICK_H / 2;
+      let x = -WIDTH / 2, i = 0;
+      if (BOND === "running" && r % 2) x -= (BRICK_L + MORTAR) / 2;
+      if (BOND === "flemish" && r % 2) x -= (BRICK_L + MORTAR) / 2 - (BRICK_L - MORTAR) / 4;
+      while (x < WIDTH / 2) {
+        const header = BOND === "flemish" && i % 2 === 1, l = header ? (BRICK_L - MORTAR) / 2 : BRICK_L;
+        const a = Math.max(x, -WIDTH / 2), b = Math.min(x + l, WIDTH / 2);
+        if (b - a > 0.02) {
+          const j = () => rnd(-JITTER, JITTER);
+          mbox(V, F, [(a + b) / 2 + j(), y + j(), j() * 2], [b - a - 0.001, BRICK_H, BRICK_D]);
+          count++;
+        }
+        x += l + MORTAR; i++;
+      }
+    }
+    mesh("Bricks", "brick", V, F);
+    box("Mortar", "mortar", [0, rows * (BRICK_H + MORTAR) / 2 - MORTAR / 2, -BRICK_D * 0.3], [WIDTH, rows * (BRICK_H + MORTAR) - MORTAR, BRICK_D * 0.7]);
+    finish({ brick: { color: "#a4523a", roughness: 0.9 }, mortar: { color: "#bdb7aa", roughness: 1 } }, "Brick wall");
+    console.log("Brick wall: " + count + " bricks in " + rows + " courses, " + BOND + " bond, " + WIDTH + " x " + (rows * (BRICK_H + MORTAR)).toFixed(2) + " m.");
+  }
+
+  function breezeBlock() {
+    /* Breeze-block screen wall as ONE mesh: a grid of square blocks, each with a round or diamond opening.
+       PATTERN: "circle" or "diamond". STAGGER offsets every other row by half a block. Faces +Z. */
+    const COLS = 12, ROWS = 8, CELL = 0.2, DEPTH = 0.1, HOLE = 0.72, PATTERN = "circle", STAGGER = false, SEG = 16;
+    const V = [], F = [], h = CELL / 2;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (STAGGER && r % 2 && c === COLS - 1) continue;
+        const cx = (c - (COLS - 1) / 2 + (STAGGER && r % 2 ? 0.5 : 0)) * CELL, cy = r * CELL + h, n0 = V.length / 3, f0 = F.length;
+        const ring = [];
+        for (let j = 0; j < SEG; j++) {
+          const a = 2 * Math.PI * j / SEG, ca = Math.cos(a), sa = Math.sin(a), m = Math.max(Math.abs(ca), Math.abs(sa));
+          const rr = PATTERN === "diamond" ? HOLE * h * 1.25 / (Math.abs(ca) + Math.abs(sa)) : HOLE * h;
+          ring.push([ca * rr, sa * rr, ca / m * h, sa / m * h]);
+        }
+        [DEPTH / 2, -DEPTH / 2].forEach(z => ring.forEach(q => V.push(cx + q[0], cy + q[1], z, cx + q[2], cy + q[3], z)));
+        const iF = j => n0 + (j % SEG) * 2, oF = j => n0 + (j % SEG) * 2 + 1, iB = j => n0 + SEG * 2 + (j % SEG) * 2, oB = j => n0 + SEG * 2 + (j % SEG) * 2 + 1;
+        for (let j = 0; j < SEG; j++) {
+          F.push(4, iF(j), oF(j), oF(j + 1), iF(j + 1));
+          F.push(4, iB(j + 1), oB(j + 1), oB(j), iB(j));
+          F.push(4, oF(j), oB(j), oB(j + 1), oF(j + 1));
+        }
+        outward(V, F, f0, [cx, cy, 0]);
+        const f1 = F.length;
+        for (let j = 0; j < SEG; j++) F.push(4, iF(j), iF(j + 1), iB(j + 1), iB(j));
+        outward(V, F, f1, [cx, cy, 0], true);
+      }
+    }
+    mesh("Blocks", "block", V, F);
+    box("Plinth", "base", [0, -0.05, 0], [COLS * CELL + 0.1, 0.1, DEPTH + 0.1]);
+    box("Cap", "base", [0, ROWS * CELL + 0.04, 0], [COLS * CELL + 0.1, 0.08, DEPTH + 0.1]);
+    finish({ block: { color: "#d8d2c6", roughness: 0.95 }, base: { color: "#8f8a80", roughness: 0.9 } }, "Breeze-block screen");
+    console.log("Breeze-block screen: " + COLS + " x " + ROWS + " blocks of " + (CELL * 100) + " cm, " + PATTERN + " openings.");
+  }
+
+  function pergola() {
+    /* Pergola or open pavilion: posts, two beam directions and slats, one mesh. ROOF = "slats" or "none".
+       Add an ELEV greater than 0 to lift it onto a plinth. */
+    const BAYS_X = 3, BAYS_Z = 2, BAY = 2.6, POST = 0.22, HEIGHT = 2.8, BEAM = 0.2, SLATS = 22, SLAT_W = 0.06, ROOF = "slats", ELEV = 0.15, BENCH = true;
+    const V = [], F = [], W = BAYS_X * BAY, D = BAYS_Z * BAY, y0 = ELEV;
+    box("Plinth", "stone", [0, ELEV / 2, 0], [W + 1, ELEV, D + 1]);
+    for (let i = 0; i <= BAYS_X; i++) for (let j = 0; j <= BAYS_Z; j++) {
+      const x = -W / 2 + i * BAY, z = -D / 2 + j * BAY;
+      mbeam(V, F, [x, y0, z], [x, y0 + HEIGHT, z], POST, POST, [1, 0, 0]);
+    }
+    for (let j = 0; j <= BAYS_Z; j++) mbeam(V, F, [-W / 2 - 0.4, y0 + HEIGHT + BEAM / 2, -D / 2 + j * BAY], [W / 2 + 0.4, y0 + HEIGHT + BEAM / 2, -D / 2 + j * BAY], BEAM * 0.7, BEAM, [0, 1, 0]);
+    for (let i = 0; i <= BAYS_X; i++) mbeam(V, F, [-W / 2 + i * BAY, y0 + HEIGHT + BEAM * 1.4, -D / 2 - 0.4], [-W / 2 + i * BAY, y0 + HEIGHT + BEAM * 1.4, D / 2 + 0.4], BEAM * 0.6, BEAM * 0.8, [0, 1, 0]);
+    if (ROOF === "slats") for (let k = 0; k < SLATS; k++) { const x = -W / 2 - 0.4 + (W + 0.8) * (k + 0.5) / SLATS; mbeam(V, F, [x, y0 + HEIGHT + BEAM * 2.1, -D / 2 - 0.5], [x, y0 + HEIGHT + BEAM * 2.1, D / 2 + 0.5], SLAT_W, 0.05, [0, 1, 0]); }
+    mesh("Frame", "timber", V, F);
+    if (BENCH) { box("Bench seat", "timber", [0, y0 + 0.45, D / 2 - 0.35], [W - 0.6, 0.06, 0.4]); [-1, 1].forEach((s, i) => box("Bench leg " + (i + 1), "timber", [s * (W / 2 - 0.5), y0 + 0.22, D / 2 - 0.35], [0.08, 0.44, 0.36])); }
+    finish({ timber: { color: "#9a6b45", roughness: 0.6 }, stone: { color: "#b7b2a8", roughness: 0.9 } }, "Pergola");
+    console.log("Pergola " + W.toFixed(1) + " x " + D.toFixed(1) + " m, " + HEIGHT + " m to the beams.");
+  }
+
+  function terrain() {
+    /* Terrain as ONE mesh: a seeded height field (layered value noise) with a raised island falloff and a water plane.
+       Change SEED for another landscape. Size is metres. */
+    const SEED = 7, SIZE = 120, GRID = 72, HEIGHT = 26, ROUGH = 0.45, SCALE = 3.2, ISLAND = true, WATER = 1.6, RIDGES = 0.35;
+    reseed(SEED);
+    const V = [], F = [], n = GRID + 1, hs = [];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const u = i / GRID, v = j / GRID;
+      let h = 0, amp = 1, f = SCALE, tot = 0;
+      for (let o = 0; o < 5; o++) { const q = noise2(u * f + 11.3, v * f + 5.7); h += (RIDGES ? (1 - RIDGES) * q + RIDGES * (1 - Math.abs(2 * q - 1)) : q) * amp; tot += amp; amp *= ROUGH; f *= 2.05; }
+      h /= tot;
+      if (ISLAND) { const d = Math.hypot(u - 0.5, v - 0.5) * 2; h *= Math.max(0, 1 - Math.pow(d, 2.2)); }
+      hs.push(h);
+      V.push((u - 0.5) * SIZE, h * HEIGHT, (v - 0.5) * SIZE);
+    }
+    for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) { const a = j * n + i; F.push(4, a, a + n, a + n + 1, a + 1); }
+    /* faces must point up: check one and flip all if not */
+    const nrm = cross(sub([V[3 * (n)], V[3 * n + 1], V[3 * n + 2]], [V[0], V[1], V[2]]), sub([V[3], V[4], V[5]], [V[0], V[1], V[2]]));
+    if (nrm[1] < 0) for (let i = 0; i < F.length; i += 5) { const t = F[i + 2]; F[i + 2] = F[i + 4]; F[i + 4] = t; }
+    mesh("Land", "land", V, F, false);
+    box("Water", "water", [0, WATER - 0.05, 0], [SIZE * 1.02, 0.1, SIZE * 1.02]);
+    const top = Math.max(...hs) * HEIGHT;
+    finish({ land: { color: "#6f8a4f", roughness: 0.95 }, water: { color: "#3f7f9a", roughness: 0.1, metalness: 0.2 } }, "Terrain");
+    console.log("Terrain: " + SIZE + " m square, " + (n * n) + " vertices, highest point " + top.toFixed(1) + " m, water at " + WATER + " m. Seed " + SEED + ".");
+  }
+
+  function compound() {
+    /* Walled residential compound: perimeter wall with pillars, sliding gate, main house with veranda and
+       flat roof, gatehouse, water tank on a stand, generator house, paved drive and trees. Gate faces +Z. */
+    const LOT_W = 26, LOT_D = 32, WALL_H = 2.6, HOUSE_W = 14, HOUSE_D = 9, HOUSE_H = 3.4, FLOORS = 1, GATE_W = 4.2, SEED = 5;
+    reseed(SEED);
+    const hw = LOT_W / 2, hd = LOT_D / 2, T = 0.25;
+    box("Ground", "ground", [0, -0.05, 0], [LOT_W + 8, 0.1, LOT_D + 8]);
+    box("Wall back", "wall", [0, WALL_H / 2, -hd], [LOT_W, WALL_H, T]);
+    [-1, 1].forEach((s, i) => box("Wall side " + (i + 1), "wall", [s * hw, WALL_H / 2, 0], [T, WALL_H, LOT_D]));
+    const segW = (GATE_W > 0) ? (LOT_W - GATE_W) / 2 : LOT_W;
+    [-1, 1].forEach((s, i) => box("Wall front " + (i + 1), "wall", [s * (GATE_W / 2 + segW / 2), WALL_H / 2, hd], [segW, WALL_H, T]));
+    for (let k = 0; k <= 8; k++) { const x = -hw + LOT_W * k / 8; box("Pillar back " + k, "pillar", [x, WALL_H / 2 + 0.15, -hd], [0.45, WALL_H + 0.3, 0.45]); }
+    for (let k = 1; k < 8; k++) { const z = -hd + LOT_D * k / 8; [-1, 1].forEach((s, i) => box("Pillar side " + k + "." + (i + 1), "pillar", [s * hw, WALL_H / 2 + 0.15, z], [0.45, WALL_H + 0.3, 0.45])); }
+    [-1, 1].forEach((s, i) => { box("Gate pillar " + (i + 1), "pillar", [s * (GATE_W / 2 + 0.3), 1.6, hd], [0.6, 3.2, 0.6]); box("Gate pillar cap " + (i + 1), "trim", [s * (GATE_W / 2 + 0.3), 3.3, hd], [0.75, 0.15, 0.75]); });
+    box("Gate left", "gate", [-GATE_W / 4, 1.1, hd], [GATE_W / 2 - 0.05, 2.0, 0.08]);
+    box("Gate right", "gate", [GATE_W / 4, 1.1, hd], [GATE_W / 2 - 0.05, 2.0, 0.08]);
+    for (let k = 1; k < 10; k++) box("Gate bar " + k, "gate", [-GATE_W / 2 + GATE_W * k / 10, 1.1, hd + 0.05], [0.03, 1.9, 0.03]);
+    box("Drive", "paving", [0, 0.01, hd / 2 - 1], [GATE_W - 0.6, 0.04, hd + 2]);
+    box("Forecourt", "paving", [0, 0.01, -2], [HOUSE_W * 0.7, 0.04, 6]);
+    const hz = -hd + HOUSE_D / 2 + 4, H = FLOORS * HOUSE_H;
+    box("House", "house", [0, H / 2, hz], [HOUSE_W, H, HOUSE_D]);
+    box("House roof slab", "trim", [0, H + 0.1, hz], [HOUSE_W + 0.5, 0.2, HOUSE_D + 0.5]);
+    box("Parapet", "trim", [0, H + 0.45, hz], [HOUSE_W + 0.4, 0.5, HOUSE_D + 0.4]);
+    box("Veranda slab", "trim", [0, 0.1, hz + HOUSE_D / 2 + 1.1], [HOUSE_W - 2, 0.2, 2.2]);
+    box("Veranda roof", "trim", [0, HOUSE_H - 0.2, hz + HOUSE_D / 2 + 1.1], [HOUSE_W - 1.5, 0.2, 2.6]);
+    for (let k = 0; k < 6; k++) cyl("Veranda column " + (k + 1), "trim", [-HOUSE_W / 2 + 1.5 + (HOUSE_W - 3) * k / 5, 0.2, hz + HOUSE_D / 2 + 2.1], [-HOUSE_W / 2 + 1.5 + (HOUSE_W - 3) * k / 5, HOUSE_H - 0.3, hz + HOUSE_D / 2 + 2.1], 0.13, 0.13);
+    for (let f = 0; f < FLOORS; f++) for (let k = 0; k < 5; k++) box("Window " + (f + 1) + "." + (k + 1), "glass", [-HOUSE_W / 2 + 1.6 + (HOUSE_W - 3.2) * k / 4, f * HOUSE_H + 1.7, hz + HOUSE_D / 2 + 0.02], [1.3, 1.2, 0.06]);
+    box("Front door", "door", [0, 1.1, hz + HOUSE_D / 2 + 0.03], [1.2, 2.2, 0.08]);
+    box("Gatehouse", "house", [hw - 4, 1.4, hd - 4], [5, 2.8, 3.6]);
+    box("Gatehouse roof", "trim", [hw - 4, 2.9, hd - 4], [5.4, 0.2, 4]);
+    box("Gatehouse door", "door", [hw - 4, 1.0, hd - 2.17], [0.9, 2.0, 0.06]);
+    box("Generator house", "house", [-hw + 2.2, 1.0, -hd + 3], [3, 2, 2.4]);
+    box("Generator roof", "trim", [-hw + 2.2, 2.1, -hd + 3], [3.3, 0.15, 2.7]);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b], i) => cyl("Tank leg " + (i + 1), "steel", [-hw + 2.2 + a * 0.6, 0, -hd + 8 + b * 0.6], [-hw + 2.2 + a * 0.6, 2.4, -hd + 8 + b * 0.6], 0.05, 0.05));
+    cyl("Water tank", "tank", [-hw + 2.2, 2.4, -hd + 8], [-hw + 2.2, 3.9, -hd + 8], 0.95, 0.85);
+    for (let k = 0; k < 6; k++) {
+      const x = rnd(-hw + 2, hw - 2), z = rnd(-hd + 3, hd - 5);
+      if (Math.abs(x) < HOUSE_W / 2 + 1 && z > hz - HOUSE_D / 2 - 1 && z < hz + HOUSE_D / 2 + 3) continue;
+      const t = rnd(0.85, 1.3);
+      cyl("Tree trunk " + (k + 1), "trunk", [x, 0, z], [x, 2.2 * t, z], 0.14 * t, 0.1 * t);
+      blob("Tree crown " + (k + 1), "leaves", [x, 3.4 * t, z], [1.5 * t, 1.3 * t, 1.5 * t]);
+    }
+    finish({ ground: { color: "#a58f6a", roughness: 1 }, wall: { color: "#ddd5c4", roughness: 0.95 }, pillar: { color: "#c9bfa9", roughness: 0.9 }, trim: { color: "#f3efe6", roughness: 0.7 },
+      gate: { color: "#1f2a33", roughness: 0.5, metalness: 0.7 }, paving: { color: "#8b8a86", roughness: 0.9 }, house: { color: "#efe3cc", roughness: 0.9 }, glass: { color: "#34424d", roughness: 0.05, metalness: 0.5 },
+      door: { color: "#5b3a29", roughness: 0.5 }, steel: { color: "#444a50", roughness: 0.5, metalness: 0.8 }, tank: { color: "#1d4f91", roughness: 0.5 }, trunk: { color: "#5e4632", roughness: 0.9 }, leaves: { color: "#3f7d3c", roughness: 0.85 } }, "Compound");
+    console.log("Compound " + LOT_W + " x " + LOT_D + " m, gate " + GATE_W + " m on the +Z side.");
+  }
+
+  function village() {
+    /* Village of round huts with thatched cone roofs, a granary on stilts, a central tree, and a post fence.
+       Seeded: the same SEED gives the same layout. */
+    const SEED = 21, HUTS = 9, RADIUS = 11, HUT_R_MIN = 1.5, HUT_R_MAX = 2.2, WALL_H = 1.9, FENCE_POSTS = 48, SIDES = 14;
+    reseed(SEED);
+    lowpoly(SIDES);
+    cyl("Ground", "ground", [0, -0.1, 0], [0, 0, 0], RADIUS + 4, RADIUS + 4);
+    const placed = [[0, 0, 2.4]];
+    for (let i = 0; i < HUTS; i++) {
+      let p = null;
+      for (let t = 0; t < 60 && !p; t++) {
+        const a = rnd(0, Math.PI * 2), r = Math.sqrt(rand()) * (RADIUS - 2.5), x = Math.cos(a) * r, z = Math.sin(a) * r, hr = rnd(HUT_R_MIN, HUT_R_MAX);
+        if (placed.every(q => Math.hypot(q[0] - x, q[1] - z) > q[2] + hr + 0.9)) p = [x, z, hr];
+      }
+      if (!p) continue;
+      placed.push(p);
+      const [x, z, r] = p, face = Math.atan2(-x, -z);
+      cyl("Hut wall " + (i + 1), "mud", [x, 0, z], [x, WALL_H, z], r, r);
+      cyl("Thatch " + (i + 1), "thatch", [x, WALL_H, z], [x, WALL_H + r * 0.95 + 0.6, z], r + 0.5, 0.04);
+      cyl("Thatch eave " + (i + 1), "thatch", [x, WALL_H - 0.15, z], [x, WALL_H + 0.05, z], r + 0.5, r + 0.5);
+      box("Hut door " + (i + 1), "door", [x + Math.sin(face) * (r - 0.02), 0.8, z + Math.cos(face) * (r - 0.02)], [0.7, 1.6, 0.08], [0, face, 0]);
+    }
+    const gx = RADIUS * 0.55, gz = -RADIUS * 0.35;
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b], i) => cyl("Granary stilt " + (i + 1), "wood", [gx + a * 0.6, 0, gz + b * 0.6], [gx + a * 0.6, 0.9, gz + b * 0.6], 0.07, 0.07));
+    cyl("Granary", "mud", [gx, 0.9, gz], [gx, 2.3, gz], 1.0, 1.0);
+    cyl("Granary roof", "thatch", [gx, 2.3, gz], [gx, 3.3, gz], 1.3, 0.04);
+    cyl("Tree trunk", "wood", [0, 0, 0], [0, 3.4, 0], 0.4, 0.28);
+    blob("Tree crown", "leaves", [0, 4.8, 0], [3, 1.9, 3]);
+    lowpoly(0);
+    for (let k = 0; k < FENCE_POSTS; k++) { const a = Math.PI * 2 * k / FENCE_POSTS, x = Math.cos(a) * RADIUS, z = Math.sin(a) * RADIUS; if (k % 12 === 3) continue; cyl("Fence post " + (k + 1), "wood", [x, 0, z], [x, 1.2 + (k % 3) * 0.08, z], 0.06, 0.05); }
+    finish({ ground: { color: "#a67f56", roughness: 1 }, mud: { color: "#b5855a", roughness: 0.95 }, thatch: { color: "#c9a85b", roughness: 1 }, door: { color: "#4a3425", roughness: 0.8 },
+      wood: { color: "#6b4a32", roughness: 0.9 }, leaves: { color: "#4a7c3a", roughness: 0.85 } }, "Village");
+    console.log("Village: " + (placed.length - 1) + " huts placed (seed " + SEED + ").");
+  }
+
+  function cityBlock() {
+    /* City blocks: a grid of lots with roads, pavements, seeded buildings (height, footprint, setback), floor lines,
+       rooftop plant, street lamps and trees. Floor lines and plant are merged into a single mesh. */
+    const SEED = 3, BLOCKS_X = 3, BLOCKS_Z = 3, LOT = 22, ROAD = 9, MAX_FLOORS = 22, FLOOR_H = 3.4, LAMP_EVERY = 11;
+    reseed(SEED);
+    const pitch = LOT + ROAD, W = BLOCKS_X * pitch + ROAD, D = BLOCKS_Z * pitch + ROAD, FV = [], FF = [];
+    box("Roads", "road", [0, -0.12, 0], [W, 0.1, D]);
+    for (let i = 0; i < BLOCKS_X; i++) for (let j = 0; j < BLOCKS_Z; j++) {
+      const cx = (i - (BLOCKS_X - 1) / 2) * pitch, cz = (j - (BLOCKS_Z - 1) / 2) * pitch;
+      box("Pavement " + (i + 1) + "." + (j + 1), "pave", [cx, -0.04, cz], [LOT + 3, 0.16, LOT + 3]);
+      const parts = rand() > 0.55 ? 2 : 1;
+      for (let p = 0; p < parts; p++) {
+        const w = parts === 1 ? rnd(LOT * 0.62, LOT * 0.9) : rnd(LOT * 0.38, LOT * 0.5), d = rnd(LOT * 0.55, LOT * 0.9);
+        const ox = parts === 1 ? rnd(-1.5, 1.5) : (p ? 1 : -1) * LOT * 0.26, oz = rnd(-1.5, 1.5);
+        const fl = Math.max(3, Math.round(Math.pow(rand(), 1.6) * MAX_FLOORS + 3)), h = fl * FLOOR_H, glass = rand() > 0.5;
+        const name = "Building " + (i + 1) + "." + (j + 1) + (parts > 1 ? String.fromCharCode(97 + p) : "");
+        const tiers = h > 40 && rand() > 0.4 ? 2 : 1, h1 = tiers === 2 ? h * 0.65 : h;
+        box(name, glass ? "glass" : "masonry", [cx + ox, h1 / 2, cz + oz], [w, h1, d]);
+        if (tiers === 2) box(name + " upper", glass ? "glass" : "masonry", [cx + ox, h1 + (h - h1) / 2, cz + oz], [w * 0.68, h - h1, d * 0.68]);
+        for (let f = 1; f < Math.min(fl, 30); f++) mbox(FV, FF, [cx + ox, f * FLOOR_H, cz + oz], [w + 0.05, 0.1, d + 0.05]);
+        mbox(FV, FF, [cx + ox + rnd(-w / 4, w / 4), h + 0.6, cz + oz + rnd(-d / 4, d / 4)], [rnd(1.5, 3), 1.2, rnd(1.5, 3)]);
+      }
+      for (let t = 0; t < 3; t++) { const a = rnd(0, 6.28), r = LOT / 2 + 1.4, x = cx + Math.cos(a) * r * (rand() > 0.5 ? 1 : 0.2), z = cz + Math.sin(a) * r; cyl("Tree trunk " + (i + 1) + "." + (j + 1) + "." + (t + 1), "trunk", [x, 0, z], [x, 2.2, z], 0.12, 0.09); blob("Tree crown " + (i + 1) + "." + (j + 1) + "." + (t + 1), "leaves", [x, 3.2, z], [1.2, 1.1, 1.2]); }
+    }
+    mesh("Floor lines and rooftop plant", "trim", FV, FF);
+    for (let i = 0; i < BLOCKS_X; i++) for (let k = -1; k <= 1; k += 2) { const x = (i - (BLOCKS_X - 1) / 2) * pitch; for (let z = -D / 2 + 3; z < D / 2; z += LAMP_EVERY) { cyl("Lamp " + (i + 1) + "." + (z | 0), "lamp", [x + k * (LOT / 2 + 3.5), 0, z], [x + k * (LOT / 2 + 3.5), 5.5, z], 0.07, 0.05); } }
+    finish({ road: { color: "#2b2c30", roughness: 0.9 }, pave: { color: "#9c9a94", roughness: 0.9 }, masonry: { color: "#b8a894", roughness: 0.9 }, glass: { color: "#4f7088", roughness: 0.1, metalness: 0.6 },
+      trim: { color: "#d9d6cf", roughness: 0.8 }, trunk: { color: "#5e4632", roughness: 0.9 }, leaves: { color: "#3f7d3c", roughness: 0.85 }, lamp: { color: "#2c2f33", roughness: 0.5, metalness: 0.8 } }, "City block");
+    console.log("City block: " + BLOCKS_X + " x " + BLOCKS_Z + " blocks, seed " + SEED + ", " + (W | 0) + " x " + (D | 0) + " m.");
+  }
+
+  function diningSet() {
+    /* Dining table with chairs, one mesh per kind of part. SEATS per long side; the table grows to fit.
+       SHAPE "rect" or "round". Metres, floor at y = 0. */
+    const SHAPE = "rect", SEATS = 3, SEAT_GAP = 0.62, WIDTH = 1.0, HEIGHT = 0.76, TOP_T = 0.045, LEG = 0.07, CHAIR_H = 0.46, BACK_H = 0.88, ROUND_R = 0.8;
+    const V = [], F = [], C = [], CF = [];
+    const L = SHAPE === "round" ? ROUND_R * 2 : SEATS * SEAT_GAP + 0.3;
+    if (SHAPE === "round") cyl("Table top", "wood", [0, HEIGHT - TOP_T / 2, 0], [0, HEIGHT + TOP_T / 2, 0], ROUND_R, ROUND_R);
+    else mbox(V, F, [0, HEIGHT - TOP_T / 2, 0], [L, TOP_T, WIDTH]);
+    if (SHAPE === "round") { cyl("Pedestal", "wood", [0, 0, 0], [0, HEIGHT - TOP_T, 0], 0.09, 0.09); cyl("Foot", "wood", [0, 0, 0], [0, 0.04, 0], 0.4, 0.4); }
+    else [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => mbeam(V, F, [a * (L / 2 - 0.1), 0, b * (WIDTH / 2 - 0.1)], [a * (L / 2 - 0.1), HEIGHT - TOP_T, b * (WIDTH / 2 - 0.1)], LEG, LEG, [1, 0, 0]));
+    mesh("Table", "wood", V, F);
+    function chair(x, z, face) {
+      const a = [], b = [], ca = Math.cos(face), sa = Math.sin(face);
+      const P = (lx, ly, lz) => [x + lx * ca + lz * sa, ly, z - lx * sa + lz * ca];
+      mbox(a, b, P(0, CHAIR_H, 0), [0.42, 0.04, 0.42], face);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([i, j]) => mbeam(a, b, P(i * 0.18, 0, j * 0.18), P(i * 0.18, CHAIR_H, j * 0.18), 0.04, 0.04, [1, 0, 0]));
+      mbox(a, b, P(0, (CHAIR_H + BACK_H) / 2 + 0.05, -0.2), [0.4, BACK_H - CHAIR_H - 0.02, 0.035], face);
+      const n = C.length / 3; for (let i = 0; i < a.length; i++) C.push(a[i]); b.forEach((q, i) => CF.push(i === 0 || false ? q : q));
+      /* faces refer to local indexes: shift them */
+      let i = CF.length - b.length; while (i < CF.length) { const k = CF[i]; for (let j = 1; j <= k; j++) CF[i + j] += n; i += k + 1; }
+    }
+    if (SHAPE === "round") { const N = SEATS * 2; for (let k = 0; k < N; k++) { const t = 2 * Math.PI * k / N, r = ROUND_R + 0.28; chair(Math.sin(t) * r, Math.cos(t) * r, Math.atan2(-Math.sin(t), -Math.cos(t))); } }
+    else for (let k = 0; k < SEATS; k++) { const x = (k - (SEATS - 1) / 2) * SEAT_GAP; chair(x, WIDTH / 2 + 0.28, Math.PI); chair(x, -WIDTH / 2 - 0.28, 0); }
+    mesh("Chairs", "chair", C, CF);
+    finish({ wood: { color: "#8a5a38", roughness: 0.55 }, chair: { color: "#d9cfbf", roughness: 0.7 } }, "Dining set");
+    console.log("Dining set: " + (SHAPE === "round" ? SEATS * 2 : SEATS * 2) + " chairs, " + SHAPE + " table.");
+  }
+
+  function livingSet() {
+    /* Living room set: sofa (3 seats), armchair, coffee table, rug, floor lamp and TV unit. Facing +Z. One mesh per material. */
+    const SEATS = 3, SOFA_W = 2.3, FABRIC = "#4b5e6d", RUG = "#c9b79c", ACCENT = "#d9822b";
+    const S = [], SF = [], W = [], WF = [], M = [], MF = [];
+    mbox(S, SF, [0, 0.22, 0], [SOFA_W, 0.34, 0.95]);
+    for (let i = 0; i < SEATS; i++) mbox(S, SF, [(i - (SEATS - 1) / 2) * (SOFA_W - 0.4) / SEATS, 0.46, 0.07], [(SOFA_W - 0.4) / SEATS - 0.02, 0.16, 0.8]);
+    mbox(S, SF, [0, 0.62, -0.38], [SOFA_W, 0.62, 0.18]);
+    [-1, 1].forEach(s => mbox(S, SF, [s * (SOFA_W / 2 - 0.1), 0.45, 0.02], [0.2, 0.5, 0.95]));
+    mbox(S, SF, [1.8, 0.2, 1.1], [0.8, 0.32, 0.8], -0.5);
+    mbox(S, SF, [1.8, 0.4, 1.0], [0.62, 0.14, 0.62], -0.5);
+    mbox(S, SF, [1.75, 0.65, 0.78], [0.62, 0.55, 0.15], -0.5);
+    mesh("Seating", "fabric", S, SF);
+    mbox(W, WF, [0, 0.19, 1.25], [1.1, 0.04, 0.6]);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => mbeam(W, WF, [a * 0.5, 0, 1.25 + b * 0.25], [a * 0.5, 0.19, 1.25 + b * 0.25], 0.05, 0.05, [1, 0, 0]));
+    mbox(W, WF, [0, 0.25, 3.4], [1.6, 0.5, 0.4]);
+    mbox(W, WF, [0, 1.0, 3.55], [1.25, 0.7, 0.05]);
+    mesh("Wood and screen", "wood", W, WF);
+    box("Rug", "rug", [0, 0.008, 1.2], [2.8, 0.016, 2.0]);
+    cyl("Lamp base", "metal", [-1.6, 0, 0.3], [-1.6, 0.03, 0.3], 0.14, 0.14);
+    cyl("Lamp pole", "metal", [-1.6, 0, 0.3], [-1.6, 1.5, 0.3], 0.015, 0.015);
+    cyl("Lamp shade", "shade", [-1.6, 1.35, 0.3], [-1.6, 1.7, 0.3], 0.24, 0.15);
+    finish({ fabric: { color: FABRIC, roughness: 0.95 }, wood: { color: "#6b4a32", roughness: 0.5 }, rug: { color: RUG, roughness: 1 }, metal: { color: "#2b2b2d", roughness: 0.4, metalness: 0.8 }, shade: { color: ACCENT, roughness: 0.8 } }, "Living set");
+    console.log("Living set: " + SEATS + "-seat sofa, armchair, coffee table, rug, lamp, TV unit.");
+  }
+
+  function dollyTrack() {
+    /* Camera dolly track with a dolly and a tripod head, for planning a move.
+       SHAPE "straight" or "curve". The camera position of the dolly at each T is printed so you can place the
+       scene camera. Works along Z (straight) or around an arc about the origin (curve). */
+    const SHAPE = "curve", LENGTH = 8, RADIUS = 5, ARC_DEG = 90, GAUGE = 0.75, CAM_HEIGHT = 1.5, T = [0, 0.5, 1];
+    const V = [], F = [], pts = [], N = 24;
+    for (let i = 0; i <= N; i++) {
+      const u = i / N;
+      if (SHAPE === "straight") pts.push({ p: [0, 0, (u - 0.5) * LENGTH], t: [0, 0, 1] });
+      else { const a = (u - 0.5) * ARC_DEG * Math.PI / 180; pts.push({ p: [Math.sin(a) * RADIUS, 0, Math.cos(a) * RADIUS - RADIUS], t: [Math.cos(a), 0, -Math.sin(a)] }); }
+    }
+    function at(u) { const f = Math.min(N - 1e-6, u * N), i = Math.floor(f); const A = pts[i], B = pts[i + 1], k = f - i; return { p: lerp(A.p, B.p, k), t: unit(lerp(A.t, B.t, k)) }; }
+    pts.forEach((q, i) => { if (i === pts.length - 1) return; const r = pts[i + 1]; [-1, 1].forEach(s => { const side = (d) => [d.t[2], 0, -d.t[0]]; const a = add(q.p, mul(side(q), s * GAUGE / 2)), b = add(r.p, mul(side(r), s * GAUGE / 2)); mbeam(V, F, add(a, [0, 0.03, 0]), add(b, [0, 0.03, 0]), 0.05, 0.05, [0, 1, 0]); }); });
+    for (let i = 0; i < pts.length; i += 2) { const q = pts[i], s = [q.t[2], 0, -q.t[0]]; mbeam(V, F, add(q.p, mul(s, -GAUGE / 2 - 0.05)), add(q.p, mul(s, GAUGE / 2 + 0.05)), 0.1, 0.03, [0, 1, 0]); }
+    mesh("Track", "track", V, F);
+    const d = at(0.5), d1 = d.p, ang = Math.atan2(d.t[0], d.t[2]);
+    box("Dolly deck", "dolly", add(d1, [0, 0.18, 0]), [0.9, 0.08, 0.7], [0, ang, 0]);
+    [-1, 1].forEach((s, i) => [-1, 1].forEach((u, j) => cyl("Wheel " + (i * 2 + j + 1), "rubber", add(d1, add(mul(d.t, u * 0.3), mul([d.t[2], 0, -d.t[0]], s * GAUGE / 2 - s * 0.03))), add(d1, add(mul(d.t, u * 0.3), mul([d.t[2], 0, -d.t[0]], s * GAUGE / 2 + s * 0.03))), 0.1, 0.1)));
+    cyl("Column", "dolly", add(d1, [0, 0.22, 0]), add(d1, [0, CAM_HEIGHT - 0.1, 0]), 0.04, 0.04);
+    box("Head", "dolly", add(d1, [0, CAM_HEIGHT, 0]), [0.14, 0.08, 0.2], [0, ang, 0]);
+    box("Camera body", "camera", add(d1, add([0, CAM_HEIGHT + 0.14, 0], mul(d.t, 0.02))), [0.12, 0.14, 0.2], [0, ang, 0]);
+    [0, 0.5, 1].filter(x => T.indexOf(x) >= 0 || true).forEach(u => { const w = at(u); console.log("T " + u + ": camera at [" + w.p[0].toFixed(2) + ", " + CAM_HEIGHT + ", " + w.p[2].toFixed(2) + "], track direction [" + w.t[0].toFixed(2) + ", " + w.t[2].toFixed(2) + "]"); });
+    finish({ track: { color: "#4a4d52", roughness: 0.5, metalness: 0.8 }, dolly: { color: "#2e3237", roughness: 0.6, metalness: 0.5 }, rubber: { color: "#151515", roughness: 0.9 }, camera: { color: "#a8abb0", roughness: 0.4, metalness: 0.6 } }, "Dolly track");
+  }
+
+  function lightKit() {
+    /* Three-point lighting kit for a subject at the origin, as stands, heads, flags and a bounce card.
+       It is a planning layout: it places light stands and prints each stand's position and aim so the lights
+       in the Lighting panel can be matched to it. Angles are degrees from the camera axis (camera on +Z). */
+    const KEY_ANGLE = 40, KEY_HEIGHT = 2.4, KEY_DIST = 3, FILL_ANGLE = -50, FILL_HEIGHT = 1.6, FILL_DIST = 3.6, RIM_ANGLE = 150, RIM_HEIGHT = 2.6, RIM_DIST = 3, BOUNCE = true, FLAG = true;
+    box("Floor", "floor", [0, -0.02, 0], [8, 0.04, 8]);
+    cyl("Subject mark", "tape", [0, 0, 0], [0, 0.01, 0], 0.18, 0.18);
+    function head(name, ang, h, dist, colour) {
+      const a = ang * Math.PI / 180, x = Math.sin(a) * dist, z = Math.cos(a) * dist, d = [-x, h - 1.5, -z];
+      for (let k = 0; k < 3; k++) { const b = k * 2.094 + 0.4; cyl(name + " leg " + (k + 1), "stand", [x + Math.cos(b) * 0.4, 0, z + Math.sin(b) * 0.4], [x, h - 0.05, z], 0.012, 0.012); }
+      cyl(name + " pole", "stand", [x, 0.2, z], [x, h, z], 0.02, 0.02);
+      box(name + " head", colour, [x, h + 0.12, z], [0.5, 0.35, 0.18], [0, Math.atan2(-x, -z), 0]);
+      console.log(name + ": at [" + x.toFixed(2) + ", " + (h + 0.12).toFixed(2) + ", " + z.toFixed(2) + "], aim at the subject (0, 1.5, 0), " + len([x, h - 1.5, z]).toFixed(2) + " m away.");
+      return [x, z];
+    }
+    const k = head("Key", KEY_ANGLE, KEY_HEIGHT, KEY_DIST, "key"), f = head("Fill", FILL_ANGLE, FILL_HEIGHT, FILL_DIST, "fill"), r = head("Rim", RIM_ANGLE, RIM_HEIGHT, RIM_DIST, "rim");
+    if (BOUNCE) { const x = -f[0] * 0.5, z = -0.4; box("Bounce card", "card", [x, 0.8, z], [1.1, 1.6, 0.03], [0, Math.atan2(x, 1), 0]); }
+    if (FLAG) { box("Flag", "flag", [r[0] * 0.45 + 0.4, 1.9, r[1] * 0.45], [0.8, 1.0, 0.03], [0, Math.atan2(r[0], r[1]) + 1.2, 0]); }
+    finish({ floor: { color: "#3a3b3e", roughness: 0.9 }, tape: { color: "#e8d43a", roughness: 0.8 }, stand: { color: "#222427", roughness: 0.5, metalness: 0.7 }, key: { color: "#f4efe0", roughness: 0.4 }, fill: { color: "#bcd3e8", roughness: 0.4 }, rim: { color: "#e8b890", roughness: 0.4 }, card: { color: "#f2f2f0", roughness: 0.9 }, flag: { color: "#101010", roughness: 1 } }, "Light kit");
   }
 
   /* Stylized low-poly character kit, pasted into the "Stylized" presets.
@@ -1713,6 +2335,24 @@
 
     P("head", "Character: head planes", "Cranium, brow, sockets, cheekbones, nose wedge, jaw and ears.", headPlanes),
     P("hand", "Character: hand blockout", "Palm, three phalanges per finger, knuckles, thumb.", handBlockout),
+    P("arch-room", "Architecture: room shell", "Four walls cut around a door and windows, floor slab, ceiling and skirting.", roomShell),
+    P("arch-house", "Architecture: gable house", "Walls, gable roof, chimney, windows, door and step. Pitch and size are settings.", gableHouse),
+    P("arch-colonnade", "Architecture: arcade and colonnade", "Columns, arches as one mesh, entablature and steps.", colonnade),
+    P("arch-rotunda", "Architecture: rotunda", "Drum, ring of columns, dome shell with an oculus.", rotunda),
+    P("arch-stairs", "Architecture: stair flights", "Straight, L or U stairs with treads, stringers, rail and balusters.", stairFlights),
+    P("arch-bridge", "Architecture: truss bridge", "Warren truss as one mesh, deck and abutments.", trussBridge),
+    P("arch-tower", "Architecture: twisting tower", "Stacked rotated floor plates, glazing, core and podium.", twistTower),
+    P("arch-brick", "Architecture: brick wall", "Every brick modelled in one mesh: running, stack or flemish bond.", brickWall),
+    P("arch-breeze", "Architecture: breeze-block screen", "Square blocks with round or diamond openings, in one mesh.", breezeBlock),
+    P("arch-pergola", "Architecture: pergola", "Posts, beams, slats and a bench on a plinth.", pergola),
+    P("arch-compound", "Architecture: walled compound", "Perimeter wall, gate, house with veranda, gatehouse, water tank, trees.", compound),
+    P("arch-village", "Environment: round-hut village", "Seeded huts with thatched cones, granary on stilts, central tree, post fence.", village),
+    P("arch-city", "Architecture: city blocks", "Roads, pavements, seeded buildings, floor lines, lamps and trees.", cityBlock),
+    P("env-terrain", "Environment: terrain", "Seeded height-field landscape as one mesh, with water.", terrain),
+    P("int-dining", "Interior: dining set", "Table and chairs, rectangular or round.", diningSet),
+    P("int-living", "Interior: living room set", "Sofa, armchair, coffee table, rug, lamp and TV unit.", livingSet),
+    P("film-dolly", "Film: dolly track", "Straight or curved track with dolly; prints the camera position at each point of the move.", dollyTrack),
+    P("film-lights", "Film: three-point light kit", "Key, fill and rim stands with bounce and flag; prints each stand's position.", lightKit),
     P("lookdev", "Look dev: stage and shader balls", "Floor, wall, sweep, plinths, rough, gloss and metal balls.", lookdevStage),
     P("scatter", "Environment: trees and rocks", "Seeded scatter of low-poly trees and rocks.", scatter),
     P("stairs", "Architecture: spiral staircase", "Steps, column and balusters around a centre.", stairs),
