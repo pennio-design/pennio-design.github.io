@@ -1108,7 +1108,7 @@
        Everything is in fractions of the height (h) or of the head (Hh). */
     function castMesh(L, X) {
       const h = L.height, Hh = h / L.heads, fem = L.body === "female";
-      const HS = L.headScale || 1, JAW = L.jaw || 1, AP = (L.apose || 40) * Math.PI / 180;
+      const HS = L.headScale || 1, JAW = L.jaw || 1, AP = (L.apose || 40) * Math.PI / 180, AL = L.armLen || 1;
       const B = newMesh();
       const N = 24, TAU = Math.PI * 2;
       const cr = (p0, p1, p2, p3, t) => .5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
@@ -1188,21 +1188,24 @@
       function buildArm(loop, side) {
         const mir = p => side < 0 ? [-p[0], p[1], p[2]] : p;
         const rings = [roundRing([xs + .014 * h, yc - .005 * h, 0], AP + (Math.PI / 2 - AP) * .55, .039 * h, .037 * h)];
-        AR.forEach(([s, a, b]) => rings.push(roundRing(add3(P0, mul3(d, s * h)), AP, a * h, b * h)));
-        AH.forEach(([s, T, W]) => rings.push(handRing(add3(P0, mul3(d, s * h)), T * h, W * h)));
+        AR.forEach(([s, a, b]) => rings.push(roundRing(add3(P0, mul3(d, s * h * AL)), AP, a * h, b * h)));
+        AH.forEach(([s, T, W]) => rings.push(handRing(add3(P0, mul3(d, s * h * AL)), T * h, W * h)));
         const idx = B.loft(loop, rings.map(r => r.map(mir)));
+        B.mark(B.V.length - 10 * (AH.length + 4), B.V.length);               // the wrist and hand rings are detail for a scan fit
         const kn = idx[idx.length - 1], hb0 = idx[idx.length - 3], hb1 = idx[idx.length - 2];
         // thumb from the face on the front edge of the palm
         B.drop(hb0[2], hb0[3], hb1[3], hb1[2]);
+        const f0 = B.V.length;
         const { u, f } = armFrame(AP), td = mir(norm3(add3(add3(mul3(d, .55), mul3(f, .75)), mul3(u, -.35))));
-        B.extrude([hb0[2], hb1[2], hb1[3], hb0[3]], td, [[.012, .9], [.026, .8], [.04, .7], [.05, .55]].map(([o, s]) => [o * h * (fem ? .9 : 1), s]));
+        B.extrude([hb0[2], hb1[2], hb1[3], hb0[3]], td, [[.012, .9], [.026, .8], [.04, .7], [.05, .55]].map(([o, s]) => [o * h * (fem ? .9 : 1) * AL, s]));
         // fingers from the four faces of the knuckle ring: pinky to index
         const BK = [8, 9, 0, 1, 2], PM = [7, 6, 5, 4, 3], LEN = [.033, .041, .045, .042];
         for (let i = 0; i < 4; i++) {
-          const lp = [kn[BK[i]], kn[BK[i + 1]], kn[PM[i + 1]], kn[PM[i]]], len = LEN[i] * h * (fem ? .92 : 1);
+          const lp = [kn[BK[i]], kn[BK[i + 1]], kn[PM[i + 1]], kn[PM[i]]], len = LEN[i] * h * (fem ? .92 : 1) * AL;
           const curl = mir(norm3(add3(d, mul3(u, -.12))));
           B.extrude(lp, curl, [[.004, .82], [len * .3 / h, .8], [len * .5 / h, .78], [len * .75 / h, .74], [len / h, .6]].map(([o, s]) => [o * h, s]));
         }
+        B.mark(f0, B.V.length);
       }
       buildArm(holeL, 1); buildArm(holeR, -1);
 
@@ -1326,6 +1329,7 @@
           const qv = cross3(tv, e1), vv = dot3(n, qv) / det; if (vv < -1e-6 || uu + vv > 1 + 1e-6) return;
           const t = dot3(e2, qv) / det; if (best === null || Math.abs(t) < Math.abs(best)) best = t; }); return best; };
         faces.forEach(f => B.drop(...f));
+        const v0 = B.V.length;
         let prev = Lp;
         spec.forEach(([a, up, dn, dzU, dzL, tilt, flare, bow]) => {
           const cur = range(M).map(m => {
@@ -1343,6 +1347,7 @@
         const Lr = prev, bot = range(hM - 1).map(i => Lr[1 + i]), top = range(hM - 1).map(i => Lr[M - 1 - i]);
         const mid = [Lr[0]].concat(range(hM - 3).map(i => B.v(add3(mul3(add3(B.get(bot[i + 1]), B.get(top[i + 1])), .5), mul3(n, capDz * U)))), [Lr[hM]]);
         for (let i = 0; i < hM - 2; i++) { B.q(bot[i], bot[i + 1], mid[i + 1], mid[i]); B.q(mid[i], mid[i + 1], top[i + 1], top[i]); }
+        B.mark(v0, B.V.length);
       }
       // eyes: 16 a loop; socket, lid crease, lid crest, lid margin, the lid's inner edge, then two loops over the eyeball
       const EYE = [[.084, .066, .062, -.01, -.008, 0], [.075, .056, .048, .0, -.004, .05], [.066, .046, .037, .014, .005, .07],
@@ -1363,6 +1368,24 @@
         [.042, .108, .08, .038, .032, 0, .03], [.026, .06, .04, .012, .012, 0, .012]];
       loopsAt(patch(8, 14, 8, 10), EAR, -.012, .015, 0);
       loopsAt(patch(8, 14, -8, -10), EAR, -.012, .015, 0);
+      /* ---- shape from a scan: per-vertex offsets fitted to the character's image-to-3D scan
+         (see castFit at the bottom). Only applied when the LOOK matches the one the fit was made for. ---- */
+      const hairScan = L.hair === "cornrows" || L.hair === "long";        // the scan's head is hair there, not skull
+      hr.forEach(row => row.forEach(i => { const P = B.get(i); if (phiOf(P) < 62 && tOf(P) > .04 && tOf(P) < .68) B.T[i] = 1; }));  // the face keeps its modelled forms
+      if (hairScan) { const HL = [[0, .7], [60, .66], [85, .6], [110, .2], [180, .1]];
+        hr.forEach(row => row.forEach(i => { const P = B.get(i), ph = phiOf(P), t = tOf(P); let lim = HL[HL.length - 1][1];
+          for (let a = 0; a < HL.length - 1; a++) if (ph <= HL[a + 1][0]) { lim = HL[a][1] + (HL[a + 1][1] - HL[a][1]) * (ph - HL[a][0]) / (HL[a + 1][0] - HL[a][0]); break; }
+          if (t > lim) B.T[i] = 1; }));
+        B.capFaces.forEach(f => f.forEach(i => { B.T[i] = 1; }));
+      }
+      const ord = B.order(), sig = [L.body, L.height, L.heads, L.apose, L.headScale || 1, L.jaw || 1, AL].join("|");
+      if (pj.__fit) pj.__fit[L.name] = { sig, tags: ord.map(i => B.T[i] ? 1 : 0) };
+      const FIT = L.fit === false ? null : (castFit()[L.name] || null);
+      if (FIT && FIT.sig === sig && FIT.n === ord.length) {
+        const raw = atob(FIT.d), q = new Int16Array(raw.length >> 1);
+        for (let i = 0; i < q.length; i++) q[i] = (raw.charCodeAt(2 * i) | raw.charCodeAt(2 * i + 1) << 8) << 16 >> 16;
+        ord.forEach((vi, n) => { const P = B.V[vi]; for (let a = 0; a < 3; a++) P[a] += q[3 * n + a] * 1e-4; });
+      } else if (FIT) console.warn(L.name + ": the scan fit was made for different settings, so the plain mesh is shown.");
       B.orient();
       const body = B.emit(L.name + " body", X);
       pj.setMaterial(body, { color: L.clay || "#a9a9a9", roughness: .7, metalness: 0 });
@@ -1434,9 +1457,13 @@
 
     /* ---- a small quad mesh builder ---- */
     function newMesh() {
-      const V = [], F = [], M = {
-        V, F, capFaces: [],
+      const V = [], F = [], T = [], M = {
+        V, F, T, capFaces: [],
         v(p) { V.push(p.slice()); return V.length - 1; },
+        // tag vertices [a, b) as detail: a scan fit moves them with their surroundings instead of snapping them
+        mark(a, b) { for (let i = a; i < b; i++) T[i] = 1; },
+        // vertex indices in the order emit writes them
+        order() { const seen = new Set(), out = []; F.forEach(f => f.forEach(i => { if (!seen.has(i)) { seen.add(i); out.push(i); } })); return out; },
         get(i) { return V[i]; }, set(i, p) { V[i] = p.slice(); },
         q(a, b, c, d) { F.push([a, b, c, d]); },
         drop(a, b, c, d) { const s = [a, b, c, d].sort().join(); const i = F.findIndex(f => f && f.slice().sort().join() === s); if (i < 0) throw new Error("drop: no such face"); F.splice(i, 1); },
@@ -1573,6 +1600,9 @@
     function norm3(a) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
     function smooth(a, b, x) { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
     function lerpAng(a, b, t) { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * t; }
+    /* Scan fits: per-vertex offsets in tenths of a millimetre (int16, base64), made by
+       scripts/cast-fit/fit.js from each character's image-to-3D scan. */
+    function castFit() { return __CAST_FIT__; }
   }
 
   function meshTunde() {
@@ -1580,9 +1610,12 @@
        square jaw, short crop with a squared hairline and a chin strap. The
        body is one closed quad mesh (no separate parts); hair and beard are
        their own closed quad shells. Change LOOK and Run again: apose is the
-       arm angle from the body in degrees, headScale and jaw shape the head. */
+       arm angle from the body in degrees, armLen scales the arms, headScale
+       and jaw shape the head. The body takes its shape from Tunde's
+       image-to-3D scan while these settings match the fit; set fit: false
+       for the plain modelled mesh. */
     const LOOK = {
-      name: "Tunde", body: "male", height: 1.85, heads: 7.3, apose: 40,
+      name: "Tunde", body: "male", height: 1.85, heads: 7.3, apose: 8, armLen: .85,
       headScale: 1.08, jaw: 1.12, hair: "short", beard: "strap",
       clay: "#a9a9a9", hairClay: "#8a8a8a"
     };
@@ -1595,7 +1628,7 @@
        hairline over the crown into a bun at the nape. ROWS in LOOK sets the
        number of cornrows. */
     const LOOK = {
-      name: "Bola", body: "female", height: 1.66, heads: 7, apose: 38,
+      name: "Bola", body: "female", height: 1.66, heads: 7, apose: 7, armLen: .82,
       headScale: 1.1, hair: "cornrows", rows: 7,
       clay: "#a9a9a9", hairClay: "#8e8e8e"
     };
@@ -1608,7 +1641,7 @@
        hair with a centre part. hairLength is how far the hair falls below the
        temples, in heads. */
     const LOOK = {
-      name: "Ada", body: "female", height: 1.7, heads: 7.2, apose: 38,
+      name: "Ada", body: "female", height: 1.7, heads: 7.2, apose: 7, armLen: .81,
       headScale: 1.08, hair: "long", hairLength: 3,
       clay: "#a9a9a9", hairClay: "#8e8e8e"
     };
@@ -1620,9 +1653,9 @@
     /* Tunde, Bola and Ada side by side, SPACING metres apart, each one quad mesh. */
     const SPACING = 1.6;
     const LOOKS = [
-      { name: "Tunde", body: "male", height: 1.85, heads: 7.3, apose: 40, headScale: 1.08, jaw: 1.12, hair: "short", beard: "strap", clay: "#a9a9a9", hairClay: "#8a8a8a" },
-      { name: "Bola", body: "female", height: 1.66, heads: 7, apose: 38, headScale: 1.1, hair: "cornrows", rows: 7, clay: "#a9a9a9", hairClay: "#8e8e8e" },
-      { name: "Ada", body: "female", height: 1.7, heads: 7.2, apose: 38, headScale: 1.08, hair: "long", hairLength: 3, clay: "#a9a9a9", hairClay: "#8e8e8e" }
+      { name: "Tunde", body: "male", height: 1.85, heads: 7.3, apose: 8, armLen: .85, headScale: 1.08, jaw: 1.12, hair: "short", beard: "strap", clay: "#a9a9a9", hairClay: "#8a8a8a" },
+      { name: "Bola", body: "female", height: 1.66, heads: 7, apose: 7, armLen: .82, headScale: 1.1, hair: "cornrows", rows: 7, clay: "#a9a9a9", hairClay: "#8e8e8e" },
+      { name: "Ada", body: "female", height: 1.7, heads: 7.2, apose: 7, armLen: .81, headScale: 1.08, hair: "long", hairLength: 3, clay: "#a9a9a9", hairClay: "#8e8e8e" }
     ];
     LOOKS.forEach((L, i) => castMesh(L, (i - 1) * SPACING));
     console.log("Cast: " + LOOKS.map(L => L.name).join(", ") + ", one quad mesh each, " + SPACING + " m apart.");
@@ -1658,7 +1691,7 @@
   const CK = body(castKit);
   const PC = (id, name, desc, fn) => ({ id, name, desc, code: body(fn) + "\n\n" + CK + "\n\n" + H + "\n" });
   /* Quad-mesh cast: the mesh kit is self-contained (no shared helpers). */
-  const MK = body(meshKit);
+  const MK = body(meshKit).replace("__CAST_FIT__", JSON.stringify(window.PJ_CAST_FIT || {}));
   const PM = (id, name, desc, fn) => ({ id, name, desc, code: body(fn) + "\n\n" + MK + "\n" });
 
   window.PJ_SCRIPT_PRESETS = Object.freeze([

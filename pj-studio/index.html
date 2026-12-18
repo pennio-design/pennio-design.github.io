@@ -486,6 +486,7 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/STLExporter.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/PLYExporter.js"></script>
 <script src="./pj-script-runner.js"></script>
+<script src="./pj-cast-fit.js"></script>
 <script src="./pj-script-presets.js"></script>
 <script src="./pj-geometry-kernel.js"></script>
 <script>
@@ -1439,7 +1440,7 @@ function blendScript(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.l
     "bpy.ops.wm.save_as_mainfile(filepath=os.path.join(here, 'pj_scene.blend'))"].join('\n');}
 function importGLB(f){f.arrayBuffer().then(b=>new THREE.GLTFLoader().parse(b,'',gl=>{let n=0;gl.scene.updateMatrixWorld(true);
   gl.scene.traverse(c=>{if(!c.isMesh)return;const geo=c.geometry.clone();geo.applyMatrix4(c.matrixWorld);const mt=c.material,m=add('Import',{geo,name:c.name||'Import',p:[0,0,0],quiet:true,color:'#'+(mt.color?mt.color.getHexString():'cccccc')});
-    if(mt.map)m.material.map=mt.map;if(mt.roughness!==undefined)m.material.roughness=mt.roughness;if(mt.metalness!==undefined)m.material.metalness=mt.metalness;n++;});
+    if(mt.map)m.material.map=mt.map;if(mt.roughness!==undefined)m.material.roughness=mt.roughness;if(mt.metalness!==undefined)m.material.metalness=mt.map&&!mt.metalnessMap&&mt.metalness>=1?0:mt.metalness;n++;});
   select(null);toast(n?'Imported '+n+' mesh'+(n>1?'es':''):'No meshes found');},()=>toast('That file could not be read')));}
 
 /* PBR material workspace and compact Principled node graph */
