@@ -48,6 +48,21 @@ function vector(value, fallback, label) {
   }
   return result.map(Number);
 }
+/* Facet counts for low-poly work: a number, or a list of whole numbers within lo..hi. */
+function segments(value, lo, hi, label) {
+  const list = Array.isArray(value) ? value : [value];
+  if (!list.length || list.length > lo.length) throw new TypeError(label + " must be a number or a list of up to " + lo.length + " numbers.");
+  return list.map((v, i) => {
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < lo[i] || n > hi[i]) throw new RangeError(label + " value " + (i + 1) + " must be a whole number from " + lo[i] + " to " + hi[i] + ".");
+    return n;
+  });
+}
+function facets(payload, opts, lo, hi) {
+  if (opts.segments != null) payload.segments = segments(opts.segments, lo, hi, "segments");
+  if (opts.flat != null) payload.flat = opts.flat === true;
+  return payload;
+}
 function scalar(value, fallback, label) {
   const n = value == null ? fallback : Number(value);
   if (!Number.isFinite(n) || n <= 0 || n > 100000) throw new RangeError(label + " must be greater than 0 and at most 100000.");
@@ -57,17 +72,17 @@ const pj = Object.freeze({
   clearSelection() { enqueue("CLEAR_SELECTION", {}); },
   createSphere(name, opts = {}) {
     const objectId = id(name);
-    enqueue("CREATE_SPHERE", { id: objectId, name: String(name || "Sphere"),
+    enqueue("CREATE_SPHERE", facets({ id: objectId, name: String(name || "Sphere"),
       radius: vector(opts.radius, [0.1, 0.1, 0.1], "radius"),
-      pos: vector(opts.pos, [0, 0, 0], "pos"), rot: vector(opts.rot, [0, 0, 0], "rot") });
+      pos: vector(opts.pos, [0, 0, 0], "pos"), rot: vector(opts.rot, [0, 0, 0], "rot") }, opts, [3, 2], [64, 48]));
     return objectId;
   },
   createCylinder(name, opts = {}) {
     const objectId = id(name);
-    enqueue("CREATE_CYLINDER", { id: objectId, name: String(name || "Cylinder"),
+    enqueue("CREATE_CYLINDER", facets({ id: objectId, name: String(name || "Cylinder"),
       rBottom: scalar(opts.rBottom, 0.05, "rBottom"), rTop: scalar(opts.rTop, 0.05, "rTop"),
       height: scalar(opts.height, 0.2, "height"),
-      pos: vector(opts.pos, [0, 0, 0], "pos"), rot: vector(opts.rot, [0, 0, 0], "rot") });
+      pos: vector(opts.pos, [0, 0, 0], "pos"), rot: vector(opts.rot, [0, 0, 0], "rot") }, opts, [3], [64]));
     return objectId;
   },
   /* A lofted, tapered form: elliptical (or squarer, with power > 2) rings
@@ -88,8 +103,8 @@ const pj = Object.freeze({
     if (caps.length !== 2 || caps.some(c => !Number.isFinite(c) || c < 0 || c > 2)) throw new RangeError("caps must be a number or [start, end], each 0 to 2.");
     const power = opts.power == null ? 2 : Number(opts.power);
     if (!Number.isFinite(power) || power < 1.2 || power > 8) throw new RangeError("power must be between 1.2 and 8.");
-    enqueue("CREATE_FORM", { id: objectId, name: String(name || "Form"), rings: clean, caps, power,
-      pos: vector(opts.pos, [0, 0, 0], "pos"), rot: vector(opts.rot, [0, 0, 0], "rot") });
+    enqueue("CREATE_FORM", facets({ id: objectId, name: String(name || "Form"), rings: clean, caps, power,
+      pos: vector(opts.pos, [0, 0, 0], "pos"), rot: vector(opts.rot, [0, 0, 0], "rot") }, opts, [3, 1, 1], [64, 16, 8]));
     return objectId;
   },
   createBox(name, opts = {}) {

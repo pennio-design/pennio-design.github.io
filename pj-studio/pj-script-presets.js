@@ -33,26 +33,37 @@
       if (Math.abs(Z[0]) < 0.9999999) return [Math.atan2(-Z[1], Z[2]), y, Math.atan2(-Y[0], X[0])];
       return [Math.atan2(X[1], Y[1]), y, 0];
     }
-    var groups_;
+    var groups_, lp_ = null;
+    /* Low poly: after lowpoly(8), every form, blob and cylinder is faceted with
+       8 sides (6 chunky, 12 smoother); steps adds rings between the ones given.
+       lowpoly(0) goes back to smooth. */
+    function lowpoly(sides, steps) { lp_ = sides ? { sides, steps: steps || 1 } : null; }
+    function facet(o, kind) {
+      if (!lp_) return o;
+      const n = lp_.sides;
+      o.flat = true;
+      o.segments = kind === "form" ? [n, lp_.steps, 2] : kind === "blob" ? [n, Math.max(3, Math.round(n * 0.75))] : n;
+      return o;
+    }
     function keep(g, id) { groups_ = groups_ || Object.create(null); (groups_[g] = groups_[g] || []).push(id); return id; }
     /* Ellipsoid from a to b: its long axis follows the line. w = half width,
        t = half thickness (toward hint), k scales the length (1 = ends touch a and b). */
     function seg(name, g, a, b, w, t, hint, k) {
       const d = sub(b, a), L = len(d) / 2 * (k || 1);
-      return keep(g, pj.createSphere(name, { radius: [w, L, t], pos: lerp(a, b, 0.5), rot: orient(d, hint || [0, 0, 1]) }));
+      return keep(g, pj.createSphere(name, facet({ radius: [w, L, t], pos: lerp(a, b, 0.5), rot: orient(d, hint || [0, 0, 1]) }, "blob")));
     }
     /* Tapered form from a to b. rings: [t (0 at a, 1 at b), rx, rz, xOff, zOff];
        rz and zOff point toward hint, rx and xOff across it. s = 1 or -1 mirrors xOff. */
     function form(name, g, a, b, rings, hint, opts, s) {
       const d = sub(b, a), L = len(d), o = opts || {};
-      return keep(g, pj.createForm(name, { pos: a, rot: orient(d, hint || [0, 0, 1]), power: o.power || 2, caps: o.caps == null ? [1, 1] : o.caps,
-        rings: rings.map(r => [r[0] * L, r[1], r[2], (r[3] || 0) * (s || 1), r[4] || 0]) }));
+      return keep(g, pj.createForm(name, facet({ pos: a, rot: orient(d, hint || [0, 0, 1]), power: o.power || 2, caps: o.caps == null ? [1, 1] : o.caps,
+        rings: rings.map(r => [r[0] * L, r[1], r[2], (r[3] || 0) * (s || 1), r[4] || 0]) }, "form")));
     }
-    function blob(name, g, c, r, rot) { return keep(g, pj.createSphere(name, { radius: r, pos: c, rot: rot || [0, 0, 0] })); }
+    function blob(name, g, c, r, rot) { return keep(g, pj.createSphere(name, facet({ radius: r, pos: c, rot: rot || [0, 0, 0] }, "blob"))); }
     function box(name, g, c, size, rot) { return keep(g, pj.createBox(name, { size, pos: c, rot: rot || [0, 0, 0] })); }
     function cyl(name, g, a, b, r0, r1, hint) {
       const d = sub(b, a);
-      return keep(g, pj.createCylinder(name, { rBottom: r0, rTop: r1 == null ? r0 : r1, height: len(d), pos: lerp(a, b, 0.5), rot: orient(d, hint || [0, 0, 1]) }));
+      return keep(g, pj.createCylinder(name, facet({ rBottom: r0, rTop: r1 == null ? r0 : r1, height: len(d), pos: lerp(a, b, 0.5), rot: orient(d, hint || [0, 0, 1]) }, "cyl")));
     }
     /* Run f once per side: s = 1 is the figure's left (+X), s = -1 its right. */
     function sides(f) { f(1, "L", p => [p[0], p[1], p[2]]); f(-1, "R", p => [-p[0], p[1], p[2]]); }
@@ -521,6 +532,323 @@
     console.log("Facade: " + FLOORS + " floors x " + BAYS + " bays, " + W.toFixed(1) + " m wide, " + H + " m tall.");
   }
 
+  /* Stylized low-poly character kit, pasted into the "Stylized" presets.
+     toon(LOOK, x) builds a whole figure from plain settings: body type, head
+     count, hair, beard, glasses, top, bottom, shoes, pose and extras. Every
+     part is its own named, faceted object, grouped and coloured by material,
+     so a part can be reshaped, sculpted or swapped on its own. */
+  function toonKit() {
+    function toon(L, X) {
+      X = X || 0;
+      const H = L.height, h = H / L.heads, F = L.body === "female", S = L.body === "stocky";
+      const C = Object.assign({ skin: "#8a5a3c", hair: "#1b1512", eye: "#f4f1ea", iris: "#22160f", top: "#2f4a8a",
+        bottom: "#8c8c8c", wrap: "#2f4a8a", trim: "#c0322e", shoes: "#1c1c1c", sole: "#f2f0ea", metal: "#d4a83a",
+        beads: "#e2683a", bag: "#1c1c1c", frames: "#4a4a4f", lips: "#6b3a2e" }, L.colours || {});
+      const has = k => (L.extras || []).indexOf(k) >= 0;
+      lowpoly(L.sides || 8, 1);
+      /* x and z in heads from the figure's centre, y in metres above the floor */
+      const V = (x, y, z) => [X + x * h, y, z * h];
+      const Rg = r => r.map(q => [q[0], q[1] * h, q[2] * h, (q[3] || 0) * h, (q[4] || 0) * h]);
+      const fm = (n, g, a, b, rings, hint, opts, s) => form(n, g, a, b, Rg(rings), hint || [0, 0, 1], opts, s);
+      const bl = (n, g, c, r, rot) => blob(n, g, c, [r[0] * h, r[1] * h, r[2] * h], rot);
+      const bx = (n, g, c, r, rot) => box(n, g, c, [r[0] * h, r[1] * h, r[2] * h], rot);
+      const off = (p, x, y, z) => [p[0] + x * h, p[1] + y * h, p[2] + z * h];
+
+      /* Landmarks: metres above the floor */
+      const chin = H - h, hy = t => chin + t * h;            // 0 at the chin, 1 at the crown
+      const neckY = chin - (S ? 0.13 : F ? 0.4 : 0.32) * h;  // base of the neck
+      const crotch = H * (S ? 0.4 : 0.47), knee = crotch * 0.53;
+      const heels = L.shoes === "heels", ankle = H * (heels ? 0.075 : 0.05);
+      const waist = crotch + (neckY - crotch) * (F ? 0.42 : 0.36);
+      const chest = crotch + (neckY - crotch) * 0.74;
+      /* Widths in heads */
+      const shX = S ? 0.84 : F ? 0.58 : 0.7;                 // shoulder joint
+      const sw = shX + 0.14;                                 // half width across the shoulders
+      const ww = S ? 0.98 : F ? 0.44 : 0.58;                 // waist
+      const hw = S ? 0.92 : F ? 0.62 : 0.58;                 // hips
+      const dz = S ? 0.62 : F ? 0.42 : 0.42;                 // body half depth
+      const legX = S ? 0.38 : 0.26, k = S ? 1.35 : F ? 0.85 : 1;
+      const fl = S ? 0.8 : F ? 0.72 : 0.9;                   // foot length
+
+      /* Head: round toon skull, full cheeks, soft jaw */
+      const hw0 = S ? 1 : F ? 0.86 : 0.9;
+      fm("Head", "skin", V(0, hy(0.09), 0.02), V(0, hy(0.8), -0.03),
+        [[0, 0.27 * hw0, 0.26, 0, 0.1], [0.22, 0.39 * hw0, 0.42, 0, 0.04], [0.5, 0.44 * hw0, 0.48, 0, 0], [0.8, 0.45 * hw0, 0.49, 0, -0.02], [1, 0.4 * hw0, 0.44, 0, -0.03]],
+        [0, 0, 1], { caps: [0.4, 0.55] });
+      const ex = 0.165 * hw0, ey = hy(F ? 0.47 : 0.48);
+      sides((s, n) => {
+        bl("Eye " + n, "eye", V(s * ex, ey, 0.41), [0.085, F ? 0.1 : 0.092, 0.06]);
+        bl("Iris " + n, "iris", V(s * ex, ey - 0.005 * h, 0.465), [0.045, 0.052, 0.02]);
+        bl("Brow " + n, "hair", V(s * ex, hy(0.63), 0.44), [F ? 0.09 : 0.11, F ? 0.018 : 0.028, 0.035], [0, 0, -s * (F ? 0.22 : 0.12)]);
+        bl("Ear " + n, "skin", V(s * 0.43 * hw0, hy(0.44), -0.04), [0.05, 0.1, 0.07], [0, -s * 0.2, 0]);
+      });
+      bl("Nose", "skin", V(0, hy(0.34), 0.49), F ? [0.055, 0.06, 0.05] : [0.075, 0.08, 0.07]);
+      if (F) bl("Lips", "lips", V(0, hy(0.2), 0.42), [0.09, 0.03, 0.04]);
+
+      /* Neck */
+      const nr = S ? 0.24 : F ? 0.145 : 0.16;
+      fm("Neck", "skin", V(0, neckY - 0.12 * h, -0.02), V(0, hy(0.2), -0.06), [[0, nr * 1.15, nr * 1.1], [1, nr, nr * 0.95]], [0, 0, 1], { caps: [0, 0] });
+
+      /* Arms: shoulder J, elbow E, wrist W, hand end Q */
+      const front = L.pose === "front", robe = L.top === "agbada";
+      const arm = s => {
+        const J = V(s * shX, neckY - (S ? 0.3 : 0.24) * h, -0.03);
+        if (front) {
+          const E = V(s * (shX + 0.02), waist + 0.04 * h, 0.05);
+          const W = V(s * 0.27, waist - 0.24 * h, 0.52);
+          return { J, E, W, Q: V(s * 0.07, waist - 0.3 * h, 0.6), hint: [0, 0, 1], thumb: [0, 0.07, 0] };
+        }
+        const a = (S ? 16 : robe ? 13 : 8) * Math.PI / 180;
+        const Ey = waist + (S ? 0.12 : 0) * h, Wy = crotch + (S ? 0.34 : 0.06) * h;
+        const Ex = shX + (J[1] - Ey) / h * Math.tan(a), Wx = Ex + (Ey - Wy) / h * Math.tan(a * 0.5);
+        const E = V(s * Ex, Ey, -0.06), W = V(s * Wx, Wy, 0.06);
+        return { J, E, W, Q: V(s * (Wx + 0.02), Wy - (S ? 0.47 : 0.6) * h, 0.1), hint: [s, 0, 0], thumb: [0, 0, 0.08] };
+      };
+      const A = { 1: arm(1), "-1": arm(-1) };
+      sides((s, n) => {
+        const { J, E, W, Q, hint, thumb } = A[s];
+        if (!robe) fm("Upper arm " + n, "skin", J, E, [[0, 0.15 * k, 0.15 * k], [0.45, 0.14 * k, 0.14 * k], [1, 0.1 * k, 0.1 * k]], [0, 0, 1], { caps: [0.6, 0.6] });
+        fm("Forearm " + n, "skin", robe ? lerp(E, W, 0.25) : E, W, [[0, 0.1 * k, 0.1 * k], [0.3, 0.115 * k, 0.11 * k], [1, 0.075 * k, 0.07 * k]], [0, 0, 1], { caps: [0.5, 0.4] });
+        const hk = S ? 1.15 : 1;
+        fm("Hand " + n, "skin", W, Q, [[0, 0.075 * hk, 0.05 * hk], [0.35, 0.11 * hk, 0.055 * hk], [0.8, 0.1 * hk, 0.05 * hk], [1, 0.06 * hk, 0.035 * hk]], hint, { caps: [0.3, 0.8] });
+        fm("Thumb " + n, "skin", off(lerp(W, Q, 0.12), thumb[0], thumb[1], thumb[2]), off(lerp(W, Q, 0.5), thumb[0] * 1.3, thumb[1] * 1.3, thumb[2] * 1.3),
+          [[0, 0.04 * hk, 0.035 * hk], [1, 0.03 * hk, 0.028 * hk]], [0, 0, 1], { caps: [0.5, 0.8] });
+        if (s === 1 && has("watch")) cyl("Watch", "metal", lerp(E, W, 0.84), lerp(E, W, 0.96), (0.075 * k + 0.025) * h);
+      });
+
+      /* Tops */
+      const sleeve = (n, a, b, r0, r1, g) => fm(n, g || "top", a, b, [[0, r0, r0 * 0.95], [1, r1, r1 * 0.92]], [0, 0, 1], { caps: [0.5, 0] });
+      if (L.top === "tee") {
+        fm("Tee", "top", V(0, crotch + 0.12 * h, 0.03), V(0, neckY + 0.03 * h, 0),
+          [[0, hw + 0.02, dz * 0.9, 0, S ? 0.06 : 0.02], [0.3, Math.max(ww, hw) + 0.04, dz * 0.98, 0, S ? 0.08 : 0.03], [0.62, sw + 0.02, dz * 0.9, 0, 0.03], [0.88, sw - 0.02, dz * 0.72], [1, 0.4 * sw, 0.3 * dz / 0.62, 0, -0.02]],
+          [0, 0, 1], { power: 3, caps: [0.12, 0.2] });
+        sides((s, n) => { const { J, E } = A[s]; sleeve("Sleeve " + n, off(lerp(J, E, 0.02), -s * 0.04, 0, 0), off(lerp(J, E, 0.58), s * 0.05, 0, 0), 0.22 * k / 1.35 + 0.1, 0.2 * k / 1.35 + 0.1); });
+      } else if (L.top === "buba") {
+        fm("Buba", "top", V(0, crotch + 0.05 * h, 0), V(0, neckY + 0.03 * h, 0),
+          [[0, hw + 0.1, dz + 0.08], [0.4, hw + 0.1, dz + 0.08], [0.72, sw + 0.02, dz + 0.04, 0, 0.03], [0.9, sw, dz * 0.9], [1, 0.3, 0.24]],
+          [0, 0, 1], { power: 2.2, caps: [0.1, 0.25] });
+        sides((s, n) => { const { J, E } = A[s]; sleeve("Sleeve " + n, lerp(J, E, 0.02), lerp(J, E, 1.08), 0.2, 0.4); });
+      } else if (L.top === "dress") {
+        fm("Bodice", "top", V(0, waist - 0.06 * h, 0), V(0, neckY - 0.02 * h, 0),
+          [[0, ww, dz * 0.72], [0.35, ww + 0.07, dz * 0.92, 0, 0.04], [0.62, sw - 0.06, dz, 0, 0.06], [0.86, sw - 0.02, dz * 0.82], [1, 0.3, 0.22]],
+          [0, 0, 1], { power: 2.2, caps: [0, 0.3] });
+        sides((s, n) => bl("Puff sleeve " + n, "top", V(s * (shX + 0.02), neckY - 0.2 * h, -0.02), [0.24, 0.21, 0.24]));
+        fm("Belt", "trim", V(0, waist - 0.05 * h, 0), V(0, waist + 0.05 * h, 0), [[0, ww + 0.02, dz * 0.74], [1, ww + 0.02, dz * 0.74]], [0, 0, 1], { caps: [0, 0] });
+      } else if (robe) {
+        const r = sw / 0.84;
+        /* The robe falls from the shoulders to mid-shin; each sleeve is a wide
+           wing from the shoulder past the wrist, so the hands show below it. */
+        fm("Agbada", "top", V(0, H * 0.21, -0.02), V(0, neckY + 0.04 * h, 0),
+          [[0, 1.14 * r, 0.64], [0.35, 0.96 * r, 0.58], [0.62, 0.88 * r, 0.52], [0.88, 0.9 * r, 0.47], [1, 0.42, 0.32]],
+          [0, 0, 1], { power: 2.4, caps: [0, 0.2] });
+        sides((s, n) => { const { J, W } = A[s];
+          fm("Agbada sleeve " + n, "top", off(J, -s * 0.14, 0.14, 0), off(W, s * 0.36, -0.06, 0.04),
+            [[0, 0.3, 0.28], [0.45, 0.56, 0.24], [0.85, 0.74, 0.2], [1, 0.72, 0.18]], [0, 0, 1], { power: 2.6, caps: [0.4, 0] }); });
+        fm("Embroidery", "trim", V(0, chest - 0.75 * h, 0.66), V(0, neckY - 0.02 * h, 0.4), [[0, 0.05, 0.03], [0.45, 0.24, 0.035], [0.85, 0.3, 0.035], [1, 0.22, 0.03]], [0, 0, 1], { caps: [0.4, 0.2] });
+      }
+
+      /* Bottoms and legs */
+      const shin = (s, n) => fm("Shin " + n, "skin", V(s * legX * 0.97, knee + 0.05 * h, 0.03), V(s * legX * 0.92, ankle + 0.03 * h, -0.03),
+        [[0, 0.15 * k, 0.16 * k], [0.3, 0.16 * k, 0.17 * k, 0, -0.02], [1, 0.085 * k, 0.095 * k]], [0, 0, 1], { caps: [0.5, 0.4] });
+      if (L.bottom === "shorts") {
+        fm("Shorts", "bottom", V(0, crotch - 0.05 * h, 0), V(0, crotch + 0.45 * h, 0.02), [[0, hw - 0.12, dz * 0.82], [0.5, hw - 0.04, dz * 0.9, 0, 0.02], [1, hw - 0.06, dz * 0.9, 0, 0.04]], [0, 0, 1], { power: 2.4, caps: [0.4, 0] });
+        sides((s, n) => { fm("Shorts leg " + n, "bottom", V(s * legX, crotch + 0.05 * h, 0), V(s * (legX + 0.03), knee + 0.14 * h, 0.02), [[0, 0.3 * k, 0.3 * k], [1, 0.27 * k, 0.27 * k]], [0, 0, 1], { caps: [0.5, 0] }); shin(s, n); });
+      } else if (L.bottom === "trousers") {
+        sides((s, n) => fm("Trouser leg " + n, "bottom", V(s * legX, crotch + 0.12 * h, 0), V(s * legX * 0.95, ankle + 0.07 * h, -0.01), [[0, 0.26, 0.26], [0.45, 0.2, 0.2], [1, 0.165, 0.165]], [0, 0, 1], { caps: [0.5, 0] }));
+      } else if (L.bottom === "iro") {
+        fm("Iro", "bottom", V(0, ankle + 0.04 * h, 0), V(0, waist + 0.06 * h, 0), [[0, 0.56, 0.46], [0.35, 0.6, 0.47], [0.7, hw + 0.03, 0.48, 0, -0.03], [0.88, hw + 0.04, 0.47, 0, -0.04], [1, ww + 0.06, dz * 0.86]], [0, 0, 1], { power: 2.2, caps: [0, 0.3] });
+        sides(shin);
+      } else if (L.bottom === "dress") {
+        fm("Skirt", "top", V(0, H * 0.13, 0), V(0, waist, 0), [[0, 0.36, 0.3], [0.25, 0.31, 0.27], [0.55, hw - 0.14, 0.4, 0, -0.04], [0.8, hw - 0.02, 0.47, 0, -0.06], [1, ww - 0.02, dz * 0.72]], [0, 0, 1], { power: 2, caps: [0, 0] });
+        sides(shin);
+      }
+
+      /* Shoes: the foot runs heel to toe along +z, turned out a little */
+      sides((s, n) => {
+        const x = s * legX * 0.92, z0 = -0.25 * fl, z1 = 0.75 * fl;
+        if (L.shoes === "sneakers") {
+          fm("Sole " + n, "sole", V(x, 0.05 * h, z0 + 0.05), V(x, 0.05 * h, z1 - 0.03), [[0, 0.16, 0.05], [0.3, 0.185, 0.05], [0.7, 0.19, 0.05], [1, 0.15, 0.045]], [0, 1, 0], { power: 3, caps: [0.3, 0.3] });
+          fm("Sneaker " + n, "shoes", V(x, 0.3 * h, z0 + 0.05), V(x, 0.16 * h, z1 - 0.07), [[0, 0.17, 0.16], [0.4, 0.19, 0.14, 0, -0.02], [0.75, 0.18, 0.09, 0, -0.06], [1, 0.13, 0.06, 0, -0.07]], [0, 1, 0], { caps: [0.6, 0.6] });
+          fm("Collar " + n, "trim", V(x, 0.3 * h, z0 + 0.12), V(x, 0.56 * h, z0 + 0.14), [[0, 0.19, 0.2], [1, 0.17, 0.18]], [0, 0, 1], { caps: [0, 0] });
+          bl("Toe cap " + n, "sole", V(x, 0.15 * h, z1 - 0.15), [0.15, 0.07, 0.12]);
+          if (L.bottom === "shorts") fm("Sock " + n, "sole", V(x, 0.54 * h, z0 + 0.14), V(x, 0.8 * h, z0 + 0.16), [[0, 0.15 * k / 1.35, 0.16 * k / 1.35], [1, 0.14 * k / 1.35, 0.15 * k / 1.35]], [0, 0, 1], { caps: [0, 0] });
+        } else if (L.shoes === "loafers") {
+          fm("Shoe " + n, "shoes", V(x, 0.15 * h, z0), V(x, 0.1 * h, z1), [[0, 0.14, 0.13], [0.4, 0.16, 0.12, 0, -0.01], [0.8, 0.14, 0.07, 0, -0.04], [1, 0.09, 0.05, 0, -0.05]], [0, 1, 0], { caps: [0.6, 0.6] });
+        } else {
+          const hh = ankle - 0.06 * h;
+          fm("Foot " + n, "skin", V(x, ankle + 0.04 * h, z0 + 0.1), V(x, 0.06 * h, z1), [[0, 0.1, 0.09], [0.45, 0.1, 0.06], [0.8, 0.11, 0.045], [1, 0.08, 0.035]], [0, 1, 0], { caps: [0.5, 0.6] });
+          fm("Sole " + n, "shoes", V(x, hh, z0), V(x, 0.02 * h, z1 + 0.05), [[0, 0.1, 0.025], [0.5, 0.1, 0.02], [1, 0.11, 0.02]], [0, 1, 0], { caps: [0.3, 0.3] });
+          cyl("Heel " + n, "shoes", V(x, 0, z0 + 0.02), V(x, hh, z0 + 0.02), 0.03 * h, 0.04 * h);
+          bl("Strap " + n, "shoes", V(x, 0.1 * h, z1 - 0.2), [0.12, 0.04, 0.06]);
+          fm("Ankle strap " + n, "shoes", V(x, ankle + 0.02 * h, z0 + 0.12), V(x, ankle + 0.08 * h, z0 + 0.12), [[0, 0.11, 0.11], [1, 0.11, 0.11]], [0, 0, 1], { caps: [0, 0] });
+        }
+      });
+
+      /* Hair and head wear: the groom, blocked as masses */
+      if (L.hair === "long") {
+        bl("Hair cap", "hair", V(0, hy(0.66), -0.05), [0.44 * hw0 / 0.86, 0.42, 0.5]);
+        fm("Hair back", "hair", V(0, hy(0.75), -0.22), V(0, hy(-2.3), -0.36), [[0, 0.4, 0.3], [0.25, 0.46, 0.24, 0, -0.03], [0.6, 0.44, 0.16, 0, -0.06], [1, 0.36, 0.08, 0, -0.06]], [0, 0, 1], { power: 2.4, caps: [0.5, 0.4] });
+        sides((s, n) => fm("Lock " + n, "hair", V(s * 0.36, hy(0.5), 0.12), V(s * 0.44, hy(-1.4), 0.28), [[0, 0.12, 0.1], [0.4, 0.13, 0.07], [1, 0.08, 0.04]], [0, 0, 1], { caps: [0.5, 0.6] }, s));
+        bl("Fringe", "hair", V(-0.1, hy(0.84), 0.3), [0.34, 0.13, 0.16], [0, 0, -0.35]);
+      } else if (L.hair === "gele") {
+        bl("Bun", "hair", V(0, hy(0.45), -0.5), [0.2, 0.24, 0.18]);
+        /* Gele: one big wrapped mass tilted back, two wrap ridges that cross
+           it on a slant, and the tucked end at the back. */
+        fm("Gele", "wrap", V(0, hy(0.52), -0.04), V(0, hy(1.2), -0.3), [[0, 0.43, 0.49], [0.3, 0.53, 0.57, 0, -0.03], [0.65, 0.61, 0.63, 0, -0.08], [1, 0.5, 0.54, 0, -0.14]], [0, 0, 1], { power: 2.3, caps: [0, 0.6] });
+        fm("Gele wrap 1", "wrap", V(0, hy(0.6), -0.05), V(0.07, hy(0.77), -0.13), [[0, 0.5, 0.56], [1, 0.56, 0.61]], [0, 0, 1], { caps: [0, 0] });
+        fm("Gele wrap 2", "wrap", V(0.05, hy(0.88), -0.13), V(-0.07, hy(1.04), -0.24), [[0, 0.61, 0.64], [1, 0.58, 0.61]], [0, 0, 1], { caps: [0, 0] });
+        bl("Gele knot", "wrap", V(0, hy(0.72), -0.62), [0.22, 0.2, 0.16]);
+      } else if (L.hair === "fila") {
+        fm("Fila", "wrap", V(0, hy(0.7), -0.05), V(0.12, hy(1.14), -0.12), [[0, 0.45, 0.5], [0.5, 0.47, 0.51], [1, 0.4, 0.44, 0.1, 0]], [0, 0, 1], { power: 2.2, caps: [0, 0.5] });
+        fm("Fila band", "trim", V(0, hy(0.66), -0.05), V(0, hy(0.73), -0.05), [[0, 0.47, 0.52], [1, 0.475, 0.525]], [0, 0, 1], { caps: [0, 0] });
+      }
+      if (L.beard === "full") {
+        bl("Beard", "hair", V(0, hy(0.12), 0.16), [0.4 * hw0, 0.3, 0.36]);
+        bl("Mustache", "hair", V(0, hy(0.29), 0.45), [0.17, 0.05, 0.07]);
+        sides((s, n) => fm("Sideburn " + n, "hair", V(s * 0.4 * hw0, hy(0.58), 0), V(s * 0.36 * hw0, hy(0.22), 0.1), [[0, 0.06, 0.08], [1, 0.08, 0.1]], [0, 0, 1], { caps: [0.5, 0.5] }));
+      } else if (L.beard === "short") {
+        bl("Beard", "hair", V(0, hy(0.1), 0.2), [0.32 * hw0, 0.18, 0.28]);
+        bl("Mustache", "hair", V(0, hy(0.27), 0.44), [0.14, 0.035, 0.05]);
+      }
+      if (L.glasses) {
+        const gy = ey + 0.01 * h, gz = 0.52;
+        sides((s, n) => {
+          bx("Frame top " + n, "frames", V(s * ex, gy + 0.09 * h, gz), [0.26, 0.024, 0.024]);
+          bx("Frame bottom " + n, "frames", V(s * ex, gy - 0.08 * h, gz), [0.24, 0.022, 0.022]);
+          bx("Frame outer " + n, "frames", V(s * (ex + 0.125), gy, gz - 0.01), [0.024, 0.18, 0.024]);
+          bx("Frame inner " + n, "frames", V(s * (ex - 0.125), gy, gz), [0.022, 0.17, 0.022]);
+          bx("Temple " + n, "frames", V(s * (ex + 0.27), gy + 0.05 * h, 0.2), [0.022, 0.022, 0.62], [0, -s * 0.18, 0]);
+        });
+        bx("Bridge", "frames", V(0, gy + 0.03 * h, gz + 0.01), [0.1, 0.022, 0.022]);
+      }
+
+      /* Extras */
+      if (has("earrings")) sides((s, n) => bl("Earring " + n, "metal", V(s * 0.42 * hw0, hy(0.32), -0.02), [0.05, 0.05, 0.025]));
+      if (has("drops")) sides((s, n) => { bl("Earring top " + n, "metal", V(s * 0.42 * hw0, hy(0.33), 0), [0.03, 0.03, 0.03]); bl("Earring drop " + n, "metal", V(s * 0.43 * hw0, hy(0.18), 0), [0.05, 0.085, 0.04]); });
+      if (has("beads")) {
+        const N = 16;
+        [[nr + 0.08, 0.02, 0.1], [nr + 0.14, -0.06, 0.2]].forEach(([r, y0, drop], strand) => {
+          for (let i = 0; i < N; i++) {
+            const t = i / N * Math.PI * 2, c = Math.cos(t);
+            bl("Bead " + (strand + 1) + "." + (i + 1), "beads", V(r * Math.sin(t), neckY + (y0 - drop * (1 + c) / 2) * h, r * c * 1.08), [0.045, 0.045, 0.045]);
+          }
+        });
+      }
+      if (has("clutch")) bx("Clutch", "bag", V(0, waist - 0.32 * h, 0.64), [0.62, 0.3, 0.1]);
+      if (has("handbag")) {
+        const Q = A[-1].Q, top = off(Q, 0, -0.02, 0), c = off(top, 0, -0.17, 0);
+        bx("Handbag", "bag", c, [0.42, 0.32, 0.16]);
+        cyl("Handle front", "bag", off(top, 0, -0.03, 0.06), off(Q, 0, 0.02, 0.06), 0.012 * h);
+        cyl("Handle back", "bag", off(top, 0, -0.03, -0.06), off(Q, 0, 0.02, -0.06), 0.012 * h);
+      }
+
+      /* Colours are written as they should look. The viewport brightens stored
+         colours (it outputs sRGB without converting them), so store them in
+         linear light and they display as written. */
+      const lin = hex => "#" + [1, 3, 5].map(i => { const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+        const v = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        return Math.round(v * 255).toString(16).padStart(2, "0"); }).join("");
+      const M = (c, r, m) => ({ color: lin(c), roughness: r, metalness: m || 0 });
+      finish({ skin: M(C.skin, 0.62), hair: M(C.hair, 0.8), eye: M(C.eye, 0.3), iris: M(C.iris, 0.2), top: M(C.top, 0.85),
+        bottom: M(C.bottom, 0.85), wrap: M(C.wrap, 0.75), trim: M(C.trim, 0.6), shoes: M(C.shoes, 0.45), sole: M(C.sole, 0.6),
+        metal: M(C.metal, 0.3, 1), beads: M(C.beads, 0.35), bag: M(C.bag, 0.4), frames: M(C.frames, 0.4, 0.3), lips: M(C.lips, 0.5) }, L.name);
+      groups_ = null;
+      lowpoly(0);
+    }
+  }
+
+  function toonStocky() {
+    /* Stylized low-poly blockout: a stocky toon build, about four and a half
+       heads tall. Bald, full beard, glasses, boxy tee, shorts, chunky
+       high-top sneakers, a watch. Change LOOK and Run again: fewer heads
+       makes the head bigger, sides sets the facets (6 chunky, 12 smoother). */
+    const LOOK = {
+      name: "Stocky guy",
+      height: 1.55,            // metres
+      heads: 4.4,              // 4 to 5 toon, 6 to 7 stylized
+      body: "stocky",          // "stocky", "slim" or "female"
+      hair: "none",            // "none", "long", "gele" or "fila"
+      beard: "full",           // "none", "full" or "short"
+      glasses: true,
+      top: "tee",              // "tee", "agbada", "buba" or "dress"
+      bottom: "shorts",        // "shorts", "trousers", "iro" or "dress"
+      shoes: "sneakers",       // "sneakers", "loafers" or "heels"
+      pose: "down",            // "down" or "front" (hands together at the waist)
+      extras: ["watch"],       // "watch", "earrings", "drops", "beads", "clutch", "handbag"
+      sides: 8,
+      colours: { skin: "#8a5a3c", hair: "#17120f", top: "#253e78", bottom: "#74767b", shoes: "#1b1b1d", sole: "#f2f0ea", trim: "#c0322e", metal: "#d4a83a" }
+    };
+    toon(LOOK, 0);
+    console.log(LOOK.name + ": " + LOOK.heads + " heads, " + LOOK.height + " m. Every part is its own faceted object, grouped by colour.");
+  }
+
+  function toonAgbada() {
+    /* Stylized low-poly blockout: a tall, slim man in agbada and fila.
+       The agbada is blocked as one wide robe with two sleeve wings that fall
+       to the wrists, an embroidered chest panel, trousers below the hem,
+       loafers, a short beard and a fila leaning to one side. */
+    const LOOK = {
+      name: "Agbada and fila",
+      height: 1.85, heads: 6.6, body: "slim",
+      hair: "fila", beard: "short", glasses: false,
+      top: "agbada", bottom: "trousers", shoes: "loafers", pose: "down",
+      extras: ["watch"], sides: 8,
+      colours: { skin: "#6b4128", hair: "#141010", top: "#232c6e", bottom: "#1c2360", wrap: "#232b66", trim: "#d8cfa8", shoes: "#141414", metal: "#b9bcc2" }
+    };
+    toon(LOOK, 0);
+    console.log(LOOK.name + ": " + LOOK.heads + " heads, " + LOOK.height + " m. Every part is its own faceted object, grouped by colour.");
+  }
+
+  function toonGele() {
+    /* Stylized low-poly blockout: a woman in buba, iro and gele, holding a
+       clutch at the waist. Coral beads in two strands, round earrings,
+       heeled sandals; braids gathered in a bun under the gele. */
+    const LOOK = {
+      name: "Buba, iro and gele",
+      height: 1.7, heads: 6.4, body: "female",
+      hair: "gele", beard: "none", glasses: false,
+      top: "buba", bottom: "iro", shoes: "heels", pose: "front",
+      extras: ["earrings", "beads", "clutch"], sides: 8,
+      colours: { skin: "#74462c", hair: "#2a1a14", top: "#7d1846", bottom: "#7d1846", wrap: "#8a1d50", trim: "#c9a24a", shoes: "#c79a5a", metal: "#d9a93c", beads: "#e2683a", bag: "#d7b56d", lips: "#5a2a24" }
+    };
+    toon(LOOK, 0);
+    console.log(LOOK.name + ": " + LOOK.heads + " heads, " + LOOK.height + " m. Every part is its own faceted object, grouped by colour.");
+  }
+
+  function toonLong() {
+    /* Stylized low-poly blockout: a woman with long straight hair and a
+       side-swept fringe, in a fitted dress with puff sleeves and a belt,
+       heels, drop earrings and a handbag. */
+    const LOOK = {
+      name: "Long hair, fitted dress",
+      height: 1.7, heads: 6.4, body: "female",
+      hair: "long", beard: "none", glasses: false,
+      top: "dress", bottom: "dress", shoes: "heels", pose: "down",
+      extras: ["drops", "handbag"], sides: 8,
+      colours: { skin: "#9a6141", hair: "#e3c77d", top: "#1c2654", trim: "#c39a4a", shoes: "#c8a052", metal: "#d9a93c", bag: "#191919", lips: "#8c4a3c" }
+    };
+    toon(LOOK, 0);
+    console.log(LOOK.name + ": " + LOOK.heads + " heads, " + LOOK.height + " m. Every part is its own faceted object, grouped by colour.");
+  }
+
+  function toonLineup() {
+    /* Stylized low-poly lineup: the four stylized blockouts side by side,
+       spaced by SPACING metres. Each LOOK is the same as its own preset. */
+    const SPACING = 1.25;
+    const LOOKS = [
+      { name: "Stocky guy", height: 1.55, heads: 4.4, body: "stocky", hair: "none", beard: "full", glasses: true, top: "tee", bottom: "shorts", shoes: "sneakers", pose: "down", extras: ["watch"], sides: 8,
+        colours: { skin: "#8a5a3c", hair: "#17120f", top: "#253e78", bottom: "#74767b", shoes: "#1b1b1d", sole: "#f2f0ea", trim: "#c0322e", metal: "#d4a83a" } },
+      { name: "Agbada and fila", height: 1.85, heads: 6.6, body: "slim", hair: "fila", beard: "short", glasses: false, top: "agbada", bottom: "trousers", shoes: "loafers", pose: "down", extras: ["watch"], sides: 8,
+        colours: { skin: "#6b4128", hair: "#141010", top: "#232c6e", bottom: "#1c2360", wrap: "#232b66", trim: "#d8cfa8", shoes: "#141414", metal: "#b9bcc2" } },
+      { name: "Buba, iro and gele", height: 1.7, heads: 6.4, body: "female", hair: "gele", beard: "none", glasses: false, top: "buba", bottom: "iro", shoes: "heels", pose: "front", extras: ["earrings", "beads", "clutch"], sides: 8,
+        colours: { skin: "#74462c", hair: "#2a1a14", top: "#7d1846", bottom: "#7d1846", wrap: "#8a1d50", trim: "#c9a24a", shoes: "#c79a5a", metal: "#d9a93c", beads: "#e2683a", bag: "#d7b56d", lips: "#5a2a24" } },
+      { name: "Long hair, fitted dress", height: 1.7, heads: 6.4, body: "female", hair: "long", beard: "none", glasses: false, top: "dress", bottom: "dress", shoes: "heels", pose: "down", extras: ["drops", "handbag"], sides: 8,
+        colours: { skin: "#9a6141", hair: "#e3c77d", top: "#1c2654", trim: "#c39a4a", shoes: "#c8a052", metal: "#d9a93c", bag: "#191919", lips: "#8c4a3c" } }
+    ];
+    LOOKS.forEach((L, i) => toon(L, (i - (LOOKS.length - 1) / 2) * SPACING));
+    console.log("Lineup: " + LOOKS.length + " stylized low-poly blockouts, " + SPACING + " m apart.");
+  }
+
   /* Turn a function into editor text: its body, dedented, with the shared
      helpers in front when it calls them. */
   function body(fn) {
@@ -532,9 +860,17 @@
   /* Settings first, helpers at the bottom (they are hoisted function declarations). */
   const H = body(helpers);
   const P = (id, name, desc, fn) => ({ id, name, desc, code: body(fn) + "\n\n" + H + "\n" });
+  /* Stylized presets carry the toon kit between their settings and the helpers. */
+  const TK = body(toonKit);
+  const PT = (id, name, desc, fn) => ({ id, name, desc, code: body(fn) + "\n\n" + TK + "\n\n" + H + "\n" });
 
   window.PJ_SCRIPT_PRESETS = Object.freeze([
     P("blockout", "Character: primary forms blockout", "The big masses blocked first: tapered forms with clean joint breaks, five fingers and five toes. Male or female.", mannequin),
+    PT("toon-stocky", "Stylized: stocky guy, tee and shorts", "Low-poly toon blockout, about 4.4 heads: bald, full beard, glasses, boxy tee, shorts, high-top sneakers.", toonStocky),
+    PT("toon-agbada", "Stylized: agbada and fila", "Low-poly blockout of a tall man in agbada and fila, short beard, trousers, loafers.", toonAgbada),
+    PT("toon-gele", "Stylized: buba, iro and gele", "Low-poly blockout of a woman in buba, iro and gele, coral beads, clutch, heels.", toonGele),
+    PT("toon-long", "Stylized: long hair, fitted dress", "Low-poly blockout of a woman with long straight hair, fitted dress, heels, handbag.", toonLong),
+    PT("toon-lineup", "Stylized: lineup of all four", "The four stylized low-poly blockouts side by side.", toonLineup),
     P("anatomy", "Character: muscle map", "Male, 8 heads, A-pose. Muscles laid along their fibres, coloured by group.", anatomy),
 
     P("head", "Character: head planes", "Cranium, brow, sockets, cheekbones, nose wedge, jaw and ears.", headPlanes),
