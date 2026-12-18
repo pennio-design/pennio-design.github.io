@@ -1110,13 +1110,19 @@
       const h = L.height, Hh = h / L.heads, fem = L.body === "female";
       const HS = L.headScale || 1, JAW = L.jaw || 1, AP = (L.apose || 40) * Math.PI / 180;
       const B = newMesh();
-      const N = 16, TAU = Math.PI * 2;
+      const N = 24, TAU = Math.PI * 2;
+      const cr = (p0, p1, p2, p3, t) => .5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
+      // insert a Catmull-Rom midpoint row between neighbours, except between rows listed in keep
+      const densify = (rows, keep) => { const out = [], at = [];
+        rows.forEach((r, i) => { at.push(out.length); out.push(r);
+          if (i < rows.length - 1 && !(keep && keep(i))) { const a = rows[Math.max(i - 1, 0)], b = rows[i + 1], c = rows[Math.min(i + 2, rows.length - 1)]; out.push(r.map((v, k) => cr(a[k], v, b[k], c[k], .5))); } });
+        return { out, at }; };
 
       /* ---- torso: rings from the crotch to the neck base ---- */
       const yc = .78 * h, ru = (fem ? .031 : .036) * h, rf = (fem ? .03 : .034) * h, xs = (fem ? .094 : .108) * h;
       const sA = yc - .809 * ru, sB = yc - .309 * ru, sC = yc + .309 * ru, sD = yc + .809 * ru;
       // y, half width, front depth, back depth, z centre, bust (all x h except y)
-      const T = fem ? [
+      const T0 = fem ? [
         [.475, .088, .045, .058, 0, 0], [.505, .103, .054, .07, -.004, 0], [.54, .099, .055, .064, 0, 0],
         [.578, .085, .05, .052, 0, 0], [.603, .077, .047, .048, 0, 0], [.615, .072, .044, .045, 0, 0], [.627, .077, .047, .048, 0, 0],
         [.664, .083, .052, .05, 0, .008], [.703, .088, .056, .052, 0, .02], [sA / h, .09, .055, .052, 0, .012],
@@ -1129,21 +1135,27 @@
         [sB / h, .104, .062, .06, 0, 0], [sC / h, .1, .057, .058, 0, 0], [sD / h, .092, .05, .055, 0, 0],
         [.823, .066, .034, .045, -.004, 0], [.836, .035, .029, .033, -.006, 0]
       ];
-      const iA = 9, iB = 10, iC = 11, iD = 12;
+      const dT = densify(T0, i => i >= 9 && i < 12), T = dT.out;   // the four shoulder rings stay as they are
+      const iA = dT.at[9], iB = iA + 1, iC = iA + 2, iD = iA + 3, yGl = T0[1][0];
       const ring = [];
-      T.forEach((r, i) => {
-        const pts = superRing(r[0] * h, r[1] * h, r[2] * h, r[3] * h, r[4] * h, 2.5, (P, k) => {
-          if (r[5] && Math.cos(k * TAU / N) > .2) {           // chest: soft bust or pectoral plane
-            const g = Math.exp(-Math.pow((Math.abs(P[0]) - .045 * h) / (.032 * h), 2));
+      T.forEach((r) => {
+        const pts = superRing(r[0] * h, r[1] * h, r[2] * h, r[3] * h, r[4] * h, 2.5, N, (P, k) => {
+          const c = Math.cos(k * TAU / N), ax = Math.abs(P[0]), y = P[1];
+          if (r[5] && c > .2) {                                       // chest: soft bust or pectoral plane
+            const g = Math.exp(-Math.pow((ax - .045 * h) / (.032 * h), 2));
             P[2] += r[5] * h * g;
           }
-          if (i === 1 && Math.cos(k * TAU / N) < -.3) P[2] -= .006 * h * Math.abs(Math.sin(k * TAU / N) * 2); // glutes
+          if (c < -.3) P[2] -= .006 * h * Math.abs(Math.sin(k * TAU / N) * 2) * Math.exp(-Math.pow((y / h - yGl) / .018, 2)); // glutes
+          if (c < -.55) P[2] += .004 * h * Math.exp(-Math.pow(P[0] / (.016 * h), 2)) * smooth(.53, .58, y / h) * (1 - smooth(.79, .82, y / h)); // spine groove
+          if (c < -.2) P[2] -= .005 * h * Math.exp(-Math.pow((ax - .05 * h) / (.026 * h), 2) - Math.pow((y / h - .755) / .03, 2));         // shoulder blades
+          if (c > .4) P[2] += .003 * h * Math.exp(-Math.pow((y / h - .805) / .01, 2)) * smooth(.015 * h, .03 * h, ax);                     // collarbones
         });
         ring.push(pts.map(P => B.v(P)));
       });
-      // shoulder holes: the 10-vertex loop of each arm, replacing k3..k5 on rings sA..sD
+      // shoulder holes: the 10-vertex loop of each arm, replacing columns k5..k7 on rings sA..sD
+      const K = 5;
       const holePos = m => { const t = m * TAU / 10; return [xs, yc + ru * Math.cos(t), rf * Math.sin(t)]; };
-      const HOLE = [[iD, 4], [iD, 3], [iC, 3], [iB, 3], [iA, 3], [iA, 4], [iA, 5], [iB, 5], [iC, 5], [iD, 5]];
+      const HOLE = [[iD, K + 1], [iD, K], [iC, K], [iB, K], [iA, K], [iA, K + 1], [iA, K + 2], [iB, K + 2], [iC, K + 2], [iD, K + 2]];
       const holeL = [], holeR = [];
       HOLE.forEach(([ri, k], m) => {
         const p = holePos(m);
@@ -1151,7 +1163,7 @@
         holeL.push(ring[ri][k]); holeR.push(ring[ri][N - k]);
       });
       for (let i = 0; i < ring.length - 1; i++) for (let k = 0; k < N; k++) {
-        const hole = i >= iA && i < iD && (k === 3 || k === 4 || k === 11 || k === 12);
+        const hole = i >= iA && i < iD && (k === K || k === K + 1 || k === N - K - 2 || k === N - K - 1);
         if (!hole) B.q(ring[i][k], ring[i][(k + 1) % N], ring[i + 1][(k + 1) % N], ring[i + 1][k]);
       }
 
@@ -1159,10 +1171,10 @@
       const d = [Math.sin(AP), -Math.cos(AP), 0], P0 = [xs + .016 * h, yc - .024 * h, 0];
       const armFrame = (g) => ({ u: [Math.cos(g), Math.sin(g), 0], f: [0, 0, 1] });
       const roundRing = (c, g, a, b) => { const { u, f } = armFrame(g); return range(10).map(m => { const t = m * TAU / 10; return add3(c, add3(mul3(u, a * Math.cos(t)), mul3(f, b * Math.sin(t)))); }); };
-      const AR = fem ? [[.016, .033, .031], [.055, .029, .028], [.1, .026, .027], [.14, .024, .024], [.156, .022, .022], [.165, .019, .019], [.174, .021, .022],
+      const AR = densify(fem ? [[.016, .033, .031], [.055, .029, .028], [.1, .026, .027], [.14, .024, .024], [.156, .022, .022], [.165, .019, .019], [.174, .021, .022],
         [.2, .023, .025], [.24, .02, .022], [.272, .016, .019], [.284, .015, .018], [.291, .0135, .0155], [.298, .0145, .0175]]
         : [[.02, .037, .035], [.06, .033, .032], [.1, .031, .033], [.14, .028, .028], [.162, .026, .026], [.172, .0225, .0225], [.182, .025, .026],
-        [.21, .027, .029], [.25, .024, .026], [.285, .019, .021], [.298, .0175, .02], [.306, .0155, .0175], [.314, .017, .02]];
+        [.21, .027, .029], [.25, .024, .026], [.285, .019, .021], [.298, .0175, .02], [.306, .0155, .0175], [.314, .017, .02]]).out;
       const AH = fem ? [[.315, .011, .03], [.337, .0105, .034], [.358, .0095, .035]] : [[.335, .013, .034], [.36, .012, .039], [.385, .011, .041]];
       const handRing = (c, T, W) => { const { u, f } = armFrame(AP), pos = [];
         const row = [0, 1, 2, 3, 4].map(i => -W + i * W / 2);
@@ -1189,38 +1201,39 @@
         for (let i = 0; i < 4; i++) {
           const lp = [kn[BK[i]], kn[BK[i + 1]], kn[PM[i + 1]], kn[PM[i]]], len = LEN[i] * h * (fem ? .92 : 1);
           const curl = mir(norm3(add3(d, mul3(u, -.12))));
-          B.extrude(lp, curl, [[.004, .82], [len * .45 / h, .8], [len * .75 / h, .74], [len / h, .6]].map(([o, s], j) => [j ? o * h : o * h, s]));
+          B.extrude(lp, curl, [[.004, .82], [len * .3 / h, .8], [len * .5 / h, .78], [len * .75 / h, .74], [len / h, .6]].map(([o, s]) => [o * h, s]));
         }
       }
       buildArm(holeL, 1); buildArm(holeR, -1);
 
-      /* ---- legs and feet ---- */
-      const R0 = ring[0], cr = B.v([0, T[0][0] * h - .014 * h, -.004 * h]);
-      const LG = fem ? [[.452, .054, -.003, .056, .062], [.41, .051, .002, .05, .055], [.37, .049, .004, .044, .048], [.33, .047, .004, .038, .041],
+      /* ---- legs and feet: 14 around, from half of the crotch ring ---- */
+      const R0 = ring[0], cr0 = B.v([0, T[0][0] * h - .014 * h, -.004 * h]), NL = N / 2 + 2;
+      const LG0 = fem ? [[.452, .054, -.003, .056, .062], [.41, .051, .002, .05, .055], [.37, .049, .004, .044, .048], [.33, .047, .004, .038, .041],
         [.302, .046, .004, .034, .036], [.288, .046, .004, .03, .032], [.275, .046, .004, .032, .034], [.24, .046, -.003, .032, .036],
         [.2, .046, -.002, .029, .032], [.15, .046, 0, .023, .025], [.1, .046, 0, .018, .02], [.07, .046, 0, .017, .019], [.06, .046, 0, .015, .017], [.05, .046, 0, .017, .02]]
         : [[.448, .053, -.002, .056, .06], [.41, .052, .002, .05, .054], [.37, .05, .004, .045, .048], [.33, .049, .004, .039, .041],
         [.3, .048, .004, .035, .036], [.285, .048, .004, .031, .032], [.272, .048, .004, .033, .034], [.24, .048, -.003, .034, .038],
         [.2, .048, -.002, .031, .034], [.15, .048, 0, .025, .027], [.1, .048, 0, .02, .022], [.07, .048, 0, .019, .02], [.06, .048, 0, .0165, .018], [.05, .048, 0, .019, .021]];
+      const LG = densify(LG0).out, yKnee = LG0[5][0];
       function buildLeg(loop, side) {
         const mir = p => side < 0 ? [-p[0], p[1], p[2]] : p;
         const lx = LG[0][1] * h, phL = loop.map(i => { const p = B.get(i); return Math.atan2(p[2], side * p[0] - lx); });
-        const even = m => ((4 - m) * 36 - 18) * Math.PI / 180;
+        const even = m => ((NL / 2 - 1 - m) * 360 / NL - 180 / NL) * Math.PI / 180;
         const rings = LG.map(([y, cx, cz, rx, rz], j) => {
-          const bl = Math.min(1, (j + 1) / 2.5);
-          return range(10).map(m => {
+          const bl = Math.min(1, (j + 1) / 4);
+          return range(NL).map(m => {
             const ph = lerpAng(phL[m], even(m), bl);
             let x = cx * h + rx * h * Math.cos(ph), z = cz * h + rz * h * Math.sin(ph), yy = y * h;
-            if (j === 5 && Math.sin(ph) > .4) z += .004 * h;                 // kneecap
-            if (j === 0 && Math.sin(ph) < -.3) yy -= .006 * h * -Math.sin(ph); // glute fold
+            if (Math.sin(ph) > .4) z += .004 * h * Math.exp(-Math.pow((y - yKnee) / .008, 2));   // kneecap
+            if (j === 0 && Math.sin(ph) < -.3) yy -= .006 * h * -Math.sin(ph);                   // glute fold
             return mir([x, yy, z]);
           });
         });
         // the foot bends forward: rings turn from facing down to facing front
-        const FT = [[30, .034, .002, .022, .034], [60, .026, .03, .026, .03], [80, .021, .06, .029, .022], [90, .017, .092, .03, .017], [90, .012, .118, .027, .012]];
+        const FT = [[30, .034, .002, .022, .034], [50, .03, .016, .024, .032], [65, .025, .036, .027, .028], [80, .021, .06, .029, .022], [90, .017, .092, .03, .017], [90, .012, .118, .027, .012]];
         FT.forEach(([bd, cy, cz, rx, rz]) => {
           const be = bd * Math.PI / 180, ez = [0, Math.sin(be), Math.cos(be)];
-          rings.push(range(10).map(m => {
+          rings.push(range(NL).map(m => {
             const ph = even(m); let p = [LG[0][1] * h * .98 + rx * h * Math.cos(ph), cy * h, cz * h];
             p = add3(p, mul3(ez, rz * h * Math.sin(ph)));
             if (bd < 50 && Math.sin(ph) < 0) { p[2] -= .012 * h * -Math.sin(ph); p[1] -= .004 * h * -Math.sin(ph); }
@@ -1229,92 +1242,144 @@
           }));
         });
         const idx = B.loft(loop, rings), toe = idx[idx.length - 1];
-        // cap the toe: top row m9,m0..m3 against bottom row m8..m4
-        const top = [9, 0, 1, 2, 3], bot = [8, 7, 6, 5, 4];
-        for (let i = 0; i < 4; i++) B.q(toe[top[i]], toe[top[i + 1]], toe[bot[i + 1]], toe[bot[i]]);
+        // cap the toe: the top half of the ring against the bottom half
+        const top = [NL - 1].concat(range(NL / 2 - 1)), bot = range(NL / 2).map(i => NL - 2 - i);
+        for (let i = 0; i < NL / 2 - 1; i++) B.q(toe[top[i]], toe[top[i + 1]], toe[bot[i + 1]], toe[bot[i]]);
       }
-      buildLeg([0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => R0[k]).concat([cr]), 1);
-      buildLeg([0, 15, 14, 13, 12, 11, 10, 9, 8].map(k => R0[k]).concat([cr]), -1);
+      buildLeg(range(N / 2 + 1).map(k => R0[k]).concat([cr0]), 1);
+      buildLeg(range(N / 2 + 1).map(k => R0[(N - k) % N]).concat([cr0]), -1);
 
-      /* ---- neck and head ---- */
-      const chin = h - Hh, HZ = .012 * h;
-      // head rings, left half k0 (front centre) to k8 (back centre): [x, t, z] in heads above the chin
+      /* ---- neck and head: 24 columns, denser across the face ---- */
+      const chin = h - Hh, HZ = .012 * h, U = Hh * HS;
+      // the head in its own units: rings k0 (front centre) to k8 (back centre), 22.5 degrees apart, [x, t, z] in heads above the chin
       const HD = [
         [[0, -.09, .2], [.075, -.09, .19], [.15, -.09, .15], [.2, -.085, .075], [.22, -.08, -.02], [.205, -.07, -.12], [.155, -.06, -.2], [.075, -.05, -.23], [0, -.05, -.24]],
         [[0, .02, .3], [.08, .03, .28], [.15, .06, .22], [.21, .1, .12], [.235, .13, 0], [.21, .13, -.13], [.16, .12, -.23], [.08, .11, -.28], [0, .11, -.29]],
         [[0, .065, .38], [.075, .07, .36], [.15, .11, .3], [.225, .17, .17], [.255, .22, .02], [.245, .24, -.15], [.19, .25, -.29], [.1, .25, -.35], [0, .25, -.36]],
         [[0, .2, .4], [.08, .2, .385], [.16, .22, .325], [.25, .26, .2], [.28, .3, .03], [.28, .33, -.18], [.22, .35, -.34], [.12, .36, -.41], [0, .36, -.42]],
-        [[0, .31, .48], [.07, .32, .4], [.17, .34, .355], [.27, .37, .23], [.3, .4, .03], [.3, .42, -.2], [.24, .44, -.37], [.13, .45, -.45], [0, .45, -.46]],
-        [[0, .43, .45], [.07, .43, .375], [.18, .45, .35], [.29, .47, .24], [.32, .5, .04], [.32, .52, -.2], [.26, .54, -.38], [.14, .55, -.46], [0, .55, -.47]],
-        [[0, .52, .405], [.09, .52, .35], [.195, .515, .32], [.3, .53, .24], [.33, .58, .04], [.33, .6, -.2], [.27, .62, -.38], [.14, .63, -.46], [0, .63, -.47]],
+        [[0, .31, .41], [.07, .32, .395], [.17, .34, .355], [.27, .37, .23], [.3, .4, .03], [.3, .42, -.2], [.24, .44, -.37], [.13, .45, -.45], [0, .45, -.46]],
+        [[0, .43, .4], [.07, .43, .38], [.18, .45, .35], [.29, .47, .24], [.32, .5, .04], [.32, .52, -.2], [.26, .54, -.38], [.14, .55, -.46], [0, .55, -.47]],
+        [[0, .52, .405], [.09, .52, .36], [.195, .515, .32], [.3, .53, .24], [.33, .58, .04], [.33, .6, -.2], [.27, .62, -.38], [.14, .63, -.46], [0, .63, -.47]],
         [[0, .61, .42], [.09, .62, .405], [.2, .625, .375], [.3, .62, .25], [.335, .66, .04], [.335, .68, -.2], [.28, .7, -.37], [.14, .71, -.45], [0, .71, -.46]],
         [[0, .76, .39], [.1, .76, .37], [.21, .76, .31], [.3, .77, .2], [.32, .79, .02], [.31, .8, -.18], [.26, .81, -.34], [.13, .82, -.42], [0, .82, -.43]],
         [[0, .9, .3], [.085, .9, .285], [.175, .905, .24], [.25, .91, .15], [.27, .92, .01], [.26, .925, -.14], [.215, .93, -.27], [.11, .935, -.33], [0, .935, -.34]]
       ];
-      const fx = fem ? .93 : 1;
-      const headRings = HD.map((half, j) => {
-        const jaw = j <= 3 ? (fem ? .92 : JAW) : 1, jawZ = fem && j <= 2 ? .96 : 1;
-        const pt = ([x, t, z]) => [x * Hh * HS * fx * jaw, chin + t * Hh * HS + (HS - 1) * Hh * .3, HZ + z * Hh * HS * jawZ];
-        const full = [];
-        for (let k = 0; k < N; k++) { const s = k <= 8 ? half[k] : half[N - k]; const p = pt(s); if (k > 8) p[0] = -p[0]; full.push(p); }
-        return full;
-      });
+      const half = (j, k) => { j = Math.max(0, Math.min(9, j)); const p = HD[j][k < 0 ? -k : k > 8 ? 16 - k : k]; return k < 0 || k > 8 ? [-p[0], p[1], p[2]] : p; };
+      const rowPt = (j, kf) => { const k1 = Math.max(0, Math.min(7, Math.floor(kf))), t = kf - k1; return [0, 1, 2].map(a => cr(half(j, k1 - 1)[a], half(j, k1)[a], half(j, k1 + 1)[a], half(j, k1 + 2)[a], t)); };
+      // the nose, added to the plain head: bridge to tip, the underside and the wings
+      const nose = (ax, t) => {
+        const H = t < .32 ? .13 * smooth(.24, .33, t) : (.13 - .1 * smooth(.33, .6, t)) * (1 - smooth(.58, .66, t));
+        const w = .026 + .036 * (1 - smooth(.3, .46, t));
+        return H * Math.exp(-Math.pow(ax / w, 2)) + .03 * Math.exp(-Math.pow((ax - .056) / .026, 2) - Math.pow((t - .285) / .03, 2));
+      };
+      const fx = fem ? .93 : 1, jawV = fem ? .92 : JAW;
+      const headPt = (phi, jf) => {
+        const kf = Math.abs(phi) / 22.5, j1 = Math.max(0, Math.min(8, Math.floor(jf))), t = jf - j1;
+        const R = [-1, 0, 1, 2].map(o => rowPt(j1 + o, kf)), p = [0, 1, 2].map(a => cr(R[0][a], R[1][a], R[2][a], R[3][a], t));
+        if (phi < 0) p[0] = -p[0];
+        p[2] += nose(Math.abs(p[0]), p[1]) * smooth(.15, .3, p[2]);
+        const jaw = jawV + (1 - jawV) * smooth(3, 4, jf), jz = fem ? .96 + .04 * smooth(2, 3, jf) : 1;
+        return [p[0] * U * fx * jaw, chin + p[1] * U + (HS - 1) * Hh * .3, HZ + p[2] * U * jz];
+      };
+      const tOf = P => (P[1] - chin - (HS - 1) * Hh * .3) / U, phiOf = P => Math.atan2(Math.abs(P[0]) / fx, P[2] - HZ) * 180 / Math.PI;
+      // rows by their height at the front centre; columns by angle, close together over the face
+      const HT = [-.09, -.01, .05, .1, .15, .2, .225, .25, .29, .32, .37, .43, .48, .53, .58, .63, .69, .76, .83, .9];
+      const CT = HD.map(r => r[0][1]), jfOf = t => { for (let j = 0; j < 9; j++) if (t <= CT[j + 1]) return j + (t - CT[j]) / (CT[j + 1] - CT[j]); return 9; };
+      const PH = [0, 6, 13, 21, 31, 43, 57, 72, 88, 106, 126, 152, 180], AW = [0, .5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, .66, .33, 0];
+      const headRings = HT.map((t, r) => range(N).map(k => {
+        const kh = k <= N / 2 ? k : N - k, a = (1 - AW[r]) * kh * 15 + AW[r] * PH[kh];
+        return headPt(k <= N / 2 ? a : -a, jfOf(t));
+      }));
       const hIdx = B.loft(ring[ring.length - 1], headRings);
       const hr = hIdx.slice(1), headTop = hr[hr.length - 1];
-      B.gridCap16(headTop, chin + (HS * Hh) + (HS - 1) * Hh * .3);
-      /* eyes and mouth: concentric edge loops in place of a 2 x 2 patch per eye and a 4 x 2 patch at the mouth.
-         Each loop keeps the patch border's vertex count (8 for an eye, 12 for the mouth) with a vertex at each
-         corner, so the centre closes as a row of quads along the lid line and the lip seam. */
-      const fa = (j, k) => [hr[j][k], hr[j][(k + 1) % N], hr[j + 1][(k + 1) % N], hr[j + 1][k]];
-      function loopsIn(faces, Lp, E0, sx, sc, spec, capDz, clampZ) {
+      B.gridCap(headTop, chin + (HS * Hh) + (HS - 1) * Hh * .3);
+
+      /* ---- face loops: each feature replaces a rectangle of the head grid with concentric edge loops
+         that keep its border's vertex count, closed by a row of quads along the lid line, the lip
+         seam, the nostril and the concha. ---- */
+      const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      const headC = [0, chin + .5 * U, HZ];
+      function patch(jA, jB, kA, kB) {
+        const st = kB > kA ? 1 : -1, ks = []; for (let k = kA; k !== kB + st; k += st) ks.push((k + N) % N);
+        const jm = (jA + jB) / 2, faces = [], Lp = [], last = ks.length - 1;
+        for (let j = jA; j < jB; j++) for (let i = 0; i < last; i++) faces.push([hr[j][ks[i]], hr[j][ks[i + 1]], hr[j + 1][ks[i + 1]], hr[j + 1][ks[i]]]);
+        for (let j = jm; j > jA; j--) Lp.push(hr[j][ks[0]]);
+        ks.forEach(k => Lp.push(hr[jA][k]));
+        for (let j = jA + 1; j <= jB; j++) Lp.push(hr[j][ks[last]]);
+        for (let i = last - 1; i >= 0; i--) Lp.push(hr[jB][ks[i]]);
+        for (let j = jB - 1; j > jm; j--) Lp.push(hr[j][ks[0]]);
+        const Vp = i => B.get(i), mc = ks[last >> 1];
+        let u = norm3(sub3(Vp(hr[jm][ks[last]]), Vp(hr[jm][ks[0]])));
+        const v0 = sub3(Vp(hr[jB][mc]), Vp(hr[jA][mc])), v = norm3(sub3(v0, mul3(u, dot3(v0, u))));
+        const E = Lp.reduce((a, i) => add3(a, Vp(i)), [0, 0, 0]).map(x => x / Lp.length);
+        let n = cross3(u, v); if (dot3(n, sub3(E, headC)) < 0) n = mul3(n, -1);
+        return { faces, Lp, u, v, n, E };
+      }
+      // spec rows: [half width, height above, height below, depth above, depth below, outer-corner lift, back flare, bow] in heads
+      function loopsAt(P, spec, capDz, cu, cv, sa) {
+        const { faces, Lp, u, v, n } = P, M = Lp.length, hM = M / 2;
+        const E = add3(P.E, add3(mul3(u, (cu || 0) * U), mul3(v, (cv || 0) * U)));
+        const tris = []; faces.forEach(f => { const q = f.map(i => B.get(i)); tris.push([q[0], q[1], q[2]], [q[0], q[2], q[3]]); });
+        const surf = O => { let best = null; tris.forEach(([a, b, c]) => {          // where the line through O along n meets the patch
+          const e1 = sub3(b, a), e2 = sub3(c, a), pv = cross3(n, e2), det = dot3(e1, pv); if (Math.abs(det) < 1e-12) return;
+          const tv = sub3(O, a), uu = dot3(tv, pv) / det; if (uu < -1e-6 || uu > 1 + 1e-6) return;
+          const qv = cross3(tv, e1), vv = dot3(n, qv) / det; if (vv < -1e-6 || uu + vv > 1 + 1e-6) return;
+          const t = dot3(e2, qv) / det; if (best === null || Math.abs(t) < Math.abs(best)) best = t; }); return best; };
         faces.forEach(f => B.drop(...f));
-        const M = Lp.length, h = M / 2, E = B.V[E0].slice(), U = Hh * HS;
         let prev = Lp;
-        spec.forEach(([a, b, bu, bl, dzU, dzL, tilt]) => {
+        spec.forEach(([a, up, dn, dzU, dzL, tilt, flare, bow]) => {
           const cur = range(M).map(m => {
-            const th = Math.PI + m * 2 * Math.PI / M, c = Math.cos(th), sn = Math.sin(th), Bm = B.V[Lp[m]];
-            const x = E[0] + sx * a * sc * c * U, y = E[1] + (b * sn * (sn > 0 ? bu : bl) + (tilt || 0) * a * c) * U;
-            const rb = Math.hypot(Bm[0] - E[0], Bm[1] - E[1]) || 1, fr = Math.min(1, Math.hypot(x - E[0], y - E[1]) / rb);
-            const bz = clampZ ? Math.min(Bm[2], E[2]) : Bm[2], mid = (dzU + dzL) / 2;
-            const dz = sn > 0 ? mid + (dzU - mid) * sn : mid + (dzL - mid) * -sn;
-            return B.v([x, y, E[2] + fr * (bz - E[2]) + dz * U]);
+            const th = Math.PI + m * TAU / M, c = Math.cos(th), s = Math.sin(th);
+            const pu = a * (sa || 1) * c, pv = (s > 0 ? up : dn) * s + (tilt || 0) * a * c - (bow && s > 0 ? bow * Math.exp(-Math.pow(c / .14, 2)) : 0);
+            const O = add3(E, add3(mul3(u, pu * U), mul3(v, pv * U)));
+            let base = surf(O);
+            if (base === null) { const Bm = B.get(Lp[m]); base = dot3(sub3(Bm, O), n); }
+            const mid = (dzU + dzL) / 2, dz = (s > 0 ? mid + (dzU - mid) * s : mid + (dzL - mid) * -s) + (flare || 0) * (1 + c) / 2;
+            return B.v(add3(O, mul3(n, base + dz * U)));
           });
           for (let m = 0; m < M; m++) B.q(prev[m], prev[(m + 1) % M], cur[(m + 1) % M], cur[m]);
           prev = cur;
         });
-        const L = prev, bot = range(h - 1).map(i => L[1 + i]), top = range(h - 1).map(i => L[M - 1 - i]);
-        const mid = [L[0]].concat(range(h - 3).map(i => { const P = B.V[bot[i + 1]], Q = B.V[top[i + 1]]; return B.v([(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2, (P[2] + Q[2]) / 2 + capDz * U]); }), [L[h]]);
-        for (let i = 0; i < h - 2; i++) { B.q(bot[i], bot[i + 1], mid[i + 1], mid[i]); B.q(mid[i], mid[i + 1], top[i + 1], top[i]); }
+        const Lr = prev, bot = range(hM - 1).map(i => Lr[1 + i]), top = range(hM - 1).map(i => Lr[M - 1 - i]);
+        const mid = [Lr[0]].concat(range(hM - 3).map(i => B.v(add3(mul3(add3(B.get(bot[i + 1]), B.get(top[i + 1])), .5), mul3(n, capDz * U)))), [Lr[hM]]);
+        for (let i = 0; i < hM - 2; i++) { B.q(bot[i], bot[i + 1], mid[i + 1], mid[i]); B.q(mid[i], mid[i + 1], top[i + 1], top[i]); }
       }
-      // [half width, half height, upper and lower height factors, upper and lower depth, outer-corner lift] in heads
-      const EYE = [[.084, .062, 1, 1, -.008, -.006, 0], [.07, .048, 1.1, .85, .008, .002, .06], [.062, .034, 1.2, .8, .016, .006, .08], [.054, .026, 1.15, .85, .004, .001, .08]];
-      loopsIn([fa(5, 1), fa(5, 2), fa(6, 1), fa(6, 2)], [hr[6][1], hr[5][1], hr[5][2], hr[5][3], hr[6][3], hr[7][3], hr[7][2], hr[7][1]], hr[6][2], 1, fx, EYE, .03);
-      loopsIn([fa(5, 13), fa(5, 14), fa(6, 13), fa(6, 14)], [hr[6][15], hr[5][15], hr[5][14], hr[5][13], hr[6][13], hr[7][13], hr[7][14], hr[7][15]], hr[6][14], -1, fx, EYE, .03);
-      const mw = Math.abs(B.V[hr[3][2]][0]) / (.16 * Hh * HS);          // the jaw setting widens the mouth with the face
-      const LIP = fem ? [[.145, .085, 1, 1, 0, 0], [.118, .062, 1, 1.05, .02, .022], [.106, .04, 1.05, 1.1, .036, .036], [.094, .012, 1, 1, .014, .014]]
-        : [[.15, .085, 1, 1, 0, 0], [.122, .06, 1, 1, .018, .02], [.11, .036, 1.05, 1.05, .032, .032], [.1, .012, 1, 1, .012, .012]];
-      loopsIn([fa(2, 14), fa(2, 15), fa(2, 0), fa(2, 1), fa(3, 14), fa(3, 15), fa(3, 0), fa(3, 1)],
-        [hr[3][14], hr[2][14], hr[2][15], hr[2][0], hr[2][1], hr[2][2], hr[3][2], hr[4][2], hr[4][1], hr[4][0], hr[4][15], hr[4][14]], hr[3][0], 1, mw, LIP, -.012, true);
-      // ears: two stacked faces just behind the side, pushed out and flattened
-      [1, -1].forEach(s => {
-        const kA = s > 0 ? 4 : 12, kB = s > 0 ? 5 : 11, r = hr;
-        B.patchOut([[r[4][kA], r[4][kB], r[5][kB], r[5][kA]], [r[5][kA], r[5][kB], r[6][kB], r[6][kA]]], [s, .1, -.25], [.045 * Hh * HS, .085 * Hh * HS], [.9, .7]);
-      });
+      // eyes: 16 a loop; socket, lid crease, lid crest, lid margin, the lid's inner edge, then two loops over the eyeball
+      const EYE = [[.084, .066, .062, -.01, -.008, 0], [.075, .056, .048, .0, -.004, .05], [.066, .046, .037, .014, .005, .07],
+        [.058, .041, .033, .016, .007, .075], [.054, .037, .029, .008, .003, .075], [.046, .03, .024, .016, .012, .06], [.032, .021, .017, .028, .024, .03]];
+      loopsAt(patch(11, 15, 3, 7), EYE, .036, .006, 0, fx);
+      loopsAt(patch(11, 15, -3, -7), EYE, .036, .006, 0, fx);
+      // mouth: 28 a loop; muzzle, the lip border with a bow in the upper lip, the lip's fullest line, its inner edge, then the seam
+      const mw = fx * jawV;                                                // the jaw setting widens the mouth with the face
+      const LIP = fem ? [[.13, .042, .088, 0, 0, 0], [.106, .026, .05, .016, .018, 0, 0, .006], [.095, .017, .034, .032, .034, 0, 0, .004], [.086, .006, .01, .024, .024]]
+        : [[.134, .042, .088, 0, 0, 0], [.11, .024, .046, .014, .016, 0, 0, .005], [.099, .015, .03, .028, .03, 0, 0, .003], [.09, .005, .008, .02, .02]];
+      loopsAt(patch(3, 7, -5, 5), LIP, .006, 0, -.004, mw);
+      // nostrils: 8 a loop; the groove round the wing, the wing's rim, then into the nose
+      const NOS = [[.034, .042, .04, 0, 0, 0], [.025, .03, .026, .006, .004, 0]];
+      loopsAt(patch(7, 9, 0, 2), NOS, -.022, .008, -.006);
+      loopsAt(patch(7, 9, 0, -2), NOS, -.022, .008, -.006);
+      // ears: 16 a loop; the root on the head, the back of the helix, its rim, the scapha, the concha
+      const EAR = [[.055, .12, .1, .004, .004, 0, 0], [.064, .15, .125, .03, .03, 0, .035], [.054, .134, .108, .048, .042, 0, .04],
+        [.042, .108, .08, .038, .032, 0, .03], [.026, .06, .04, .012, .012, 0, .012]];
+      loopsAt(patch(8, 14, 8, 10), EAR, -.012, .015, 0);
+      loopsAt(patch(8, 14, -8, -10), EAR, -.012, .015, 0);
       B.orient();
       const body = B.emit(L.name + " body", X);
       pj.setMaterial(body, { color: L.clay || "#a9a9a9", roughness: .7, metalness: 0 });
 
-      /* ---- hair and beard: separate closed shells over the head faces ---- */
+      /* ---- hair and beard: separate closed shells over the head grid ---- */
       const centre = [0, chin + .55 * Hh * HS, HZ - .03 * Hh];
       const faceAt = (j, k) => [hr[j][k], hr[j][(k + 1) % N], hr[j + 1][(k + 1) % N], hr[j + 1][k]];
-      const colMin = (lim) => { const out = []; for (let j = 0; j < hr.length - 1; j++) for (let k = 0; k < N; k++) { const kk = Math.min(k, N - 1 - k); if (j >= lim[kk]) out.push(faceAt(j, k)); } return out.concat(B.capFaces); };
+      const lerpTab = (tab, x) => { for (let i = 0; i < tab.length - 1; i++) if (x <= tab[i + 1][0]) return tab[i][1] + (tab[i + 1][1] - tab[i][1]) * (x - tab[i][0]) / (tab[i + 1][0] - tab[i][0]); return tab[tab.length - 1][1]; };
+      const faceInfo = f => { const c = f.reduce((a, i) => add3(a, B.get(i)), [0, 0, 0]).map(x => x / 4); return { t: tOf(c), phi: phiOf(c) }; };
+      // faces above a hairline given as [degrees from the front, height in heads]
+      const above = (line) => { const out = []; for (let j = 0; j < hr.length - 1; j++) for (let k = 0; k < N; k++) { const f = faceAt(j, k), { t, phi } = faceInfo(f); if (t > lerpTab(line, phi)) out.push(f); } return out.concat(B.capFaces); };
+      const CROP = [[0, .735], [40, .73], [62, .7], [82, .64], [128, .64], [146, .34], [165, .27], [180, .25]];
       const hairId = [];
-      if (L.hair === "short") {
-        hairId.push(shellMesh(B, colMin([8, 8, 8, 7, 6, 4, 3, 2]), centre, .028 * Hh, .004 * Hh, L.name + " hair"));
-      }
+      if (L.hair === "short") hairId.push(shellMesh(B, above(CROP), centre, .028 * Hh, .004 * Hh, L.name + " hair"));
       if (L.hair === "cornrows") {
         const H2 = newMesh();
-        shellInto(H2, B, colMin([8, 8, 8, 7, 6, 4, 3, 2]), centre, .012 * Hh, .002 * Hh);
+        shellInto(H2, B, above(CROP), centre, .012 * Hh, .002 * Hh);
         const rows = L.rows || 7, tris = [];
         B.F.forEach(f => { const P = f.map(k => B.V[k]); if (P.every(p => p[1] > chin + .1 * Hh)) tris.push([P[0], P[1], P[2]], [P[0], P[2], P[3]]); });
         // distance from the head centre to the head surface along D (ray against the head's own faces)
@@ -1323,29 +1388,30 @@
           const t = (e2[0] * qv[0] + e2[1] * qv[1] + e2[2] * qv[2]) / det; if (t > best) best = t; }); return best || .45 * Hh; };
         for (let r = 0; r < rows; r++) {
           const s = (r - (rows - 1) / 2) / ((rows - 1) / 2) * .82, path = [];
-          for (let i = 0; i <= 14; i++) {
-            const a = .95 - i / 14 * 2.6, conv = 1 - .7 * smooth(0, 1, i / 14);
+          for (let i = 0; i <= 18; i++) {
+            const a = .95 - i / 18 * 2.6, conv = 1 - .7 * smooth(0, 1, i / 18);
             const D = norm3([s * conv * .95, Math.cos(a), Math.sin(a)]);
             path.push(add3(centre, mul3(D, surfR(D) + .02 * Hh)));
           }
-          tubeInto(H2, path, .021 * Hh, .015 * Hh, 6, centre);
+          tubeInto(H2, path, .021 * Hh, .015 * Hh, 8, centre);
         }
+        // the bun: a wrapped coil, wider than tall, at the nape
         const bc = add3(centre, [0, -.3 * Hh, -.5 * Hh]);
-        blobInto(H2, bc, [.16 * Hh, .14 * Hh, .13 * Hh], 8, 6);
+        blobInto(H2, bc, [.16 * Hh, .14 * Hh, .13 * Hh], 16, 10, (p, a, y) => { p[1] += .012 * Hh * Math.sin(a * 3 + y * 6); });
         H2.orient(); hairId.push(H2.emit(L.name + " hair", X));
       }
       if (L.hair === "long") {
         const H2 = newMesh();
-        shellInto(H2, B, colMin([8, 8, 8, 6, 3, 3, 2, 2]), centre, .03 * Hh, .004 * Hh, P => {
+        shellInto(H2, B, above([[0, .77], [45, .755], [70, .58], [90, .4], [110, .24], [180, .22]]), centre, .03 * Hh, .004 * Hh, P => {
           const part = Math.exp(-Math.pow(P[0] / (.03 * Hh), 2)) * (P[2] > centre[2] - .2 * Hh ? 1 : 0);
           return -part * .02 * Hh;
         });
         // the fall: a curved slab from the temples round the back, hanging past the shoulders
         const len = (L.hairLength || 3) * Hh, rows = [];
-        for (let r = 0; r <= 8; r++) {
-          const t = r / 8, y = chin + .82 * Hh * HS - t * (len + .2 * Hh), row = [];
-          for (let c = 0; c <= 12; c++) {
-            const a = (-115 + c / 12 * 230) * Math.PI / 180;               // 0 is straight back
+        for (let r = 0; r <= 12; r++) {
+          const t = r / 12, y = chin + .82 * Hh * HS - t * (len + .2 * Hh), row = [];
+          for (let c = 0; c <= 18; c++) {
+            const a = (-115 + c / 18 * 230) * Math.PI / 180;               // 0 is straight back
             const flare = .9 + .5 * smooth(.1, .45, t), rx = .36 * Hh * HS * flare, rz = .47 * Hh * HS * (1 + .1 * smooth(.1, .45, t));
             row.push([Math.sin(a) * rx, y, centre[2] - Math.cos(a) * rz - .02 * Hh]);
           }
@@ -1355,9 +1421,9 @@
         H2.orient(); hairId.push(H2.emit(L.name + " hair", X));
       }
       if (L.beard === "strap") {
-        const f = []; for (let j = 0; j < 6; j++) for (let k = 0; k < N; k++) {
-          const kk = Math.min(k, N - 1 - k);
-          if ((j === 1 && kk <= 3) || (j === 2 && kk >= 2 && kk <= 3) || (j >= 3 && j <= 4 && kk === 3)) f.push(faceAt(j, k));  // under the chin, along the jaw, sideburns
+        const f = []; for (let j = 0; j < 14; j++) for (let k = 0; k < N; k++) {
+          const q = faceAt(j, k), { t, phi } = faceInfo(q);
+          if ((t > -.01 && t < .1 && phi < 100) || (phi > 48 && phi < 100 && t < .25 && t > -.02) || (phi > 72 && phi < 87 && t < .55 && t > -.02)) f.push(q);  // chin, along the jaw, sideburns
         }
         hairId.push(shellMesh(B, f, centre, .016 * Hh, .002 * Hh, L.name + " beard"));
       }
@@ -1401,21 +1467,21 @@
           });
           faces.forEach(f => M.q(...f.map(i => prev.get(i))));
         },
-        // 4 x 4 grid over a 16 ring (corners at k 2, 6, 10, 14), domed to the crown
-        gridCap16(r, crownY) {
-          const g = range(5).map(() => []);
-          for (let i = 0; i <= 4; i++) { g[i][0] = r[(14 + i) % 16]; g[4][i] = r[2 + i]; g[4 - i][4] = r[6 + i]; g[0][4 - i] = r[10 + i]; }
-          const P = (i, j) => V[g[i][j]], avgY = r.reduce((a, i) => a + V[i][1], 0) / 16;
-          for (let i = 1; i < 4; i++) for (let j = 1; j < 4; j++) {
-            const u = i / 4, w = j / 4, p = [0, 0, 0];
-            for (let a = 0; a < 3; a++) p[a] = (1 - w) * P(i, 0)[a] + w * P(i, 4)[a] + (1 - u) * P(0, j)[a] + u * P(4, j)[a]
-              - ((1 - u) * (1 - w) * P(0, 0)[a] + u * (1 - w) * P(4, 0)[a] + (1 - u) * w * P(0, 4)[a] + u * w * P(4, 4)[a]);
+        // an n/4 x n/4 grid over a ring of n (n a multiple of 8), domed to the crown
+        gridCap(r, crownY) {
+          const n = r.length, S = n / 4, o = n / 8, g = range(S + 1).map(() => []);
+          for (let i = 0; i <= S; i++) { g[i][0] = r[(o + 3 * S + i) % n]; g[S][i] = r[o + i]; g[S - i][S] = r[o + S + i]; g[0][S - i] = r[(o + 2 * S + i) % n]; }
+          const P = (i, j) => V[g[i][j]], avgY = r.reduce((a, i) => a + V[i][1], 0) / n;
+          for (let i = 1; i < S; i++) for (let j = 1; j < S; j++) {
+            const u = i / S, w = j / S, p = [0, 0, 0];
+            for (let a = 0; a < 3; a++) p[a] = (1 - w) * P(i, 0)[a] + w * P(i, S)[a] + (1 - u) * P(0, j)[a] + u * P(S, j)[a]
+              - ((1 - u) * (1 - w) * P(0, 0)[a] + u * (1 - w) * P(S, 0)[a] + (1 - u) * w * P(0, S)[a] + u * w * P(S, S)[a]);
             const dome = Math.sin(Math.PI * u) * Math.sin(Math.PI * w);
-            p[1] += (crownY - avgY) * Math.pow(dome, .6) * 1.0;
+            p[1] += (crownY - avgY) * Math.pow(dome, .6);
             p[0] *= 1 + .08 * dome; p[2] *= 1 + .02 * dome;
             g[i][j] = M.v(p);
           }
-          for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const f = [g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1]]; M.q(...f); M.capFaces.push(f); }
+          for (let i = 0; i < S; i++) for (let j = 0; j < S; j++) { const f = [g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1]]; M.q(...f); M.capFaces.push(f); }
         },
         // consistent winding per connected part, outward by signed volume
         orient() {
@@ -1469,11 +1535,11 @@
     }
     function stripCap(M, r) { const n = r.length / 2 - 1; for (let i = 0; i < n; i++) M.q(r[i], r[i + 1], r[r.length - 2 - i], r[r.length - 1 - i]); }
     // a rounded blob: rings of n around, strip-capped
-    function blobInto(M, c, R, n, rings) {
+    function blobInto(M, c, R, n, rings, mod) {
       let prev = null, first = null;
       for (let j = 0; j < rings; j++) {
         const a = -Math.PI / 2 + (j + .5) / rings * Math.PI, y = Math.sin(a), s = Math.cos(a);
-        const cur = range(n).map(m => { const t = m * Math.PI * 2 / n; return M.v([c[0] + R[0] * s * Math.cos(t), c[1] + R[1] * y, c[2] + R[2] * s * Math.sin(t)]); });
+        const cur = range(n).map(m => { const t = m * Math.PI * 2 / n, p = [c[0] + R[0] * s * Math.cos(t), c[1] + R[1] * y, c[2] + R[2] * s * Math.sin(t)]; if (mod) mod(p, t, y); return M.v(p); });
         if (prev) for (let m = 0; m < n; m++) M.q(prev[m], prev[(m + 1) % n], cur[(m + 1) % n], cur[m]); else first = cur;
         prev = cur;
       }
@@ -1489,10 +1555,10 @@
       for (let k = 0; k < C - 1; k++) { M.q(o[0][k], n[0][k], n[0][k + 1], o[0][k + 1]); M.q(o[R - 1][k], o[R - 1][k + 1], n[R - 1][k + 1], n[R - 1][k]); }
       for (let r = 0; r < R - 1; r++) { M.q(o[r][0], o[r + 1][0], n[r + 1][0], n[r][0]); M.q(o[r][C - 1], n[r][C - 1], n[r + 1][C - 1], o[r + 1][C - 1]); }
     }
-    function superRing(y, W, Fd, Bd, zc, p, mod) {
+    function superRing(y, W, Fd, Bd, zc, p, n, mod) {
       const out = [], e = 2 / p;
-      for (let k = 0; k < 16; k++) {
-        const a = k * Math.PI * 2 / 16, s = Math.sin(a), c = Math.cos(a);
+      for (let k = 0; k < n; k++) {
+        const a = k * Math.PI * 2 / n, s = Math.sin(a), c = Math.cos(a);
         const P = [W * Math.sign(s) * Math.pow(Math.abs(s), e), y, zc + (c >= 0 ? Fd : Bd) * Math.sign(c) * Math.pow(Math.abs(c), e)];
         if (Math.abs(P[0]) < 1e-9) P[0] = 0;
         if (mod) mod(P, k); out.push(P);
