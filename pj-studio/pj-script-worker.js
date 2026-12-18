@@ -107,6 +107,25 @@ const pj = Object.freeze({
       pos: vector(opts.pos, [0, 0, 0], "pos"), rot: vector(opts.rot, [0, 0, 0], "rot") }, opts, [3, 1, 1], [64, 16, 8]));
     return objectId;
   },
+  /* A mesh from your own vertices and faces: verts is a flat list
+     [x, y, z, ...]; faces is a flat list where each face is its corner
+     count (3 or 4) followed by that many vertex indices. Quads are kept as
+     quads for edit mode and retopology. */
+  createMesh(name, opts = {}) {
+    const objectId = id(name), v = opts.verts, f = opts.faces;
+    if (!Array.isArray(v) || v.length < 9 || v.length % 3 || v.length > 3 * 60000 || v.some(n => !Number.isFinite(Number(n)))) throw new TypeError("createMesh verts must be a flat list of up to 60000 [x, y, z] points.");
+    if (!Array.isArray(f) || !f.length || f.length > 600000) throw new TypeError("createMesh faces must be a flat list of faces.");
+    const nv = v.length / 3;
+    for (let i = 0; i < f.length;) {
+      const n = f[i];
+      if (n !== 3 && n !== 4) throw new RangeError("createMesh: each face must start with 3 or 4.");
+      for (let k = 1; k <= n; k++) { const q = f[i + k]; if (!Number.isInteger(q) || q < 0 || q >= nv) throw new RangeError("createMesh: face index out of range at " + (i + k) + "."); }
+      i += n + 1;
+    }
+    enqueue("CREATE_MESH", { id: objectId, name: String(name || "Mesh"), verts: v.map(Number), faces: f.slice(), flat: opts.flat === true,
+      pos: vector(opts.pos, [0, 0, 0], "pos"), rot: vector(opts.rot, [0, 0, 0], "rot") });
+    return objectId;
+  },
   createBox(name, opts = {}) {
     const objectId = id(name);
     enqueue("CREATE_BOX", { id: objectId, name: String(name || "Box"),

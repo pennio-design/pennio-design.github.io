@@ -77,16 +77,19 @@
     flatten: '<path d="M3 15h18"/><path d="M3 10c3-4 6-4 9 0s6 4 9 0" opacity=".45"/><path d="M12 6v6M10 10l2 2 2-2"/>',
     sphere: '<circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="8.5" ry="3"/>',
     soft: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="2 2"/><circle cx="12" cy="12" r="4.5" opacity=".6"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>',
+    cursor: '<circle cx="12" cy="12" r="5.5" stroke-dasharray="2.9 2.9"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/>',
     undo: '<path d="M8 5L4 9l4 4"/><path d="M4 9h10a6 6 0 0 1 0 12h-4"/>',
     modifiers: '<path d="M14.5 4.5l5 5-10 10h-5v-5z"/><path d="M12 7l5 5"/><path d="M4 4l3 3"/>',
+    undo: '<path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/>',
+    redo: '<path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6"/>',
     /* sculpt options */
     mirror: '<path d="M12 3v18" stroke-dasharray="2 2"/><path d="M9 7L4 12l5 5zM15 7l5 5-5 5z"/>',
     dyntopo: '<path d="M4 18L12 4l8 14z"/><path d="M8 11h8M6 14.5h12M12 4v14M10 7.5l6 10.5M14 7.5L8 18" opacity=".55"/>'
   };
   /* label (lower case, without arrows and readouts) to icon, per container */
   const MAP = [
-    ['#nav', { views: 'views', home: 'home', fit: 'fit', pan: 'pan', front: 'front', right: 'right', top: 'top', left: 'left', back: 'back', ortho: 'ortho', persp: 'persp', perspective: 'persp', snap: 'snap', global: 'global', local: 'local', wire: 'wire', orbit: 'orbit' }],
-    ['#viewportControls', { single: 'single', 'split ↔': 'splith', 'split ↕': 'splitv', quad: 'quad', persp: 'persp', front: 'front', right: 'right', top: 'top', left: 'left', back: 'back' }],
+    ['#nav', { views: 'views', home: 'home', fit: 'fit', pan: 'pan', front: 'front', right: 'right', top: 'top', left: 'left', back: 'back', ortho: 'ortho', persp: 'persp', perspective: 'persp', snap: 'snap', global: 'global', local: 'local', wire: 'wire', orbit: 'orbit', cursor: 'cursor' }],
+    ['#viewportControls', { ortho: 'ortho', single: 'single', 'split ↔': 'splith', 'split ↕': 'splitv', quad: 'quad', persp: 'persp', front: 'front', right: 'right', top: 'top', left: 'left', back: 'back' }],
     ['#pj-optics-toggle', { '*': 'lens' }],
     ['#rpanel', { float: 'float', dock: 'float' }],
     ['#outl', { '●': 'eye', '○': 'eyeoff', '◌': 'eyeoff' }],
@@ -94,7 +97,9 @@
     ['#dopeBtn', { '*': 'dope' }],
     ['#rbOpen', { '*': 'board' }],
     ['#e8', { vert: 'vert', vertex: 'vert', edge: 'edge', face: 'face', tap: 'tap', box: 'box', lasso: 'lasso', brush: 'brush', new: 'new', add: 'add', sub: 'sub', grow: 'grow', shrink: 'shrink', linked: 'linked', loop: 'loop', all: 'all', none: 'none', invert: 'invert', extrude: 'extrude', inset: 'inset', poke: 'poke', duplicate: 'duplicate', delete: 'delete', 'loop cut': 'loopcut', bevel: 'bevel', merge: 'merge', weld: 'weld', flip: 'flip', smooth: 'smooth', flatten: 'flatten', sphere: 'sphere', soft: 'soft', undo: 'undo', modifiers: 'modifiers' }],
-    ['#bopts', { mirror: 'mirror', invert: 'invert', dyntopo: 'dyntopo' }]
+    ['#bopts', { mirror: 'mirror', invert: 'invert', dyntopo: 'dyntopo' }],
+    /* Undo and Redo are always a picture, never the word (the word stays as the accessible name) */
+    ['#brush, #ebar, #bset, #pjRetopoBar, #e8, #dock', { undo: 'undo', redo: 'redo' }]
   ];
   /* glyph-only buttons: the glyph is hidden once the icon is in */
   const GLYPH = /^[●○◌]$/;
@@ -130,6 +135,7 @@
     s.innerHTML = P[k];
     b.prepend(s);
     b.classList.add('pj-has-ic');
+    b.classList.toggle('pj-iconly', k === 'undo' || k === 'redo');
     const label = b.textContent.replace(/\s+/g, ' ').trim();
     b.classList.toggle('pj-glyph', GLYPH.test(label));
     if (!b.hasAttribute('aria-label') || b.dataset.pjIcAria) { b.setAttribute('aria-label', GLYPH.test(label) ? (b.title || 'Show or hide') : label); b.dataset.pjIcAria = '1'; }
@@ -159,6 +165,11 @@
     'button.pj-has-ic>.pj-lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     'button.pj-glyph>.pj-lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}',
     'button.pj-glyph{position:relative}',
+    'button.pj-iconly>.pj-lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}',
+    'button.pj-iconly{position:relative;min-width:40px}',
+    /* a hidden label is absolutely placed: its button must be its containing block, or the label escapes every scroller and widens the page */
+    '#vhead #nav>button.pj-has-ic,html body #nav button.pj-has-ic,html body #viewportControls button.pj-has-ic,html body button.pj-iconly,html body button.pj-glyph{position:relative!important}',
+    'button.pj-iconly svg.pj-ic{width:18px;height:18px}',
     '#e8 button.pj-has-ic{flex-direction:column;gap:2px;line-height:1.05}',
     '#e8 svg.pj-ic{width:18px;height:18px}',
     '#outl svg.pj-ic{width:15px;height:15px}',

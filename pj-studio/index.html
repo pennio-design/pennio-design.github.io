@@ -549,7 +549,7 @@ function captureState(){return {items:objs.map(o=>({o,geo:o.geometry.clone(),pos
 function disposeState(st){st.items.forEach(x=>x.geo.dispose());}
 function pushHistory(label){if(history.restoring||!history.ready)return;if(scriptHistoryBatch){scriptHistoryBatch.mutations++;return;}const snap=captureState();snap.label=label||'Edit';history.undo.push(snap);if(history.undo.length>history.limit)disposeState(history.undo.shift());history.redo.forEach(disposeState);history.redo=[];historyLabel();}
 function restoreState(st){history.restoring=true;if(typeof em!=='undefined'&&em)exitEdit();const keep=new Set(st.items.map(x=>x.o));objs.slice().forEach(o=>{if(!keep.has(o)){scene.remove(o);const i=objs.indexOf(o);if(i>=0)objs.splice(i,1);}});st.items.forEach(x=>{const o=x.o;if(!objs.includes(o))objs.push(o);scene.add(o);o.geometry.dispose();o.geometry=x.geo.clone();delete o.userData.sc;o.userData.modSig=null;o.position.fromArray(x.pos);o.rotation.set(x.rot[0],x.rot[1],x.rot[2],x.rot[3]);o.scale.fromArray(x.scale);o.visible=x.visible;o.name=x.name;o.userData.kind=x.kind;o.userData.look=x.look||null;if(x.baseColor)o.userData.baseColor=x.baseColor;lookSync(o);o.userData.keys=JSON.parse(JSON.stringify(x.keys));o.userData.mods=JSON.parse(JSON.stringify(x.mods||[]));o.userData.curvePoints=x.curvePoints?JSON.parse(JSON.stringify(x.curvePoints)):null;o.userData.curveClosed=x.curveClosed;o.userData.id=x.id;o.userData.scriptGroupId=x.scriptGroupId;o.userData.scriptGroupName=x.scriptGroupName;o.userData.scriptMaterial=x.scriptMaterial?JSON.parse(JSON.stringify(x.scriptMaterial)):null;if(o.material&&o.material.color)o.material.color.setHex(x.color);if(o.material){o.material.wireframe=x.wire;o.material.roughness=x.roughness;o.material.metalness=x.metalness;}});count=st.count;if(st.rigState&&typeof rig!=='undefined'&&rig){rig.root.position.fromArray(st.rigState.position);st.rigState.joints.forEach(([k,r])=>{if(J[k])J[k].rotation.set(r[0],r[1],r[2],r[3]);});rig.keys=JSON.parse(JSON.stringify(st.rigState.keys));}sel=st.selected&&objs.includes(st.selected)?st.selected:null;history.restoring=false;select(sel);historyLabel();}
-function historyLabel(){const u=$('#undo'),r=$('#redo');if(u){u.textContent=history.undo.length?'Undo':'Undo';u.disabled=!history.undo.length;u.title=history.undo.length?'Undo '+(history.undo.at(-1).label||'edit'):'Nothing to undo';}if(r){r.disabled=!history.redo.length;r.title=history.redo.length?'Redo '+(history.redo.at(-1).label||'edit'):'Nothing to redo';}}
+function historyLabel(){const u=$('#undo'),r=$('#redo');if(u){/* the button is an icon (set below); rewriting its text here turned it back into the word after every edit */if(!u.querySelector('svg'))u.textContent='Undo';u.disabled=!history.undo.length;u.title=history.undo.length?'Undo '+(history.undo.at(-1).label||'edit'):'Nothing to undo';}if(r){r.disabled=!history.redo.length;r.title=history.redo.length?'Redo '+(history.redo.at(-1).label||'edit'):'Nothing to redo';}}
 function undo(){if(!history.undo.length){toast('Nothing to undo');return;}const current=captureState();history.redo.push(current);const prev=history.undo.pop();restoreState(prev);disposeState(prev);toast('Undo');}
 function redo(){if(!history.redo.length){toast('Nothing to redo');return;}const current=captureState();history.undo.push(current);const next=history.redo.pop();restoreState(next);disposeState(next);toast('Redo');}
 
@@ -627,7 +627,7 @@ function inertTick(){if(!spin||ptr.size)return;orb.th-=spin.x;orb.ph=clamp(orb.p
 function dbl(e){const n=Date.now();if(n-lastTap<320&&Math.hypot(e.clientX-lx,e.clientY-ly)<30){lastTap=0;pick(e);frameSel();toast(sel?'Framed '+sel.name:'Framed scene');return true;}lastTap=n;lx=e.clientX;ly=e.clientY;return false;}
 function homeView(){vt={t:new THREE.Vector3(0,1,0),r:ortho?9*13:9,th:.7,ph:1.1};toast('Home view');}
 function toggleOrtho(b){const f0=cam.fov;ortho=!ortho;const f1=ortho?4:50;orb.r*=Math.tan(THREE.MathUtils.degToRad(f0/2))/Math.tan(THREE.MathUtils.degToRad(f1/2));cam.fov=f1;cam.updateProjectionMatrix();vt=null;updCam();if(b)b.setAttribute('aria-pressed',ortho);toast(ortho?'Orthographic (narrow lens)':'Perspective');}
-addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return;const k=e.key;if(k==='Home')homeView();else if(k==='f'||k==='.'||k==='Decimal')frameSel();else if(k==='1')snapView('z');else if(k==='3')snapView('x');else if(k==='7')snapView('y');else if(k==='5')toggleOrtho(document.querySelector('#nav .nv:nth-child(6)'));});
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return;const k=e.key;if(k==='Home')homeView();else if(k==='f'||k==='.'||k==='Decimal')frameSel();else if(k==='1')snapView('z');else if(k==='3')snapView('x');else if(k==='7')snapView('y');else if(k==='5')toggleOrtho(document.querySelector('[data-vportho]')||[...document.querySelectorAll('#nav .nv')].find(b=>b.textContent.trim()==='Ortho'));});
 const ray=new THREE.Raycaster();
 function pick(e){if(modePick(e))return;const r=cv.getBoundingClientRect();ray.setFromCamera({x:((e.clientX-r.left)/r.width)*2-1,y:-((e.clientY-r.top)/r.height)*2+1},cam);
   const h=ray.intersectObjects(objs.filter(o=>o.visible))[0];select(h?h.object:null);}
@@ -2664,6 +2664,15 @@ const cameraPresets={perspective:[.7,1.1],front:[0,Math.PI/2],back:[Math.PI,Math
 function setCameraPreset(name){const v=cameraPresets[name];if(!v)return;vt={th:v[0],ph:v[1]};vpbar.querySelectorAll('[data-vpcam]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vpcam===name)));toast(name==='perspective'?'Perspective view':name[0].toUpperCase()+name.slice(1)+' view');}
 vpbar.querySelectorAll('[data-vpcam]').forEach(b=>b.addEventListener('click',()=>setCameraPreset(b.dataset.vpcam)));
 setViewportLayout(vpLayout);addEventListener('load',()=>setTimeout(()=>setViewportLayout(vpLayout),650));
+/* One home for views (December 2026): camera presets live only in the viewport bar (Persp, Front, Right, Top, Left, Back, Ortho).
+   The top row keeps navigation (Home, Fit, Pan) and the mode's own tools (Snap, Global, Wire). The old Front / Right / Top
+   buttons stay in the DOM, hidden, because snapView() relabels them; the Views collapse toggle had nothing left to collapse. */
+(()=>{const g=vpbar.querySelector('[aria-label="Camera presets"]');
+ [...nv.children].forEach(b=>{if(b.classList.contains('view-toggle')||['Front','Right','Top'].includes(b.dataset.vb))b.style.display='none';});
+ nv.classList.remove('collapsed');
+ const o=[...nv.children].find(b=>b.textContent.trim()==='Ortho');
+ if(o&&g){o.className='';o.type='button';o.dataset.vportho='1';o.title='Orthographic: no perspective (5)';if(!o.hasAttribute('aria-pressed'))o.setAttribute('aria-pressed','false');g.append(o);}
+})();
 /* ===== end v11 ===== */
 
 
@@ -3113,7 +3122,7 @@ function applyScriptCommand(command){
  if(!command||typeof command.type!=='string'||!command.payload||typeof command.payload!=='object')throw new TypeError('Invalid scene command.');
  const p=command.payload;
  if(command.type==='CLEAR_SELECTION'){if(sel){pushHistory('Clear selection');select(null);}return;}
- if(command.type==='CREATE_SPHERE'||command.type==='CREATE_CYLINDER'||command.type==='CREATE_BOX'||command.type==='CREATE_FORM'){
+ if(command.type==='CREATE_SPHERE'||command.type==='CREATE_CYLINDER'||command.type==='CREATE_BOX'||command.type==='CREATE_FORM'||command.type==='CREATE_MESH'){
   if(typeof p.id!=='string'||!p.id||objs.some(o=>o.userData.id===p.id))throw new Error('Invalid or duplicate script object ID.');
   if(typeof p.name!=='string'||p.name.length>120)throw new TypeError('Object name must be a string of at most 120 characters.');
   const pos=scriptVector(p.pos||[0,0,0],'position',false),rot=scriptVector(p.rot||[0,0,0],'rotation',false);
@@ -3127,8 +3136,14 @@ function applyScriptCommand(command){
   else if(command.type==='CREATE_CYLINDER'){
    kind='Cylinder';const rb=scriptNumber(p.rBottom,'bottom radius',.0001,100000),rt=scriptNumber(p.rTop,'top radius',.0001,100000),h=scriptNumber(p.height,'height',.0001,100000);
    geo=new THREE.CylinderGeometry(rt,rb,h,scriptSegments(p.segments,[24],[3],[64])[0],1,false);
+  }else if(command.type==='CREATE_MESH'){
+   kind='Mesh';const V=p.verts,Fs=p.faces;if(!Array.isArray(V)||V.length<9||V.length%3||V.length>180000||!Array.isArray(Fs)||Fs.length>600000)throw new TypeError('Invalid mesh.');
+   const nv=V.length/3,P=new Float32Array(V.map(x=>scriptNumber(x,'vertex',-100000,100000))),I=[],Q=[],d2=(a,b)=>(P[3*a]-P[3*b])**2+(P[3*a+1]-P[3*b+1])**2+(P[3*a+2]-P[3*b+2])**2;
+   for(let i=0;i<Fs.length;){const n=Fs[i];if(n!==3&&n!==4)throw new RangeError('Mesh faces must have 3 or 4 corners.');const f=Fs.slice(i+1,i+1+n);if(f.length!==n||f.some(q=>!Number.isInteger(q)||q<0||q>=nv))throw new RangeError('Mesh face index out of range.');
+    Q.push(n,...f);if(n===3)I.push(f[0],f[1],f[2]);else if(d2(f[0],f[2])>=d2(f[1],f[3]))I.push(f[0],f[1],f[2],f[0],f[2],f[3]);else I.push(f[1],f[2],f[3],f[1],f[3],f[0]);i+=n+1;}
+   geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setIndex(I);geo.computeVertexNormals();geo.computeBoundingSphere();geo.userData={pjQuads:Q};
   }else{kind='Cube';const sz=scriptVector(p.size||[.1,.1,.1],'size',true);geo=new THREE.BoxGeometry(sz[0],sz[1],sz[2]);}
-  if(p.flat===true)geo=facetGeometry(geo);
+  if(p.flat===true){const q=geo.userData&&geo.userData.pjQuads;geo=facetGeometry(geo);if(q)geo.userData={pjQuads:q};}
   try{
    const m=add(kind,{geo,name:p.name,p:pos,r:rot,s:scale,quiet:true});
    m.userData.id=p.id;m.userData.scriptMaterial={color:'#'+m.material.color.getHexString(),roughness:.55,metalness:0,wireframe:false};
@@ -3232,7 +3247,7 @@ window.__pjCore=Object.freeze({
  mirrorDelta:(v,s)=>mirrorDelta(v,s),tangentPlane:h=>tangentPlane(h),drawBrush:()=>drawBrush(),setMode:m=>setMode(m),updCam:()=>updCam(),
  wrap(name,f){switch(name){
   case 'dab':dab=f(dab);break;case 'sculptStart':sculptStart=f(sculptStart);break;case 'sculptMove':sculptMove=f(sculptMove);break;
-  case 'sculptEnd':sculptEnd=f(sculptEnd);break;case 'setC':setC=f(setC);break;case 'swapGeo':swapGeo=f(swapGeo);break;
+  case 'sculptEnd':sculptEnd=f(sculptEnd);break;case 'newSpot':newSpot=f(newSpot);break;case 'setC':setC=f(setC);break;case 'swapGeo':swapGeo=f(swapGeo);break;
   default:throw new Error('pjCore.wrap: '+name+' cannot be wrapped');}}
 });
 
@@ -5031,7 +5046,8 @@ html body.pj-light:not(.classic) #shell>#dock{grid-area:tools!important}
   const fade=()=>{const max=ws.scrollWidth-ws.clientWidth;ws.classList.toggle('fade-l',ws.scrollLeft>2);ws.classList.toggle('fade-r',ws.scrollLeft<max-2);};
   const showActive=()=>{const on=ws.querySelector('button.on');ws.querySelectorAll('button').forEach(b=>b===on?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));if(!on)return;const l=on.offsetLeft-ws.offsetLeft,r=l+on.offsetWidth;if(l<ws.scrollLeft+8)ws.scrollLeft=l-8;else if(r>ws.scrollLeft+ws.clientWidth-8)ws.scrollLeft=r-ws.clientWidth+8;fade();};
   ws.addEventListener('scroll',fade,{passive:true});addEventListener('resize',fade);
-  new MutationObserver(showActive).observe(ws,{subtree:true,attributes:true,attributeFilter:['class'],childList:true});showActive();
+  /* only a tab change re-centres: the row's own fade classes change on every scroll, and reacting to those snapped the row back so it could never be scrolled */
+  new MutationObserver(ms=>{if(ms.some(m=>m.target!==ws||m.type==='childList'))showActive();}).observe(ws,{subtree:true,attributes:true,attributeFilter:['class'],childList:true});showActive();
   /* rail */
   const active=document.createElement('div');active.id='railActive';active.setAttribute('aria-live','polite');
   toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Settings</span>';
@@ -5209,6 +5225,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
  function collect(){const L=[],add=(g,l,run)=>L.push({g,l,run,id:g+'|'+l});
   MODES.forEach(([k,l])=>add('Mode',l+' Mode',()=>setMode(k)));
   if(window.PJRetopo)window.PJRetopo.commands().forEach(([l,run])=>add('Retopology',l.replace(/^Retopology: /,''),run));
+  if(window.PJCursor)window.PJCursor.commands().forEach(([l,run])=>add('3D cursor',l,run));
   const MN={fileMenu:'File',editMenu:'Edit',viewMenu:'View',objectMenu:'Object',sculptMenu:'Sculpt',helpMenu:'Help'};
   document.querySelectorAll('.menu-pop').forEach(sec=>{const g=MN[sec.id]||(sec.id||'Menu').replace(/Menu$/,'').replace(/^./,c=>c.toUpperCase());sec.querySelectorAll('button').forEach(b=>{const t=b.textContent.trim();if(!t)return;const c=b.dataset.command;add(g,t,()=>{if(c&&window.__pjCmd&&window.__pjCmd[c])window.__pjCmd[c]();else b.click();});});});
   document.querySelectorAll('#ws button').forEach(b=>{const t=b.textContent.trim();if(t)add('Workspace',t,()=>b.click());});
@@ -5252,6 +5269,8 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script src="./pj-viewport-ao.js"></script>
 <script src="./pj-slider-reset.js"></script>
 <script src="./pj-retopo.js"></script>
+<script src="./pj-cursor.js"></script>
+<script src="./pj-hscroll.js"></script>
 <script src="./pj-icons.js"></script>
 </body>
 </html>
