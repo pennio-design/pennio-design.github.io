@@ -28,11 +28,12 @@
     on: localStorage.getItem(KEY) !== '0',
     strength: Math.min(1.5, Math.max(0, parseFloat(localStorage.getItem(KEY_S) || '1') || 1)),
     radius: .065,            /* fraction of the visible height at the focus distance */
-    intensity: 1.25,
+    intensity: 1.45,
     samples: coarse ? 8 : 12,
     scale: .5,               /* AO buffer size against the drawing buffer */
     maxPixels: coarse ? 6e5 : 1.3e6,
-    failed: false
+    failed: false,
+    depth16: false           /* tests only: force a 16-bit depth buffer, as many phones give */
   };
 
   /* ---------- shaders ---------- */
@@ -57,7 +58,7 @@
         if (ssr < uTexelY * 1.5) { gl_FragColor = vec4(1.0); return; }
         ssr = min(ssr, .25);
         float ang = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
-        float r2 = uRadius * uRadius, bias = .002 * (uOrtho > .5 ? uRadius * 10.0 : -P.z), occ = 0.0;
+        float r2 = uRadius * uRadius, occ = 0.0;
         for (int i = 0; i < NS; i++) {
           float f = (float(i) + .5) / float(NS), a = ang + f * TURNS * 6.2831853;
           vec2 uv = vUv + vec2(cos(a) * uAspect, sin(a)) * (f * ssr);
@@ -66,7 +67,7 @@
           if (sd >= .999999) continue;
           vec3 v = viewPos(uv, sd) - P;
           float vv = dot(v, v), fall = max(0.0, 1.0 - vv / r2);
-          occ += fall * max(0.0, dot(v, N) - bias) / (vv + .01 * r2);
+          occ += fall * max(0.0, dot(v, N) - .16 * sqrt(vv)) / (vv + .01 * r2);
         }
         float ao = clamp(1.0 - 2.0 * uIntensity * uRadius * occ / float(NS), 0.0, 1.0);
         gl_FragColor = vec4(ao, ao, ao, 1.0);
@@ -121,11 +122,11 @@
     states.set(r, st); return st;
   }
   function sizeTargets(st, w, h) {
-    if (st.w === w && st.h === h && st.rtN) return;
+    if (st.w === w && st.h === h && st.rtN && st.d16 === AO.depth16) return;
     [st.rtN, st.rtA, st.rtB].forEach(t => { if (t) { if (t.depthTexture) t.depthTexture.dispose(); t.dispose(); } });
     const nearest = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, format: THREE.RGBAFormat, type: THREE.UnsignedByteType, depthBuffer: true, stencilBuffer: false };
     st.rtN = new THREE.WebGLRenderTarget(w, h, nearest);
-    st.rtN.depthTexture = new THREE.DepthTexture(w, h); st.rtN.depthTexture.type = THREE.UnsignedIntType;
+    st.rtN.depthTexture = new THREE.DepthTexture(w, h); st.rtN.depthTexture.type = AO.depth16 ? THREE.UnsignedShortType : THREE.UnsignedIntType; st.d16 = AO.depth16;
     const lin = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: THREE.UnsignedByteType, depthBuffer: false, stencilBuffer: false };
     st.rtA = new THREE.WebGLRenderTarget(w, h, lin); st.rtB = new THREE.WebGLRenderTarget(w, h, lin);
     st.w = w; st.h = h;
@@ -175,6 +176,24 @@
     return 2 * Math.max(.05, d) * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2);
   }
 
+  /* ---------- clip planes for the AO pass ----------
+     The editor camera keeps near at 0.02 so close-up sculpting never clips. Depth precision
+     goes with far/near, and phones often give a 16-bit depth buffer: at near 0.02 that is a
+     step of about a centimetre at 4 m, and the steps show as rings of false occlusion on
+     smooth surfaces. The AO pass only needs the visible meshes, so it borrows near and far
+     planes fitted to them, which makes the steps about a hundred times finer. */
+  const sph = new THREE.Sphere(), cBox = new THREE.Box3();
+  function fitClip(cam) {
+    if (!cam.isPerspectiveCamera) return null;
+    cBox.makeEmpty();
+    C.objs.forEach(o => { if (o.visible && !(o.userData && (o.userData.mk || o.userData.pjHelper))) cBox.expandByObject(o); });
+    if (cBox.isEmpty()) return null;
+    cBox.getBoundingSphere(sph);
+    const d = cam.position.distanceTo(sph.center);
+    const n = Math.max(cam.near, (d - sph.radius) * .85), f = Math.min(cam.far, Math.max((d + sph.radius) * 1.15, n * 4));
+    return (n > cam.near * 1.5 || f < cam.far * .5) ? [n, f] : null;
+  }
+
   /* ---------- the pass ---------- */
   const saveClear = new THREE.Color(), dbs = new THREE.Vector2();
   function aoPass(r, scene, cam, mainCam) {
@@ -184,7 +203,10 @@
     const px = w * h; if (px > AO.maxPixels) { const k = Math.sqrt(AO.maxPixels / px); w = Math.round(w * k); h = Math.round(h * k); }
     if (w < 8 || h < 8) return;
     sizeTargets(st, w, h);
-    cam.updateMatrixWorld(); if (cam.projectionMatrixInverse) cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    cam.updateMatrixWorld();
+    const clip = AO.fitClip === false ? null : fitClip(cam), n0 = cam.near, f0 = cam.far;
+    if (clip) { cam.near = clip[0]; cam.far = clip[1]; cam.updateProjectionMatrix(); }
+    if (cam.projectionMatrixInverse) cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
     const prevRT = r.getRenderTarget(), prevAuto = r.autoClear, prevAlpha = r.getClearAlpha(), prevMask = cam.layers.mask, prevBg = scene.background, prevOver = scene.overrideMaterial;
     r.getClearColor(saveClear);
     try {
@@ -208,6 +230,7 @@
       quad.material = compMat; r.setRenderTarget(prevRT); r.autoClear = false; r.render(quadScene, quadCam);
     } finally {
       cam.layers.mask = prevMask; scene.background = prevBg; scene.overrideMaterial = prevOver;
+      if (clip) { cam.near = n0; cam.far = f0; cam.updateProjectionMatrix(); if (cam.projectionMatrixInverse) cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); }
       r.setRenderTarget(prevRT); r.autoClear = prevAuto; r.setClearColor(saveClear, prevAlpha);
     }
   }
@@ -317,7 +340,7 @@
     get strength() { return AO.strength; }, setStrength,
     settings: () => ({ on: AO.on, failed: AO.failed, strength: AO.strength, radius: AO.radius, intensity: AO.intensity, samples: AO.samples, scale: AO.scale }),
     /* for tests and tuning: radius, intensity, scale, maxPixels */
-    tune: o => { ['radius', 'intensity', 'scale', 'maxPixels'].forEach(k => { if (o && Number.isFinite(o[k])) AO[k] = o[k]; }); },
+    tune: o => { ['radius', 'intensity', 'scale', 'maxPixels'].forEach(k => { if (o && Number.isFinite(o[k])) AO[k] = o[k]; }); ['depth16', 'fitClip'].forEach(k => { if (o && typeof o[k] === 'boolean') AO[k] = o[k]; }); },
     eligible
   });
 })();

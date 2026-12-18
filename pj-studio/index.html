@@ -772,35 +772,68 @@ select(ball);history.ready=true;
 
 /* character pipeline: model, rig, groom, look dev, render, animate */
 // Procedural MatCap textures are generated locally; no external texture dependency.
-const MCD={kc:[1,.96,.9],fc:[.55,.65,.9],key:[-.45,.65,.62],fill:[.75,-.1,.65],ki:.85,fi:.22,sp:0,gl:20,wrap:.15,rim:.2,rc:[.8,.85,1],ed:.3,met:0,egl:12,sky:[.45,.45,.5],gnd:[.15,.15,.18]},mc=o=>Object.assign({},MCD,o);
-/* MatCaps are analytic sphere shading (key + fill + hemisphere + rim + spec / env), so every preset has clean normals, no centre artefacts and a valid silhouette edge. */
+/* MatCap library v2 (December 2026): the 14 presets of the ZBrush-style sheet, each an analytic sphere
+   (key, fill, hemisphere, rim, specular) plus what the flat versions lacked: surface grain and bump (Clay,
+   Wax, Form Read), patina (Bronze), mottling and inner glow (Jade), iridescence (Pearl), a studio
+   environment with softboxes for metals (Bronze, Gold, Chrome), hard bands and an ink line (Toon).
+   Generated in the page at 384 px, no texture downloads. window.__pjMatcap exposes it to the gallery. */
+const MCD={kc:[1,.96,.9],fc:[.55,.65,.9],key:[-.45,.65,.62],fill:[.75,-.1,.65],ki:.85,fi:.22,sp:0,gl:20,wrap:.15,rim:.2,rc:[.8,.85,1],ed:.3,met:0,egl:12,sky:[.45,.45,.5],gnd:[.15,.15,.18],grain:0,bump:0,bs:6,mot:0,alb2:null,ms:2.2,irid:0,sss:0,box:0,line:0,bands:0},mc=o=>Object.assign({},MCD,o);
 const matcapDefs={
- Clay:mc({alb:[.80,.52,.40],sky:[.42,.38,.40],gnd:[.14,.10,.10],rc:[.95,.7,.6],sp:.10,gl:14,wrap:.2,ed:.35}),
- Porcelain:mc({alb:[.93,.94,.96],sky:[.55,.58,.64],gnd:[.18,.19,.24],sp:.55,gl:60,wrap:.1,rim:.25}),
- Anatomy:mc({alb:[.82,.65,.62],sky:[.40,.36,.38],gnd:[.14,.11,.13],rc:[1,.75,.7],fi:.2,sp:.18,gl:22,wrap:.45}),
- Wax:mc({alb:[.92,.78,.62],sky:[.50,.42,.36],gnd:[.20,.14,.11],rc:[1,.8,.6],sp:.22,gl:28,wrap:.65,rim:.3}),
- Neutral:mc({alb:[.72,.74,.77],sky:[.46,.48,.52],gnd:[.14,.15,.18],sp:.2,gl:24}),
- 'Form Read':mc({alb:[.80,.80,.80],sky:[.20,.20,.22],gnd:[.04,.04,.05],ki:1.05,fi:.1,wrap:0,rim:.14,ed:.5}),
- Pearl:mc({alb:[.90,.88,.92],sky:[.50,.52,.62],gnd:[.20,.18,.26],fc:[1,.7,.9],rc:[.6,.9,1],sp:.45,gl:40,rim:.38}),
- Bronze:mc({alb:[.80,.50,.28],met:.85,sky:[.72,.56,.44],gnd:[.10,.07,.05],sp:.6,gl:30,rim:.12,egl:10}),
- Gold:mc({alb:[1,.78,.34],met:.95,sky:[.78,.62,.44],gnd:[.12,.08,.04],sp:.7,gl:40,rim:.1,egl:14}),
- Chrome:mc({alb:[.93,.95,1],met:1,sky:[.62,.68,.78],gnd:[.07,.07,.09],sp:.8,gl:80,rim:.08,egl:20}),
- Jade:mc({alb:[.40,.72,.58],sky:[.30,.42,.38],gnd:[.08,.14,.12],rc:[.7,1,.85],sp:.5,gl:50,wrap:.7,rim:.3}),
- Rubber:mc({alb:[.22,.23,.26],sky:[.30,.31,.35],gnd:[.06,.06,.08],sp:.06,gl:8,wrap:.1,rim:.12}),
- Toon:mc({alb:[.85,.82,.90],sky:[.45,.42,.55],gnd:[.25,.22,.34],toon:1,sp:.0,rim:.1,ed:.2}),
+ Clay:mc({alb:[.78,.42,.30],sky:[.40,.34,.34],gnd:[.12,.08,.07],rc:[.95,.62,.5],sp:.06,gl:10,wrap:.22,ed:.38,grain:.05,bump:.07,bs:7}),
+ Porcelain:mc({alb:[.86,.87,.89],ki:.7,sky:[.48,.50,.55],gnd:[.16,.17,.20],sp:.55,gl:80,wrap:.15,rim:.16,box:.18,egl:30}),
+ Anatomy:mc({alb:[.88,.62,.52],sky:[.42,.36,.36],gnd:[.15,.10,.10],rc:[1,.72,.62],fi:.2,sp:.12,gl:18,wrap:.45,sss:.18}),
+ Wax:mc({alb:[.92,.72,.54],ki:.75,sky:[.46,.38,.32],gnd:[.18,.12,.09],rc:[1,.78,.55],sp:.14,gl:24,wrap:.7,rim:.26,sss:.25,grain:.025,bump:.035,bs:5}),
+ Neutral:mc({alb:[.70,.71,.73],sky:[.46,.47,.50],gnd:[.13,.14,.16],sp:.12,gl:20,wrap:.2}),
+ 'Form Read':mc({alb:[.76,.76,.77],sky:[.30,.30,.32],gnd:[.07,.07,.08],ki:1,fi:.12,wrap:.05,rim:.12,ed:.5,bump:.03,bs:5}),
+ Pearl:mc({alb:[.86,.83,.86],ki:.72,sky:[.46,.46,.52],gnd:[.20,.18,.24],fc:[1,.75,.9],rc:[.75,.85,1],sp:.45,gl:50,rim:.22,irid:.045,box:.12,egl:24}),
+ Bronze:mc({alb:[.66,.44,.26],alb2:[.30,.28,.18],mot:.45,ms:2.6,met:.8,sky:[.62,.50,.40],gnd:[.22,.16,.10],sp:.4,gl:26,rim:.1,egl:8,box:.3,line:.3,grain:.1,bump:.04,bs:8}),
+ Gold:mc({alb:[1,.78,.36],met:.95,sky:[.72,.60,.42],gnd:[.30,.20,.08],sp:.6,gl:50,rim:.08,egl:14,box:.45,line:.35}),
+ Chrome:mc({alb:[.95,.96,1],met:1,sky:[.66,.70,.78],gnd:[.12,.12,.14],sp:.8,gl:120,rim:.05,egl:26,box:.7,line:.8}),
+ Jade:mc({alb:[.34,.66,.48],alb2:[.12,.36,.24],mot:.7,ms:2.4,sky:[.28,.40,.34],gnd:[.06,.12,.09],rc:[.6,1,.8],sp:.55,gl:60,wrap:.75,rim:.28,sss:.4,box:.3,egl:30}),
+ Rubber:mc({alb:[.16,.165,.18],sky:[.30,.31,.34],gnd:[.04,.04,.05],sp:.08,gl:6,wrap:.1,rim:.16,grain:.015}),
+ Toon:mc({alb:[.96,.76,.62],ki:.7,sky:[.42,.36,.34],gnd:[.26,.19,.19],bands:1,sp:.6,gl:90,rim:0,ed:0,line:.2}),
  Normals:{nrm:1}
 };
 const mcN=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l];};
+const mcHash=(i,j)=>{let h=(Math.imul(i,374761393)+Math.imul(j,668265263))|0;h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967296;};
+function mcNoise(x,y){const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),a=mcHash(i,j),b=mcHash(i+1,j),c=mcHash(i,j+1),d=mcHash(i+1,j+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+function mcFbm(x,y,o){let t=0,a=.5,f=1,n=0;for(let k=0;k<o;k++){t+=a*mcNoise(x*f+k*17.3,y*f-k*9.1);n+=a;f*=2.03;a*=.5;}return t/n;}
+const mcSm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+/* studio environment seen in a reflection: sky to ground, a horizon line, two softboxes and a top strip */
+function mcEnv(d,rx,ry,rz,c){
+ const t=mcSm(-.25,.55,ry);let e=d.gnd[c]*.6+(d.sky[c]*1.35-d.gnd[c]*.6)*t;
+ if(d.line)e*=1-d.line*Math.exp(-Math.pow((ry+.04)/.045,2))*.85;
+ if(d.box&&rz>-.3){const sb=(cx,cy,hw,hh)=>mcSm(hw,hw*.7,Math.abs(rx-cx))*mcSm(hh,hh*.6,Math.abs(ry-cy));
+  e+=d.box*(1.6*sb(-.5,.55,.26,.14)+.8*sb(.62,.22,.12,.2)+.9*mcSm(.82,.92,ry));}
+ return e;}
 function matcapPixel(d,x,y){const r2=x*x+y*y;let nx=x,ny=y,nz=0;if(r2>=1){const r=Math.sqrt(r2);nx=x/r;ny=y/r;}else nz=Math.sqrt(1-r2);
  if(d.nrm)return [nx*.5+.5,ny*.5+.5,nz*.5+.5];
+ /* noise lives on the sphere surface (stereographic coordinates), so it does not smear at the rim */
+ const su=nx/(1+nz*.6),sv=ny/(1+nz*.6);
+ if(d.bump){const e=.02,f=(a,b)=>mcFbm(a*d.bs,b*d.bs,4),gx=(f(su+e,sv)-f(su-e,sv))/(2*e),gy=(f(su,sv+e)-f(su,sv-e))/(2*e);nx-=d.bump*gx/d.bs*1.5;ny-=d.bump*gy/d.bs*1.5;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;}
  const L=d._k||(d._k=mcN(d.key)),F=d._f||(d._f=mcN(d.fill)),H=d._h||(d._h=mcN([L[0],L[1],L[2]+1])),w=d.wrap;
- let dif=Math.max(0,(nx*L[0]+ny*L[1]+nz*L[2]+w)/(1+w));if(d.toon)dif=dif<.12?0:dif<.5?.45:dif<.8?.75:1;
- const f2=Math.max(0,nx*F[0]+ny*F[1]+nz*F[2]),hm=ny*.5+.5,sp=d.sp*Math.pow(Math.max(0,nx*H[0]+ny*H[1]+nz*H[2]),d.gl),fr=Math.pow(1-nz,3)*d.rim,edge=1-d.ed*Math.pow(1-nz,2),m=d.met;
- const rx=2*nz*nx,ry=2*nz*ny,rz=2*nz*nz-1,t=Math.min(1,Math.max(0,(ry+.2)/.45)),eh=t*t*(3-2*t),soft=Math.pow(Math.max(0,rx*L[0]+ry*L[1]+rz*L[2]),d.egl);
- return [0,1,2].map(c=>{const amb=d.gnd[c]+(d.sky[c]-d.gnd[c])*hm,diff=d.alb[c]*(amb+d.kc[c]*d.ki*dif+d.fc[c]*d.fi*f2)*edge,env=d.gnd[c]*.5+(d.sky[c]*1.5-d.gnd[c]*.5)*eh+soft*d.ki*d.kc[c]*1.2,sc=d.kc[c]+(d.alb[c]-d.kc[c])*m;
-  return Math.min(1,Math.max(0,diff*(1-m)+m*d.alb[c]*env+sp*sc+d.rc[c]*fr));});}
-const matcaps={};function makeMatcap(name){if(!matcapDefs[name])name='Clay';if(matcaps[name])return matcaps[name];const d=matcapDefs[name],N=256,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const p=matcapPixel(d,(i+.5)/N*2-1,1-(j+.5)/N*2),o=(j*N+i)*4;im.data[o]=p[0]*255;im.data[o+1]=p[1]*255;im.data[o+2]=p[2]*255;im.data[o+3]=255;}x.putImageData(im,0,0);const tex=new THREE.CanvasTexture(c);tex.needsUpdate=true;matcaps[name]=tex;return tex;}
+ let dif=Math.max(0,(nx*L[0]+ny*L[1]+nz*L[2]+w)/(1+w));
+ let alb=d.alb;
+ if(d.mot&&d.alb2){const m=mcSm(.35,.75,mcFbm(su*d.ms+3.1,sv*d.ms-1.7,5))*d.mot;alb=[0,1,2].map(c=>d.alb[c]+(d.alb2[c]-d.alb[c])*m);}
+ if(d.grain){const g=(mcFbm(su*40,sv*40,2)-.5)*2*d.grain;alb=alb.map(v=>v*(1+g));}
+ let spv=Math.pow(Math.max(0,nx*H[0]+ny*H[1]+nz*H[2]),d.gl);
+ if(d.bands){dif=dif<.18?.42:dif<.55?.72:1;spv=spv>.55?1:0;}
+ const f2=Math.max(0,nx*F[0]+ny*F[1]+nz*F[2]),hm=ny*.5+.5,sp=d.sp*spv,fr=Math.pow(1-nz,3)*d.rim,edge=1-d.ed*Math.pow(1-nz,2),m=d.met;
+ const rx=2*nz*nx,ry=2*nz*ny,rz=2*nz*nz-1,soft=Math.pow(Math.max(0,rx*L[0]+ry*L[1]+rz*L[2]),d.egl);
+ const ph=7*(1-nz)+3.5*ny+2*nx;
+ const out=[0,1,2].map(c=>{const amb=d.gnd[c]+(d.sky[c]-d.gnd[c])*hm,diff=alb[c]*(amb+d.kc[c]*d.ki*dif+d.fc[c]*d.fi*f2)*edge,env=mcEnv(d,rx,ry,rz,c)+soft*d.ki*d.kc[c]*1.1,sc=d.kc[c]+(alb[c]-d.kc[c])*m;
+  let v=diff*(1-m)+m*alb[c]*env+sp*sc+d.rc[c]*fr;
+  if(d.box&&!m)v+=d.box*.25*(env-d.gnd[c])*Math.pow(1-nz,1.5)*.6;
+  if(d.sss)v+=d.sss*alb[c]*Math.pow(nz,2)*.35;
+  if(d.irid)v+=d.irid*Math.sin(ph+c*2.094)*(.35+.65*(1-nz));
+  return v;});
+ if(d.bands&&d.line&&nz<d.line)return [.16,.1,.09];
+ return out.map(v=>Math.min(1,Math.max(0,v)));}
+const matcaps={},MC_N=384;function makeMatcap(name){if(!matcapDefs[name])name='Clay';if(matcaps[name])return matcaps[name];const c=matcapCanvas(name,MC_N),tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;tex.needsUpdate=true;/* the canvas holds display colour; the viewport outputs sRGB, so decode it or every MatCap reads washed out */matcaps[name]=tex;return tex;}
+/* 2x2 supersampled, so bands, softbox edges and the toon line are smooth */
+function matcapCanvas(name,N){const d=matcapDefs[name]||matcapDefs.Clay,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N),o4=[[.25,.25],[.75,.25],[.25,.75],[.75,.75]],o1=[[.5,.5]],hard=!!(d.bands||d.box||d.line);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const cx=(i+.5)/N*2-1,cy=1-(j+.5)/N*2,rr=cx*cx+cy*cy,S=(hard||(rr>.86&&rr<1.08))?o4:o1;let r=0,g=0,b=0;for(const q of S){const p=matcapPixel(d,(i+q[0])/N*2-1,1-(j+q[1])/N*2);r+=p[0];g+=p[1];b+=p[2];}const k=255/S.length,o=(j*N+i)*4;im.data[o]=r*k;im.data[o+1]=g*k;im.data[o+2]=b*k;im.data[o+3]=255;}x.putImageData(im,0,0);return c;}
 let activeMatcap=(()=>{try{const n=localStorage.getItem('pjMatcap');return matcapDefs[n]?n:'Clay';}catch(e){return 'Clay';}})();function makeMat(name,color){return new THREE.MeshMatcapMaterial({color,matcap:makeMatcap(activeMatcap)});}
+window.__pjMatcap={defs:matcapDefs,order:Object.keys(matcapDefs),make:n=>makeMatcap(n),canvas:(n,N)=>matcapCanvas(n,N),set:n=>setMatcap(n),get:()=>activeMatcap,THREE};
 function setMatcap(name){activeMatcap=name;Object.values(mats).forEach(m=>{m.matcap=makeMatcap(name);m.needsUpdate=true;});objs.forEach(o=>{const c=o.userData.baseColor||('#'+o.material.color.getHexString());o.userData.baseColor=c;if(!o.material.isMeshMatcapMaterial)o.material=new THREE.MeshMatcapMaterial({color:c,matcap:makeMatcap(name),wireframe:!!o.material.wireframe,side:THREE.DoubleSide});else{o.material.matcap=makeMatcap(name);o.material.needsUpdate=true;}});if(rig)rig.root.traverse(o=>{if(o.isMesh&&o.material&&o.material.isMeshMatcapMaterial){o.material.matcap=makeMatcap(name);o.material.needsUpdate=true;}});document.querySelectorAll('#matcapBar button').forEach(b=>b.classList.toggle('on',b.dataset.matcap===name));try{localStorage.setItem('pjMatcap',name);}catch(e){}toast(name+' MatCap');}
 const J={},mats={skin:makeMat('skin','#e8b896'),cloth:makeMat('cloth','#5b6bd6'),accent:makeMat('accent','#2b2a4a')};
 const addStandard=add;add=function(kind,o){const m=addStandard(kind,o);if(activeMatcap){m.userData.baseColor='#'+m.material.color.getHexString();m.material=new THREE.MeshMatcapMaterial({color:m.userData.baseColor,matcap:makeMatcap(activeMatcap),side:THREE.DoubleSide});}return m;};
@@ -1618,11 +1651,15 @@ function openWorkspacePanel(name){if(name==='Retopo'&&window.PJRetopo){deck.hidd
  } else if(name==='Surface'||name==='Materials'){
   note('Surface appearance is edited through the current Principled material controls.');deckBody.append(action('Open Principled material',()=>{openSheet('materials');drawMaterials();}),action('Open material nodes',()=>openSheet('nodes')));
  } else if(name==='Lighting'){
-  note('Three-point lighting controls, lighting presets, exposure and shadow settings.');deckBody.append(action('Open lighting controls',()=>setLight(true),true));
+  deck.hidden=true;setLight(true);if(window.PJWiring)window.PJWiring.ensureLit('Lighting');return;
  } else if(name==='Camera'){
   note('Camera and viewport framing controls. These adjust the working camera; a separate multi-camera scene rig is a future milestone.');
-  deckBody.append(action('Perspective',()=>snapView('z')),action('Front',()=>snapView('z')),action('Right',()=>snapView('x')),action('Top',()=>snapView('y')),action('Frame selection',frameSel));
-  deckBody.append(field('Field of view','range',cam.fov,20,90,1,v=>{cam.fov=v;cam.updateProjectionMatrix();},27));
+  /* every control here drives the same camera code as the viewport bar and the Lens popover, so they stay in step */
+  const vb=q=>{const x=document.querySelector(q);if(x)x.click();else toast('Camera control missing: '+q);};
+  const vr=el('div','pws-actions');[['Perspective','perspective'],['Front','front'],['Right','right'],['Top','top'],['Left','left'],['Back','back']].forEach(([l,k])=>vr.append(action(l,()=>vb('[data-vpcam="'+k+'"]'))));vr.append(action('Ortho on/off',()=>vb('[data-vportho]')));deckBody.append(vr);
+  const nr=el('div','pws-actions');nr.append(action('Home view',homeView),action('Frame selection',frameSel),action('More optics…',()=>vb('#pj-optics-toggle')));deckBody.append(nr);
+  const lensIn=document.getElementById('pj-lens');
+  deckBody.append(field('Focal length (mm)','range',lensIn?+lensIn.value:50,14,200,1,v=>{const l=document.getElementById('pj-lens');if(l){l.value=v;l.dispatchEvent(new Event('input',{bubbles:true}));l.dispatchEvent(new Event('change',{bubbles:true}));}else{cam.fov=THREE.MathUtils.radToDeg(2*Math.atan(24/(2*v)));cam.updateProjectionMatrix();}},50));
  } else if(name==='Render'){
   note('Render settings and still-image output. Quality presets and scene output controls are available in the render panel.');
   deckBody.append(field('Exposure','range',renderer.toneMappingExposure||1,.3,2,.05,v=>{renderer.toneMappingExposure=v;},1),action('Open scene / render settings',()=>openSheet('world')),action('Render still',()=>renderHQ(),true));
@@ -2912,7 +2949,11 @@ function installViewportAppearance(){
   if(!m){m=new THREE.MeshMatcapMaterial({side:src.side===undefined?THREE.DoubleSide:src.side});matcapMats.set(src,m);}
   const tex=makeMatcap(activeMatcap);
   if(m.matcap!==tex){m.matcap=tex;m.needsUpdate=true;}
-  return follow(m,src);
+  follow(m,src);
+  /* a MatCap shows the material it names (December 2026): the object's own colour and texture were multiplied in,
+     which turned Bronze or Chrome into a dull tint, worst on scans with baked grey shading. Vertex paint still shows. */
+  m.color.setRGB(1,1,1);if(m.map){m.map=null;m.needsUpdate=true;}
+  return m;
  }
  function randomPreview(obj){
   let m=randomMats.get(obj);
@@ -2995,9 +3036,9 @@ function installViewportAppearance(){
   if(ui){
    ui.mode.value=mainView.mode;
    ui.matcap.value=activeMatcap;
-   ui.matcap.disabled=mainView.mode!=='MatCap';
+   ui.matcap.disabled=false;
    ui.swatch.style.background=swatchColor[activeMatcap]||'#aaa';
-   ui.hint.textContent=mainView.mode==='MatCap'?'MatCap preview only':'Choose MatCap display to use this preset';
+   ui.hint.textContent=mainView.mode==='MatCap'?'MatCap preview: lights do not apply':'Picking a MatCap switches the display to MatCap';
   }
   views.forEach(v=>{if(v._pjMode)v._pjMode.value=v.mode;});
  }
@@ -4008,8 +4049,10 @@ body>header #pjQuickSave:active,body>header #pjCloudSync:active{background:var(-
  const save=make('pjQuickSave','Save project','M5 3h12l4 4v14H3V3h2zm2 0v6h9V3M7 21v-8h10v8');
  const sync=make('pjCloudSync','Sync to Google Drive','M7 18a4 4 0 010-8 5 5 0 019.7-1.4A4 4 0 1117 18H7zm5-8v9m-3-3 3 3 3-3');
  head.insertBefore(save,undo||null);head.insertBefore(sync,undo||null);
- save.addEventListener('click',()=>{const action=q('#fileMenu [data-command="save"]');if(action)action.click();});
- sync.addEventListener('click',()=>{const action=q('#fileMenu [data-command="drive"]');if(action)action.click();else if(typeof toast==='function')toast('Cloud sync is not configured yet');});
+ /* call the commands themselves: the menu items they used to click moved into File submenus, so the click found nothing */
+ const cmd=(k,sel)=>{const c=window.__pjCmd&&window.__pjCmd[k];if(typeof c==='function')return c();const action=q(sel);if(action)action.click();else if(typeof toast==='function')toast(k==='drive'?'Cloud sync is not configured yet':'Save is not available');};
+ save.addEventListener('click',()=>cmd('save','[data-command="save"]'));
+ sync.addEventListener('click',()=>cmd('drive','[data-command="drive"]'));
  const dock=q('#shell>#dock')||q('#dock');
  const refresh=()=>{if(!dock)return;const ws=(document.body.dataset.ws||'Model');dock.setAttribute('aria-label',(ws==='Sculpt'||ws==='Paint')?'Sculpt and paint tools':ws+' workspace tools');dock.querySelectorAll('[data-tool]').forEach(b=>{b.title=({select:'Select object',move:'Move — drag an axis gizmo',rotate:'Rotate — drag an axis gizmo',scale:'Scale — drag an axis gizmo',sculpt:'Sculpt brush'})[b.dataset.tool]||b.textContent.trim();});};
  refresh();new MutationObserver(refresh).observe(document.body,{attributes:true,attributeFilter:['data-ws']});
@@ -4486,11 +4529,14 @@ body.classic #classicOpts{max-width:calc(100% - 70px);touch-action:pan-x;overflo
   resizeViewport();
  }
  const view=$('#viewMenu');
- if(view){
-  const legacyLayoutControls=[$('#uiToggle'),$('#splitToggle')].filter(Boolean);
+ const legacyLayoutControls=[$('#uiToggle'),$('#splitToggle')].filter(Boolean);
+ /* Built again each time View opens (December 2026): availability used to be fixed at page load, before the
+    workspace tabs existed, so every Workspaces item was disabled and silently did nothing. */
+ function buildViewMenu(){
+  if(!view)return;
   view.replaceChildren();view.classList.add('pj-stepped');
   const work=category(view,'Workspaces');
-  ['Render','Animate','Keyframes','Graph Editor','Nodes'].forEach(name=>actionButton(work,name,()=>wsButton(name)?.click(),{disabled:!wsButton(name),title:'Workspace is not available'}));
+  qsa('#ws button').forEach(b=>{const label=(b.textContent||'').trim();if(label)actionButton(work,label,()=>b.click());});
   const layout=category(view,'Layout & Camera');
   const layoutSub=category(layout,'Layout');
   [['Single','single'],['Split H','right'],['Split V','bottom'],['Quad','quad']].forEach(([l,v])=>actionButton(layoutSub,l,()=>vpButton('[data-vplayout="'+v+'"]')?.click(),{disabled:!vpButton('[data-vplayout="'+v+'"]')}));
@@ -4501,20 +4547,36 @@ body.classic #classicOpts{max-width:calc(100% - 70px);touch-action:pan-x;overflo
   const classicSub=category(layout,'Classic & Split Layout');legacyLayoutControls.forEach(b=>classicSub.append(b));
   const nav=category(view,'Navigate');
   const matcaps=qsa('#matcapBar button');
-  [['Home',()=>navButton('Home')?.click()],['Fit',()=>navButton('Fit')?.click()],['Pan',()=>navButton('Pan')?.click()],['Orbit',()=>{const pan=navButton('Pan'),orbit=navButton('Orbit');if(document.body.dataset.ws==='Sculpt'&&orbit)orbit.click();else if(pan?.getAttribute('aria-pressed')==='true')pan.click();else window.__PJToast?.('Orbit navigation active');}],['Snap',()=>navButton('Snap')?.click()],['Global',()=>navButton('Global')?.click()],['Wire',()=>navButton('Wire')?.click()],['MatCap',()=>{const i=matcaps.findIndex(b=>b.getAttribute('aria-pressed')==='true'||b.classList.contains('on'));matcaps[(i+1+matcaps.length)%matcaps.length]?.click();}]].forEach(([l,fn])=>actionButton(nav,l,fn,{disabled:!['Home','Fit','Pan','Orbit','Snap','Global','Wire'].includes(l)&&!matcaps.length}));
+  [['Home',()=>navButton('Home')?.click()],['Fit',()=>navButton('Fit')?.click()],['Pan',()=>navButton('Pan')?.click()],['Orbit',()=>{const pan=navButton('Pan'),orbit=navButton('Orbit');if(document.body.dataset.ws==='Sculpt'&&orbit)orbit.click();else if(pan?.getAttribute('aria-pressed')==='true')pan.click();else window.__PJToast?.('Orbit navigation active');}],['Snap',()=>navButton('Snap')?.click()],['Global',()=>navButton('Global')?.click()],['Wire',()=>navButton('Wire')?.click()],['MatCap',()=>{const sel=$('#displayMode');if(sel){sel.value='MatCap';sel.dispatchEvent(new Event('change',{bubbles:true}));}}]].forEach(([l,fn])=>actionButton(nav,l,fn,{disabled:!['Home','Fit','Pan','Orbit','Snap','Global','Wire'].includes(l)&&!matcaps.length}));
   const context=category(view,'Scene & Context');
   actionButton(context,'+ Scene',()=>{const p=window.PJ?.ProjectService;if(p?.createScene)p.createScene(false);else window.__PJToast?.('Scene creation is unavailable');},{disabled:!window.PJ?.ProjectService?.createScene});
   const brushAvailable=!!$('#brushToggle');
-  actionButton(context,'Brush Settings',()=>$('#brushToggle')?.click(),{disabled:!brushAvailable||document.body.dataset.ws!=='Sculpt',title:document.body.dataset.ws==='Sculpt'?'Brush controls unavailable':'Available in Sculpt workspace'});
+  actionButton(context,'Brush Settings',()=>{if(document.body.dataset.ws!=='Sculpt')wsButton('Sculpt')?.click();setTimeout(()=>{const t=$('#brushToggle');if(t&&t.getAttribute('aria-expanded')!=='true')t.click();},60);},{disabled:!brushAvailable});
   actionButton(context,'Camera Optics',()=>$('#pj-optics-toggle')?.click(),{disabled:!$('#pj-optics-toggle')});
   const panels=category(view,'Panels');
-  [['Scene','sheet','scene'],['Properties','sheet','props'],['Model','sheet','model'],['Modifiers','sheet','mods'],['Materials','sheet','materials'],['Nodes','sheet','nodes'],['Pipeline','sheet','pipe'],['Tool Settings','toolPanels'],['Graph Editor','graph'],['Dope Sheet','dope'],['Workspace Tools','productionDeck'],['Brush Shelf','brushShelf'],['Brush Settings','brush'],['Lighting','lightPanel']].forEach(([l,id,tab])=>actionButton(panels,l,()=>openPanel(id,tab),{disabled:!$('#'+id)&&id!=='sheet'}));
+  [['Scene','sheet','scene'],['Properties','sheet','props'],['Model','sheet','model'],['Modifiers','sheet','mods'],['Materials','sheet','materials'],['Nodes','sheet','nodes'],['Pipeline','sheet','pipe'],['Tool Settings','toolPanels'],['Graph Editor','graph'],['Dope Sheet','dope'],['Workspace Tools','productionDeck'],['Brush Shelf','brushShelf'],['Brush Settings','brush'],['Lighting','lightPanel']].forEach(([l,id,tab])=>actionButton(panels,l,()=>{if(id==='graph'){wsButton('Graph Editor')?.click();return;}if(id==='productionDeck'&&['Layout','Model','Sculpt','Rig','Animate','Nodes'].includes(document.body.dataset.ws||'Model')){window.__PJToast?.('Workspace tools open with UV Editing, Texture, Surface, Lighting, Camera, Render and Keyframes');return;}openPanel(id,tab);},{disabled:!$('#'+id)&&id!=='sheet'}));
   const note=document.createElement('p');note.className='pj-menu-note';note.textContent='Viewport controls stay in the bottom bar. Menus step in place; Back returns to categories.';context.append(note);
+  const disp=category(view,'Display');
+  ['Material','Solid','Random','Wireframe','MatCap','Rendered'].forEach(m=>actionButton(disp,m,()=>{const s=$('#displayMode');if(s){s.value=m;s.dispatchEvent(new Event('change',{bubbles:true}));}}));
+  actionButton(disp,'Ambient occlusion: '+(window.PJAO&&window.PJAO.on?'on':'off'),()=>window.PJAO?.toggle());
+  actionButton(disp,'MatCap library…',()=>window.PJMatcapGallery?.open());
+  actionButton(disp,'Ambient occlusion settings…',()=>window.PJWiring?.openAO());
   showRoot(view);
  }
+ buildViewMenu();
  commandMenus();
+ /* Items other scripts append later (3D cursor, sculpt mask / filters / remesh) sat outside the steps,
+    so they showed in the category list and again inside every category. Group them on each open. */
+ function groupOf(b){const t=(b.textContent||'').trim();if(b.dataset.pjGroup)return b.dataset.pjGroup;if(/cursor/i.test(t))return '3D cursor';if(/^Filter/i.test(t))return 'Filters';if(/^Remesh/i.test(t))return 'Remesh';if(/mask/i.test(t))return 'Mask';if(/scan/i.test(t))return 'Cast scans';if(/ambient/i.test(t))return 'Display';return 'More';}
+ function adoptStrays(section){
+  if(!section||!section.classList.contains('pj-stepped'))return;
+  const strays=Array.from(section.children).filter(n=>n.matches('button,hr')&&!n.closest('.pj-step-root,.pj-step-panel'));
+  strays.forEach(n=>{if(n.tagName==='HR'){n.remove();return;}if(n.id==='pjAOMenu'){n.remove();return;}const g=groupOf(n);let panel=section.querySelector(':scope > [data-pj-panel="'+g+'"]');if(!panel)panel=category(section,g);panel.append(n);});
+ }
  qsa('[data-menu]').forEach(trigger=>trigger.addEventListener('click',()=>{
   const panel=$('#'+trigger.dataset.menu);
+  if(panel&&panel.id==='viewMenu'&&!panel.hidden)buildViewMenu();
+  adoptStrays(panel);
   if(panel&&!panel.hidden)showRoot(panel);
   if(panel){const r=trigger.getBoundingClientRect();panel.style.left=Math.max(8,Math.min(r.left,innerWidth-panel.offsetWidth-8))+'px';panel.style.top=Math.max(8,Math.min(r.bottom+4,innerHeight-panel.offsetHeight-8))+'px';}
  }));
@@ -4883,31 +4945,45 @@ body>header.pj-topbar>#sceneActions[hidden]{display:none}
 body>header.pj-topbar>#sceneActions button{min-height:40px!important;padding:0 10px!important;border:0!important;border-radius:8px;background:none!important;text-align:left;font-size:13px!important}
 body>header.pj-topbar>#sceneActions button:hover{background:var(--bg)!important}
 
-/* single row: hamburger only when the inline menus do not fit */
-@media (min-width:1024px){body>header.pj-topbar>.ib:first-child{display:none!important}}
+/* The File / Edit / View menu bar is always on screen (the hamburger is gone since v20).
+   1024px and up: one row. 820 to 1023: two rows (tools and menus / scenes and workspaces).
+   Portrait phones: three rows (tools / menus and scenes / workspaces). Short landscape: one slim row. */
+body>header.pj-topbar>#menuBar{display:flex!important}
 @media (max-width:1023px){
- body>header.pj-topbar>#menuBar{display:none!important}
- body.menu-open>header.pj-topbar>#menuBar{display:flex!important;position:absolute!important;left:8px!important;right:8px!important;top:calc(100% + 4px)!important;bottom:auto!important;height:auto;flex-wrap:wrap;gap:2px;padding:8px!important;border:1px solid var(--line)!important;border-radius:14px;background:var(--panel)!important;box-shadow:0 12px 32px rgba(0,0,0,.3)!important;z-index:20}
- body.menu-open>header.pj-topbar>#menuBar>button{min-height:44px!important;height:44px}
- body.menu-open>header.pj-topbar>#menuBar>#saveState{display:block!important;width:100%;padding:4px 8px}
+ body>header.pj-topbar>#menuBar>button{padding:0 8px!important;font-size:12.5px}
+ body>header.pj-topbar>#sub{max-width:200px}
+}
+@media (pointer:coarse){body>header.pj-topbar>#menuBar>button{min-height:44px!important;height:44px}}
+@media (min-width:820px) and (max-width:1023px) and (min-height:541px){
+ body>header.pj-topbar{--pj-top-h:96px;flex-wrap:wrap!important;align-content:stretch;row-gap:0}
+ body>header.pj-topbar::after{content:"";order:7;flex:0 0 100%;height:0}
+ body>header.pj-topbar>*{align-self:center}
+ body>header.pj-topbar>#menuBar{order:3;height:48px;margin-right:auto}
+ body>header.pj-topbar>#projectScenes,body>header.pj-topbar>#sceneMore{order:8}
+ body>header.pj-topbar>#projectScenes{height:44px}
+ body>header.pj-topbar>#ws{order:9;flex:1 1 0!important;height:44px;min-width:0}
 }
 /* filename bar stays visible at every width (it was hidden below 1280px) */
 
-/* phones in portrait: two fixed rows (tools / workspaces) */
-@media (max-width:699px) and (min-height:541px){
- body>header.pj-topbar{--pj-top-h:92px;flex-wrap:wrap!important;align-content:stretch;row-gap:0;padding:0 4px!important}
+/* phones in portrait: three fixed rows (tools / menus and scenes / workspaces) */
+@media (max-width:819px) and (min-height:541px){
+ body>header.pj-topbar{--pj-top-h:138px;flex-wrap:wrap!important;align-content:stretch;row-gap:0;padding:0 4px!important}
  body>header.pj-topbar::after{content:"";order:7;flex:0 0 100%;height:0}
+ body>header.pj-topbar::before{content:"";order:9;flex:0 0 100%;height:0}
  body>header.pj-topbar>*{height:auto}
  body>header.pj-topbar>.ib:first-child,body>header.pj-topbar>.studio-mark,body>header.pj-topbar>button.ib,body>header.pj-topbar>#undo,body>header.pj-topbar>#redo,body>header.pj-topbar>#pjQuickSave,body>header.pj-topbar>#pjCloudSync{align-self:center}
  body>header.pj-topbar>.studio-mark{margin-right:0}
  /* the filename takes the free space after the mark; a zero basis means a long name truncates instead of wrapping the row */
  body>header.pj-topbar>#sub{flex:1 1 0;min-width:0;max-width:260px;margin:0 auto 0 0!important}
+ body>header.pj-topbar>#menuBar{order:8;flex:0 1 auto;min-width:0;height:46px;overflow-x:auto;scrollbar-width:none;margin-right:auto}
+ body>header.pj-topbar>#menuBar::-webkit-scrollbar{display:none}
+ body>header.pj-topbar>#menuBar>button{padding:0 7px!important;font-size:12.5px}
  body>header.pj-topbar>#projectScenes,body>header.pj-topbar>#sceneMore{order:8;align-self:center}
- body>header.pj-topbar>#projectScenes{max-width:34vw;height:44px}
- body>header.pj-topbar>#ws{order:9;flex:1 1 0!important;height:44px;min-width:0}
+ body>header.pj-topbar>#projectScenes{max-width:30vw;height:44px}
+ body>header.pj-topbar>#ws{order:10;flex:1 1 100%!important;height:46px;min-width:0}
  body>header.pj-topbar>button.ib,body>header.pj-topbar>#undo,body>header.pj-topbar>#redo{width:38px!important;height:44px!important;min-height:44px!important}
  body>header.pj-topbar>#pjQuickSave,body>header.pj-topbar>#pjCloudSync{width:34px!important;height:34px!important;min-height:34px!important}
- body>header.pj-topbar>#ws button{min-height:36px!important;height:36px!important;padding:0 10px!important}
+ body>header.pj-topbar>#ws button{min-height:38px!important;height:38px!important;padding:0 10px!important}
 }
 /* short landscape phones: one slim row */
 @media (orientation:landscape) and (max-height:540px){
@@ -4915,6 +4991,10 @@ body>header.pj-topbar>#sceneActions button:hover{background:var(--bg)!important}
  body>header.pj-topbar>button.ib,body>header.pj-topbar>#undo,body>header.pj-topbar>#redo{width:36px!important;height:36px!important;min-height:36px!important}
  body>header.pj-topbar>#ws button{min-height:30px!important;height:30px!important}
  body>header.pj-topbar>#projectScenes .scene-tab{min-height:28px!important}
+ body>header.pj-topbar>#menuBar>button{height:36px!important;min-height:36px!important;padding:0 6px!important;font-size:12px}
+ body>header.pj-topbar>#sub{max-width:120px}
+ body>header.pj-topbar>#ws{min-width:80px}
+ body>header.pj-topbar>#projectScenes{max-width:120px}
 }
 
 /* ---------- Vertical sculpt rail (Sculpt / Paint workspaces) ---------- */
@@ -5226,7 +5306,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
  function collect(){const L=[],add=(g,l,run)=>L.push({g,l,run,id:g+'|'+l});
   MODES.forEach(([k,l])=>add('Mode',l+' Mode',()=>setMode(k)));
   if(window.PJRetopo)window.PJRetopo.commands().forEach(([l,run])=>add('Retopology',l.replace(/^Retopology: /,''),run));
-  if(window.PJCursor)window.PJCursor.commands().forEach(([l,run])=>add('3D cursor',l,run));if(window.PJCastScans)window.PJCastScans.commands().forEach(([l,run])=>add('Cast scans',l,run));
+  if(window.PJCursor)window.PJCursor.commands().forEach(([l,run])=>add('3D cursor',l,run));if(window.PJCastScans)window.PJCastScans.commands().forEach(([l,run])=>add('Cast scans',l,run));if(window.__pjMatcap){add('MatCap','MatCap library…',()=>window.PJMatcapGallery&&window.PJMatcapGallery.open());window.__pjMatcap.order.forEach(n=>add('MatCap',n,()=>window.PJMatcapGallery?window.PJMatcapGallery.pick(n):window.__pjMatcap.set(n)));}
   const MN={fileMenu:'File',editMenu:'Edit',viewMenu:'View',objectMenu:'Object',sculptMenu:'Sculpt',helpMenu:'Help'};
   document.querySelectorAll('.menu-pop').forEach(sec=>{const g=MN[sec.id]||(sec.id||'Menu').replace(/Menu$/,'').replace(/^./,c=>c.toUpperCase());sec.querySelectorAll('button').forEach(b=>{const t=b.textContent.trim();if(!t)return;const c=b.dataset.command;add(g,t,()=>{if(c&&window.__pjCmd&&window.__pjCmd[c])window.__pjCmd[c]();else b.click();});});});
   document.querySelectorAll('#ws button').forEach(b=>{const t=b.textContent.trim();if(t)add('Workspace',t,()=>b.click());});
@@ -5272,6 +5352,8 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script src="./pj-retopo.js"></script>
 <script src="./pj-cursor.js"></script>
 <script src="./pj-cast-scans.js"></script>
+<script src="./pj-wiring.js"></script>
+<script src="./pj-matcap-gallery.js"></script>
 <script src="./pj-hscroll.js"></script>
 <script src="./pj-icons.js"></script>
 </body>
