@@ -3327,9 +3327,18 @@ function applyScriptCommand(command){
   if(cfg.roughness!==undefined)scriptNumber(cfg.roughness,'roughness',0,1);
   if(cfg.metalness!==undefined)scriptNumber(cfg.metalness,'metalness',0,1);
   if(cfg.wireframe!==undefined&&typeof cfg.wireframe!=='boolean')throw new TypeError('wireframe must be true or false.');
+  if(cfg.look!==undefined&&!(typeof cfg.look==='string'&&pbrDefs[cfg.look]))throw new TypeError('look must be one of: '+Object.keys(pbrDefs).join(', '));
+  if(cfg.emissive!==undefined&&!(typeof cfg.emissive==='string'&&/^#?[0-9a-f]{6}$/i.test(cfg.emissive)))throw new TypeError('emissive must be a six-digit hex color.');
+  if(cfg.emissiveIntensity!==undefined)scriptNumber(cfg.emissiveIntensity,'emissiveIntensity',0,20);
+  if(cfg.opacity!==undefined)scriptNumber(cfg.opacity,'opacity',0,1);
   pushHistory('Set material');
   targets.forEach(o=>{
-   const m=o.material;if(color!==undefined&&m.color)m.color.set(String(color).startsWith('#')?color:'#'+color);
+   if(cfg.look!==undefined){if(!o.userData.baseColor&&o.material&&o.material.color&&!o.material.userData.pjLook)o.userData.baseColor='#'+o.material.color.getHexString();if(color!==undefined)o.userData.baseColor=String(color).startsWith('#')?color:'#'+color;o.userData.look=cfg.look;lookCache.delete(o);o.material=lookFor(o)||o.material;}
+   const m=o.material;
+   if(cfg.emissive!==undefined&&m.emissive)m.emissive.set(String(cfg.emissive).startsWith('#')?cfg.emissive:'#'+cfg.emissive);
+   if(cfg.emissiveIntensity!==undefined&&'emissiveIntensity' in m)m.emissiveIntensity=Number(cfg.emissiveIntensity);
+   if(cfg.opacity!==undefined){m.opacity=Number(cfg.opacity);m.transparent=m.opacity<1;m.depthWrite=m.opacity>=1;m.needsUpdate=true;}
+   if(color!==undefined&&m.color)m.color.set(String(color).startsWith('#')?color:'#'+color);
    if(cfg.roughness!==undefined)m.roughness=Number(cfg.roughness);
    if(cfg.metalness!==undefined)m.metalness=Number(cfg.metalness);
    if(cfg.wireframe!==undefined)m.wireframe=cfg.wireframe;

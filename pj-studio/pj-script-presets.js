@@ -115,6 +115,22 @@
       const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
       return (hash(xi, yi) * (1 - u) + hash(xi + 1, yi) * u) * (1 - v) + (hash(xi, yi + 1) * (1 - u) + hash(xi + 1, yi + 1) * u) * v;
     }
+    /* Turn a profile into a solid of revolution about the vertical axis through c. prof is [[radius, y], ...] run up the
+       outside and back down the inside, with the solid on its left; start and end on the axis (radius 0) for a closed
+       solid. seg is the number of sides. */
+    function lathe(V, F, prof, seg, c) {
+      c = c || [0, 0, 0]; const P = prof.length, idx = [];
+      for (let k = 0; k < P; k++) {
+        const row = [];
+        if (prof[k][0] < 1e-6) { V.push(c[0], c[1] + prof[k][1], c[2]); const v = V.length / 3 - 1; for (let j = 0; j < seg; j++) row.push(v); }
+        else for (let j = 0; j < seg; j++) { const a = 2 * Math.PI * j / seg; V.push(c[0] + prof[k][0] * Math.cos(a), c[1] + prof[k][1], c[2] + prof[k][0] * Math.sin(a)); row.push(V.length / 3 - 1); }
+        idx.push(row);
+      }
+      for (let k = 0; k < P - 1; k++) for (let j = 0; j < seg; j++) {
+        const j1 = (j + 1) % seg, q = [idx[k][j], idx[k + 1][j], idx[k + 1][j1], idx[k][j1]].filter((v, i, a) => v !== a[(i + 1) % a.length]);
+        if (q.length >= 3) F.push(q.length, ...q);
+      }
+    }
     var seed_ = 7;
     function rand() { seed_ = (seed_ * 16807) % 2147483647; return (seed_ - 1) / 2147483646; }
     function rnd(lo, hi) { return lo + (hi - lo) * rand(); }
@@ -1104,7 +1120,7 @@
     cyl("Lamp base", "metal", [-1.6, 0, 0.3], [-1.6, 0.03, 0.3], 0.14, 0.14);
     cyl("Lamp pole", "metal", [-1.6, 0, 0.3], [-1.6, 1.5, 0.3], 0.015, 0.015);
     cyl("Lamp shade", "shade", [-1.6, 1.35, 0.3], [-1.6, 1.7, 0.3], 0.24, 0.15);
-    finish({ fabric: { color: FABRIC, roughness: 0.95 }, wood: { color: "#6b4a32", roughness: 0.5 }, rug: { color: RUG, roughness: 1 }, metal: { color: "#2b2b2d", roughness: 0.4, metalness: 0.8 }, shade: { color: ACCENT, roughness: 0.8 } }, "Living set");
+    finish({ fabric: { color: FABRIC, roughness: 0.95 }, wood: { color: "#6b4a32", roughness: 0.5 }, rug: { color: RUG, roughness: 1 }, metal: { color: "#2b2b2d", roughness: 0.4, metalness: 0.8 }, shade: { color: ACCENT, roughness: 0.8, emissive: "#ffc477", emissiveIntensity: 1.4 } }, "Living set");
     console.log("Living set: " + SEATS + "-seat sofa, armchair, coffee table, rug, lamp, TV unit.");
   }
 
@@ -1151,7 +1167,176 @@
     const k = head("Key", KEY_ANGLE, KEY_HEIGHT, KEY_DIST, "key"), f = head("Fill", FILL_ANGLE, FILL_HEIGHT, FILL_DIST, "fill"), r = head("Rim", RIM_ANGLE, RIM_HEIGHT, RIM_DIST, "rim");
     if (BOUNCE) { const x = -f[0] * 0.5, z = -0.4; box("Bounce card", "card", [x, 0.8, z], [1.1, 1.6, 0.03], [0, Math.atan2(x, 1), 0]); }
     if (FLAG) { box("Flag", "flag", [r[0] * 0.45 + 0.4, 1.9, r[1] * 0.45], [0.8, 1.0, 0.03], [0, Math.atan2(r[0], r[1]) + 1.2, 0]); }
-    finish({ floor: { color: "#3a3b3e", roughness: 0.9 }, tape: { color: "#e8d43a", roughness: 0.8 }, stand: { color: "#222427", roughness: 0.5, metalness: 0.7 }, key: { color: "#f4efe0", roughness: 0.4 }, fill: { color: "#bcd3e8", roughness: 0.4 }, rim: { color: "#e8b890", roughness: 0.4 }, card: { color: "#f2f2f0", roughness: 0.9 }, flag: { color: "#101010", roughness: 1 } }, "Light kit");
+    finish({ floor: { color: "#3a3b3e", roughness: 0.9 }, tape: { color: "#e8d43a", roughness: 0.8 }, stand: { color: "#222427", roughness: 0.5, metalness: 0.7 }, key: { color: "#f4efe0", roughness: 0.4, emissive: "#fff3d6", emissiveIntensity: 1.2 }, fill: { color: "#bcd3e8", roughness: 0.4, emissive: "#cfe3f5", emissiveIntensity: 0.8 }, rim: { color: "#e8b890", roughness: 0.4, emissive: "#ffd2a8", emissiveIntensity: 1 }, card: { color: "#f2f2f0", roughness: 0.9 }, flag: { color: "#101010", roughness: 1 } }, "Light kit");
+  }
+
+  function sahelianMosque() {
+    /* Sudano-Sahelian mud-brick mosque, in the manner of the great mud mosques of the Niger bend: a massive front wall
+       with tapering pilaster towers capped by finials, rows of protruding palm-wood beams (toron) that masons climb,
+       a buttressed side wall and a plastered parapet. A stylised study, not a copy of any one building.
+       The front faces +Z. */
+    const WIDTH = 26, DEPTH = 18, WALL_H = 9, TOWERS = 7, TOWER_H = 13, BASE_RAISE = 1.6, TORON_ROWS = 4, TORON_EVERY = 1.1, SEED = 9, BUTTRESS_EVERY = 3.2;
+    reseed(SEED);
+    box("Plinth", "plaster", [0, BASE_RAISE / 2, 0], [WIDTH + 3, BASE_RAISE, DEPTH + 3]);
+    box("Hall walls", "mud", [0, BASE_RAISE + WALL_H / 2, -1], [WIDTH, WALL_H, DEPTH - 2]);
+    box("Parapet", "plaster", [0, BASE_RAISE + WALL_H + 0.3, -1], [WIDTH + 0.4, 0.6, DEPTH - 1.6]);
+    box("Prayer hall roof", "plaster", [0, BASE_RAISE + WALL_H + 0.7, -1], [WIDTH - 1.2, 0.2, DEPTH - 3.2]);
+    const V = [], F = [], L = [], LF = [];
+    for (let i = 0; i < TOWERS; i++) {
+      const x = -WIDTH / 2 + WIDTH * i / (TOWERS - 1), h = TOWER_H + (i === Math.floor(TOWERS / 2) ? 3.5 : (i % 2 ? -1 : 0)), r0 = 1.25;
+      cyl("Tower " + (i + 1), "mud", [x, BASE_RAISE, DEPTH / 2 - 0.8], [x, BASE_RAISE + h, DEPTH / 2 - 0.8], r0, r0 * 0.55);
+      cyl("Tower cap " + (i + 1), "plaster", [x, BASE_RAISE + h, DEPTH / 2 - 0.8], [x, BASE_RAISE + h + 0.45, DEPTH / 2 - 0.8], r0 * 0.62, r0 * 0.5);
+      blob("Finial " + (i + 1), "egg", [x, BASE_RAISE + h + 1.0, DEPTH / 2 - 0.8], [0.34, 0.5, 0.34]);
+      for (let r = 0; r < TORON_ROWS; r++) {
+        const y = BASE_RAISE + 2.2 + r * ((h - 3) / TORON_ROWS), rr = r0 - (r0 - r0 * 0.55) * ((y - BASE_RAISE) / h);
+        for (let k = 0; k < 8; k++) { const a = Math.PI * (k / 7) * 1.0 - Math.PI / 2 + 0.0; const px = x + Math.cos(a + Math.PI / 2) * 0, nx = Math.sin(a), nz = Math.cos(a); mbeam(V, F, [x + nx * rr, y, DEPTH / 2 - 0.8 + nz * rr], [x + nx * (rr + 0.55), y, DEPTH / 2 - 0.8 + nz * (rr + 0.55)], 0.13, 0.13, [0, 1, 0]); }
+      }
+    }
+    for (let x = -WIDTH / 2 + 1; x < WIDTH / 2; x += BUTTRESS_EVERY) { const h = WALL_H - 1.3 + rnd(-0.3, 0.3); mbox(L, LF, [x, BASE_RAISE + h / 2, -DEPTH / 2 - 0.3], [0.9, h, 0.9]); mbox(L, LF, [x, BASE_RAISE + h + 0.25, -DEPTH / 2 - 0.3], [0.7, 0.5, 0.7]); }
+    for (let r = 0; r < 3; r++) for (let x = -WIDTH / 2 + 1.5; x < WIDTH / 2; x += TORON_EVERY * 2.2) mbeam(V, F, [x, BASE_RAISE + 3 + r * 2.1, DEPTH / 2 - 2.05], [x, BASE_RAISE + 3 + r * 2.1, DEPTH / 2 - 1.2], 0.12, 0.12, [0, 1, 0]);
+    mesh("Toron beams", "wood", V, F);
+    mesh("Buttresses", "mud", L, LF);
+    [-1, 1].forEach((s, i) => box("Door " + (i + 1), "wood", [s * 2.2, BASE_RAISE + 1.5, DEPTH / 2 + 0.01], [1.5, 3, 0.1]));
+    for (let i = 0; i < 5; i++) box("Slit window " + (i + 1), "dark", [-WIDTH / 2 + 3 + i * 5, BASE_RAISE + 6, DEPTH / 2 - 1.5], [0.35, 1.3, 0.6]);
+    finish({ mud: { color: "#b58b63", roughness: 1 }, plaster: { color: "#c7a07a", roughness: 1 }, wood: { color: "#6e4b30", roughness: 0.9 }, egg: { color: "#efe6d2", roughness: 0.5 }, dark: { color: "#2a1f18", roughness: 1 } }, "Sahelian mosque");
+    console.log("Sahelian mud mosque (stylised): " + TOWERS + " towers, " + WIDTH + " x " + DEPTH + " m, toron beams on every tower.");
+  }
+
+  function stoneEnclosure() {
+    /* Dry-stone enclosure in the manner of the Zimbabwean stone walls: a curved wall of laid courses that thins as it rises,
+       a gap for a passage, a solid conical tower and a short parallel inner wall. Every block is modelled, in one mesh.
+       Seeded block sizes and offsets. A stylised study. */
+    const RADIUS = 14, SWEEP_DEG = 300, COURSES = 24, COURSE_H = 0.32, THICK_BASE = 3.4, THICK_TOP = 1.5, BLOCK_L = 0.8, SEED = 4, TOWER_R = 2.4, TOWER_H = 5.5, INNER = true;
+    reseed(SEED);
+    const V = [], F = [], start = (360 - SWEEP_DEG) / 2 * Math.PI / 180, sweep = SWEEP_DEG * Math.PI / 180;
+    function wall(R, thick0, thick1, courses, a0, a1, off) {
+      for (let c = 0; c < courses; c++) {
+        const t = c / (courses - 1), th = thick0 + (thick1 - thick0) * t, y = c * COURSE_H + COURSE_H / 2, rr = R - th / 2 * 0.0 + (R * 0) - (c * 0.01);
+        const arc = (a1 - a0) * R, n = Math.max(1, Math.round(arc / BLOCK_L));
+        for (let b = 0; b < n; b++) {
+          const f0 = (b + (c % 2) * 0.5 + rnd(-0.08, 0.08)) / n, f1 = (b + 1 + (c % 2) * 0.5 + rnd(-0.08, 0.08)) / n; const ma = a0 + (a1 - a0) * Math.max(0, Math.min(1, (f0 + f1) / 2)), w = Math.max(0.2, (f1 - f0) * arc - 0.06);
+          if (f1 > 1 + 0.05 && c % 2) continue;
+          mbox(V, F, [Math.sin(ma) * rr, y, Math.cos(ma) * rr], [w, COURSE_H - 0.03, th * rnd(0.93, 1)], ma + Math.PI / 2);
+        }
+      }
+    }
+    wall(RADIUS, THICK_BASE, THICK_TOP, COURSES, start, start + sweep);
+    if (INNER) wall(RADIUS * 0.6, THICK_BASE * 0.7, THICK_TOP * 0.8, Math.round(COURSES * 0.55), Math.PI * 0.2, Math.PI * 0.9);
+    mesh("Stone wall", "stone", V, F);
+    cyl("Conical tower", "stone", [RADIUS * 0.45, 0, -RADIUS * 0.2], [RADIUS * 0.45, TOWER_H, -RADIUS * 0.2], TOWER_R, TOWER_R * 0.62);
+    cyl("Tower cap", "stone", [RADIUS * 0.45, TOWER_H, -RADIUS * 0.2], [RADIUS * 0.45, TOWER_H + 0.7, -RADIUS * 0.2], TOWER_R * 0.55, TOWER_R * 0.3);
+    box("Ground", "earth", [0, -0.05, 0], [RADIUS * 3, 0.1, RADIUS * 3]);
+    finish({ stone: { color: "#8c8579", roughness: 1 }, earth: { color: "#9a845e", roughness: 1 } }, "Stone enclosure");
+    console.log("Stone enclosure: radius " + RADIUS + " m, " + COURSES + " courses tapering from " + THICK_BASE + " to " + THICK_TOP + " m thick.");
+  }
+
+  function courtyardHouse() {
+    /* Courtyard compound house with an open central court (the impluvium), roofs sloping inward to catch rain, a deep
+       veranda on posts all round, a shallow pool in the court and an entrance room. Mud-and-plaster walls with a
+       red-brown tin or tile roof. The entrance faces +Z. */
+    const COURT_W = 8, COURT_D = 6, RANGE = 4.2, WALL_H = 3.2, VERANDA = 1.8, POST = 0.2, POSTS_EVERY = 2.2, ROOF_T = 0.12, SLOPE = 0.2, POOL = true;
+    const OW = COURT_W + 2 * RANGE, OD = COURT_D + 2 * RANGE, V = [], F = [], R = [], RF = [];
+    box("Plinth", "plaster", [0, 0.1, 0], [OW + 2 * VERANDA + 0.6, 0.2, OD + 2 * VERANDA + 0.6]);
+    box("Court floor", "paving", [0, 0.22, 0], [COURT_W, 0.04, COURT_D]);
+    if (POOL) box("Pool", "water", [0, 0.2, 0], [COURT_W * 0.45, 0.05, COURT_D * 0.45]);
+    const rooms = [[0, -(COURT_D / 2 + RANGE / 2), OW, RANGE], [0, COURT_D / 2 + RANGE / 2, OW, RANGE], [-(COURT_W / 2 + RANGE / 2), 0, RANGE, COURT_D], [COURT_W / 2 + RANGE / 2, 0, RANGE, COURT_D]];
+    const ang = Math.atan(SLOPE), y0 = 0.2 + WALL_H + 0.3, wAcross = (RANGE + VERANDA) / Math.cos(ang);
+    rooms.forEach((r, i) => {
+      box("Range " + (i + 1), "wall", [r[0], 0.2 + WALL_H / 2, r[1]], [r[2], WALL_H, r[3]]);
+      if (i < 2) { const s = i === 0 ? -1 : 1; box("Roof " + (i + 1), "roof", [0, y0, r[1] + s * VERANDA / 2], [OW + 2 * VERANDA, ROOF_T, wAcross], [-s * ang, 0, 0]); }
+      else { const s = i === 2 ? -1 : 1; box("Roof " + (i + 1), "roof", [r[0] + s * VERANDA / 2, y0, 0], [wAcross, ROOF_T, COURT_D], [0, 0, s * ang]); }
+    });
+    for (let x = -OW / 2 - VERANDA + 0.2; x <= OW / 2 + VERANDA; x += POSTS_EVERY) [-1, 1].forEach(s => mbeam(V, F, [x, 0.2, s * (OD / 2 + VERANDA - 0.2)], [x, 0.2 + WALL_H, s * (OD / 2 + VERANDA - 0.2)], POST, POST, [1, 0, 0]));
+    for (let z = -OD / 2 - VERANDA + 2; z < OD / 2 + VERANDA - 1; z += POSTS_EVERY) [-1, 1].forEach(s => mbeam(V, F, [s * (OW / 2 + VERANDA - 0.2), 0.2, z], [s * (OW / 2 + VERANDA - 0.2), 0.2 + WALL_H, z], POST, POST, [1, 0, 0]));
+    mbeam(V, F, [-OW / 2 - VERANDA, 0.2 + WALL_H + 0.1, OD / 2 + VERANDA - 0.2], [OW / 2 + VERANDA, 0.2 + WALL_H + 0.1, OD / 2 + VERANDA - 0.2], 0.16, 0.2, [0, 1, 0]);
+    mbeam(V, F, [-OW / 2 - VERANDA, 0.2 + WALL_H + 0.1, -OD / 2 - VERANDA + 0.2], [OW / 2 + VERANDA, 0.2 + WALL_H + 0.1, -OD / 2 - VERANDA + 0.2], 0.16, 0.2, [0, 1, 0]);
+    mesh("Veranda posts", "wood", V, F);
+    box("Front door", "wood", [0, 0.2 + 1.2, OD / 2 + 0.02], [1.6, 2.4, 0.1]);
+    for (let i = 0; i < 5; i++) { box("Window " + (i + 1), "dark", [-OW / 2 + 3 + i * (OW - 6) / 4, 0.2 + 1.8, OD / 2 + 0.02], [0.9, 1.1, 0.08]); box("Back window " + (i + 1), "dark", [-OW / 2 + 3 + i * (OW - 6) / 4, 0.2 + 1.8, -OD / 2 - 0.02], [0.9, 1.1, 0.08]); }
+    finish({ plaster: { color: "#d8c7a8", roughness: 1 }, paving: { color: "#a89b86", roughness: 0.9 }, water: { color: "#4a8aa0", roughness: 0.05, metalness: 0.1 }, wall: { color: "#d9b88b", roughness: 1 }, roof: { color: "#8a4a32", roughness: 0.6, metalness: 0.2 }, wood: { color: "#6a452d", roughness: 0.9 }, dark: { color: "#2a2018", roughness: 1 } }, "Courtyard house");
+    console.log("Courtyard house: " + OW + " x " + OD + " m outside, court " + COURT_W + " x " + COURT_D + " m, veranda " + VERANDA + " m.");
+  }
+
+  function marketStalls() {
+    /* Open-air market: rows of stalls with timber frames, cloth canopies or umbrellas, counters, crates and heaps of produce.
+       Seeded, so the same SEED gives the same market. ROWS and PER_ROW set the size. Walkway runs along X. */
+    const SEED = 17, ROWS = 2, PER_ROW = 6, STALL_W = 2.6, STALL_D = 2.2, AISLE = 3.2, HEIGHT = 2.4, UMBRELLA_SHARE = 0.35;
+    reseed(SEED);
+    const V = [], F = [], K = [], KF = [], cloth = ["#c0392b", "#2e86c1", "#d4ac0d", "#1e8449", "#8e44ad", "#e67e22"], mats = {};
+    box("Ground", "dirt", [0, -0.03, 0], [PER_ROW * (STALL_W + 0.6) + 6, 0.06, ROWS * (STALL_D + AISLE) + 4]);
+    for (let r = 0; r < ROWS; r++) for (let i = 0; i < PER_ROW; i++) {
+      const x = (i - (PER_ROW - 1) / 2) * (STALL_W + 0.6), z = (r - (ROWS - 1) / 2) * (STALL_D + AISLE), tag = "cloth" + ((r + i + Math.floor(rand() * 3)) % cloth.length);
+      mats[tag] = { color: cloth[parseInt(tag.slice(5))], roughness: 0.95 };
+      const umb = rand() < UMBRELLA_SHARE;
+      if (umb) { cyl("Umbrella pole " + (r + 1) + "." + (i + 1), "wood", [x, 0, z], [x, HEIGHT + 0.3, z], 0.035, 0.03); cyl("Umbrella " + (r + 1) + "." + (i + 1), tag, [x, HEIGHT, z], [x, HEIGHT + 0.5, z], STALL_W * 0.7, 0.05); }
+      else {
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b], k) => mbeam(V, F, [x + a * STALL_W / 2, 0, z + b * STALL_D / 2], [x + a * STALL_W / 2, HEIGHT + (b > 0 ? -0.25 : 0), z + b * STALL_D / 2], 0.07, 0.07, [1, 0, 0]));
+        box("Canopy " + (r + 1) + "." + (i + 1), tag, [x, HEIGHT - 0.1, z], [STALL_W + 0.5, 0.04, STALL_D + 0.5], [0.12, 0, 0]);
+      }
+      mbox(K, KF, [x, 0.4, z + STALL_D / 2 - 0.4], [STALL_W - 0.3, 0.8, 0.7]);
+      mbox(K, KF, [x, 0.84, z + STALL_D / 2 - 0.4], [STALL_W - 0.2, 0.06, 0.8]);
+      const goods = ["#d35400", "#27ae60", "#c0392b", "#f1c40f", "#8e5a2b"][Math.floor(rand() * 5)], gname = "goods" + goods.slice(1);
+      mats[gname] = { color: goods, roughness: 0.9 };
+      for (let k = 0; k < 4; k++) blob("Produce " + (r + 1) + "." + (i + 1) + "." + (k + 1), gname, [x + (k - 1.5) * 0.5, 1.02, z + STALL_D / 2 - 0.4 + rnd(-0.1, 0.1)], [0.24, 0.16, 0.24]);
+      for (let k = 0; k < 2 + Math.floor(rand() * 3); k++) mbox(V, F, [x + rnd(-STALL_W / 2, STALL_W / 2), 0.15 + 0.3 * (k % 2), z - STALL_D / 2 + 0.3], [0.5, 0.3, 0.4], rnd(-0.3, 0.3));
+    }
+    mesh("Stall frames and crates", "wood", V, F);
+    mesh("Counters", "wood", K, KF);
+    mats.dirt = { color: "#9d8860", roughness: 1 }; mats.wood = { color: "#7a5636", roughness: 0.9 };
+    finish(mats, "Market");
+    console.log("Market: " + (ROWS * PER_ROW) + " stalls, seed " + SEED + ".");
+  }
+
+  function clayPots() {
+    /* Clay and gourd props turned on a lathe: three water pots, a wide bowl, a calabash with a cut mouth, a mortar and pestle.
+       Each is one mesh with real wall thickness. Heights are in metres. SEG is the number of sides (24 is smooth). */
+    const SEG = 24, CLAY = "#a8613a", DARK = "#4b2d1e", GOURD = "#c9a45a", WOOD = "#8a6039";
+    const A = [], AF = [], B = [], BF = [], C = [], CF = [], D = [], DF = [], E = [], EF = [];
+    /* water pot: narrow foot, wide belly, short neck, flared lip; wall thickness 0.012 */
+    lathe(A, AF, [[0, 0], [0.11, 0], [0.2, 0.08], [0.29, 0.22], [0.31, 0.34], [0.27, 0.46], [0.18, 0.55], [0.15, 0.62], [0.17, 0.66], [0.19, 0.67], [0.178, 0.67], [0.16, 0.66], [0.138, 0.62], [0.168, 0.55], [0.258, 0.46], [0.298, 0.34], [0.278, 0.22], [0.188, 0.08], [0.098, 0.012], [0, 0.012]], SEG, [-0.7, 0, 0]);
+    lathe(A, AF, [[0, 0], [0.08, 0], [0.14, 0.05], [0.21, 0.16], [0.22, 0.26], [0.2, 0.34], [0.12, 0.4], [0.1, 0.44], [0.115, 0.46], [0.103, 0.46], [0.088, 0.44], [0.108, 0.4], [0.188, 0.34], [0.208, 0.26], [0.198, 0.16], [0.128, 0.05], [0.068, 0.012], [0, 0.012]], SEG, [0, 0, 0.1]);
+    lathe(A, AF, [[0, 0], [0.12, 0], [0.24, 0.1], [0.32, 0.26], [0.33, 0.4], [0.26, 0.55], [0.17, 0.66], [0.15, 0.78], [0.19, 0.84], [0.17, 0.84], [0.135, 0.78], [0.155, 0.66], [0.248, 0.55], [0.318, 0.4], [0.308, 0.26], [0.228, 0.1], [0.108, 0.012], [0, 0.012]], SEG, [0.75, 0, -0.1]);
+    mesh("Water pots", "clay", A, AF);
+    lathe(B, BF, [[0, 0], [0.12, 0], [0.22, 0.04], [0.34, 0.14], [0.36, 0.2], [0.346, 0.2], [0.328, 0.14], [0.208, 0.05], [0.108, 0.012], [0, 0.012]], SEG, [0, 0, 0.9]);
+    mesh("Wide bowl", "clay", B, BF);
+    lathe(C, CF, [[0, 0.02], [0.1, 0.0], [0.22, 0.1], [0.27, 0.24], [0.22, 0.38], [0.1, 0.45], [0.075, 0.5], [0.075, 0.54], [0.06, 0.54], [0.06, 0.5], [0.085, 0.45], [0.21, 0.38], [0.258, 0.24], [0.208, 0.1], [0.09, 0.012], [0, 0.03]], SEG, [-0.7, 0, 0.95]);
+    mesh("Calabash", "gourd", C, CF);
+    lathe(D, DF, [[0, 0], [0.16, 0], [0.2, 0.04], [0.15, 0.3], [0.17, 0.5], [0.17, 0.5], [0.12, 0.5], [0.1, 0.45], [0.1, 0.1], [0, 0.08]], 16, [0.7, 0, 0.9]);
+    lathe(E, EF, [[0, 0], [0.04, 0], [0.04, 0.8], [0.06, 0.82], [0.06, 0.9], [0.04, 0.92], [0.04, 0.9], [0, 0.9]], 12, [0.7, 0.18, 0.9]);
+    mesh("Mortar", "wood", D, DF);
+    mesh("Pestle", "wood", E, EF);
+    finish({ clay: { color: CLAY, roughness: 0.85 }, gourd: { color: GOURD, roughness: 0.6 }, wood: { color: WOOD, roughness: 0.8 } }, "Clay props");
+    console.log("Props: 3 water pots, wide bowl, calabash, mortar and pestle on a lathe, " + SEG + " sides.");
+  }
+
+  function talkingDrum() {
+    /* An hourglass pressure drum in the dùndún family: waisted wooden body, two skins, hoops, a weave of tension cords
+       running between them and a curved beater. A simplified study, to be dressed and sculpted further. Upright. */
+    const HEIGHT = 0.62, HEAD_R = 0.14, WAIST_R = 0.05, CORDS = 20, SEG = 28, BODY = "#7c4a2b", SKIN = "#e6d3ae", CORD = "#b78a54";
+    const A = [], AF = [], Bk = [], BkF = [], C = [], CF = [];
+    const pts = [], N = 14;
+    for (let i = 0; i <= N; i++) { const t = i / N, u = Math.abs(t * 2 - 1), r = WAIST_R + (HEAD_R - WAIST_R) * Math.pow(u, 1.9); pts.push([r, HEIGHT * t]); }
+    const outer = pts.map(p => [p[0] + 0.006, p[1]]), inner = pts.map(p => [Math.max(0.01, p[0] - 0.006), p[1]]).reverse();
+    lathe(A, AF, [[0, 0], ...outer, ...inner.slice(0), [0, HEIGHT - 0.003]].map((p, i, a) => p), SEG);
+    mesh("Body shell", "wood", A, AF);
+    [0, HEIGHT].forEach((y, i) => { lathe(Bk, BkF, [[0, y - (i ? -0.006 : 0.006)], [HEAD_R + 0.01, y - (i ? -0.006 : 0.006)], [HEAD_R + 0.01, y + (i ? 0.006 : -0.006)], [0, y + (i ? 0.006 : -0.006)]].map(p => p), SEG); });
+    mesh("Skins", "skin", Bk, BkF);
+    const hoop = [[HEAD_R + 0.012, -0.012], [HEAD_R + 0.03, -0.012], [HEAD_R + 0.03, 0.02], [HEAD_R + 0.012, 0.02]];
+    [0, HEIGHT - 0.02].forEach(dy => { const P = [[HEAD_R + 0.012, dy], [HEAD_R + 0.034, dy], [HEAD_R + 0.034, dy + 0.026], [HEAD_R + 0.012, dy + 0.026]]; lathe(C, CF, P, SEG); });
+    mesh("Hoops", "wood", C, CF);
+    const Q = [], QF = [];
+    for (let k = 0; k < CORDS; k++) {
+      const a0 = 2 * Math.PI * k / CORDS, a1 = a0 + 2 * Math.PI / CORDS * 0.5, R0 = HEAD_R + 0.03;
+      const p0 = [Math.cos(a0) * R0, 0.01, Math.sin(a0) * R0], p1 = [Math.cos(a1) * (WAIST_R + 0.016), HEIGHT * 0.5, Math.sin(a1) * (WAIST_R + 0.016)], p2 = [Math.cos(a0 + 2 * Math.PI / CORDS) * R0, HEIGHT - 0.01, Math.sin(a0 + 2 * Math.PI / CORDS) * R0];
+      mbeam(Q, QF, p0, p1, 0.005, 0.005, [0, 1, 0]); mbeam(Q, QF, p1, p2, 0.005, 0.005, [0, 1, 0]);
+    }
+    mesh("Tension cords", "cord", Q, QF);
+    const S = [], SF = [];
+    for (let i = 0; i < 10; i++) { const t = i / 9, a = t * 1.1; mbeam(S, SF, [0.28 + Math.sin(a) * 0.16, 0.05 + (1 - Math.cos(a)) * 0.14, 0], [0.28 + Math.sin(a + 0.13) * 0.16, 0.05 + (1 - Math.cos(a + 0.13)) * 0.14, 0], 0.012, 0.012, [0, 0, 1]); }
+    blob("Beater knob", "wood", [0.45, 0.19, 0], [0.025, 0.025, 0.025]);
+    mesh("Beater", "wood", S, SF);
+    finish({ wood: { color: BODY, roughness: 0.6 }, skin: { color: SKIN, roughness: 0.7 }, cord: { color: CORD, roughness: 0.8 } }, "Talking drum");
+    console.log("Talking drum: " + HEIGHT + " m tall, " + CORDS + " tension cords.");
   }
 
   /* Stylized low-poly character kit, pasted into the "Stylized" presets.
@@ -2353,6 +2538,12 @@
     P("int-living", "Interior: living room set", "Sofa, armchair, coffee table, rug, lamp and TV unit.", livingSet),
     P("film-dolly", "Film: dolly track", "Straight or curved track with dolly; prints the camera position at each point of the move.", dollyTrack),
     P("film-lights", "Film: three-point light kit", "Key, fill and rim stands with bounce and flag; prints each stand's position.", lightKit),
+    P("afr-mosque", "African architecture: Sahelian mud mosque", "Buttressed mud-brick hall, tapering towers with finials, rows of toron beams. A stylised study.", sahelianMosque),
+    P("afr-stone", "African architecture: dry-stone enclosure", "Curved stone wall that thins as it rises, passage gap, conical tower, inner wall. Every block modelled.", stoneEnclosure),
+    P("afr-courtyard", "African architecture: courtyard house", "Rooms round an open court with inward roofs, deep veranda on posts and a shallow pool.", courtyardHouse),
+    P("env-market", "Environment: open-air market", "Seeded stalls with canopies or umbrellas, counters, crates and produce.", marketStalls),
+    P("prop-pots", "Props: clay pots, calabash, mortar and pestle", "Lathe-turned vessels with real wall thickness, one mesh each.", clayPots),
+    P("prop-drum", "Props: talking drum", "Hourglass pressure drum with skins, hoops, tension cords and beater.", talkingDrum),
     P("lookdev", "Look dev: stage and shader balls", "Floor, wall, sweep, plinths, rough, gloss and metal balls.", lookdevStage),
     P("scatter", "Environment: trees and rocks", "Seeded scatter of low-poly trees and rocks.", scatter),
     P("stairs", "Architecture: spiral staircase", "Steps, column and balusters around a centre.", stairs),
