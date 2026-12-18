@@ -33,6 +33,9 @@
     scale: .5,               /* AO buffer size against the drawing buffer */
     maxPixels: coarse ? 6e5 : 1.3e6,
     failed: false,
+    hold: false,             /* renders for other passes: no AO */
+    only: false,             /* AO pass: output the occlusion alone on white */
+    failed2: false,
     depth16: false           /* tests only: force a 16-bit depth buffer, as many phones give */
   };
 
@@ -248,6 +251,7 @@
   /* ---------- hook every renderer that draws the editor scene ---------- */
   let busy = false;
   function wanted(r, scene, modeOf) {
+    if (AO.hold) return false;
     if (!AO.on || AO.failed || busy || scene !== C.scene || r.getRenderTarget() !== null) return false;
     let mode = 'Material'; try { mode = modeOf(); } catch (e) { /* keep default */ }
     return mode !== 'Wireframe' && mode !== 'Wire';
@@ -256,6 +260,16 @@
     if (!r || r.__pjAO) return; r.__pjAO = true;
     const orig = r.render;
     r.render = function (scene, camera) {
+      if (AO.only && !AO.failed && !busy && scene === C.scene && this.getRenderTarget() === null) {
+        busy = true; const mv = [];
+        try {
+          classify(scene, mv); scene.updateMatrixWorld(true);
+          const pc = new THREE.Color(), pa = this.getClearAlpha(); this.getClearColor(pc); this.setClearColor(0xffffff, 1); this.clear(true, true, true); this.setClearColor(pc, pa);
+          const au = scene.autoUpdate; scene.autoUpdate = false;
+          try { aoPass(this, scene, camera, isMain); } finally { scene.autoUpdate = au; }
+        } finally { for (let i = 0; i < mv.length; i += 2) mv[i].layers.mask = mv[i + 1]; busy = false; }
+        return;
+      }
       if (!wanted(this, scene, modeOf)) return orig.call(this, scene, camera);
       busy = true;
       const moved = [];
@@ -341,6 +355,7 @@
     settings: () => ({ on: AO.on, failed: AO.failed, strength: AO.strength, radius: AO.radius, intensity: AO.intensity, samples: AO.samples, scale: AO.scale }),
     /* for tests and tuning: radius, intensity, scale, maxPixels */
     tune: o => { ['radius', 'intensity', 'scale', 'maxPixels'].forEach(k => { if (o && Number.isFinite(o[k])) AO[k] = o[k]; }); ['depth16', 'fitClip'].forEach(k => { if (o && typeof o[k] === 'boolean') AO[k] = o[k]; }); },
+    hold: v => { AO.hold = !!v; }, only: v => { AO.only = !!v; },
     eligible
   });
 })();

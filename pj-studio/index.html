@@ -2320,13 +2320,14 @@ function drawWorld(){const p=$('#world');p.innerHTML='';
   const info=document.createElement('div');info.className='empty';const fa=SO.fa==null?0:SO.fa,fb=SO.fb==null?120:SO.fb,nf=Math.max(0,fb-fa)+1;info.textContent=nf+' frames, '+(nf/(SO.fps||24)).toFixed(1)+' s at '+(SO.fps||24)+' fps. Each frame is rendered with the quality chosen below (Draft is the quick one; Standard and Ultra average many passes per frame and are slow).';p.append(info);
   row((()=>{const b=document.createElement('button');b.className='pill pri';b.textContent='Export MP4';b.onclick=()=>window.PJExport&&window.PJExport.run('mp4');return b;})(),(()=>{const b=document.createElement('button');b.className='pill';b.textContent='Export PNG sequence';b.onclick=()=>window.PJExport&&window.PJExport.run('png');return b;})());}
  H('Render');row(...Object.keys(PRESETS).map(n=>B(n,SO.preset===n,()=>SO.preset=n)));row(...['Viewport',...Object.keys(SIZES)].map(n=>B(n,SO.size===n,()=>SO.size=n)));
+ H('Passes (saved with the frame, in a ZIP)');SO.ps=SO.ps||{};row(...[['alpha','Transparent PNG'],['matte','Alpha matte'],['depth','Depth 16-bit'],['ao','Ambient occlusion'],['normal','Normals']].map(([k,l])=>B(l,SO.ps[k],()=>SO.ps[k]=SO.ps[k]?0:1)));
  const pr=PRESETS[SO.preset],t=document.createElement('div');t.className='empty';t.textContent=(SO.size==='Viewport'?'Long edge '+pr.long+' px':SIZES[SO.size].join(' \u00d7 ')+' px')+', '+(pr.n>1?pr.n+' frames averaged':pr.ss+'\u00d7 supersampling')+', '+pr.sm+' px shadow map, Filmic color when selected, modifiers at Render level.';p.append(t);
  if(pr.n>1){H('Film look');row(B('Clean',!SO.bloom&&!SO.vig&&!SO.grain,()=>{SO.bloom=0;SO.vig=0;SO.grain=0;}),B('Cinematic',SO.bloom>0&&SO.vig>0&&SO.grain>0,()=>{SO.bloom=.25;SO.vig=.3;SO.grain=.035;}));
   S('Soft shadows',0,1,.05,()=>SO.soft,v=>SO.soft=v,.35);S('Bloom',0,1,.05,()=>SO.bloom,v=>SO.bloom=v,0);S('Vignette',0,1,.05,()=>SO.vig,v=>SO.vig=v,0);S('Grain',0,.1,.005,()=>SO.grain,v=>SO.grain=v,0);
   H('Depth of field (lens aperture)');row(...[0,1.4,2,2.8,4,5.6,8].map(f=>B(f?'f/'+f:'Off',SO.dof===f,()=>SO.dof=f)));
   if(SO.dof)row(B('Focus on orbit target',SO.focus==='target',()=>SO.focus='target'),B('Focus on selection',SO.focus==='selection',()=>SO.focus='selection'));
   const n=document.createElement('p');n.className='note';n.textContent='This is not a path tracer. It averages many frames, which gives clean anti-aliasing, soft shadows, ambient occlusion and real lens blur. It does not bounce light between objects or trace reflections. For that, use the Cycles recipe and Blender. Scene units are metres, so depth of field is physical: it needs a close subject or a wide aperture to show.';p.append(n);}
- const r=document.createElement('div');r.className='btns';const b=document.createElement('button');b.className='pill pri';b.textContent='Render image';b.onclick=()=>shot();r.append(b);p.append(r);}
+ const r=document.createElement('div');r.className='btns';const b=document.createElement('button');b.className='pill pri';b.textContent='Render image';b.onclick=()=>{const q=SO.ps||{};if(q.alpha||q.matte||q.depth||q.ao||q.normal)window.PJExport&&window.PJExport.still();else shot();};r.append(b);p.append(r);}
 
 /* high quality still render: supersampled, soft shadows, filmic color, render-level modifiers */
 function shot(k){toast('Rendering\u2026');setTimeout(()=>{renderHQ(k).catch(e=>{console.warn(e);toast('Render failed: '+e.message);rs();});},60);}
@@ -2348,14 +2349,29 @@ function filmFinish(cvs){const W=cvs.width,H=cvs.height,x=cvs.getContext('2d');
  if(SO.vig>0){const g=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.hypot(W,H)*.55);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,'+(SO.vig*.75).toFixed(3)+')');x.save();x.fillStyle=g;x.fillRect(0,0,W,H);x.restore();}
  if(SO.grain>0){const T=256,t=document.createElement('canvas');t.width=T;t.height=T;const g=t.getContext('2d'),im=g.createImageData(T,T),d=im.data;let sd=1234567;for(let k=0;k<d.length;k+=4){sd=(sd*1664525+1013904223)>>>0;const v=(sd>>>24);d[k]=d[k+1]=d[k+2]=v;d[k+3]=255;}g.putImageData(im,0,0);
   x.save();x.globalCompositeOperation='soft-light';x.globalAlpha=Math.min(1,SO.grain*8);x.fillStyle=x.createPattern(t,'repeat');x.fillRect(0,0,W,H);x.restore();}}
+/* Render passes: alpha matte, linear depth (24-bit packed, read back from a render target so no edge ever blends), view-space normals and ambient occlusion. */
+const PASSMAT={};
+function passSetup(kind,near,far,o){const S={bg:scene.background,ov:scene.overrideMaterial,fog:scene.fog,tm:renderer.toneMapping,enc:renderer.outputEncoding,cc:renderer.getClearColor(new THREE.Color()),ca:renderer.getClearAlpha()},hid=[];
+ if(o.hide)objs.forEach(x=>{if(x.visible){x.visible=false;hid.push(x);}});
+ if(kind==='matte'||kind==='depth'||kind==='normal'){scene.fog=null;renderer.toneMapping=THREE.NoToneMapping;renderer.outputEncoding=THREE.LinearEncoding;if(window.PJAO)window.PJAO.hold(true);
+  if(kind==='matte'){PASSMAT.matte=PASSMAT.matte||new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide});scene.overrideMaterial=PASSMAT.matte;scene.background=new THREE.Color(0x000000);renderer.setClearColor(0x000000,1);}
+  if(kind==='depth'){PASSMAT.depth=PASSMAT.depth||new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{uNear:{value:0},uFar:{value:1}},vertexShader:'varying float vZ;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);vZ=-mv.z;gl_Position=projectionMatrix*mv;}',
+    fragmentShader:'precision highp float;uniform float uNear;uniform float uFar;varying float vZ;void main(){float d=clamp((vZ-uNear)/(uFar-uNear),0.0,1.0);float v=floor(d*16777215.0+0.5);float r=floor(v/65536.0);float g=floor(mod(v,65536.0)/256.0);float b=mod(v,256.0);gl_FragColor=vec4(r,g,b,255.0)/255.0;}'});
+   PASSMAT.depth.uniforms.uNear.value=near;PASSMAT.depth.uniforms.uFar.value=far;scene.overrideMaterial=PASSMAT.depth;scene.background=null;renderer.setClearColor(0xffffff,1);}
+  if(kind==='normal'){PASSMAT.normal=PASSMAT.normal||new THREE.MeshNormalMaterial({side:THREE.DoubleSide});scene.overrideMaterial=PASSMAT.normal;scene.background=null;renderer.setClearColor(0x8080ff,1);}}
+ if(kind==='ao'&&window.PJAO)window.PJAO.only(true);
+ return()=>{scene.background=S.bg;scene.overrideMaterial=S.ov;scene.fog=S.fog;renderer.toneMapping=S.tm;renderer.outputEncoding=S.enc;renderer.setClearColor(S.cc,S.ca);hid.forEach(x=>x.visible=true);if(window.PJAO){window.PJAO.hold(false);window.PJAO.only(false);}};}
+function sceneDepthRange(){const B=new THREE.Box3(),t=new THREE.Box3();objs.forEach(x=>{if(x.visible&&x.geometry){t.setFromObject(x);if(!t.isEmpty())B.union(t);}});cam.updateMatrixWorld(true);if(B.isEmpty())return[cam.near,cam.far];
+ const inv=new THREE.Matrix4().copy(cam.matrixWorld).invert(),v=new THREE.Vector3();let lo=1e9,hi=-1e9;for(let i=0;i<8;i++){v.set(i&1?B.max.x:B.min.x,i&2?B.max.y:B.min.y,i&4?B.max.z:B.min.z).applyMatrix4(inv);lo=Math.min(lo,-v.z);hi=Math.max(hi,-v.z);}
+ const pad=Math.max(.01,(hi-lo)*.02);return[Math.max(cam.near,lo-pad),Math.max(lo+.05,hi+pad)];}
 async function renderHQ(o){o=o&&typeof o==='object'?o:{};if(RP.busy)return null;
- const P_=PRESETS[SO.preset],vr=main.getBoundingClientRect(),va=vr.width/Math.max(1,vr.height);let W,H;
+ const kind=o.pass||'beauty',P_=PRESETS[SO.preset],vr=main.getBoundingClientRect(),va=vr.width/Math.max(1,vr.height);let W,H;
  if(SO.size==='Viewport'){W=va>=1?P_.long:Math.round(P_.long*va);H=va>=1?Math.round(P_.long/va):P_.long;}else{[W,H]=SIZES[SO.size];}
  const gl=renderer.getContext(),cap=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),gl.getParameter(gl.MAX_TEXTURE_SIZE),8192);
  if(Math.max(W,H)>cap){const k=cap/Math.max(W,H);W=Math.round(W*k);H=Math.round(H*k);}
- let n=P_.n||1;let sum=null,px=null;
+ let n=P_.n||1;if(kind==='depth'||kind==='normal'||kind==='ao')n=1;let sum=null,px=null,res=null,rt=null,undoPass=null;
  if(n>1){try{sum=new Uint16Array(W*H*4);px=new Uint8Array(W*H*4);}catch(e){n=1;sum=px=null;toast('Not enough memory for a multi-frame render here. Rendering one frame.');}}
- const ss=n>1?1:Math.max(1,Math.min(P_.ss,Math.sqrt(1.68e7/(W*H)),cap/Math.max(W,H))),RW=Math.round(W*ss),RH=Math.round(H*ss);
+ const ss=(kind==='depth'||kind==='normal')?1:n>1?1:Math.max(1,Math.min(P_.ss,Math.sqrt(1.68e7/(W*H)),cap/Math.max(W,H))),RW=Math.round(W*ss),RH=Math.round(H*ss);
  const sv={pr:renderer.getPixelRatio(),tm:renderer.toneMapping,enc:renderer.outputEncoding,ex:renderer.toneMappingExposure,st:renderer.shadowMap.type,fov:cam.fov,sm:lk.shadow.mapSize.clone(),rad:lk.shadow.radius,bias:lk.shadow.bias,nb:lk.shadow.normalBias,lp:lk.position.clone(),cp:cam.position.clone(),cq:cam.quaternion.clone()};
  const vis=[grid,box,gz,rig&&rig.guide,em&&em.pts],was=vis.map(o=>o&&o.visible),mkr=[],swaps=[];let out=null,src=null,done=1;
  RP.busy=true;RP.stop=null;if(n>1&&!o.quiet)rpShow();
@@ -2364,9 +2380,15 @@ async function renderHQ(o){o=o&&typeof o==='object'?o:{};if(RP.busy)return null;
   if(SO.look==='Filmic'){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.outputEncoding=THREE.sRGBEncoding;}renderer.toneMappingExposure=SO.expo;
   if(renderer.shadowMap.enabled){lk.shadow.mapSize.set(P_.sm,P_.sm);if(lk.shadow.map){lk.shadow.map.dispose();lk.shadow.map=null;}lk.shadow.radius=P_.rad;lk.shadow.bias=-.0004;lk.shadow.normalBias=.025;renderer.shadowMap.type=THREE.PCFSoftShadowMap;}
   matsDirty();
+  if(kind!=='beauty'||o.hide){const dr=kind==='depth'?(o.range||sceneDepthRange()):[0,1];undoPass=passSetup(kind,dr[0],dr[1],o);if(kind==='depth')res={range:dr};}
+  const draw=()=>{if(kind==='depth'||kind==='normal'){renderer.setRenderTarget(rt);renderer.clear();renderer.render(scene,cam);renderer.setRenderTarget(null);}else if(kind==='matte')renderer.render(scene,cam);else shade(mainView.mode,()=>renderer.render(scene,cam));};
   const asp=W/H;cam.aspect=asp;if(asp<va)cam.fov=2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(sv.fov/2))*va/asp));cam.updateProjectionMatrix();
   renderer.setPixelRatio(1);renderer.setSize(RW,RH,false);
-  if(n<=1){shade(mainView.mode,()=>renderer.render(scene,cam));
+  if(kind==='depth'||kind==='normal'){rt=new THREE.WebGLRenderTarget(W,H,{format:THREE.RGBAFormat,type:THREE.UnsignedByteType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:true});draw();
+   const buf=new Uint8Array(W*H*4);renderer.readRenderTargetPixels(rt,0,0,W,H,buf);
+   if(kind==='depth'){const g16=new Uint16Array(W*H);for(let yy=0;yy<H;yy++){const a=(H-1-yy)*W*4,b=yy*W;for(let xx=0;xx<W;xx++){const q=a+xx*4;g16[b+xx]=Math.round(((buf[q]*65536+buf[q+1]*256+buf[q+2])/16777215)*65535);}}res={range:res.range,w:W,h:H,data:g16};}
+   else{out=document.createElement('canvas');out.width=W;out.height=H;const ox=out.getContext('2d'),im=ox.createImageData(W,H);for(let yy=0;yy<H;yy++){const a=(H-1-yy)*W*4,b=yy*W*4;for(let xx=0;xx<W*4;xx++)im.data[b+xx]=buf[a+xx];}ox.putImageData(im,0,0);}}
+  else if(n<=1){draw();
    src=cv;let w=RW,h=RH;while(w>=W*2){const c=document.createElement('canvas');c.width=Math.max(W,Math.round(w/2));c.height=Math.max(H,Math.round(h/2));const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);src=c;w=c.width;h=c.height;}
    out=document.createElement('canvas');out.width=W;out.height=H;const x=out.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,W,H);}
   else{
@@ -2385,7 +2407,7 @@ async function renderHQ(o){o=o&&typeof o==='object'?o:{};if(RP.busy)return null;
     cam.position.copy(sv.cp);cam.updateMatrixWorld(true);
     if(apR>0){const r=Math.sqrt(haltonSeq(k,11))*apR,a=haltonSeq(k,13)*6.2831853,ox=Math.cos(a)*r,oy=Math.sin(a)*r;cam.position.copy(sv.cp).addScaledVector(camR,ox).addScaledVector(camU,oy);cam.updateMatrixWorld(true);
      const pe=cam.projectionMatrix.elements;pe[8]-=pe[0]*ox/df;pe[9]-=pe[5]*oy/df;cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();}
-    shade(mainView.mode,()=>renderer.render(scene,cam));
+    draw();
     gl.readPixels(0,0,RW,RH,gl.RGBA,gl.UNSIGNED_BYTE,px);for(let q=0;q<px.length;q++)sum[q]+=px[q];
     done=i+1;rpSet(done,n,t0);
     await new Promise(r=>setTimeout(r,0));
@@ -2394,12 +2416,12 @@ async function renderHQ(o){o=o&&typeof o==='object'?o:{};if(RP.busy)return null;
    if(RP.stop==='cancel'||!done){if(!o.quiet)toast('Render cancelled');return null;}
    out=document.createElement('canvas');out.width=W;out.height=H;const ox=out.getContext('2d'),im=ox.createImageData(W,H),d=im.data,half=done>>1;
    for(let yy=0;yy<H;yy++){const a=(H-1-yy)*W*4,b=yy*W*4;for(let xx=0;xx<W*4;xx++)d[b+xx]=(sum[a+xx]+half)/done;}
-   ox.putImageData(im,0,0);filmFinish(out);}
- }finally{RP.busy=false;if(!o.quiet)rpHide();cam.clearViewOffset();swaps.forEach(([c,g])=>{c.geometry.dispose();c.geometry=g;});vis.forEach((o,i)=>o&&(o.visible=was[i]));mkr.forEach(o=>o.visible=true);
+   ox.putImageData(im,0,0);if(kind==='beauty')filmFinish(out);}
+ }finally{if(rt)rt.dispose();if(undoPass)undoPass();RP.busy=false;if(!o.quiet)rpHide();cam.clearViewOffset();swaps.forEach(([c,g])=>{c.geometry.dispose();c.geometry=g;});vis.forEach((o,i)=>o&&(o.visible=was[i]));mkr.forEach(o=>o.visible=true);
   renderer.toneMapping=sv.tm;renderer.outputEncoding=sv.enc;renderer.toneMappingExposure=sv.ex;renderer.shadowMap.type=sv.st;lk.shadow.mapSize.copy(sv.sm);if(lk.shadow.map){lk.shadow.map.dispose();lk.shadow.map=null;}lk.shadow.radius=sv.rad;lk.shadow.bias=sv.bias;lk.shadow.normalBias=sv.nb;
   lk.position.copy(sv.lp);cam.position.copy(sv.cp);cam.quaternion.copy(sv.cq);cam.fov=sv.fov;cam.updateMatrixWorld(true);renderer.setPixelRatio(sv.pr);rs();matsDirty();}
- if(!out)return null;
- if(o.ret)return{canvas:out,W,H};
+ if(!out&&!res)return null;
+ if(o.ret)return{canvas:out,W,H,depth:res&&res.data?res:null};
  out.toBlob(b=>b?renderToBoard(b,out,W,H,n>1?done:0,ss):toast('Render failed: image too large for this device'),'image/png');}
 /* The finished render opens in the Reference Board window, as an item you can download or share. */
 const RENDER_FILES=new Map();
@@ -2417,7 +2439,7 @@ function showShot(b,W,H,ss){const url=URL.createObjectURL(b),d=document.createEl
  const dl=document.createElement('a');dl.className='pill pri';dl.href=url;dl.download=((projectName||'Render')+'-'+W+'x'+H+'.png').replace(/[^\w.-]+/g,'_');dl.textContent='Download PNG';dl.style.cssText='display:inline-flex;align-items:center;text-decoration:none';r.append(dl);
  try{const f=new File([b],'render.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){const s=document.createElement('button');s.className='pill';s.textContent='Share';s.onclick=()=>navigator.share({files:[f]}).catch(()=>{});r.append(s);}}catch(e){}
  const cl=document.createElement('button');cl.className='pill';cl.textContent='Close';cl.onclick=()=>{d.remove();URL.revokeObjectURL(url);};r.append(cl);d.append(img,info,r);main.append(d);}
-window.__pjExportBridge={SO:()=>SO,setFrame:f=>setFrame(f),getFrame:()=>frame,stopPlay:()=>{playing=false;const b=$('#play');if(b)b.textContent='Play';},render:o=>renderHQ(Object.assign({quiet:true,ret:true},o)),RP,rpShow,rpSet,rpHide,toast:m=>toast(m),name:()=>projectName||'PJ-Studio',busy:()=>RP.busy};
+window.__pjExportBridge={SO:()=>SO,setFrame:f=>setFrame(f),getFrame:()=>frame,stopPlay:()=>{playing=false;const b=$('#play');if(b)b.textContent='Play';},render:o=>renderHQ(Object.assign({quiet:true,ret:true},o)),RP,rpShow,rpSet,rpHide,toast:m=>toast(m),name:()=>projectName||'PJ-Studio',busy:()=>RP.busy,toBoard:(b,c,W,H)=>renderToBoard(b,c,W,H,0,1)};
 applySO();
 /* PJ Studio Core Recovery: visible, lit startup with soft shadows and filmic exposure. */
 try{if(!localStorage.getItem('pj-look-v2')){SO.cmv=1;SO.look='Filmic';SO.expo=1;localStorage.setItem('pj-look-v2','1');}}catch(e){}
