@@ -1262,6 +1262,39 @@
       const hIdx = B.loft(ring[ring.length - 1], headRings);
       const hr = hIdx.slice(1), headTop = hr[hr.length - 1];
       B.gridCap16(headTop, chin + (HS * Hh) + (HS - 1) * Hh * .3);
+      /* eyes and mouth: concentric edge loops in place of a 2 x 2 patch per eye and a 4 x 2 patch at the mouth.
+         Each loop keeps the patch border's vertex count (8 for an eye, 12 for the mouth) with a vertex at each
+         corner, so the centre closes as a row of quads along the lid line and the lip seam. */
+      const fa = (j, k) => [hr[j][k], hr[j][(k + 1) % N], hr[j + 1][(k + 1) % N], hr[j + 1][k]];
+      function loopsIn(faces, Lp, E0, sx, sc, spec, capDz, clampZ) {
+        faces.forEach(f => B.drop(...f));
+        const M = Lp.length, h = M / 2, E = B.V[E0].slice(), U = Hh * HS;
+        let prev = Lp;
+        spec.forEach(([a, b, bu, bl, dzU, dzL, tilt]) => {
+          const cur = range(M).map(m => {
+            const th = Math.PI + m * 2 * Math.PI / M, c = Math.cos(th), sn = Math.sin(th), Bm = B.V[Lp[m]];
+            const x = E[0] + sx * a * sc * c * U, y = E[1] + (b * sn * (sn > 0 ? bu : bl) + (tilt || 0) * a * c) * U;
+            const rb = Math.hypot(Bm[0] - E[0], Bm[1] - E[1]) || 1, fr = Math.min(1, Math.hypot(x - E[0], y - E[1]) / rb);
+            const bz = clampZ ? Math.min(Bm[2], E[2]) : Bm[2], mid = (dzU + dzL) / 2;
+            const dz = sn > 0 ? mid + (dzU - mid) * sn : mid + (dzL - mid) * -sn;
+            return B.v([x, y, E[2] + fr * (bz - E[2]) + dz * U]);
+          });
+          for (let m = 0; m < M; m++) B.q(prev[m], prev[(m + 1) % M], cur[(m + 1) % M], cur[m]);
+          prev = cur;
+        });
+        const L = prev, bot = range(h - 1).map(i => L[1 + i]), top = range(h - 1).map(i => L[M - 1 - i]);
+        const mid = [L[0]].concat(range(h - 3).map(i => { const P = B.V[bot[i + 1]], Q = B.V[top[i + 1]]; return B.v([(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2, (P[2] + Q[2]) / 2 + capDz * U]); }), [L[h]]);
+        for (let i = 0; i < h - 2; i++) { B.q(bot[i], bot[i + 1], mid[i + 1], mid[i]); B.q(mid[i], mid[i + 1], top[i + 1], top[i]); }
+      }
+      // [half width, half height, upper and lower height factors, upper and lower depth, outer-corner lift] in heads
+      const EYE = [[.084, .062, 1, 1, -.008, -.006, 0], [.07, .048, 1.1, .85, .008, .002, .06], [.062, .034, 1.2, .8, .016, .006, .08], [.054, .026, 1.15, .85, .004, .001, .08]];
+      loopsIn([fa(5, 1), fa(5, 2), fa(6, 1), fa(6, 2)], [hr[6][1], hr[5][1], hr[5][2], hr[5][3], hr[6][3], hr[7][3], hr[7][2], hr[7][1]], hr[6][2], 1, fx, EYE, .03);
+      loopsIn([fa(5, 13), fa(5, 14), fa(6, 13), fa(6, 14)], [hr[6][15], hr[5][15], hr[5][14], hr[5][13], hr[6][13], hr[7][13], hr[7][14], hr[7][15]], hr[6][14], -1, fx, EYE, .03);
+      const mw = Math.abs(B.V[hr[3][2]][0]) / (.16 * Hh * HS);          // the jaw setting widens the mouth with the face
+      const LIP = fem ? [[.145, .085, 1, 1, 0, 0], [.118, .062, 1, 1.05, .02, .022], [.106, .04, 1.05, 1.1, .036, .036], [.094, .012, 1, 1, .014, .014]]
+        : [[.15, .085, 1, 1, 0, 0], [.122, .06, 1, 1, .018, .02], [.11, .036, 1.05, 1.05, .032, .032], [.1, .012, 1, 1, .012, .012]];
+      loopsIn([fa(2, 14), fa(2, 15), fa(2, 0), fa(2, 1), fa(3, 14), fa(3, 15), fa(3, 0), fa(3, 1)],
+        [hr[3][14], hr[2][14], hr[2][15], hr[2][0], hr[2][1], hr[2][2], hr[3][2], hr[4][2], hr[4][1], hr[4][0], hr[4][15], hr[4][14]], hr[3][0], 1, mw, LIP, -.012, true);
       // ears: two stacked faces just behind the side, pushed out and flattened
       [1, -1].forEach(s => {
         const kA = s > 0 ? 4 : 12, kB = s > 0 ? 5 : 11, r = hr;
@@ -1324,7 +1357,7 @@
       if (L.beard === "strap") {
         const f = []; for (let j = 0; j < 6; j++) for (let k = 0; k < N; k++) {
           const kk = Math.min(k, N - 1 - k);
-          if ((j === 1 && kk <= 3) || (j === 2 && kk >= 1 && kk <= 3) || (j >= 3 && j <= 4 && kk === 3)) f.push(faceAt(j, k));  // under the chin, along the jaw, sideburns
+          if ((j === 1 && kk <= 3) || (j === 2 && kk >= 2 && kk <= 3) || (j >= 3 && j <= 4 && kk === 3)) f.push(faceAt(j, k));  // under the chin, along the jaw, sideburns
         }
         hairId.push(shellMesh(B, f, centre, .016 * Hh, .002 * Hh, L.name + " beard"));
       }
