@@ -486,7 +486,7 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/STLExporter.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/PLYExporter.js"></script>
 <script src="./pj-script-runner.js"></script>
-<script src="./pj-cast-fit.js"></script>
+<!-- figures off until there are production models: src="./pj-cast-fit.js"> -->
 <script src="./pj-script-presets.js"></script>
 <script src="./pj-geometry-kernel.js"></script>
 <script>
@@ -2104,7 +2104,7 @@ function drawMods(){const p=$('#mods');p.innerHTML='';
   return base(m);};})();
 
 /* scene options */
-const SO={bg:'theme',bgc:'#1c1c24',fog:0,fogd:.04,grid:1,look:'Filmic',expo:1,cmv:0,preset:'Standard',size:'Viewport',fps:24,sharp:0};
+const SO={bg:'theme',bgc:'#1c1c24',fog:0,fogd:.04,grid:1,look:'Filmic',expo:1,cmv:0,preset:'Standard',size:'Viewport',fps:24,sharp:0,soft:.35,dof:0,focus:'target',bloom:0,vig:0,grain:0};
 try{Object.assign(SO,JSON.parse(localStorage.getItem('pj-so')||'{}'));}catch(e){}
 /* Cycles control panel: P&J writes a render recipe, Blender applies it */
 const CYC_DEF={pre:'Final',se:10,ad:1,th:.01,tl:0,dn:1,dnr:'OPENIMAGEDENOISE',bt:12,bd:4,bg:4,bx:12,bv:0,bz:8,kd:0,ki:10,cr:1,cf:1,fw:1.5,dev:'CPU',tp:0,mb:0,ms:.5,vt:'AgX',ff:'PNG8',dof:0,fd:5,fs:2.8,lens:50};
@@ -2168,7 +2168,7 @@ async function applyCharacter(c){if(rig){scene.remove(rig.root);rig.root.travers
  if(spName==='Human')await buildChar();else if(DEFS[spName])loadDef(DEFS[spName]);else return;
  if(!rig)return;for(const k in c.joints||{})if(J[k])J[k].rotation.set(...c.joints[k]);rig.keys=c.keys||[];if(c.pos)rig.root.position.fromArray(c.pos);rig.hips.position.y=rig.base+(c.dy||0);drawTicks();}
 /* References: a study library kept on this device */
-const RCATS=['Anatomy','Pose','Character','Material','Lighting','Other'],RUI={cat:'All',sel:null,list:[],st:null,fl:0,gy:0,gr:0};
+const RCATS=['Anatomy','Pose','Character','Material','Lighting','Render','Other'],RUI={cat:'All',sel:null,list:[],st:null,fl:0,gy:0,gr:0};
 const RDB={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{const q=indexedDB.open('pj-refs',1);q.onupgradeneeded=()=>q.result.createObjectStore('r',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);}));},
  async run(mode,fn){const d=await this.open();return new Promise(ok=>{const t=d.transaction('r',mode),r=fn(t.objectStore('r'));t.oncomplete=()=>ok(r&&r.result!==undefined?r.result:1);t.onerror=t.onabort=()=>ok(null);});},
  all(){return this.run('readonly',s=>s.getAll());},put(o){return this.run('readwrite',s=>s.put(o));},del(id){return this.run('readwrite',s=>s.delete(id));}};
@@ -2225,7 +2225,10 @@ function bdPlace(x){const e=BD.els.get(x.id);if(!e)return;e.style.left=x.bx+'px'
 function bdSelect(id){BD.sel=id;RUI.sel=id;BD.els.forEach((e,k)=>e.classList.toggle('on',k===id));bdQ.innerHTML='';const r=bdBy(id);if(!r)return;
  const b=(l,fn)=>{const t=document.createElement('button');t.className='mini';t.textContent=l;t.onclick=async()=>{await fn();bdPlace(r);RDB.put(r);};bdQ.append(t);};
  b('Flip',()=>r.fl=r.fl?0:1);b('Gray',()=>r.gy=r.gy?0:1);b('Rotate -15',()=>r.rot=((r.rot||0)-15)%360);b('Rotate +15',()=>r.rot=((r.rot||0)+15)%360);b('Front',()=>r.bz=++BD.z);b(r.lock?'Unlock':'Lock',()=>r.lock=r.lock?0:1);b('Pin to viewport',()=>pinRef(r));
- b('Delete',async()=>{if(await dlg('Delete this reference?')){await RDB.del(r.id);bdSelect(null);bdRender();}});
+ if(r.cat==='Render'){const f=RENDER_FILES.get(r.id);const dl=(blob,name)=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);};
+  b('Download '+(f?'PNG':'JPEG'),async()=>{if(f)dl(f.blob,f.name);else{const bl=await (await fetch(r.img)).blob();dl(bl,(r.title||'Render').replace(/[^\w.-]+/g,'_')+'.jpg');}});
+  if(f&&navigator.canShare){try{const file=new File([f.blob],f.name,{type:'image/png'});if(navigator.canShare({files:[file]}))b('Share',()=>navigator.share({files:[file]}).catch(()=>{}));}catch(e){}}}
+ b('Delete',async()=>{if(await dlg('Delete this reference?')){await RDB.del(r.id);RENDER_FILES.delete(r.id);bdSelect(null);bdRender();}});
  const p=$('#refs');if(p&&!p.hidden)drawRefs();}
 function bdFree(){if(BD.mode==='free')return;BD.mode='free';bdVis().forEach(x=>RDB.put(x));bdHead();}
 function bdHead(){bw.querySelector('.bh b').textContent='Reference Board, '+(BD.mode==='auto'?'auto layout':'free layout');}
@@ -2290,8 +2293,9 @@ function drawCyc(p){const c=SO.cyc,H=t=>{const d=document.createElement('div');d
  H('Camera');S('Focal length (mm)',18,200,1,'lens');row(T('Depth of field','dof'));if(c.dof){S('Focus distance (m)',.1,50,.1,'fd');S('f-stop',.5,22,.1,'fs');}row(T('Motion blur','mb'));if(c.mb)S('Shutter',0,1,.05,'ms');
  H('Output');row(T('Transparent background','tp'));row(...['Standard','Filmic','AgX'].map(v=>B(v,c.vt===v,()=>c.vt=v)));row(...[['PNG 8-bit','PNG8'],['PNG 16-bit','PNG16'],['OpenEXR','EXR']].map(([l,v])=>B(l,c.ff===v,()=>c.ff=v)));row(B('CPU',c.dev==='CPU',()=>c.dev='CPU'),B('GPU',c.dev==='GPU',()=>c.dev='GPU'));}
 
-const PRESETS={Draft:{long:1280,ss:1,sm:1024,rad:1},Standard:{long:2048,ss:2,sm:2048,rad:2},Ultra:{long:3840,ss:2,sm:4096,rad:3}};
-const SIZES={'1080 square':[1080,1080],'1080p':[1920,1080],'Portrait 1080\u00d71920':[1080,1920],'4K':[3840,2160]};
+/* n = frames averaged into one image (1 = a single supersampled frame, as before) */
+const PRESETS={Draft:{long:1280,ss:1,sm:1024,rad:1,n:1},Standard:{long:2048,ss:1,sm:2048,rad:2,n:32},Ultra:{long:3840,ss:1,sm:4096,rad:3,n:96}};
+const SIZES={'1080 square':[1080,1080],'1080p':[1920,1080],'Portrait 1080\u00d71920':[1080,1920],'4K':[3840,2160],'Cinema 2.39:1 (2048\u00d7858)':[2048,858],'4K cinema 2.39:1':[4096,1716],'4K portrait':[2160,3840]};
 const hemiL=()=>scene.children.find(o=>o.isHemisphereLight);
 function matsDirty(){scene.traverse(o=>{if(o.material&&!Array.isArray(o.material))o.material.needsUpdate=true;});}
 function applySO(){grid.visible=!!SO.grid;
@@ -2312,30 +2316,96 @@ function drawWorld(){const p=$('#world');p.innerHTML='';
  H('Viewport quality');row(B('Balanced 2\u00d7',!SO.sharp,()=>SO.sharp=0),B('Sharp up to 3\u00d7',SO.sharp,()=>SO.sharp=1));
  H('Animation');row(...[12,24,30,60].map(f=>B(f+' fps',SO.fps===f,()=>SO.fps=f)));
  H('Render');row(...Object.keys(PRESETS).map(n=>B(n,SO.preset===n,()=>SO.preset=n)));row(...['Viewport',...Object.keys(SIZES)].map(n=>B(n,SO.size===n,()=>SO.size=n)));
- const pr=PRESETS[SO.preset],t=document.createElement('div');t.className='empty';t.textContent=(SO.size==='Viewport'?'Long edge '+pr.long+' px':SIZES[SO.size].join(' \u00d7 ')+' px')+', '+pr.ss+'\u00d7 supersampling, '+pr.sm+' px soft shadows, Filmic color when selected, modifiers at Render level.';p.append(t);
+ const pr=PRESETS[SO.preset],t=document.createElement('div');t.className='empty';t.textContent=(SO.size==='Viewport'?'Long edge '+pr.long+' px':SIZES[SO.size].join(' \u00d7 ')+' px')+', '+(pr.n>1?pr.n+' frames averaged':pr.ss+'\u00d7 supersampling')+', '+pr.sm+' px shadow map, Filmic color when selected, modifiers at Render level.';p.append(t);
+ if(pr.n>1){H('Film look');row(B('Clean',!SO.bloom&&!SO.vig&&!SO.grain,()=>{SO.bloom=0;SO.vig=0;SO.grain=0;}),B('Cinematic',SO.bloom>0&&SO.vig>0&&SO.grain>0,()=>{SO.bloom=.25;SO.vig=.3;SO.grain=.035;}));
+  S('Soft shadows',0,1,.05,()=>SO.soft,v=>SO.soft=v,.35);S('Bloom',0,1,.05,()=>SO.bloom,v=>SO.bloom=v,0);S('Vignette',0,1,.05,()=>SO.vig,v=>SO.vig=v,0);S('Grain',0,.1,.005,()=>SO.grain,v=>SO.grain=v,0);
+  H('Depth of field (lens aperture)');row(...[0,1.4,2,2.8,4,5.6,8].map(f=>B(f?'f/'+f:'Off',SO.dof===f,()=>SO.dof=f)));
+  if(SO.dof)row(B('Focus on orbit target',SO.focus==='target',()=>SO.focus='target'),B('Focus on selection',SO.focus==='selection',()=>SO.focus='selection'));
+  const n=document.createElement('p');n.className='note';n.textContent='This is not a path tracer. It averages many frames, which gives clean anti-aliasing, soft shadows, ambient occlusion and real lens blur. It does not bounce light between objects or trace reflections. For that, use the Cycles recipe and Blender. Scene units are metres, so depth of field is physical: it needs a close subject or a wide aperture to show.';p.append(n);}
  const r=document.createElement('div');r.className='btns';const b=document.createElement('button');b.className='pill pri';b.textContent='Render image';b.onclick=()=>shot();r.append(b);p.append(r);}
 
 /* high quality still render: supersampled, soft shadows, filmic color, render-level modifiers */
-function shot(k){toast('Rendering\u2026');setTimeout(()=>{try{renderHQ(k);}catch(e){console.warn(e);toast('Render failed: '+e.message);rs();}},60);}
-function renderHQ(){const P_=PRESETS[SO.preset],vr=main.getBoundingClientRect(),va=vr.width/Math.max(1,vr.height);let W,H;
+function shot(k){toast('Rendering\u2026');setTimeout(()=>{renderHQ(k).catch(e=>{console.warn(e);toast('Render failed: '+e.message);rs();});},60);}
+/* Render progress window: a count, a bar, Finish now (keep what is done) and Cancel. */
+const RP={busy:false,stop:null,el:null};
+function rpShow(){if(RP.el)return;const d=document.createElement('div');d.id='rprog';d.setAttribute('role','dialog');d.setAttribute('aria-label','Rendering');
+ d.style.cssText='position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:rgba(5,6,14,.72);color:#fff;touch-action:none';
+ d.innerHTML='<div style="width:min(340px,86%);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px;text-align:center"><b id="rpT">Rendering</b><div style="height:8px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden"><i id="rpB" style="display:block;height:100%;width:0;background:var(--acc)"></i></div><small id="rpS" style="color:var(--mut)"></small><div class="btns" style="justify-content:center"><button type="button" class="pill pri" id="rpK">Finish now</button><button type="button" class="pill" id="rpC">Cancel</button></div></div>';
+ main.append(d);RP.el=d;d.querySelector('#rpK').onclick=()=>{RP.stop='keep';};d.querySelector('#rpC').onclick=()=>{RP.stop='cancel';};}
+function rpSet(i,n,t0){if(!RP.el)return;RP.el.querySelector('#rpT').textContent='Rendering frame '+i+' of '+n;RP.el.querySelector('#rpB').style.width=(100*i/n)+'%';const el=(performance.now()-t0)/1000;RP.el.querySelector('#rpS').textContent=i>1?'About '+Math.max(1,Math.round(el/i*(n-i)))+' s left':'';}
+function rpHide(){if(RP.el){RP.el.remove();RP.el=null;}}
+const haltonSeq=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b);}return r;};
+/* bloom, vignette and grain on the finished image (2D canvas, so no extra GPU memory) */
+function filmFinish(cvs){const W=cvs.width,H=cvs.height,x=cvs.getContext('2d');
+ if(SO.bloom>0&&typeof x.filter==='string'){const sw=Math.max(64,W>>2),sh=Math.max(64,Math.round(sw*H/W)),b=document.createElement('canvas');b.width=sw;b.height=sh;const g=b.getContext('2d');g.drawImage(cvs,0,0,sw,sh);
+  const im=g.getImageData(0,0,sw,sh),d=im.data;for(let k=0;k<d.length;k+=4){const l=(.2126*d[k]+.7152*d[k+1]+.0722*d[k+2])/255,w=Math.pow(Math.max(0,(l-.86)/.14),1.5);d[k]*=w;d[k+1]*=w;d[k+2]*=w;}g.putImageData(im,0,0);
+  const b2=document.createElement('canvas');b2.width=sw;b2.height=sh;const g2=b2.getContext('2d');g2.filter='blur('+Math.max(2,Math.round(sw*.012))+'px)';g2.drawImage(b,0,0);g2.filter='blur('+Math.max(4,Math.round(sw*.035))+'px)';g2.globalAlpha=.7;g2.drawImage(b,0,0);
+  x.save();x.globalCompositeOperation='lighter';x.globalAlpha=Math.min(1,SO.bloom*.45);x.imageSmoothingQuality='high';x.drawImage(b2,0,0,W,H);x.restore();}
+ if(SO.vig>0){const g=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.hypot(W,H)*.55);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,'+(SO.vig*.75).toFixed(3)+')');x.save();x.fillStyle=g;x.fillRect(0,0,W,H);x.restore();}
+ if(SO.grain>0){const T=256,t=document.createElement('canvas');t.width=T;t.height=T;const g=t.getContext('2d'),im=g.createImageData(T,T),d=im.data;let sd=1234567;for(let k=0;k<d.length;k+=4){sd=(sd*1664525+1013904223)>>>0;const v=(sd>>>24);d[k]=d[k+1]=d[k+2]=v;d[k+3]=255;}g.putImageData(im,0,0);
+  x.save();x.globalCompositeOperation='soft-light';x.globalAlpha=Math.min(1,SO.grain*8);x.fillStyle=x.createPattern(t,'repeat');x.fillRect(0,0,W,H);x.restore();}}
+async function renderHQ(){if(RP.busy)return;
+ const P_=PRESETS[SO.preset],vr=main.getBoundingClientRect(),va=vr.width/Math.max(1,vr.height);let W,H;
  if(SO.size==='Viewport'){W=va>=1?P_.long:Math.round(P_.long*va);H=va>=1?Math.round(P_.long/va):P_.long;}else{[W,H]=SIZES[SO.size];}
  const gl=renderer.getContext(),cap=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),gl.getParameter(gl.MAX_TEXTURE_SIZE),8192);
- const ss=Math.max(1,Math.min(P_.ss,Math.sqrt(1.68e7/(W*H)),cap/Math.max(W,H))),RW=Math.round(W*ss),RH=Math.round(H*ss);
- const sv={pr:renderer.getPixelRatio(),tm:renderer.toneMapping,enc:renderer.outputEncoding,ex:renderer.toneMappingExposure,st:renderer.shadowMap.type,fov:cam.fov,sm:lk.shadow.mapSize.clone(),rad:lk.shadow.radius,bias:lk.shadow.bias,nb:lk.shadow.normalBias};
- const vis=[grid,box,gz,rig&&rig.guide,em&&em.pts],was=vis.map(o=>o&&o.visible),mkr=[],swaps=[];let out=null,src=null;
- try{vis.forEach(o=>o&&(o.visible=false));if(rig)rig.root.traverse(o=>{if(o.userData.mk&&o.visible){o.visible=false;mkr.push(o);}});
+ if(Math.max(W,H)>cap){const k=cap/Math.max(W,H);W=Math.round(W*k);H=Math.round(H*k);}
+ let n=P_.n||1;let sum=null,px=null;
+ if(n>1){try{sum=new Uint16Array(W*H*4);px=new Uint8Array(W*H*4);}catch(e){n=1;sum=px=null;toast('Not enough memory for a multi-frame render here. Rendering one frame.');}}
+ const ss=n>1?1:Math.max(1,Math.min(P_.ss,Math.sqrt(1.68e7/(W*H)),cap/Math.max(W,H))),RW=Math.round(W*ss),RH=Math.round(H*ss);
+ const sv={pr:renderer.getPixelRatio(),tm:renderer.toneMapping,enc:renderer.outputEncoding,ex:renderer.toneMappingExposure,st:renderer.shadowMap.type,fov:cam.fov,sm:lk.shadow.mapSize.clone(),rad:lk.shadow.radius,bias:lk.shadow.bias,nb:lk.shadow.normalBias,lp:lk.position.clone(),cp:cam.position.clone(),cq:cam.quaternion.clone()};
+ const vis=[grid,box,gz,rig&&rig.guide,em&&em.pts],was=vis.map(o=>o&&o.visible),mkr=[],swaps=[];let out=null,src=null,done=1;
+ RP.busy=true;RP.stop=null;if(n>1)rpShow();
+ try{vis.forEach(o=>o&&(o.visible=false));scene.traverse(o=>{if(o.visible&&(o.name==='3D cursor'||o.isBox3Helper||o===brushRing||o===brushContact)){o.visible=false;mkr.push(o);}});if(rig)rig.root.traverse(o=>{if(o.userData.mk&&o.visible){o.visible=false;mkr.push(o);}});
   objs.forEach(o=>{const c=MM.get(o);if(c&&o.userData.mods.some(d=>d.on)){swaps.push([c,c.geometry]);c.geometry=modsEval(o,true);}});
   if(SO.look==='Filmic'){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.outputEncoding=THREE.sRGBEncoding;}renderer.toneMappingExposure=SO.expo;
   if(renderer.shadowMap.enabled){lk.shadow.mapSize.set(P_.sm,P_.sm);if(lk.shadow.map){lk.shadow.map.dispose();lk.shadow.map=null;}lk.shadow.radius=P_.rad;lk.shadow.bias=-.0004;lk.shadow.normalBias=.025;renderer.shadowMap.type=THREE.PCFSoftShadowMap;}
   matsDirty();
   const asp=W/H;cam.aspect=asp;if(asp<va)cam.fov=2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(sv.fov/2))*va/asp));cam.updateProjectionMatrix();
-  renderer.setPixelRatio(1);renderer.setSize(RW,RH,false);shade(mainView.mode,()=>renderer.render(scene,cam));
-  src=cv;let w=RW,h=RH;while(w>=W*2){const c=document.createElement('canvas');c.width=Math.max(W,Math.round(w/2));c.height=Math.max(H,Math.round(h/2));const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);src=c;w=c.width;h=c.height;}
-  out=document.createElement('canvas');out.width=W;out.height=H;const x=out.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,W,H);
- }finally{swaps.forEach(([c,g])=>{c.geometry.dispose();c.geometry=g;});vis.forEach((o,i)=>o&&(o.visible=was[i]));mkr.forEach(o=>o.visible=true);
+  renderer.setPixelRatio(1);renderer.setSize(RW,RH,false);
+  if(n<=1){shade(mainView.mode,()=>renderer.render(scene,cam));
+   src=cv;let w=RW,h=RH;while(w>=W*2){const c=document.createElement('canvas');c.width=Math.max(W,Math.round(w/2));c.height=Math.max(H,Math.round(h/2));const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);src=c;w=c.width;h=c.height;}
+   out=document.createElement('canvas');out.width=W;out.height=H;const x=out.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,W,H);}
+  else{
+   /* accumulate n jittered frames: pixel jitter (anti-aliasing), light-position jitter (soft shadows), lens jitter (depth of field) */
+   cam.updateMatrixWorld(true);
+   const V=THREE.Vector3,camR=new V().setFromMatrixColumn(cam.matrixWorld,0).normalize(),camU=new V().setFromMatrixColumn(cam.matrixWorld,1).normalize();
+   const lDir=lk.position.clone().sub(lk.target.position),lDist=Math.max(.001,lDir.length());lDir.normalize();
+   const lu=new V().crossVectors(lDir,Math.abs(lDir.y)>.95?new V(1,0,0):new V(0,1,0)).normalize(),lv=new V().crossVectors(lDir,lu).normalize(),lR=lDist*Math.tan(THREE.MathUtils.degToRad(SO.soft*5));
+   const focus=(SO.focus==='selection'&&sel)?new V().setFromMatrixPosition(sel.matrixWorld):orb.t.clone();
+   const fl=12/Math.tan(THREE.MathUtils.degToRad(sv.fov/2)),apR=SO.dof?(fl/(2*SO.dof))/1000:0,df=Math.max(.05,focus.clone().sub(sv.cp).dot(new V(0,0,-1).applyQuaternion(sv.cq)));
+   const t0=performance.now();done=0;
+   for(let i=0;i<n;i++){
+    if(RP.stop)break;
+    const k=i+1;cam.setViewOffset(RW,RH,haltonSeq(k,2)-.5,haltonSeq(k,3)-.5,RW,RH);
+    if(lR>0){const r=Math.sqrt(haltonSeq(k,5))*lR,a=haltonSeq(k,7)*6.2831853;lk.position.copy(sv.lp).addScaledVector(lu,Math.cos(a)*r).addScaledVector(lv,Math.sin(a)*r);}
+    cam.position.copy(sv.cp);cam.updateMatrixWorld(true);
+    if(apR>0){const r=Math.sqrt(haltonSeq(k,11))*apR,a=haltonSeq(k,13)*6.2831853,ox=Math.cos(a)*r,oy=Math.sin(a)*r;cam.position.copy(sv.cp).addScaledVector(camR,ox).addScaledVector(camU,oy);cam.updateMatrixWorld(true);
+     const pe=cam.projectionMatrix.elements;pe[8]-=pe[0]*ox/df;pe[9]-=pe[5]*oy/df;cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();}
+    shade(mainView.mode,()=>renderer.render(scene,cam));
+    gl.readPixels(0,0,RW,RH,gl.RGBA,gl.UNSIGNED_BYTE,px);for(let q=0;q<px.length;q++)sum[q]+=px[q];
+    done=i+1;rpSet(done,n,t0);
+    await new Promise(r=>setTimeout(r,0));
+   }
+   cam.clearViewOffset();
+   if(RP.stop==='cancel'||!done){toast('Render cancelled');return;}
+   out=document.createElement('canvas');out.width=W;out.height=H;const ox=out.getContext('2d'),im=ox.createImageData(W,H),d=im.data,half=done>>1;
+   for(let yy=0;yy<H;yy++){const a=(H-1-yy)*W*4,b=yy*W*4;for(let xx=0;xx<W*4;xx++)d[b+xx]=(sum[a+xx]+half)/done;}
+   ox.putImageData(im,0,0);filmFinish(out);}
+ }finally{RP.busy=false;rpHide();cam.clearViewOffset();swaps.forEach(([c,g])=>{c.geometry.dispose();c.geometry=g;});vis.forEach((o,i)=>o&&(o.visible=was[i]));mkr.forEach(o=>o.visible=true);
   renderer.toneMapping=sv.tm;renderer.outputEncoding=sv.enc;renderer.toneMappingExposure=sv.ex;renderer.shadowMap.type=sv.st;lk.shadow.mapSize.copy(sv.sm);if(lk.shadow.map){lk.shadow.map.dispose();lk.shadow.map=null;}lk.shadow.radius=sv.rad;lk.shadow.bias=sv.bias;lk.shadow.normalBias=sv.nb;
-  cam.fov=sv.fov;renderer.setPixelRatio(sv.pr);rs();matsDirty();}
- out.toBlob(b=>b?showShot(b,W,H,ss):toast('Render failed: image too large for this device'),'image/png');}
+  lk.position.copy(sv.lp);cam.position.copy(sv.cp);cam.quaternion.copy(sv.cq);cam.fov=sv.fov;cam.updateMatrixWorld(true);renderer.setPixelRatio(sv.pr);rs();matsDirty();}
+ if(!out)return;
+ out.toBlob(b=>b?renderToBoard(b,out,W,H,n>1?done:0,ss):toast('Render failed: image too large for this device'),'image/png');}
+/* The finished render opens in the Reference Board window, as an item you can download or share. */
+const RENDER_FILES=new Map();
+async function renderToBoard(b,cvs,W,H,frames,ss){
+ const id='r'+Date.now()+Math.random().toString(36).slice(2,6),title='Render '+W+'\u00d7'+H;let ok=true;
+ try{const maxLong=Math.min(2400,Math.max(W,H)),k=maxLong/Math.max(W,H),c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(cvs,0,0,c.width,c.height);
+  await RDB.put({id,title,cat:'Render',note:(frames>1?frames+' frames averaged':(ss>1.01?ss.toFixed(1)+'\u00d7 supersampled':'one frame'))+', '+(b.size/1048576).toFixed(1)+' MB PNG',src:'',t:Date.now(),img:c.toDataURL('image/jpeg',.92),w:c.width,h:c.height});}catch(e){ok=false;console.warn('render to board',e);}
+ if(!ok){showShot(b,W,H,ss);return;}
+ RENDER_FILES.set(id,{blob:b,name:((projectName||'Render')+'-'+W+'x'+H+'.png').replace(/[^\w.-]+/g,'_')});
+ RUI.cat='All';BD.fitted=1;if(!BD.open)bdToggle();await bdRender();bdSelect(id);{const x=bdBy(id);if(x&&bdSt.clientWidth>0){const Wd=bdSt.clientWidth,Hd=bdSt.clientHeight,k=Math.max(.1,Math.min(2,Math.min((Wd-24)/x.bw,(Hd-24)/(x.bw*x.h/x.w))));BD.v.k=k;BD.v.x=(Wd-x.bw*k)/2-x.bx*k;BD.v.y=(Hd-x.bw*x.h/x.w*k)/2-x.by*k;bdView();}}
+ toast('Render '+W+'\u00d7'+H+' is on the Board. Select it for Download.');}
 function showShot(b,W,H,ss){const url=URL.createObjectURL(b),d=document.createElement('div');d.id='shot';const img=new Image();img.alt='Rendered still';img.src=url;
  const info=document.createElement('div');info.textContent=W+' \u00d7 '+H+' px, '+(ss>1.01?ss.toFixed(1)+'\u00d7 supersampled':'native')+', '+(b.size/1048576).toFixed(1)+' MB';
  const r=document.createElement('div');r.className='btns';r.style.justifyContent='center';
@@ -5392,10 +5462,11 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script src="./pj-slider-reset.js"></script>
 <script src="./pj-retopo.js"></script>
 <script src="./pj-cursor.js"></script>
-<script src="./pj-cast-scans.js"></script>
+<!-- figures off until there are production models: src="./pj-cast-scans.js"> -->
 <script src="./pj-wiring.js"></script>
 <script src="./pj-matcap-gallery.js"></script>
 <script src="./pj-select.js"></script>
+<script src="./pj-guard.js"></script>
 <script src="./pj-hscroll.js"></script>
 <script src="./pj-icons.js"></script>
 </body>

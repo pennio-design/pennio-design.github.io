@@ -1694,7 +1694,10 @@
   const MK = body(meshKit).replace("__CAST_FIT__", JSON.stringify(window.PJ_CAST_FIT || {}));
   const PM = (id, name, desc, fn) => ({ id, name, desc, code: body(fn) + "\n\n" + MK + "\n" });
 
-  window.PJ_SCRIPT_PRESETS = Object.freeze([
+  /* Figures are switched off until there are production-quality models (December 2026, Paul's call).
+     Set to false to bring back the blockouts, cast meshes and stylised figures. */
+  const HIDE_FIGURES = true;
+  const ALL_PRESETS = [
     P("blockout", "Character: primary forms blockout", "The big masses blocked first: tapered forms with clean joint breaks, five fingers and five toes. Male or female.", mannequin),
     PM("cast-tunde", "Cast: Tunde (quad mesh)", "One continuous all-quad body, 7.3 heads: square jaw, short crop, chin strap. Hair and beard are separate shells.", meshTunde),
     PM("cast-bola", "Cast: Bola (quad mesh)", "One continuous all-quad body, 7 heads: cornrows into a bun at the nape.", meshBola),
@@ -1714,5 +1717,7 @@
     P("scatter", "Environment: trees and rocks", "Seeded scatter of low-poly trees and rocks.", scatter),
     P("stairs", "Architecture: spiral staircase", "Steps, column and balusters around a centre.", stairs),
     P("facade", "Architecture: building facade", "Floors, bays, windows, sills, door, parapet.", facade)
-  ]);
+  ];
+  const isFigure = p => /^(Character|Cast|Stylized):/.test(p.name);
+  window.PJ_SCRIPT_PRESETS = Object.freeze(HIDE_FIGURES ? ALL_PRESETS.filter(p => !isFigure(p)) : ALL_PRESETS);
 })();
