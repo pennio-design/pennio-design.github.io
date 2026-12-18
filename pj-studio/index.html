@@ -605,13 +605,14 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(!ptr.
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);gMoved+=Math.abs(dx)+Math.abs(dy);
   if(pendS&&ptr.size===1){if(moved<5)return;clearTimeout(pendS.t);beginS(pendS.e);}
-  if(ptr.size===2&&two){const n=pinch(),twist=Math.atan2(Math.sin(n.a-two.a),Math.cos(n.a-two.a));pan(n.cx-two.cx,n.cy-two.cy);zoomAt(n.cx,n.cy,two.d/n.d);n.tw=(two.tw||0)+twist;n.rot=two.rot||Math.abs(n.tw)>.35;if(n.rot){orb.th-=twist;spin=null;}two=n;}
+  if(ptr.size===2&&two){const n=pinch(),twist=Math.atan2(Math.sin(n.a-two.a),Math.cos(n.a-two.a));pan(n.cx-two.cx,n.cy-two.cy);zoomAt(n.cx,n.cy,two.d/n.d);n.tw=(two.tw||0)+twist;n.rot=two.rot||Math.abs(n.tw)>.12;if(n.rot){orb.roll=cvWrap((orb.roll||0)+(two.rot?twist:n.tw));spin=null;}two=n;}
   else if(ptr.size===1){
     if(gAxis!==null)gDrag(dx,dy,e);
     else if(sculpting)sculptMove(e);
     else if(sculptIntent&&isSculptTool()){ /* stay in brush mode: attempt start/move, never orbit */ if(!sculpting)sculptStart(e); if(sculpting)sculptMove(e); }
     else if(rDrag){const r=cv.getBoundingClientRect(),q=new THREE.Vector3();ray.setFromCamera({x:((e.clientX-r.left)/r.width)*2-1,y:-((e.clientY-r.top)/r.height)*2+1},cam);if(ray.ray.intersectPlane(rDrag.pl,q)&&moved>4){if(!rDrag.pushed){rDrag.pushed=true;pushHistory('Move '+rDrag.o.name);if(sel!==rDrag.o)select(rDrag.o);}const o=rDrag.o,d=q.sub(rDrag.p0);if(o.parent&&o.parent!==scene){const inv=new THREE.Matrix4().copy(o.parent.matrixWorld).invert(),a=rDrag.p0.clone().applyMatrix4(inv),b=rDrag.p0.clone().add(d).applyMatrix4(inv);d.copy(b.sub(a));}o.position.copy(rDrag.s0).add(d);syncProps();}}
     else if(panM)pan(dx,dy);
+    else if(CV.dir&&CV.look&&(orbitM||!isSculptTool())){cvLookAround(dx,dy);}
     else if(orbitM||!isSculptTool()){const k=.0085;orb.th-=dx*k;orb.ph=clamp(orb.ph-dy*k,.02,Math.PI-.02);spin={x:dx*k,y:dy*k,t:performance.now()};}
   }
   updCam();});
@@ -628,7 +629,7 @@ function inertTick(){if(!spin||ptr.size)return;orb.th-=spin.x;orb.ph=clamp(orb.p
 function dbl(e){const n=Date.now();if(n-lastTap<320&&Math.hypot(e.clientX-lx,e.clientY-ly)<30){lastTap=0;pick(e);frameSel();toast(sel?'Framed '+sel.name:'Framed scene');return true;}lastTap=n;lx=e.clientX;ly=e.clientY;return false;}
 function homeView(){vt={t:new THREE.Vector3(0,1,0),r:ortho?9*13:9,th:.7,ph:1.1,roll:0};toast('Home view');}
 function toggleOrtho(b){const f0=cam.fov;ortho=!ortho;const f1=ortho?4:50;orb.r*=Math.tan(THREE.MathUtils.degToRad(f0/2))/Math.tan(THREE.MathUtils.degToRad(f1/2));cam.fov=f1;cam.updateProjectionMatrix();vt=null;updCam();if(b)b.setAttribute('aria-pressed',ortho);toast(ortho?'Orthographic (narrow lens)':'Perspective');}
-addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return;const k=e.key;if(k==='Home')homeView();else if(k==='f'||k==='.'||k==='Decimal')frameSel();else if(k==='1')snapView('z');else if(k==='3')snapView('x');else if(k==='7')snapView('y');else if(k==='5')toggleOrtho(document.querySelector('[data-vportho]')||[...document.querySelectorAll('#nav .nv')].find(b=>b.textContent.trim()==='Ortho'));});
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return;const k=e.key;if(e.code==='Numpad0'){cvLook();return;}if(k==='Home')homeView();else if(k==='f'||k==='.'||k==='Decimal')frameSel();else if(k==='1')snapView('z');else if(k==='3')snapView('x');else if(k==='7')snapView('y');else if(k==='5')toggleOrtho(document.querySelector('[data-vportho]')||[...document.querySelectorAll('#nav .nv')].find(b=>b.textContent.trim()==='Ortho'));});
 const ray=new THREE.Raycaster();
 function pick(e){if(modePick(e))return;const r=cv.getBoundingClientRect();ray.setFromCamera({x:((e.clientX-r.left)/r.width)*2-1,y:-((e.clientY-r.top)/r.height)*2+1},cam);
   const h=ray.intersectObjects(objs.filter(o=>o.visible))[0],o=h?h.object:null;if(window.PJSelect&&window.PJSelect.onPick(o,e))return;select(o);}
@@ -741,6 +742,46 @@ function campLine(){const k=CAMP.keys;if(CAMP.line){scene.remove(CAMP.line);CAMP
  const f0=k[0].f,f1=k[k.length-1].f;for(let i=0;i<=80;i++)P.push(at(campVal(f0+(f1-f0)*i/80)));
  const g=new THREE.BufferGeometry().setFromPoints(P),l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xffb347,depthTest:false,transparent:true,opacity:.9}));l.renderOrder=8;l.userData.pjHelper=true;l.name='Camera path';
  const kp=new THREE.Points(new THREE.BufferGeometry().setFromPoints(k.map(x=>at(x))),new THREE.PointsMaterial({color:0xffffff,size:9,sizeAttenuation:false,depthTest:false}));kp.renderOrder=9;kp.userData.pjHelper=true;l.add(kp);CAMP.line=l;scene.add(l);}
+
+/* ===== Shot camera rig: lock camera to view, lock view to camera, look through camera, director ===== */
+const CV={shot:null,free:null,look:false,dir:false,lockCam:false,lockView:false,render:true,show:true,gate:.9};
+const cvWrap=a=>{a%=Math.PI*2;return a>Math.PI?a-Math.PI*2:a<-Math.PI?a+Math.PI*2:a;};
+function cvSnap(){return{t:orb.t.toArray(),r:orb.r,th:orb.th,ph:orb.ph,roll:orb.roll||0,fov:cam.isPerspectiveCamera?cam.fov:null};}
+function cvApply(c){if(!c)return;orb.t.fromArray(c.t);orb.r=c.r;orb.th=c.th;orb.ph=c.ph;orb.roll=c.roll||0;if(c.fov!=null&&cam.isPerspectiveCamera&&Math.abs(cam.fov-c.fov)>1e-4){cam.fov=c.fov;cam.updateProjectionMatrix();}updCam();}
+function cvAspect(){const r=main.getBoundingClientRect(),va=r.width/Math.max(1,r.height);if(SO.size==='Viewport'||!SIZES[SO.size])return va;return SIZES[SO.size][0]/SIZES[SO.size][1];}
+/* The render frame is the gate: the largest frame of the render's shape that fits the view, scaled by CV.gate. */
+function cvGateScale(asp,va){return Math.min(1,va/asp)*CV.gate;}
+function cvGate(){return !!CV.shot&&(CV.look||CV.render);}
+function cvToView(){CV.shot=cvSnap();toast('Camera set to this view');}
+function cvToCamera(){if(!CV.shot){toast('No camera yet. Use Camera to view first');return;}vt=null;cvApply(CV.shot);toast('View set to the camera');}
+function cvLook(on){if(on===undefined)on=!CV.look;if(on===CV.look)return;if(on){if(!CV.shot)CV.shot=cvSnap();CV.free=cvSnap();CV.look=true;vt=null;cvApply(CV.shot);toast('Looking through the camera');}else{CV.look=false;CV.dir=false;if(CV.free)cvApply(CV.free);toast('Back to the free view');}}
+function cvDirector(on){if(on===undefined)on=!CV.dir;if(on){cvLook(true);CV.dir=true;CV.lockCam=true;CV.lockView=true;toast('Director: drag looks, two fingers move, pinch dollies, twist rolls');}else{CV.dir=false;toast('Director off');}}
+function cvDelete(){if(CV.look)cvLook(false);CV.shot=null;CV.lockCam=false;CV.lockView=false;toast('Camera removed');}
+function cvLookAround(dx,dy){ /* turn the camera on the spot: the eye stays, the target swings */
+ const k=.0045*Math.min(1,cam.fov/50+.3),P=new THREE.Vector3(orb.t.x+orb.r*Math.sin(orb.ph)*Math.sin(orb.th),orb.t.y+orb.r*Math.cos(orb.ph),orb.t.z+orb.r*Math.sin(orb.ph)*Math.cos(orb.th));
+ const c=Math.cos(orb.roll||0),s=Math.sin(orb.roll||0),ax=dx*c+dy*s,ay=-dx*s+dy*c; /* drag in the rolled frame */
+ const th=orb.th+ax*k,ph=clamp(orb.ph+ay*k,.02,Math.PI-.02);
+ orb.th=th;orb.ph=ph;orb.t.set(P.x-orb.r*Math.sin(ph)*Math.sin(th),P.y-orb.r*Math.cos(ph),P.z-orb.r*Math.sin(ph)*Math.cos(th));}
+let cvHelper=null,cvGateEl=null;
+function cvMakeHelper(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(22*3),3));cvHelper=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xff9a3c,depthTest:false,transparent:true}));cvHelper.renderOrder=999;cvHelper.frustumCulled=false;cvHelper.userData.pjHelper=true;cvHelper.name='Shot camera';scene.add(cvHelper);}
+function cvDrawHelper(){const c=CV.shot;if(!c){if(cvHelper)cvHelper.visible=false;return;}if(!cvHelper)cvMakeHelper();cvHelper.visible=CV.show&&!CV.look;if(!cvHelper.visible)return;
+ const T=new THREE.Vector3().fromArray(c.t),P=new THREE.Vector3(T.x+c.r*Math.sin(c.ph)*Math.sin(c.th),T.y+c.r*Math.cos(c.ph),T.z+c.r*Math.sin(c.ph)*Math.cos(c.th)),o=new THREE.Object3D();o.position.copy(P);o.up.set(0,1,0);o.lookAt(T);if(c.roll)o.rotateZ(c.roll);o.updateMatrixWorld();
+ const d=Math.max(.5,c.r*.16),fv=(c.fov||cam.fov),asp=cvAspect(),hh=Math.tan(fv*Math.PI/360)*d*CV.gate,hw=hh*asp,pt=(x,y)=>new THREE.Vector3(x,y,-d).applyMatrix4(o.matrixWorld),
+ C=[pt(-hw,-hh),pt(hw,-hh),pt(hw,hh),pt(-hw,hh)],tr=[pt(-hw*.5,hh*1.12),pt(hw*.5,hh*1.12),pt(0,hh*1.5)],seg=[];
+ for(let i=0;i<4;i++){seg.push(P,C[i]);seg.push(C[i],C[(i+1)%4]);}seg.push(tr[0],tr[1],tr[1],tr[2],tr[2],tr[0]);
+ const a=cvHelper.geometry.attributes.position;seg.forEach((v,i)=>a.setXYZ(i,v.x,v.y,v.z));a.needsUpdate=true;}
+function cvDrawGate(){if(!cvGateEl){cvGateEl=document.createElement('div');cvGateEl.id='cvGate';cvGateEl.style.cssText='position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4;display:none';cvGateEl.innerHTML='<div class="g" style="position:absolute;box-shadow:0 0 0 4000px rgba(0,0,0,.52);outline:1px solid rgba(255,255,255,.7);background:linear-gradient(to right,transparent 33.2%,rgba(255,255,255,.28) 33.3%,transparent 33.5%,transparent 66.5%,rgba(255,255,255,.28) 66.6%,transparent 66.8%),linear-gradient(to bottom,transparent 33.2%,rgba(255,255,255,.28) 33.3%,transparent 33.5%,transparent 66.5%,rgba(255,255,255,.28) 66.6%,transparent 66.8%)"><span style="position:absolute;left:6px;top:4px;font:11px system-ui;color:#fff;text-shadow:0 1px 2px #000"></span></div>';main.appendChild(cvGateEl);}
+ const on=CV.look&&!!CV.shot;cvGateEl.style.display=on?'block':'none';if(!on)return;
+ const r=main.getBoundingClientRect(),asp=cvAspect(),h=Math.min(r.height,r.width/asp)*CV.gate,w=h*asp,g=cvGateEl.firstChild;g.style.width=w+'px';g.style.height=h+'px';g.style.left=(r.width-w)/2+'px';g.style.top=(r.height-h)/2+'px';
+ g.firstChild.textContent=(CV.dir?'Director':'Camera')+'  '+(24/(2*Math.tan(cam.fov*Math.PI/360))).toFixed(0)+' mm'+(orb.roll?'  roll '+Math.round(orb.roll*57.29578)+'\u00b0':'');}
+function cvTick(){
+ if(CV.lockCam&&(!CV.shot||!playing))CV.shot=cvSnap();
+ else if(CV.lockView&&CV.shot&&!playing)cvApply(CV.shot);
+ else if(CV.look&&CV.shot&&!CV.lockCam&&!CV.lockView&&!playing){/* looking through an unlocked camera: the view stays on it */cvApply(CV.shot);}
+ cvDrawHelper();cvDrawGate();}
+/* Renders use the shot camera when one exists, unless a camera path is driving the view. */
+function cvRenderBegin(){if(!CV.shot||CV.look||!CV.render||(CAMP.on&&CAMP.keys.length))return null;const keep=cvSnap();cvApply(CV.shot);return keep;}
+function cvRenderEnd(keep){if(keep)cvApply(keep);}
 function campKey(){pushHistory('Key camera');const f=Math.round(frame);CAMP.keys=CAMP.keys.filter(x=>x.f!==f);CAMP.keys.push({f,t:orb.t.toArray(),r:orb.r,th:orb.th,ph:orb.ph,roll:orb.roll||0,fov:cam.isPerspectiveCamera?cam.fov:null});CAMP.keys.sort((a,b)=>a.f-b.f);
  for(let i=1;i<CAMP.keys.length;i++)CAMP.keys[i].th+=TAU*Math.round((CAMP.keys[i-1].th-CAMP.keys[i].th)/TAU);projectDirty=true;campLine();if(typeof dsDraw==='function')dsDraw();toast('Camera keyed at frame '+f);}
 function campDel(f){pushHistory('Delete camera key');CAMP.keys=CAMP.keys.filter(x=>x.f!==f);projectDirty=true;campLine();if(typeof dsDraw==='function')dsDraw();}
@@ -769,7 +810,7 @@ function setProjectStatus(s){projectStatusText=s;const n=$('#saveState');if(n)n.
 renderFileBar();
 function openProjectDB(){return new Promise((resolve,reject)=>{const q=indexedDB.open(PROJECT_DB,1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains(PROJECT_STORE))q.result.createObjectStore(PROJECT_STORE,{keyPath:'id'});};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});}
 async function putLocalProject(doc){const db=await openProjectDB();return new Promise((resolve,reject)=>{const tx=db.transaction(PROJECT_STORE,'readwrite');tx.objectStore(PROJECT_STORE).put({id:'autosave',name:doc.name,updatedAt:Date.now(),document:doc});tx.oncomplete=()=>{db.close();resolve();};tx.onerror=()=>{db.close();reject(tx.error);};});}
-function projectDocument(){return {format:'PJS1',application:'P&J Studio',version:1,name:projectName,updatedAt:new Date().toISOString(),frame,render:SO.cyc,character:characterDoc(),camera:{target:orb.t.toArray(),radius:orb.r,theta:orb.th,phi:orb.ph,roll:orb.roll||0},camKeys:CAMP.keys,camOn:CAMP.on,objects:objs.map(o=>({id:o.userData.id||(o.userData.id=(typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():'id-'+Math.random().toString(36).slice(2))),kind:o.userData.kind,name:o.name,color:'#'+o.material.color.getHexString(),position:o.position.toArray(),rotation:[o.rotation.x,o.rotation.y,o.rotation.z],scale:o.scale.toArray(),wireframe:!!o.material.wireframe,visible:o.visible,keys:o.userData.keys||[],mods:o.userData.mods||[],curvePoints:o.userData.curvePoints||null,curveClosed:!!o.userData.curveClosed,scriptGroupId:o.userData.scriptGroupId||null,scriptGroupName:o.userData.scriptGroupName||null,scriptMaterial:o.userData.scriptMaterial||null,look:o.userData.look||null,baseColor:o.userData.baseColor||null,roughness:Number.isFinite(o.material.roughness)?o.material.roughness:.55,metalness:Number.isFinite(o.material.metalness)?o.material.metalness:0,geometry:new THREE.BufferGeometry().copy(o.geometry).toJSON()}))};}
+function projectDocument(){return {format:'PJS1',application:'P&J Studio',version:1,name:projectName,updatedAt:new Date().toISOString(),frame,render:SO.cyc,character:characterDoc(),camera:{target:orb.t.toArray(),radius:orb.r,theta:orb.th,phi:orb.ph,roll:orb.roll||0,shot:CV.shot,rig:{lockCam:CV.lockCam,lockView:CV.lockView,render:CV.render}},camKeys:CAMP.keys,camOn:CAMP.on,objects:objs.map(o=>({id:o.userData.id||(o.userData.id=(typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():'id-'+Math.random().toString(36).slice(2))),kind:o.userData.kind,name:o.name,color:'#'+o.material.color.getHexString(),position:o.position.toArray(),rotation:[o.rotation.x,o.rotation.y,o.rotation.z],scale:o.scale.toArray(),wireframe:!!o.material.wireframe,visible:o.visible,keys:o.userData.keys||[],mods:o.userData.mods||[],curvePoints:o.userData.curvePoints||null,curveClosed:!!o.userData.curveClosed,scriptGroupId:o.userData.scriptGroupId||null,scriptGroupName:o.userData.scriptGroupName||null,scriptMaterial:o.userData.scriptMaterial||null,look:o.userData.look||null,baseColor:o.userData.baseColor||null,roughness:Number.isFinite(o.material.roughness)?o.material.roughness:.55,metalness:Number.isFinite(o.material.metalness)?o.material.metalness:0,geometry:new THREE.BufferGeometry().copy(o.geometry).toJSON()}))};}
 function scheduleProjectAutosave(){projectDirty=true;setProjectStatus('Unsaved changes');clearTimeout(projectSaveTimer);projectSaveTimer=setTimeout(async()=>{try{await putLocalProject(projectDocument());projectDirty=false;setProjectStatus('Saved on this device');}catch(e){setProjectStatus('Local save unavailable');}},900);}
 async function applyProjectDocument(doc){if(!doc||(doc.format!=='PJS1'&&doc.format!=='PJS2')||(!Array.isArray(doc.objects)&&!(Array.isArray(doc.scenes)&&doc.scenes.length)))throw new Error('This is not a valid P&J Studio project');if(!Array.isArray(doc.objects)&&Array.isArray(doc.scenes)){const act=(doc.scenes.find(s=>s.id===doc.activeSceneId)||doc.scenes[0]);doc.objects=act&&act.objects||[];}history.undo.forEach(disposeState);history.redo.forEach(disposeState);history.undo=[];history.redo=[];history.ready=false;objs.slice().forEach(o=>{scene.remove(o);o.geometry?.dispose();});objs.length=0;sel=null;const loader=new THREE.BufferGeometryLoader();doc.objects.forEach(o=>{let geo=null;try{geo=o.geometry&&o.geometry.data?loader.parse(o.geometry):null;}catch(e){console.warn('Geometry could not be read; using the primitive',e);}const m=add(o.kind,{geo,name:o.name,color:o.color,p:o.position||[0,.6,0],r:o.rotation||[0,0,0],s:o.scale||[1,1,1],wire:o.wireframe,vis:o.visible,keys:o.keys||[],mods:o.mods,curvePoints:o.curvePoints,curveClosed:o.curveClosed,quiet:true});if(o.id)m.userData.id=o.id;else if(!m.userData.id)m.userData.id=(typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():'id-'+Math.random().toString(36).slice(2));m.userData.scriptGroupId=o.scriptGroupId||null;m.userData.scriptGroupName=o.scriptGroupName||null;m.userData.scriptMaterial=o.scriptMaterial||null;if(o.look&&pbrDefs[o.look]){const D=pbrDefs[o.look];m.userData.baseColor=(D.c||D.e==='self'||D.sh)?(o.baseColor||o.color):o.color;m.userData.look=o.look;lookSync(m);}if(Number.isFinite(o.roughness))m.material.roughness=o.roughness;if(Number.isFinite(o.metalness))m.material.metalness=o.metalness;});if(!objs.length)add('Sphere',{name:'Sphere',color:'#'+DEFCOL,p:[0,.6,0],quiet:true});projectName=doc.name||'Untitled';if(doc.render)SO.cyc=Object.assign({},CYC_DEF,doc.render);applyCharacter(doc.character||null);frame=Number.isFinite(doc.frame)?doc.frame:0;if(doc.camera){orb.t.fromArray(doc.camera.target||[0,1,0]);orb.r=doc.camera.radius||9;orb.th=doc.camera.theta||.7;orb.ph=doc.camera.phi||1.1;updCam();}CAMP.keys=Array.isArray(doc.camKeys)?doc.camKeys:[];CAMP.on=doc.camOn!==false;campLine();setFrame(frame);select(objs[0]||null);history.ready=true;projectDirty=false;setProjectStatus('Project opened');}
 async function saveProject(asNew=false){const doc=projectDocument(),name=(projectName||'Untitled').replace(/[^a-z0-9-_ ]/gi,'').trim()||'Untitled',blob=new Blob([JSON.stringify(doc)],{type:'application/vnd.pjstudio+json'});try{if((!activeProjectHandle||asNew)&&window.showSaveFilePicker){activeProjectHandle=await showSaveFilePicker({suggestedName:name+'.pjstudio',types:[{description:'P&J Studio project',accept:{'application/vnd.pjstudio+json':['.pjstudio']}}]});}if(activeProjectHandle){const w=await activeProjectHandle.createWritable();await w.write(blob);await w.close();}else await outFile(name+'.pjstudio',blob);await putLocalProject(doc);projectDirty=false;setProjectStatus('Saved');toast('Project saved');}catch(e){if(e.name!=='AbortError')toast('Save failed: '+e.message);}}
@@ -1385,7 +1426,7 @@ function snapView(a){const P_=Math.PI,sh=(x,y)=>((y-x+P_)%(2*P_)+2*P_)%(2*P_)-P_
 function viewBtns(){return ['Front','Right','Top'].map(l=>[...nv.children].find(b=>b.dataset.vb===l));}
 function resetViewBtns(){viewBtns().forEach((b,i)=>b&&(b.textContent=['Front','Right','Top'][i]));}
 function frameSel(){const b=new THREE.Box3(),L=sel&&objs.includes(sel)?[sel]:objs.filter(x=>x.visible).concat(rig?[rig.root]:[]);L.forEach(x=>b.expandByObject(x));if(b.isEmpty()){homeView();return;}const sp=b.getBoundingSphere(new THREE.Sphere());vt={t:sp.center,r:clamp(sp.radius/Math.sin(THREE.MathUtils.degToRad(cam.fov/2))*1.25,RMIN(),RMAX()),th:orb.th,ph:orb.ph};}
-function viewTick(){inertTick();if(!vt)return;const sh=(a,b)=>((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;let d=0;
+function viewTick(){cvTick();inertTick();if(!vt)return;const sh=(a,b)=>((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;let d=0;
  if(vt.th!==undefined){const x=sh(orb.th,vt.th);orb.th+=x*.2;d+=Math.abs(x);}
  if(vt.ph!==undefined){const x=vt.ph-orb.ph;orb.ph+=x*.2;d+=Math.abs(x);}
  if(vt.roll!==undefined){const x=vt.roll-orb.roll;orb.roll+=x*.2;d+=Math.abs(x);}
@@ -1718,6 +1759,14 @@ function openWorkspacePanel(name){if(name==='Retopo'&&window.PJRetopo){deck.hidd
   const nr=el('div','pws-actions');nr.append(action('Home view',homeView),action('Frame selection',frameSel),action('More optics…',()=>vb('#pj-optics-toggle')));deckBody.append(nr);
   const lensIn=document.getElementById('pj-lens');
   deckBody.append(field('Roll (degrees)','range',Math.round((orb.roll||0)*57.29578),-180,180,1,v=>{orb.roll=v/57.29578;updCam();},0),action('Level horizon',()=>{vt={roll:0};}));
+  {note('Shot camera: a camera you place once and render from. Look through it to frame the shot, or lock it to the view while you move.');
+   const tg=[],mk=(label,get,fn)=>{const b=action(label,()=>{fn();tg.forEach(f=>f());});const f=()=>b.classList.toggle('pri',!!get());f();tg.push(f);return b;};
+   const r1=el('div','pws-actions');r1.append(mk('Look through camera',()=>CV.look,()=>cvLook()),mk('Director',()=>CV.dir,()=>cvDirector()));
+   const r2=el('div','pws-actions');r2.append(action('Camera to view',cvToView),action('View to camera',cvToCamera),action('Delete camera',()=>{cvDelete();tg.forEach(f=>f());}));
+   const r3=el('div','pws-actions');r3.append(mk('Lock camera to view',()=>CV.lockCam,()=>{CV.lockCam=!CV.lockCam;if(CV.lockCam&&!CV.shot)CV.shot=cvSnap();}),mk('Lock view to camera',()=>CV.lockView,()=>{CV.lockView=!CV.lockView;if(CV.lockView&&!CV.shot){CV.shot=cvSnap();}}));
+   const r4=el('div','pws-actions');r4.append(mk('Render from camera',()=>CV.render,()=>CV.render=!CV.render),mk('Show camera',()=>CV.show,()=>CV.show=!CV.show));
+   deckBody.append(r1,r2,r3,r4);
+   note('Lock camera to view: the camera follows whatever you do to the view. Lock view to camera: the view is pinned to the camera, so you cannot drift off it. Both on: you move the camera by navigating. Director adds the frame mask, and turns drag into look, two-finger drag into truck, pinch into dolly and twist into roll. Camera paths key whatever the view shows, so look through the camera before keying.');}
   deckBody.append(field('Focal length (mm)','range',lensIn?+lensIn.value:50,14,200,1,v=>{const l=document.getElementById('pj-lens');if(l){l.value=v;l.dispatchEvent(new Event('input',{bubbles:true}));l.dispatchEvent(new Event('change',{bubbles:true}));}else{cam.fov=THREE.MathUtils.radToDeg(2*Math.atan(24/(2*v)));cam.updateProjectionMatrix();}},50));
  } else if(name==='Render'){
   note('Render settings and still-image output. Quality presets and scene output controls are available in the render panel.');
@@ -1761,7 +1810,7 @@ graph.hidden=true;stage.append(bench,graph,deck);{const o=$('#classicOpts')||$('
   if(s.render)SO.cyc=Object.assign({},CYC_DEF,s.render);
   applyCharacter(s.character||null);
   frame=Number.isFinite(s.frame)?s.frame:0;
-  if(s.camera){orb.t.fromArray(s.camera.target||[0,1,0]);orb.r=s.camera.radius||9;orb.th=s.camera.theta||.7;orb.ph=s.camera.phi||1.1;orb.roll=s.camera.roll||0;updCam();}
+  if(s.camera){orb.t.fromArray(s.camera.target||[0,1,0]);orb.r=s.camera.radius||9;orb.th=s.camera.theta||.7;orb.ph=s.camera.phi||1.1;orb.roll=s.camera.roll||0;updCam();CV.shot=s.camera.shot||null;if(s.camera.rig){CV.lockCam=!!s.camera.rig.lockCam;CV.lockView=!!s.camera.rig.lockView;CV.render=s.camera.rig.render!==false;}CV.look=false;CV.dir=false;}
   setFrame(frame);select(objs[0]||null);history.ready=true;drawScene();
   if(typeof outline==='function')outline();
  }
@@ -2400,6 +2449,7 @@ async function renderHQ(o){o=o&&typeof o==='object'?o:{};if(RP.busy)return null;
  if(kind==='linear'){try{sumF=new Float32Array(W*H*4);fbuf=new Float32Array(W*H*4);}catch(e){toast('Not enough memory for an HDR render here.');return null;}}
  else if(n>1){try{sum=new Uint16Array(W*H*4);px=new Uint8Array(W*H*4);}catch(e){n=1;sum=px=null;toast('Not enough memory for a multi-frame render here. Rendering one frame.');}}
  const ss=(kind==='depth'||kind==='normal'||kind==='linear')?1:n>1?1:Math.max(1,Math.min(P_.ss,Math.sqrt(1.68e7/(W*H)),cap/Math.max(W,H))),RW=Math.round(W*ss),RH=Math.round(H*ss);
+ const cvSwap=cvRenderBegin();
  const sv={pr:renderer.getPixelRatio(),tm:renderer.toneMapping,enc:renderer.outputEncoding,ex:renderer.toneMappingExposure,st:renderer.shadowMap.type,fov:cam.fov,sm:lk.shadow.mapSize.clone(),rad:lk.shadow.radius,bias:lk.shadow.bias,nb:lk.shadow.normalBias,lp:lk.position.clone(),cp:cam.position.clone(),cq:cam.quaternion.clone()};
  const vis=[grid,box,gz,rig&&rig.guide,em&&em.pts],was=vis.map(o=>o&&o.visible),mkr=[],swaps=[];let out=null,src=null,done=1;
  RP.busy=true;RP.stop=null;if(n>1&&!o.quiet)rpShow();
@@ -2410,7 +2460,7 @@ async function renderHQ(o){o=o&&typeof o==='object'?o:{};if(RP.busy)return null;
   matsDirty();
   if(kind!=='beauty'||o.hide){const dr=kind==='depth'?(o.range||sceneDepthRange()):[0,1];undoPass=passSetup(kind,dr[0],dr[1],o);if(kind==='depth')res={range:dr};}
   const draw=()=>{if(kind==='linear'){renderer.setRenderTarget(rt);renderer.clear();shade(mainView.mode,()=>renderer.render(scene,cam));renderer.setRenderTarget(null);}else if(kind==='depth'||kind==='normal'){renderer.setRenderTarget(rt);renderer.clear();renderer.render(scene,cam);renderer.setRenderTarget(null);}else if(kind==='matte')renderer.render(scene,cam);else shade(mainView.mode,()=>renderer.render(scene,cam));};
-  const asp=W/H;cam.aspect=asp;if(asp<va)cam.fov=2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(sv.fov/2))*va/asp));cam.updateProjectionMatrix();
+  const asp=W/H;cam.aspect=asp;if(cvGate())cam.fov=2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(sv.fov/2))*cvGateScale(asp,va)));else if(asp<va)cam.fov=2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(sv.fov/2))*va/asp));cam.updateProjectionMatrix();
   renderer.setPixelRatio(1);renderer.setSize(RW,RH,false);
   if(kind==='linear'){if(!renderer.capabilities.isWebGL2||!renderer.extensions.get('EXT_color_buffer_float')){toast('This device cannot render HDR (no float render targets).');return null;}rt=new THREE.WebGLRenderTarget(RW,RH,{format:THREE.RGBAFormat,type:THREE.FloatType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:true});}
   if(kind==='depth'||kind==='normal'){rt=new THREE.WebGLRenderTarget(W,H,{format:THREE.RGBAFormat,type:THREE.UnsignedByteType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:true});draw();
@@ -2450,7 +2500,7 @@ async function renderHQ(o){o=o&&typeof o==='object'?o:{};if(RP.busy)return null;
    ox.putImageData(im,0,0);if(kind==='beauty')filmFinish(out);}}
  }finally{if(SO.mb>0&&n>1){applyFrame(frame0);applyRig(frame0);applyCam(frame0);}if(rt)rt.dispose();if(undoPass)undoPass();RP.busy=false;if(!o.quiet)rpHide();cam.clearViewOffset();swaps.forEach(([c,g])=>{c.geometry.dispose();c.geometry=g;});vis.forEach((o,i)=>o&&(o.visible=was[i]));mkr.forEach(o=>o.visible=true);
   renderer.toneMapping=sv.tm;renderer.outputEncoding=sv.enc;renderer.toneMappingExposure=sv.ex;renderer.shadowMap.type=sv.st;lk.shadow.mapSize.copy(sv.sm);if(lk.shadow.map){lk.shadow.map.dispose();lk.shadow.map=null;}lk.shadow.radius=sv.rad;lk.shadow.bias=sv.bias;lk.shadow.normalBias=sv.nb;
-  lk.position.copy(sv.lp);cam.position.copy(sv.cp);cam.quaternion.copy(sv.cq);cam.fov=sv.fov;cam.updateMatrixWorld(true);renderer.setPixelRatio(sv.pr);rs();matsDirty();}
+  lk.position.copy(sv.lp);cam.position.copy(sv.cp);cam.quaternion.copy(sv.cq);cam.fov=sv.fov;cam.updateMatrixWorld(true);renderer.setPixelRatio(sv.pr);rs();matsDirty();cvRenderEnd(cvSwap);}
  if(!out&&!res)return null;
  if(o.ret)return{canvas:out,W,H,depth:res&&res.data?res:null,hdr:res&&res.f32?res:null};
  out.toBlob(b=>b?renderToBoard(b,out,W,H,n>1?done:0,ss):toast('Render failed: image too large for this device'),'image/png');}
@@ -2470,7 +2520,7 @@ function showShot(b,W,H,ss){const url=URL.createObjectURL(b),d=document.createEl
  const dl=document.createElement('a');dl.className='pill pri';dl.href=url;dl.download=((projectName||'Render')+'-'+W+'x'+H+'.png').replace(/[^\w.-]+/g,'_');dl.textContent='Download PNG';dl.style.cssText='display:inline-flex;align-items:center;text-decoration:none';r.append(dl);
  try{const f=new File([b],'render.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){const s=document.createElement('button');s.className='pill';s.textContent='Share';s.onclick=()=>navigator.share({files:[f]}).catch(()=>{});r.append(s);}}catch(e){}
  const cl=document.createElement('button');cl.className='pill';cl.textContent='Close';cl.onclick=()=>{d.remove();URL.revokeObjectURL(url);};r.append(cl);d.append(img,info,r);main.append(d);}
-window.__pjExportBridge={SO:()=>SO,setFrame:f=>setFrame(f),getFrame:()=>frame,stopPlay:()=>{playing=false;const b=$('#play');if(b)b.textContent='Play';},render:o=>renderHQ(Object.assign({quiet:true,ret:true},o)),RP,rpShow,rpSet,rpHide,toast:m=>toast(m),name:()=>projectName||'PJ-Studio',busy:()=>RP.busy,toBoard:(b,c,W,H)=>renderToBoard(b,c,W,H,0,1),depthRange:()=>sceneDepthRange(),CAMP,campKey,campDel,orb,doc:()=>projectDocument()};
+window.__pjExportBridge={SO:()=>SO,setFrame:f=>setFrame(f),getFrame:()=>frame,stopPlay:()=>{playing=false;const b=$('#play');if(b)b.textContent='Play';},render:o=>renderHQ(Object.assign({quiet:true,ret:true},o)),RP,rpShow,rpSet,rpHide,toast:m=>toast(m),name:()=>projectName||'PJ-Studio',busy:()=>RP.busy,toBoard:(b,c,W,H)=>renderToBoard(b,c,W,H,0,1),depthRange:()=>sceneDepthRange(),CAMP,campKey,campDel,orb,doc:()=>projectDocument(),CV,cvLook,cvDirector,cvToView,cvToCamera,cvLookAround,cvTick};
 applySO();
 /* PJ Studio Core Recovery: visible, lit startup with soft shadows and filmic exposure. */
 try{if(!localStorage.getItem('pj-look-v2')){SO.cmv=1;SO.look='Filmic';SO.expo=1;localStorage.setItem('pj-look-v2','1');}}catch(e){}
