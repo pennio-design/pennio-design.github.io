@@ -1011,10 +1011,9 @@
 
       /* ---- Head: a stylized sculpt on the same landmarks (k = heads down
          from the crown, 1 at the chin). The skull and jaw are one form; the
-         features are then set into its surface, so they sit on the face
-         instead of floating in front of it: brow ridge, eyes in their
-         sockets with a heavy upper lid, cheekbones, nose with its wings,
-         two lips, chin. */
+         blockout stops at primary and secondary forms: the skull, the jaw,
+         the nose and the ears. Eyes, lids, brows, lips and other tertiary
+         detail are left for sculpting on top. */
       const hs = L.headScale || 1, J = L.jaw || 1;
       const HP = (x, k, z) => { const c = P(0, .55, 0); return [c[0] + x * hs * h, c[1] + (.55 - k) * hs * h, c[2] + z * hs * h]; };
       const hr = r => [r[0] * hs * h, r[1] * hs * h, r[2] * hs * h];
@@ -1036,28 +1035,17 @@
       const on = (x, k, out) => HP(x, k, fz(x, k) + out);   /* out: + in front of the surface, - into it */
       const ex = F ? .158 : .152, ey = .505, ew = F ? .105 : .092, eh = F ? .068 : .052;
       both((s, n, m) => {
-        fb("Eye " + n, "eyes", m(on(ex, ey, -.02)), [ew, eh, .04], (F ? .1 : .04) * s, .4 * s);
-        fb("Upper lid " + n, "head", m(on(ex, ey - eh * .62, -.016)), [ew * 1.06, eh * .5, .036], (F ? .12 : .05) * s, .4 * s);
-        if (F) fb("Lid wing " + n, "hair", m(on(ex + ew * 1.05, ey - eh * .55, -.008)), [.04, .011, .015], .45 * s, .7 * s);
-        fb("Brow " + n, F ? "hair" : "head", m(on(.165, .385, -.006)), F ? [.1, .016, .022] : [.118, .028, .03], (F ? .2 : .07) * s, .35 * s);
-        fb("Cheekbone " + n, "head", m(on(.2, .62, -.062)), [.1, .05, .07], .15 * s, .5 * s);
         if (!F) hb("Jaw " + n, "head", m(HP(.235 * J, .84, .07)), [.08, .12, .19], [.2, .25 * s, .12 * s]);
-        fb("Nostril " + n, "head", m(on(F ? .05 : .065, .68, -.012)), F ? [.034, .03, .032] : [.045, .038, .04], 0, .3 * s);
         blob("Ear " + n, "head", m(HP(.325, .58, -.06)), hr([.05, .13, .085]), [.15, 0, -.1 * s]);
       });
       const nt = fz(0, .67);
       form("Nose", "head", on(0, .5, -.045), HP(0, .675, nt + (F ? .055 : .065)), HR(F ? [[0, .028, .03], [.6, .04, .04], [1, .055, .045]] : [[0, .035, .035], [.6, .05, .048], [1, .07, .055]]), [0, 0, 1], { caps: [.5, .9] });
-      const lw = L.lips === "full" ? 1.2 : 1;
-      fb("Upper lip", "head", on(0, .77, -.022), [.105 * lw, .034 * lw, .045]);
-      fb("Lower lip", "head", on(0, .814, -.024), [.092 * lw, .04 * lw, .045]);
-      fb("Chin", "head", on(0, .915, -.055), F ? [.085, .06, .065] : [.115 * J, .07, .075]);
-      if (L.mole) fb("Beauty mark", "hair", on(-.19, .64, -.002), [.013, .013, .01]);
 
       /* ---- Hair, blocked as masses (the groom comes later). The skull is
          treated as an ellipsoid; a hair shell is that ellipsoid a little
          larger, raised and pushed back, so it rises off the forehead and
          comes down to the nape. */
-      lowpoly(16, 1);   /* smoother shells, so the hairline is an even curve */
+      lowpoly(28, 1);   /* smoother shells, so the hairline is an even curve */
       const SK = { c: HP(0, .5, -.02), r: [.345 * hs * h, .5 * hs * h, .45 * hs * h] };
       const shell = (n, g, sc, up, back, tilt, dx) => blob(n, g, add(SK.c, [(dx || 0) * hs * h, up * hs * h, -back * hs * h]), [SK.r[0] * sc[0], SK.r[1] * sc[1], SK.r[2] * sc[2]], [tilt, 0, 0]);
       const onSkull = (x, th, lift) => {   /* x in heads across; th: 0 = top, + toward the face, - toward the back (radians) */
@@ -1095,8 +1083,6 @@
           seg("Jaw strap " + n, "hair", a2, a3, .03 * hs * h, .035 * hs * h, [s, -.5, .5], 1.12);
           seg("Chin strap " + n, "hair", a3, a4, .03 * hs * h, .04 * hs * h, [0, -.7, .7], 1.12);
         });
-        fb("Moustache", "hair", on(0, .735, -.006), [.11, .02, .025]);
-        fb("Goatee", "hair", on(0, .87, -.01), [.05, .03, .02]);
       }
 
       lowpoly(L.sides || 10, 1);
@@ -1114,13 +1100,13 @@
   }
 
   function castTunde() {
-    /* Tunde: tall and lean, about 7.3 heads. Square jaw, full lips, short
-       crop with a squared hairline, chin strap and moustache. A clay
+    /* Tunde: tall and lean, about 7.3 heads. Square jaw, short
+       crop with a squared hairline and a chin strap. A clay
        blockout for turnarounds: change LOOK and Run again. headScale makes
        the head bigger or smaller, jaw widens it, sides sets the facets. */
     const LOOK = {
       name: "Tunde", body: "male", height: 1.85, heads: 7.3, arm: 10,
-      headScale: 1.08, jaw: 1.12, lips: "full",
+      headScale: 1.08, jaw: 1.12,
       hair: "short", beard: "strap", sides: 10,
       clay: "#a9a9a9", hairClay: "#8a8a8a"
     };
@@ -1129,7 +1115,7 @@
   }
 
   function castBola() {
-    /* Bola: about 7 heads, slim. Big almond eyes with a lifted outer lid,
+    /* Bola: about 7 heads, slim, with
        cornrows from the hairline over the crown into a bun at the nape.
        ROWS in LOOK sets the number of cornrows; bun "back" or "side". */
     const LOOK = {
@@ -1143,11 +1129,10 @@
 
   function castAda() {
     /* Ada: about 7.2 heads. Long straight hair with a centre part, falling
-       to the waist behind and past the shoulders in front; arched brows,
-       a beauty mark under the left eye. hairLength is in heads from the crown. */
+       to the waist behind and past the shoulders in front. hairLength is in heads from the crown. */
     const LOOK = {
       name: "Ada", body: "female", height: 1.7, heads: 7.2, arm: 9,
-      headScale: 1.08, hair: "long", hairLength: 3.2, mole: true, sides: 10,
+      headScale: 1.08, hair: "long", hairLength: 3.2, sides: 10,
       clay: "#a9a9a9", hairClay: "#8e8e8e"
     };
     cast(LOOK, 0);
@@ -1159,9 +1144,9 @@
        same LOOK as its own preset. */
     const SPACING = 1.1;
     const LOOKS = [
-      { name: "Tunde", body: "male", height: 1.85, heads: 7.3, arm: 10, headScale: 1.08, jaw: 1.12, lips: "full", hair: "short", beard: "strap", sides: 10, clay: "#a9a9a9", hairClay: "#8a8a8a" },
+      { name: "Tunde", body: "male", height: 1.85, heads: 7.3, arm: 10, headScale: 1.08, jaw: 1.12, hair: "short", beard: "strap", sides: 10, clay: "#a9a9a9", hairClay: "#8a8a8a" },
       { name: "Bola", body: "female", height: 1.66, heads: 7, arm: 9, headScale: 1.1, hair: "cornrows", rows: 7, bun: "back", sides: 10, clay: "#a9a9a9", hairClay: "#8e8e8e" },
-      { name: "Ada", body: "female", height: 1.7, heads: 7.2, arm: 9, headScale: 1.08, hair: "long", hairLength: 3.2, mole: true, sides: 10, clay: "#a9a9a9", hairClay: "#8e8e8e" }
+      { name: "Ada", body: "female", height: 1.7, heads: 7.2, arm: 9, headScale: 1.08, hair: "long", hairLength: 3.2, sides: 10, clay: "#a9a9a9", hairClay: "#8e8e8e" }
     ];
     LOOKS.forEach((L, i) => cast(L, (i - (LOOKS.length - 1) / 2) * SPACING));
     console.log("Cast: " + LOOKS.map(L => L.name).join(", ") + ", " + SPACING + " m apart.");
@@ -1186,9 +1171,9 @@
 
   window.PJ_SCRIPT_PRESETS = Object.freeze([
     P("blockout", "Character: primary forms blockout", "The big masses blocked first: tapered forms with clean joint breaks, five fingers and five toes. Male or female.", mannequin),
-    PC("cast-tunde", "Cast: Tunde", "Clay blockout, 7.3 heads: square jaw, full lips, short crop, chin strap. Faceted, mannequin joints.", castTunde),
-    PC("cast-bola", "Cast: Bola", "Clay blockout, 7 heads: almond eyes, cornrows into a bun at the nape.", castBola),
-    PC("cast-ada", "Cast: Ada", "Clay blockout, 7.2 heads: long straight hair with a centre part, beauty mark.", castAda),
+    PC("cast-tunde", "Cast: Tunde", "Clay blockout, 7.3 heads: square jaw, short crop, chin strap. Faceted, mannequin joints.", castTunde),
+    PC("cast-bola", "Cast: Bola", "Clay blockout, 7 heads: cornrows into a bun at the nape.", castBola),
+    PC("cast-ada", "Cast: Ada", "Clay blockout, 7.2 heads: long straight hair with a centre part.", castAda),
     PC("cast-lineup", "Cast: Tunde, Bola and Ada", "The three clay blockouts side by side for turnarounds.", castLineup),
     PT("toon-stocky", "Stylized: stocky guy, tee and shorts", "Low-poly toon blockout, about 4.4 heads: bald, full beard, glasses, boxy tee, shorts, high-top sneakers.", toonStocky),
     PT("toon-agbada", "Stylized: agbada and fila", "Low-poly blockout of a tall man in agbada and fila, short beard, trousers, loafers.", toonAgbada),
