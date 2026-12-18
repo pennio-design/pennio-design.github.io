@@ -563,7 +563,7 @@ function add(kind,o){o=o||{};pushHistory('Add '+kind);
   if(o.r)m.rotation.set(...o.r);if(o.s)m.scale.set(...o.s);
   m.material.wireframe=!!o.wire;m.visible=o.vis!==false;m.castShadow=m.receiveShadow=true;
   scene.add(m);objs.push(m);if(!o.quiet)select(m);return m;}
-function select(m){sel=m;if(m){box.visible=true;box.setFromObject(m);}else box.visible=false;
+function select(m){sel=m;if(window.PJSelect)window.PJSelect.sync(m);if(m){box.visible=true;box.setFromObject(m);}else box.visible=false;
   drawScene();drawProps();drawTicks();}
 function duplicateObject(o){if(!o||!objs.includes(o))return null;const m=add(o.userData.kind,{geo:o.geometry.clone(),name:o.name+' copy',p:[o.position.x+.6,o.position.y,o.position.z+.6],r:[o.rotation.x,o.rotation.y,o.rotation.z],s:o.scale.toArray(),keys:JSON.parse(JSON.stringify(o.userData.keys||[])),mods:JSON.parse(JSON.stringify(o.userData.mods||[])),curvePoints:o.userData.curvePoints&&o.userData.curvePoints.map(v=>v.slice()),curveClosed:o.userData.curveClosed,wire:o.material.wireframe});if(m.material&&m.material.dispose)m.material.dispose();m.material=o.material.clone();if(window.__pjClonePaint)window.__pjClonePaint(o,m);m.userData.collection=o.userData.collection;m.userData.modShade=o.userData.modShade;if(o.userData.ng)m.userData.ng=JSON.parse(JSON.stringify(o.userData.ng));if(o.userData.materialGraph)m.userData.materialGraph=JSON.parse(JSON.stringify(o.userData.materialGraph));m.castShadow=o.castShadow;m.receiveShadow=o.receiveShadow;select(m);return m;}
 function remove(m){if(!m||!objs.includes(m))return;pushHistory('Delete '+m.name);scene.remove(m);objs.splice(objs.indexOf(m),1);if(sel===m)select(null);else drawScene();}
@@ -631,7 +631,7 @@ function toggleOrtho(b){const f0=cam.fov;ortho=!ortho;const f1=ortho?4:50;orb.r*
 addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return;const k=e.key;if(k==='Home')homeView();else if(k==='f'||k==='.'||k==='Decimal')frameSel();else if(k==='1')snapView('z');else if(k==='3')snapView('x');else if(k==='7')snapView('y');else if(k==='5')toggleOrtho(document.querySelector('[data-vportho]')||[...document.querySelectorAll('#nav .nv')].find(b=>b.textContent.trim()==='Ortho'));});
 const ray=new THREE.Raycaster();
 function pick(e){if(modePick(e))return;const r=cv.getBoundingClientRect();ray.setFromCamera({x:((e.clientX-r.left)/r.width)*2-1,y:-((e.clientY-r.top)/r.height)*2+1},cam);
-  const h=ray.intersectObjects(objs.filter(o=>o.visible))[0];select(h?h.object:null);}
+  const h=ray.intersectObjects(objs.filter(o=>o.visible))[0],o=h?h.object:null;if(window.PJSelect&&window.PJSelect.onPick(o,e))return;select(o);}
 
 /* tools + add menu */
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.setAttribute('aria-pressed',x===b));
@@ -3284,7 +3284,7 @@ window.__pjCore=Object.freeze({
  get mode(){return mode;},get tool(){return tool;},get brush(){return brush;},get orb(){return orb;},get frame(){return frame;},
  get sculpting(){return sculpting;},set sculpting(v){sculpting=!!v;},get gb(){return gb;},set gb(v){gb=v;},get hook(){return hook;},set hook(v){hook=v;},
  get rig(){return rig;},get views(){return views;},get mainView(){return mainView;},J,cv,ray,nd:e=>nd(e),SCULPT_KINDS,PAINT_KINDS,
- select:m=>select(m),add:(k,o)=>add(k,o),pushHistory:l=>pushHistory(l),toast:t=>toast(t),drawScene:()=>drawScene(),
+ select:m=>select(m),add:(k,o)=>add(k,o),duplicate:o=>duplicateObject(o),pushHistory:l=>pushHistory(l),toast:t=>toast(t),drawScene:()=>drawScene(),
  prep:m=>prep(m),aff:(p,r,s)=>aff(p,r,s),ctr:wp=>ctr(wp),rad:()=>rad(),renorm:(m,s)=>renorm(m,s),surfaceHit:e=>surfaceHit(e),
  mirrorDelta:(v,s)=>mirrorDelta(v,s),tangentPlane:h=>tangentPlane(h),drawBrush:()=>drawBrush(),setMode:m=>setMode(m),updCam:()=>updCam(),
  wrap(name,f){switch(name){
@@ -5354,6 +5354,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script src="./pj-cast-scans.js"></script>
 <script src="./pj-wiring.js"></script>
 <script src="./pj-matcap-gallery.js"></script>
+<script src="./pj-select.js"></script>
 <script src="./pj-hscroll.js"></script>
 <script src="./pj-icons.js"></script>
 </body>

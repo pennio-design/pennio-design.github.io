@@ -99,7 +99,9 @@
     ['#e8', { vert: 'vert', vertex: 'vert', edge: 'edge', face: 'face', tap: 'tap', box: 'box', lasso: 'lasso', brush: 'brush', new: 'new', add: 'add', sub: 'sub', grow: 'grow', shrink: 'shrink', linked: 'linked', loop: 'loop', all: 'all', none: 'none', invert: 'invert', extrude: 'extrude', inset: 'inset', poke: 'poke', duplicate: 'duplicate', delete: 'delete', 'loop cut': 'loopcut', bevel: 'bevel', merge: 'merge', weld: 'weld', flip: 'flip', smooth: 'smooth', flatten: 'flatten', sphere: 'sphere', soft: 'soft', undo: 'undo', modifiers: 'modifiers' }],
     ['#bopts', { mirror: 'mirror', invert: 'invert', dyntopo: 'dyntopo' }],
     /* Undo and Redo are always a picture, never the word (the word stays as the accessible name) */
-    ['#brush, #ebar, #bset, #pjRetopoBar, #e8, #dock', { undo: 'undo', redo: 'redo' }]
+    ['#brush, #ebar, #bset, #pjRetopoBar, #e8, #dock', { undo: 'undo', redo: 'redo' }],
+    /* every remaining worded undo is an icon too, like redo (December 2026) */
+    ['#productionDeck, #pjSelActions', { 'undo stroke': 'undo', undo: 'undo', redo: 'redo' }]
   ];
   /* glyph-only buttons: the glyph is hidden once the icon is in */
   const GLYPH = /^[●○◌]$/;
