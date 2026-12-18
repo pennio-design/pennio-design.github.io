@@ -3221,7 +3221,7 @@ window.__pjCore=Object.freeze({
  get sel(){return sel;},get objs(){return objs;},get scene(){return scene;},get cam(){return cam;},get renderer(){return renderer;},
  get mode(){return mode;},get tool(){return tool;},get brush(){return brush;},get orb(){return orb;},get frame(){return frame;},
  get sculpting(){return sculpting;},set sculpting(v){sculpting=!!v;},get gb(){return gb;},set gb(v){gb=v;},get hook(){return hook;},set hook(v){hook=v;},
- get rig(){return rig;},J,cv,ray,nd:e=>nd(e),SCULPT_KINDS,PAINT_KINDS,
+ get rig(){return rig;},get views(){return views;},get mainView(){return mainView;},J,cv,ray,nd:e=>nd(e),SCULPT_KINDS,PAINT_KINDS,
  select:m=>select(m),add:(k,o)=>add(k,o),pushHistory:l=>pushHistory(l),toast:t=>toast(t),drawScene:()=>drawScene(),
  prep:m=>prep(m),aff:(p,r,s)=>aff(p,r,s),ctr:wp=>ctr(wp),rad:()=>rad(),renorm:(m,s)=>renorm(m,s),surfaceHit:e=>surfaceHit(e),
  mirrorDelta:(v,s)=>mirrorDelta(v,s),tangentPlane:h=>tangentPlane(h),drawBrush:()=>drawBrush(),setMode:m=>setMode(m),updCam:()=>updCam(),
@@ -5242,5 +5242,6 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 })();
 </script>
 <script src="./pj-sculpt-plus.js"></script>
+<script src="./pj-viewport-ao.js"></script>
 </body>
 </html>
