@@ -2315,6 +2315,10 @@ function drawWorld(){const p=$('#world');p.innerHTML='';
  H('Color management');row(B('Standard',SO.look==='Standard',()=>SO.look='Standard'),B('Filmic',SO.look==='Filmic',()=>SO.look='Filmic'),B('Apply to viewport',SO.cmv,()=>SO.cmv=SO.cmv?0:1));S('Exposure',.3,2.5,.05,()=>SO.expo,v=>SO.expo=v,1);
  H('Viewport quality');row(B('Balanced 2\u00d7',!SO.sharp,()=>SO.sharp=0),B('Sharp up to 3\u00d7',SO.sharp,()=>SO.sharp=1));
  H('Animation');row(...[12,24,30,60].map(f=>B(f+' fps',SO.fps===f,()=>SO.fps=f)));
+ {const f=document.createElement('div');f.className='fld';f.innerHTML='<span>Frames</span>';const mk=(v,k)=>{const i=document.createElement('input');i.type='number';i.min=0;i.max=120;i.step=1;i.value=v;i.style.width='64px';i.setAttribute('aria-label',k+' frame');i.onchange=()=>{SO[k]=Math.max(0,Math.min(120,Math.round(+i.value||0)));drawWorld();};return i;};
+  const a=document.createElement('span');a.textContent=' to ';f.append(mk(SO.fa==null?0:SO.fa,'fa'),a,mk(SO.fb==null?120:SO.fb,'fb'));p.append(f);
+  const info=document.createElement('div');info.className='empty';const fa=SO.fa==null?0:SO.fa,fb=SO.fb==null?120:SO.fb,nf=Math.max(0,fb-fa)+1;info.textContent=nf+' frames, '+(nf/(SO.fps||24)).toFixed(1)+' s at '+(SO.fps||24)+' fps. Each frame is rendered with the quality chosen below (Draft is the quick one; Standard and Ultra average many passes per frame and are slow).';p.append(info);
+  row((()=>{const b=document.createElement('button');b.className='pill pri';b.textContent='Export MP4';b.onclick=()=>window.PJExport&&window.PJExport.run('mp4');return b;})(),(()=>{const b=document.createElement('button');b.className='pill';b.textContent='Export PNG sequence';b.onclick=()=>window.PJExport&&window.PJExport.run('png');return b;})());}
  H('Render');row(...Object.keys(PRESETS).map(n=>B(n,SO.preset===n,()=>SO.preset=n)));row(...['Viewport',...Object.keys(SIZES)].map(n=>B(n,SO.size===n,()=>SO.size=n)));
  const pr=PRESETS[SO.preset],t=document.createElement('div');t.className='empty';t.textContent=(SO.size==='Viewport'?'Long edge '+pr.long+' px':SIZES[SO.size].join(' \u00d7 ')+' px')+', '+(pr.n>1?pr.n+' frames averaged':pr.ss+'\u00d7 supersampling')+', '+pr.sm+' px shadow map, Filmic color when selected, modifiers at Render level.';p.append(t);
  if(pr.n>1){H('Film look');row(B('Clean',!SO.bloom&&!SO.vig&&!SO.grain,()=>{SO.bloom=0;SO.vig=0;SO.grain=0;}),B('Cinematic',SO.bloom>0&&SO.vig>0&&SO.grain>0,()=>{SO.bloom=.25;SO.vig=.3;SO.grain=.035;}));
@@ -2344,7 +2348,7 @@ function filmFinish(cvs){const W=cvs.width,H=cvs.height,x=cvs.getContext('2d');
  if(SO.vig>0){const g=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.hypot(W,H)*.55);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,'+(SO.vig*.75).toFixed(3)+')');x.save();x.fillStyle=g;x.fillRect(0,0,W,H);x.restore();}
  if(SO.grain>0){const T=256,t=document.createElement('canvas');t.width=T;t.height=T;const g=t.getContext('2d'),im=g.createImageData(T,T),d=im.data;let sd=1234567;for(let k=0;k<d.length;k+=4){sd=(sd*1664525+1013904223)>>>0;const v=(sd>>>24);d[k]=d[k+1]=d[k+2]=v;d[k+3]=255;}g.putImageData(im,0,0);
   x.save();x.globalCompositeOperation='soft-light';x.globalAlpha=Math.min(1,SO.grain*8);x.fillStyle=x.createPattern(t,'repeat');x.fillRect(0,0,W,H);x.restore();}}
-async function renderHQ(){if(RP.busy)return;
+async function renderHQ(o){o=o&&typeof o==='object'?o:{};if(RP.busy)return null;
  const P_=PRESETS[SO.preset],vr=main.getBoundingClientRect(),va=vr.width/Math.max(1,vr.height);let W,H;
  if(SO.size==='Viewport'){W=va>=1?P_.long:Math.round(P_.long*va);H=va>=1?Math.round(P_.long/va):P_.long;}else{[W,H]=SIZES[SO.size];}
  const gl=renderer.getContext(),cap=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),gl.getParameter(gl.MAX_TEXTURE_SIZE),8192);
@@ -2354,7 +2358,7 @@ async function renderHQ(){if(RP.busy)return;
  const ss=n>1?1:Math.max(1,Math.min(P_.ss,Math.sqrt(1.68e7/(W*H)),cap/Math.max(W,H))),RW=Math.round(W*ss),RH=Math.round(H*ss);
  const sv={pr:renderer.getPixelRatio(),tm:renderer.toneMapping,enc:renderer.outputEncoding,ex:renderer.toneMappingExposure,st:renderer.shadowMap.type,fov:cam.fov,sm:lk.shadow.mapSize.clone(),rad:lk.shadow.radius,bias:lk.shadow.bias,nb:lk.shadow.normalBias,lp:lk.position.clone(),cp:cam.position.clone(),cq:cam.quaternion.clone()};
  const vis=[grid,box,gz,rig&&rig.guide,em&&em.pts],was=vis.map(o=>o&&o.visible),mkr=[],swaps=[];let out=null,src=null,done=1;
- RP.busy=true;RP.stop=null;if(n>1)rpShow();
+ RP.busy=true;RP.stop=null;if(n>1&&!o.quiet)rpShow();
  try{vis.forEach(o=>o&&(o.visible=false));scene.traverse(o=>{if(o.visible&&(o.name==='3D cursor'||o.isBox3Helper||o===brushRing||o===brushContact)){o.visible=false;mkr.push(o);}});if(rig)rig.root.traverse(o=>{if(o.userData.mk&&o.visible){o.visible=false;mkr.push(o);}});
   objs.forEach(o=>{const c=MM.get(o);if(c&&o.userData.mods.some(d=>d.on)){swaps.push([c,c.geometry]);c.geometry=modsEval(o,true);}});
   if(SO.look==='Filmic'){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.outputEncoding=THREE.sRGBEncoding;}renderer.toneMappingExposure=SO.expo;
@@ -2387,14 +2391,15 @@ async function renderHQ(){if(RP.busy)return;
     await new Promise(r=>setTimeout(r,0));
    }
    cam.clearViewOffset();
-   if(RP.stop==='cancel'||!done){toast('Render cancelled');return;}
+   if(RP.stop==='cancel'||!done){if(!o.quiet)toast('Render cancelled');return null;}
    out=document.createElement('canvas');out.width=W;out.height=H;const ox=out.getContext('2d'),im=ox.createImageData(W,H),d=im.data,half=done>>1;
    for(let yy=0;yy<H;yy++){const a=(H-1-yy)*W*4,b=yy*W*4;for(let xx=0;xx<W*4;xx++)d[b+xx]=(sum[a+xx]+half)/done;}
    ox.putImageData(im,0,0);filmFinish(out);}
- }finally{RP.busy=false;rpHide();cam.clearViewOffset();swaps.forEach(([c,g])=>{c.geometry.dispose();c.geometry=g;});vis.forEach((o,i)=>o&&(o.visible=was[i]));mkr.forEach(o=>o.visible=true);
+ }finally{RP.busy=false;if(!o.quiet)rpHide();cam.clearViewOffset();swaps.forEach(([c,g])=>{c.geometry.dispose();c.geometry=g;});vis.forEach((o,i)=>o&&(o.visible=was[i]));mkr.forEach(o=>o.visible=true);
   renderer.toneMapping=sv.tm;renderer.outputEncoding=sv.enc;renderer.toneMappingExposure=sv.ex;renderer.shadowMap.type=sv.st;lk.shadow.mapSize.copy(sv.sm);if(lk.shadow.map){lk.shadow.map.dispose();lk.shadow.map=null;}lk.shadow.radius=sv.rad;lk.shadow.bias=sv.bias;lk.shadow.normalBias=sv.nb;
   lk.position.copy(sv.lp);cam.position.copy(sv.cp);cam.quaternion.copy(sv.cq);cam.fov=sv.fov;cam.updateMatrixWorld(true);renderer.setPixelRatio(sv.pr);rs();matsDirty();}
- if(!out)return;
+ if(!out)return null;
+ if(o.ret)return{canvas:out,W,H};
  out.toBlob(b=>b?renderToBoard(b,out,W,H,n>1?done:0,ss):toast('Render failed: image too large for this device'),'image/png');}
 /* The finished render opens in the Reference Board window, as an item you can download or share. */
 const RENDER_FILES=new Map();
@@ -2412,6 +2417,7 @@ function showShot(b,W,H,ss){const url=URL.createObjectURL(b),d=document.createEl
  const dl=document.createElement('a');dl.className='pill pri';dl.href=url;dl.download=((projectName||'Render')+'-'+W+'x'+H+'.png').replace(/[^\w.-]+/g,'_');dl.textContent='Download PNG';dl.style.cssText='display:inline-flex;align-items:center;text-decoration:none';r.append(dl);
  try{const f=new File([b],'render.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){const s=document.createElement('button');s.className='pill';s.textContent='Share';s.onclick=()=>navigator.share({files:[f]}).catch(()=>{});r.append(s);}}catch(e){}
  const cl=document.createElement('button');cl.className='pill';cl.textContent='Close';cl.onclick=()=>{d.remove();URL.revokeObjectURL(url);};r.append(cl);d.append(img,info,r);main.append(d);}
+window.__pjExportBridge={SO:()=>SO,setFrame:f=>setFrame(f),getFrame:()=>frame,stopPlay:()=>{playing=false;const b=$('#play');if(b)b.textContent='Play';},render:o=>renderHQ(Object.assign({quiet:true,ret:true},o)),RP,rpShow,rpSet,rpHide,toast:m=>toast(m),name:()=>projectName||'PJ-Studio',busy:()=>RP.busy};
 applySO();
 /* PJ Studio Core Recovery: visible, lit startup with soft shadows and filmic exposure. */
 try{if(!localStorage.getItem('pj-look-v2')){SO.cmv=1;SO.look='Filmic';SO.expo=1;localStorage.setItem('pj-look-v2','1');}}catch(e){}
@@ -5467,6 +5473,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script src="./pj-matcap-gallery.js"></script>
 <script src="./pj-select.js"></script>
 <script src="./pj-guard.js"></script>
+<script src="./pj-export.js"></script>
 <script src="./pj-hscroll.js"></script>
 <script src="./pj-icons.js"></script>
 </body>
