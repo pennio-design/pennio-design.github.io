@@ -1,0 +1,1351 @@
+/* PJ Studio retopology mode.
+
+   Draw a clean quad mesh over a reference (a sculpt, a scan, a blockout).
+   Tools: Draw (tap four points, get a quad), Extend (grow a quad from an open
+   edge), Strip (one stroke lays a row of quads), Relax, Tweak, Loop cut and
+   Delete. Mirror X copies the work across the middle. Auto quads builds a
+   first pass from voxels and lays it on the surface.
+
+   How it plugs into the editor (window.__pjCore, defined in index.html):
+   - Retopology is active exactly while body[data-ws="Retopo"]: the Retopo
+     workspace tab, the mode menu and search all lead there. body.pj-retopo
+     switches the tool rail (syncRail in index.html) and shows #pjRetopoBar.
+   - The result is an ordinary mesh object (kind "Retopo"), so save, export,
+     undo, edit mode and sculpt treat it like any other mesh. Every change
+     takes one undo snapshot (pushHistory) and swaps in a new geometry; an
+     undo swaps the old one back, which this module notices on the next
+     frame and reloads.
+   - The quads ride along in geometry.userData.pjRetopo with a checksum of the
+     positions, so they survive save and load. If something else edits the
+     mesh (edit mode, sculpt), the checksum no longer matches and the quads
+     are rebuilt from the triangles.
+   - Surface queries (ray and closest point) use a uniform grid over the
+     reference triangles in world space.
+   - While retopology is active the mesh object itself is hidden from the
+     cameras and from picking (layer 0 off) and drawn by overlays that sit a
+     little in front of the surface. */
+(() => {
+  'use strict';
+  const C = window.__pjCore;
+  if (!C) { console.warn('pj-retopo: editor bridge missing'); return; }
+  const THREE = C.THREE, V3 = THREE.Vector3;
+  const B = document.body, $ = s => document.querySelector(s);
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+  /* ---------- tools ---------- */
+  const TOOLS = [
+    ['draw', 'Draw', 'Q', 'Tap four points on the surface to make a quad. Tap a point to reuse it; tap the first of three to close a triangle. Drag a point to move it, drop it on another to merge.'],
+    ['extend', 'Extend', 'E', 'Tap or drag beside an open edge to grow a quad from it. New corners join points close by.'],
+    ['strip', 'Strip', 'S', 'Draw a stroke across the surface to lay a row of quads along it. Size sets their width. End where you began to close a loop.'],
+    ['relax', 'Relax', 'R', 'Brush over the quads to even them out. They stay on the surface.'],
+    ['tweak', 'Tweak', 'G', 'Drag to slide points along the surface. Size sets how far the pull reaches.'],
+    ['loop', 'Loop cut', 'L', 'Tap an edge to cut a new loop across its ring of quads.'],
+    ['delete', 'Delete', 'X', 'Tap a quad or a point to delete it.']
+  ];
+  const TOOL = Object.fromEntries(TOOLS.map(t => [t[0], t]));
+  const ICON = {
+    draw: '<path d="M6 6h12v12H6z"/><circle cx="6" cy="6" r="2" fill="currentColor"/><circle cx="18" cy="6" r="2" fill="currentColor"/><circle cx="18" cy="18" r="2" fill="currentColor"/><circle cx="6" cy="18" r="2" fill="currentColor"/>',
+    extend: '<path d="M3 6h7v12H3z"/><path d="M10 6h9v12h-9" stroke-dasharray="2.2 2"/><path d="M13 12h4M15.5 10l2 2-2 2"/>',
+    strip: '<path d="M3 17C7 11 17 11 21 17M3 10C7 4 17 4 21 10M7.2 7.4v6.6M12 6.2v6.6M16.8 7.4v6.6"/>',
+    relax: '<path d="M3 8c2-2.5 4 2.5 6 0s4 2.5 6 0 4 2.5 6 0M3 16h18"/>',
+    tweak: '<circle cx="8.5" cy="15.5" r="3.5"/><path d="M11.5 12.5L20 4M15 4h5v5"/>',
+    loop: '<path d="M5 5h14v14H5z"/><path d="M12 2.5v19" stroke-dasharray="2.4 2"/>',
+    delete: '<path d="M5 5h14v14H5z"/><path d="M9 9l6 6M15 9l-6 6"/>',
+    mirror: '<path d="M12 3v18" stroke-dasharray="2 2"/><path d="M9 7L4 12l5 5zM15 7l5 5-5 5z"/>',
+    relaxAll: '<path d="M3 7c2-2.5 4 2.5 6 0s4 2.5 6 0 4 2.5 6 0M3 12h18M3 17h18"/>',
+    snap: '<path d="M6 4v7a6 6 0 0 0 12 0V4h-4v7a2 2 0 0 1-4 0V4z"/><path d="M6 8h4M14 8h4"/>',
+    auto: '<path d="M4 6h12v14H4zM4 13h12M10 6v14"/><path d="M19 2.5l.9 1.8 1.8.9-1.8.9-.9 1.8-.9-1.8-1.8-.9 1.8-.9z" fill="currentColor"/>',
+    pick: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+    all: '<path d="M4 8h7v8H4zM13 5h7v14h-7z"/>',
+    clear: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    done: '<path d="M5 12.5l4.5 4.5L19 7"/>'
+  };
+  const svg = k => '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg>';
+
+  /* ---------- settings kept on this device ---------- */
+  const SKEY = 'pjRetopo';
+  const S = { tool: 'draw', size: 60, str: .5, auto: 1500 };
+  try { const o = JSON.parse(localStorage.getItem(SKEY) || '{}'); if (TOOL[o.tool]) S.tool = o.tool; ['size', 'str', 'auto'].forEach(k => { if (Number.isFinite(o[k])) S[k] = o[k]; }); } catch (e) { /* defaults */ }
+  S.size = clamp(S.size, 12, 240); S.str = clamp(S.str, .05, 1); S.auto = clamp(S.auto, 300, 8000);
+  const saveS = () => { try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) { /* private mode */ } };
+
+  /* ---------- state ---------- */
+  let active = false, bar = null, OV = null;
+  let grid = null, gridSig = '', refs = [], refAll = false, picking = false;
+  let target = null, lastTarget = null, syncedGeo = null;
+  let V = [], F = [], TOPO = null, VN = [], avgEdge = .05, chain = [];
+  const M = { on: false, x: 0 };
+  let refR = 1;
+  const refC = new V3();
+  const hidden = new Set();
+  const bump = () => { TOPO = null; };
+  const ek = (a, b) => (a < b ? a * 2097152 + b : b * 2097152 + a);
+
+  /* ---------- geometry helpers ---------- */
+  const _a = new V3(), _b = new V3(), _c = new V3(), _p = new V3();
+  const camPos = () => C.cam.getWorldPosition(new V3());
+  const camDir = () => C.cam.getWorldDirection(new V3());
+  function worldPerPx(p) {
+    const cam = C.cam, h = C.cv.clientHeight || 600;
+    if (cam.isOrthographicCamera) return (cam.top - cam.bottom) / (cam.zoom || 1) / h;
+    const d = Math.max(1e-6, _a.copy(p).sub(camPos()).dot(camDir()));
+    return 2 * d * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2) / h;
+  }
+  const brushWorld = p => S.size * worldPerPx(p);
+  function newell(pts, out) {
+    out.set(0, 0, 0);
+    for (let i = 0; i < pts.length; i++) { const v = pts[i], w = pts[(i + 1) % pts.length]; out.x += (v.y - w.y) * (v.z + w.z); out.y += (v.z - w.z) * (v.x + w.x); out.z += (v.x - w.x) * (v.y + w.y); }
+    return out;
+  }
+  const centroid = pts => pts.reduce((s, v) => s.add(v), new V3()).multiplyScalar(1 / pts.length);
+  function rayTriV(o, d, A, Bv, Cv) {
+    const e1x = Bv.x - A.x, e1y = Bv.y - A.y, e1z = Bv.z - A.z, e2x = Cv.x - A.x, e2y = Cv.y - A.y, e2z = Cv.z - A.z;
+    const px = d.y * e2z - d.z * e2y, py = d.z * e2x - d.x * e2z, pz = d.x * e2y - d.y * e2x, det = e1x * px + e1y * py + e1z * pz;
+    if (Math.abs(det) < 1e-14) return -1;
+    const inv = 1 / det, sx = o.x - A.x, sy = o.y - A.y, sz = o.z - A.z, u = (sx * px + sy * py + sz * pz) * inv;
+    if (u < 0 || u > 1) return -1;
+    const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = (d.x * qx + d.y * qy + d.z * qz) * inv;
+    if (v < 0 || u + v > 1) return -1;
+    const t = (e2x * qx + e2y * qy + e2z * qz) * inv;
+    return t > 1e-9 ? t : -1;
+  }
+  function segDist2(px, py, ax, ay, bx, by) {
+    const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy;
+    let t = l ? ((px - ax) * dx + (py - ay) * dy) / l : 0; t = clamp(t, 0, 1);
+    const x = ax + dx * t - px, y = ay + dy * t - py; return x * x + y * y;
+  }
+
+  /* ---------- reference surface: a uniform grid over world-space triangles ---------- */
+  function collectTris(meshes) {
+    let n = 0;
+    meshes.forEach(m => { const g = m.geometry, p = g && g.attributes && g.attributes.position; if (p) n += Math.floor((g.index ? g.index.count : p.count) / 3); });
+    const T = new Float32Array(n * 9), v = new V3(); let k = 0;
+    meshes.forEach(m => {
+      const g = m.geometry, p = g && g.attributes && g.attributes.position; if (!p) return;
+      m.updateMatrixWorld(true);
+      const W = new Float32Array(p.count * 3);
+      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); W[3 * i] = v.x; W[3 * i + 1] = v.y; W[3 * i + 2] = v.z; }
+      const idx = g.index ? g.index.array : null, cnt = idx ? g.index.count : p.count;
+      for (let t = 0; t + 2 < cnt; t += 3) for (let q = 0; q < 3; q++) { const a = idx ? idx[t + q] : t + q; T[k++] = W[3 * a]; T[k++] = W[3 * a + 1]; T[k++] = W[3 * a + 2]; }
+    });
+    return T;
+  }
+  let cpx = 0, cpy = 0, cpz = 0;
+  /* closest point on triangle (Ericson, Real-Time Collision Detection 5.1.5) */
+  function cpTri(px, py, pz, T, b) {
+    const ax = T[b], ay = T[b + 1], az = T[b + 2], bx = T[b + 3], by = T[b + 4], bz = T[b + 5], cx = T[b + 6], cy = T[b + 7], cz = T[b + 8];
+    const abx = bx - ax, aby = by - ay, abz = bz - az, acx = cx - ax, acy = cy - ay, acz = cz - az;
+    const apx = px - ax, apy = py - ay, apz = pz - az, d1 = abx * apx + aby * apy + abz * apz, d2 = acx * apx + acy * apy + acz * apz;
+    if (d1 <= 0 && d2 <= 0) { cpx = ax; cpy = ay; cpz = az; return; }
+    const bpx = px - bx, bpy = py - by, bpz = pz - bz, d3 = abx * bpx + aby * bpy + abz * bpz, d4 = acx * bpx + acy * bpy + acz * bpz;
+    if (d3 >= 0 && d4 <= d3) { cpx = bx; cpy = by; cpz = bz; return; }
+    const vc = d1 * d4 - d3 * d2;
+    if (vc <= 0 && d1 >= 0 && d3 <= 0) { const v = d1 / (d1 - d3); cpx = ax + abx * v; cpy = ay + aby * v; cpz = az + abz * v; return; }
+    const qx = px - cx, qy = py - cy, qz = pz - cz, d5 = abx * qx + aby * qy + abz * qz, d6 = acx * qx + acy * qy + acz * qz;
+    if (d6 >= 0 && d5 <= d6) { cpx = cx; cpy = cy; cpz = cz; return; }
+    const vb = d5 * d2 - d1 * d6;
+    if (vb <= 0 && d2 >= 0 && d6 <= 0) { const w = d2 / (d2 - d6); cpx = ax + acx * w; cpy = ay + acy * w; cpz = az + acz * w; return; }
+    const va = d3 * d6 - d5 * d4;
+    if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const w = (d4 - d3) / ((d4 - d3) + (d5 - d6)); cpx = bx + (cx - bx) * w; cpy = by + (cy - by) * w; cpz = bz + (cz - bz) * w; return; }
+    const dn = 1 / (va + vb + vc), v = vb * dn, w = vc * dn;
+    cpx = ax + abx * v + acx * w; cpy = ay + aby * v + acy * w; cpz = az + abz * v + acz * w;
+  }
+  function rayTri(ox, oy, oz, dx, dy, dz, T, b) {
+    const e1x = T[b + 3] - T[b], e1y = T[b + 4] - T[b + 1], e1z = T[b + 5] - T[b + 2], e2x = T[b + 6] - T[b], e2y = T[b + 7] - T[b + 1], e2z = T[b + 8] - T[b + 2];
+    const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, det = e1x * px + e1y * py + e1z * pz;
+    if (det > -1e-18 && det < 1e-18) return -1;
+    const inv = 1 / det, sx = ox - T[b], sy = oy - T[b + 1], sz = oz - T[b + 2], u = (sx * px + sy * py + sz * pz) * inv;
+    if (u < 0 || u > 1) return -1;
+    const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = (dx * qx + dy * qy + dz * qz) * inv;
+    if (v < 0 || u + v > 1) return -1;
+    const t = (e2x * qx + e2y * qy + e2z * qz) * inv;
+    return t > 1e-9 ? t : -1;
+  }
+  function makeGrid(T) {
+    const n = Math.floor(T.length / 9); if (!n) return null;
+    const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < n * 9; i += 3) for (let a = 0; a < 3; a++) { const x = T[i + a]; if (x < mn[a]) mn[a] = x; if (x > mx[a]) mx[a] = x; }
+    const big = Math.max(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]) || 1, ext = [0, 0, 0];
+    for (let a = 0; a < 3; a++) { mn[a] -= big * 1e-3; mx[a] += big * 1e-3; ext[a] = mx[a] - mn[a]; }
+    let want = clamp(n, 64, 1e6), D = [1, 1, 1], h = ext.slice(), start = null, items = null;
+    for (let tries = 0; tries < 4; tries++) {
+      const cs = Math.cbrt(ext[0] * ext[1] * ext[2] / want);
+      D = ext.map(e => clamp(Math.ceil(e / cs), 1, 160)); h = ext.map((e, a) => e / D[a]);
+      const NC = D[0] * D[1] * D[2], box = new Int32Array(n * 6); let total = 0;
+      for (let t = 0; t < n; t++) {
+        const b = 9 * t; let vol = 1;
+        for (let a = 0; a < 3; a++) {
+          const x0 = Math.min(T[b + a], T[b + 3 + a], T[b + 6 + a]), x1 = Math.max(T[b + a], T[b + 3 + a], T[b + 6 + a]);
+          const i0 = clamp(Math.floor((x0 - mn[a]) / h[a]), 0, D[a] - 1), i1 = clamp(Math.floor((x1 - mn[a]) / h[a]), 0, D[a] - 1);
+          box[6 * t + a] = i0; box[6 * t + 3 + a] = i1; vol *= i1 - i0 + 1;
+        }
+        total += vol;
+      }
+      if (total > 2.5e7 && tries < 3) { want /= 4; continue; }
+      start = new Int32Array(NC + 1);
+      for (let t = 0; t < n; t++) { const o = 6 * t; for (let k = box[o + 2]; k <= box[o + 5]; k++) for (let j = box[o + 1]; j <= box[o + 4]; j++) for (let i = box[o]; i <= box[o + 3]; i++) start[(k * D[1] + j) * D[0] + i + 1]++; }
+      for (let c = 0; c < NC; c++) start[c + 1] += start[c];
+      items = new Int32Array(start[NC]); const fill = start.slice(0, NC);
+      for (let t = 0; t < n; t++) { const o = 6 * t; for (let k = box[o + 2]; k <= box[o + 5]; k++) for (let j = box[o + 1]; j <= box[o + 4]; j++) for (let i = box[o]; i <= box[o + 3]; i++) items[fill[(k * D[1] + j) * D[0] + i]++] = t; }
+      break;
+    }
+    const N = new Float32Array(n * 3), AR = new Float32Array(n);
+    for (let t = 0; t < n; t++) {
+      const b = 9 * t, ux = T[b + 3] - T[b], uy = T[b + 4] - T[b + 1], uz = T[b + 5] - T[b + 2], vx = T[b + 6] - T[b], vy = T[b + 7] - T[b + 1], vz = T[b + 8] - T[b + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz);
+      AR[t] = l / 2; if (l > 0) { N[3 * t] = nx / l; N[3 * t + 1] = ny / l; N[3 * t + 2] = nz / l; } else N[3 * t + 2] = 1;
+    }
+    const stamp = new Int32Array(n); let qid = 0;
+    const cell = (i, j, k) => (k * D[1] + j) * D[0] + i;
+    const cellOf = (x, a) => clamp(Math.floor((x - mn[a]) / h[a]), 0, D[a] - 1);
+    function raycast(ox, oy, oz, dx, dy, dz, tMax) {
+      const O = [ox, oy, oz], Dd = [dx, dy, dz]; let t0 = 0, t1 = tMax;
+      for (let a = 0; a < 3; a++) {
+        if (Math.abs(Dd[a]) < 1e-15) { if (O[a] < mn[a] || O[a] > mx[a]) return null; continue; }
+        let ta = (mn[a] - O[a]) / Dd[a], tb = (mx[a] - O[a]) / Dd[a]; if (ta > tb) { const s = ta; ta = tb; tb = s; }
+        if (ta > t0) t0 = ta; if (tb < t1) t1 = tb; if (t0 > t1) return null;
+      }
+      const c = [0, 0, 0], step = [0, 0, 0], tn = [0, 0, 0], td = [0, 0, 0];
+      for (let a = 0; a < 3; a++) {
+        c[a] = cellOf(O[a] + Dd[a] * t0, a);
+        if (Dd[a] > 1e-15) { step[a] = 1; tn[a] = (mn[a] + (c[a] + 1) * h[a] - O[a]) / Dd[a]; td[a] = h[a] / Dd[a]; }
+        else if (Dd[a] < -1e-15) { step[a] = -1; tn[a] = (mn[a] + c[a] * h[a] - O[a]) / Dd[a]; td[a] = -h[a] / Dd[a]; }
+        else { tn[a] = Infinity; td[a] = Infinity; }
+      }
+      qid++; let best = Infinity, bt = -1;
+      for (let guard = 0; guard < 4096; guard++) {
+        const ci = cell(c[0], c[1], c[2]);
+        for (let q = start[ci], e = start[ci + 1]; q < e; q++) {
+          const t = items[q]; if (stamp[t] === qid) continue; stamp[t] = qid;
+          const s = rayTri(ox, oy, oz, dx, dy, dz, T, 9 * t); if (s >= 0 && s < best && s <= tMax) { best = s; bt = t; }
+        }
+        const a = tn[0] < tn[1] ? (tn[0] < tn[2] ? 0 : 2) : (tn[1] < tn[2] ? 1 : 2);
+        if (best <= tn[a] || tn[a] > t1) break;
+        c[a] += step[a]; if (c[a] < 0 || c[a] >= D[a]) break;
+        tn[a] += td[a];
+      }
+      return bt < 0 ? null : { t: best, tri: bt };
+    }
+    const hmin = Math.min(h[0], h[1], h[2]), RMAX = Math.max(D[0], D[1], D[2]);
+    function closest(px, py, pz, out) {
+      const c0 = [cellOf(px, 0), cellOf(py, 1), cellOf(pz, 2)]; qid++;
+      let best = Infinity, bt = -1, bx = px, by = py, bz = pz;
+      const test = ci => {
+        for (let q = start[ci], e = start[ci + 1]; q < e; q++) {
+          const t = items[q]; if (stamp[t] === qid) continue; stamp[t] = qid;
+          cpTri(px, py, pz, T, 9 * t); const d = (cpx - px) ** 2 + (cpy - py) ** 2 + (cpz - pz) ** 2;
+          if (d < best) { best = d; bt = t; bx = cpx; by = cpy; bz = cpz; }
+        }
+      };
+      for (let r = 0; r <= RMAX; r++) {
+        const k0 = c0[2] - r, k1 = c0[2] + r, j0 = c0[1] - r, j1 = c0[1] + r, i0 = c0[0] - r, i1 = c0[0] + r;
+        for (let k = Math.max(0, k0); k <= Math.min(D[2] - 1, k1); k++) for (let j = Math.max(0, j0); j <= Math.min(D[1] - 1, j1); j++) {
+          if (k === k0 || k === k1 || j === j0 || j === j1) { for (let i = Math.max(0, i0); i <= Math.min(D[0] - 1, i1); i++) test(cell(i, j, k)); }
+          else { if (i0 >= 0) test(cell(i0, j, k)); if (i1 < D[0] && i1 !== i0) test(cell(i1, j, k)); }
+        }
+        if (bt >= 0 && best <= (r * hmin) ** 2) break;
+        if (k0 <= 0 && j0 <= 0 && i0 <= 0 && k1 >= D[2] - 1 && j1 >= D[1] - 1 && i1 >= D[0] - 1) break;
+      }
+      if (out) out.set(bx, by, bz);
+      return bt;
+    }
+    /* area-weighted normal of the triangles whose centres lie within rad of p */
+    function normalNear(p, rad, out) {
+      const lo = [cellOf(p.x - rad, 0), cellOf(p.y - rad, 1), cellOf(p.z - rad, 2)], hi = [cellOf(p.x + rad, 0), cellOf(p.y + rad, 1), cellOf(p.z + rad, 2)];
+      if ((hi[0] - lo[0] + 1) * (hi[1] - lo[1] + 1) * (hi[2] - lo[2] + 1) > 600) return null;
+      qid++; let nx = 0, ny = 0, nz = 0; const r2 = rad * rad;
+      for (let k = lo[2]; k <= hi[2]; k++) for (let j = lo[1]; j <= hi[1]; j++) for (let i = lo[0]; i <= hi[0]; i++) {
+        const ci = cell(i, j, k);
+        for (let q = start[ci], e = start[ci + 1]; q < e; q++) {
+          const t = items[q]; if (stamp[t] === qid) continue; stamp[t] = qid; const b = 9 * t;
+          const x = (T[b] + T[b + 3] + T[b + 6]) / 3 - p.x, y = (T[b + 1] + T[b + 4] + T[b + 7]) / 3 - p.y, z = (T[b + 2] + T[b + 5] + T[b + 8]) / 3 - p.z;
+          if (x * x + y * y + z * z > r2) continue;
+          nx += N[3 * t] * AR[t]; ny += N[3 * t + 1] * AR[t]; nz += N[3 * t + 2] * AR[t];
+        }
+      }
+      const l = Math.hypot(nx, ny, nz); if (l < 1e-12) return null;
+      return out.set(nx / l, ny / l, nz / l);
+    }
+    return { n, T, N, raycast, closest, normalNear, R: Math.hypot(ext[0], ext[1], ext[2]) / 2, center: new V3((mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2) };
+  }
+
+  /* ---------- references ---------- */
+  const isRetopoMesh = o => !!(o && o.geometry && o.geometry.userData && o.geometry.userData.pjRetopo);
+  const meshOK = o => !!(o && o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.position && o.geometry.attributes.position.count);
+  const candidates = () => C.objs.filter(o => meshOK(o) && o.visible && o !== target && !isRetopoMesh(o));
+  function ensureIds() { try { window.PJ && window.PJ.SceneService && window.PJ.SceneService.ensureIds(); } catch (e) { /* ids optional */ } }
+  function ensureGrid() {
+    refs = refAll ? candidates() : refs.filter(o => C.objs.includes(o) && meshOK(o));
+    if (!refs.length) { grid = null; gridSig = ''; return null; }
+    const sig = refs.map(o => { o.updateMatrixWorld(true); const g = o.geometry, p = g.attributes.position; return g.uuid + ':' + p.version + ':' + p.count + ':' + o.matrixWorld.elements.map(x => x.toFixed(5)).join(','); }).join('|');
+    if (grid && sig === gridSig) return grid;
+    grid = makeGrid(collectTris(refs)); gridSig = sig;
+    if (grid) { refR = grid.R || 1; refC.copy(grid.center); }
+    return grid;
+  }
+  function project(p) { const g = ensureGrid(); if (g) g.closest(p.x, p.y, p.z, p); return p; }
+  function setRay(cx, cy) {
+    const r = C.cv.getBoundingClientRect();
+    C.ray.setFromCamera({ x: (cx - r.left) / r.width * 2 - 1, y: -((cy - r.top) / r.height) * 2 + 1 }, C.cam);
+    return C.ray.ray;
+  }
+  function hitAt(cx, cy) {
+    const g = ensureGrid(); if (!g) return null;
+    const ray = setRay(cx, cy), o = ray.origin, d = ray.direction, h = g.raycast(o.x, o.y, o.z, d.x, d.y, d.z, 1e9);
+    if (!h) return null;
+    const n = new V3(g.N[3 * h.tri], g.N[3 * h.tri + 1], g.N[3 * h.tri + 2]); if (n.dot(d) > 0) n.negate();
+    return { point: new V3(o.x + d.x * h.t, o.y + d.y * h.t, o.z + d.z * h.t), normal: n, t: h.t };
+  }
+  /* a point can be seen when the surface does not cover it from the camera */
+  function seen(p, slack) {
+    const g = grid; if (!g) return true;
+    const o = camPos(), d = _b.copy(p).sub(o), L = d.length(); if (L < 1e-9) return true; d.divideScalar(L);
+    const h = g.raycast(o.x, o.y, o.z, d.x, d.y, d.z, L * 2);
+    return !h || h.t >= L - (L * .012 + refR * .002 + (slack || 0));
+  }
+  function surfaceNormal(p) {
+    const g = ensureGrid(), n = new V3(0, 1, 0); if (!g) return n;
+    if (!g.normalNear(p, Math.max(avgEdge * .75, refR * .01), n)) { const q = p.clone(), t = g.closest(p.x, p.y, p.z, q); if (t >= 0) n.set(g.N[3 * t], g.N[3 * t + 1], g.N[3 * t + 2]); }
+    if (n.dot(_c.copy(camPos()).sub(p)) < 0) n.negate();
+    return n;
+  }
+
+  /* ---------- mirror ---------- */
+  const seamEps = () => refR * 1e-6 + 1e-9;
+  const onSeam = p => M.on && Math.abs(p.x - M.x) <= seamEps();
+  function snapSeam(p) { if (M.on && Math.abs(p.x - M.x) <= refR * .012) p.x = M.x; return p; }
+
+  /* ---------- topology ---------- */
+  function topo() {
+    if (TOPO) return TOPO;
+    const nV = V.length, E = new Map(), VF = Array.from({ length: nV }, () => []);
+    F.forEach((f, fi) => { for (let k = 0; k < f.length; k++) { const a = f[k], b = f[(k + 1) % f.length], key = ek(a, b); let e = E.get(key); if (!e) E.set(key, e = { a: Math.min(a, b), b: Math.max(a, b), f: [] }); e.f.push(fi); VF[a].push(fi); } });
+    const nb = Array.from({ length: nV }, () => []), bnd = new Uint8Array(nV), bnb = Array.from({ length: nV }, () => []);
+    E.forEach(e => {
+      nb[e.a].push(e.b); nb[e.b].push(e.a);
+      e.seam = M.on && onSeam(V[e.a]) && onSeam(V[e.b]);
+      e.open = e.f.length === 1 && !e.seam;
+      if (e.open) { bnd[e.a] = bnd[e.b] = 1; bnb[e.a].push(e.b); bnb[e.b].push(e.a); }
+    });
+    return (TOPO = { E, VF, nb, bnd, bnb });
+  }
+  const faceKey = f => f.slice().sort((a, b) => a - b).join(',');
+  /* add a face, oriented to agree with its neighbours (or to face the camera); returns null or a reason */
+  function addFace(idx) {
+    idx = idx.filter((v, k) => idx.indexOf(v) === k);
+    if (idx.length < 3) return 'A face needs three different points';
+    const T = topo(), key = faceKey(idx);
+    if (idx[0] < T.VF.length && T.VF[idx[0]].some(fi => F[fi].length === idx.length && faceKey(F[fi]) === key)) return 'That face is already there';
+    let same = 0, opp = 0;
+    for (let k = 0; k < idx.length; k++) {
+      const a = idx[k], b = idx[(k + 1) % idx.length], e = T.E.get(ek(a, b));
+      if (!e) continue;
+      if (e.f.length >= 2) return 'That edge already joins two faces';
+      const f = F[e.f[0]], i = f.indexOf(a);
+      if (f[(i + 1) % f.length] === b) same++; else opp++;
+    }
+    if (same > opp) idx.reverse();
+    else if (!same && !opp) { const pts = idx.map(i => V[i]), n = newell(pts, _a); if (n.dot(_b.copy(camPos()).sub(centroid(pts))) < 0) idx.reverse(); }
+    F.push(idx); bump();
+    return null;
+  }
+  function compact() {
+    const used = new Uint8Array(V.length); F.forEach(f => f.forEach(i => { used[i] = 1; }));
+    const map = new Int32Array(V.length).fill(-1), NV = [];
+    V.forEach((v, i) => { if (used[i]) { map[i] = NV.length; NV.push(v); } });
+    V = NV; F = F.map(f => f.map(i => map[i]));
+    chain = chain.map(c => (c.i === undefined ? c : map[c.i] >= 0 ? { i: map[c.i] } : null)).filter(Boolean);
+    bump(); return map;
+  }
+  const addV = p => { V.push(p.clone()); bump(); return V.length - 1; };
+
+  /* ---------- bake: authored half plus its mirror ---------- */
+  function bake() {
+    const nA = V.length, P = new Float32Array((M.on ? 2 : 1) * nA * 3); let k = nA;
+    for (let i = 0; i < nA; i++) { P[3 * i] = V[i].x; P[3 * i + 1] = V[i].y; P[3 * i + 2] = V[i].z; }
+    const faces = F.map(f => f.slice()); let map = null;
+    if (M.on) {
+      map = new Int32Array(nA);
+      for (let i = 0; i < nA; i++) { if (onSeam(V[i])) map[i] = i; else { map[i] = k; P[3 * k] = 2 * M.x - V[i].x; P[3 * k + 1] = V[i].y; P[3 * k + 2] = V[i].z; k++; } }
+      F.forEach(f => { if (!f.every(i => map[i] === i)) faces.push(f.map(i => map[i]).reverse()); });
+    }
+    return { P: P.subarray(0, k * 3), faces, nA, map };
+  }
+  function vertexNormals(P, faces) {
+    const N = new Float32Array(P.length);
+    for (const f of faces) {
+      let nx = 0, ny = 0, nz = 0;
+      for (let q = 0; q < f.length; q++) { const a = 3 * f[q], b = 3 * f[(q + 1) % f.length]; nx += (P[a + 1] - P[b + 1]) * (P[a + 2] + P[b + 2]); ny += (P[a + 2] - P[b + 2]) * (P[a] + P[b]); nz += (P[a] - P[b]) * (P[a + 1] + P[b + 1]); }
+      for (const i of f) { N[3 * i] += nx; N[3 * i + 1] += ny; N[3 * i + 2] += nz; }
+    }
+    for (let i = 0; i < N.length; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; }
+    return N;
+  }
+  /* quads split along the longer diagonal, so edit mode (which pairs triangles across their longest edge) finds them again */
+  function triangulate(P, faces, out) {
+    const I = out || [], d2 = (a, b) => (P[3 * a] - P[3 * b]) ** 2 + (P[3 * a + 1] - P[3 * b + 1]) ** 2 + (P[3 * a + 2] - P[3 * b + 2]) ** 2;
+    for (const f of faces) {
+      if (f.length === 3) I.push(f[0], f[1], f[2]);
+      else if (f.length === 4) { const [a, b, c, d] = f; if (d2(a, c) >= d2(b, d)) I.push(a, b, c, a, c, d); else I.push(b, c, d, b, d, a); }
+      else for (let q = 1; q + 1 < f.length; q++) I.push(f[0], f[q], f[q + 1]);
+    }
+    return I;
+  }
+  function sigOf(a) { let h = 2166136261 >>> 0; for (let i = 0; i < a.length; i++) h = Math.imul(h ^ (Math.round(a[i] * 1e4) | 0), 16777619) >>> 0; return h + ':' + a.length; }
+  const flatten = faces => { const o = []; faces.forEach(f => o.push(f.length, ...f)); return o; };
+  const unflatten = a => { const o = []; for (let i = 0; i < a.length;) { const n = a[i++] | 0; if (n < 3 || i + n > a.length) break; o.push(a.slice(i, i + n)); i += n; } return o; };
+  /* a small lift off the surface, so the finished mesh does not fight the reference for the same pixels */
+  const offsetAmount = () => refR * .0025;
+  function geometryFrom(b, inv) {
+    const P = b.P, nV = P.length / 3, N = vertexNormals(P, b.faces), off = offsetAmount(), L = new Float32Array(nV * 3), v = new V3();
+    for (let i = 0; i < nV; i++) { v.set(P[3 * i] + N[3 * i] * off, P[3 * i + 1] + N[3 * i + 1] * off, P[3 * i + 2] + N[3 * i + 2] * off); if (inv) v.applyMatrix4(inv); L[3 * i] = v.x; L[3 * i + 1] = v.y; L[3 * i + 2] = v.z; }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(L, 3));
+    g.setIndex(triangulate(P, b.faces));
+    g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere();
+    ensureIds();
+    g.userData = { pjRetopo: { v: 1, nA: b.nA, faces: flatten(F), mirror: M.on ? M.x : null, off, sig: sigOf(L), refs: refAll ? [] : refs.map(o => o.userData && o.userData.id).filter(Boolean), all: refAll } };
+    return g;
+  }
+  /* Read a mesh back into quads. Ours (checksum matches): exact. Anything else: weld, then pair triangles across their longest edge. */
+  function readTarget(t) {
+    V = []; F = []; chain = []; bump();
+    const g = t && t.geometry, pa = g && g.attributes && g.attributes.position;
+    if (!pa || !pa.count) return;
+    t.updateMatrixWorld(true);
+    const mw = t.matrixWorld, nm = new THREE.Matrix3().getNormalMatrix(mw), v = new V3(), nv = new V3();
+    const meta = g.userData && g.userData.pjRetopo;
+    if (meta && meta.v === 1 && meta.sig === sigOf(pa.array) && Array.isArray(meta.faces) && meta.nA > 0 && meta.nA <= pa.count) {
+      const na = g.attributes.normal;
+      for (let i = 0; i < meta.nA; i++) {
+        v.fromBufferAttribute(pa, i).applyMatrix4(mw);
+        if (na && meta.off) { nv.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); v.addScaledVector(nv, -meta.off); }
+        V.push(v.clone());
+      }
+      F = unflatten(meta.faces).filter(f => f.every(i => i >= 0 && i < meta.nA));
+      M.on = meta.mirror !== null && meta.mirror !== undefined; if (M.on) M.x = meta.mirror;
+      bump(); return;
+    }
+    const q = Math.max(1e-7, (g.boundingSphere ? g.boundingSphere.radius : 1) * 1e-6), map = new Int32Array(pa.count), key = new Map();
+    for (let i = 0; i < pa.count; i++) {
+      v.fromBufferAttribute(pa, i).applyMatrix4(mw);
+      const k = Math.round(v.x / q) + ',' + Math.round(v.y / q) + ',' + Math.round(v.z / q);
+      let j = key.get(k); if (j === undefined) { j = V.length; key.set(k, j); V.push(v.clone()); } map[i] = j;
+    }
+    const idx = g.index ? g.index.array : null, cnt = idx ? g.index.count : pa.count, tris = [];
+    for (let i = 0; i + 2 < cnt; i += 3) { const a = map[idx ? idx[i] : i], b = map[idx ? idx[i + 1] : i + 1], c = map[idx ? idx[i + 2] : i + 2]; if (a !== b && b !== c && a !== c) tris.push([a, b, c]); }
+    F = pairTriangles(tris); M.on = false; compact();
+  }
+  function pairTriangles(tris) {
+    const d2 = (a, b) => V[a].distanceToSquared(V[b]), E = new Map();
+    tris.forEach((t, i) => { for (let k = 0; k < 3; k++) { const key = ek(t[k], t[(k + 1) % 3]); let l = E.get(key); if (!l) E.set(key, l = []); l.push(i); } });
+    const lg = t => { let b = 0, bl = -1; for (let k = 0; k < 3; k++) { const l = d2(t[k], t[(k + 1) % 3]); if (l > bl) { bl = l; b = k; } } return b; };
+    const pair = new Int32Array(tris.length).fill(-1);
+    tris.forEach((t, i) => {
+      if (pair[i] >= 0) return; const k = lg(t), key = ek(t[k], t[(k + 1) % 3]), l = E.get(key); if (!l || l.length !== 2) return;
+      const j = l[0] === i ? l[1] : l[0]; if (pair[j] >= 0) return; const u = tris[j], kj = lg(u); if (ek(u[kj], u[(kj + 1) % 3]) !== key) return;
+      pair[i] = j; pair[j] = i;
+    });
+    const out = [], done = new Uint8Array(tris.length);
+    tris.forEach((t, i) => {
+      if (done[i]) return; done[i] = 1; const j = pair[i]; if (j < 0) { out.push(t.slice()); return; } done[j] = 1;
+      out.push(quadOf(t, tris[j]));
+    });
+    return out;
+  }
+  /* two consistently wound triangles sharing an edge, as one quad in the same winding */
+  function quadOf(t1, t2) {
+    for (let k = 0; k < 3; k++) {
+      const p = t1[k], q = t1[(k + 1) % 3];
+      if (t2.includes(p) && t2.includes(q)) { const r = t1[(k + 2) % 3], w = t2.find(x => x !== p && x !== q); return [q, r, p, w]; }
+    }
+    return t1.slice();
+  }
+
+  /* ---------- the mesh object ---------- */
+  function hideObj(o) { if (!o) return; o.layers.disable(0); o.userData.aoSkip = true; hidden.add(o); }
+  function unhideAll() { hidden.forEach(o => { o.layers.enable(0); delete o.userData.aoSkip; }); hidden.clear(); }
+  function autosave() { try { if (typeof window.scheduleProjectAutosave === 'function') window.scheduleProjectAutosave(); } catch (e) { /* optional */ } }
+  function baseName() { return refAll ? 'Scene' : (refs[0] && refs[0].name) || 'Mesh'; }
+  function dropTarget() {
+    const t = target; if (!t) return;
+    const i = C.objs.indexOf(t); if (i >= 0) C.objs.splice(i, 1);
+    C.scene.remove(t); target = null;
+    if (C.sel === t) C.select(null); else C.drawScene();
+  }
+  function writeTarget(label) {
+    const b = bake();
+    if (!b.faces.length) { if (target) { C.pushHistory(label); dropTarget(); syncedGeo = null; } return; }
+    if (!target) {
+      const geo = geometryFrom(b, null);
+      const t = C.add('Retopo', { geo, name: baseName() + ' retopo', p: [0, 0, 0], quiet: true, color: 0xc9ced8 });
+      target = lastTarget = t; hideObj(t); syncedGeo = t.geometry; C.drawScene();
+    } else {
+      target.updateMatrixWorld(true);
+      const id = target.matrixWorld.equals(new THREE.Matrix4()), geo = geometryFrom(b, id ? null : target.matrixWorld.clone().invert());
+      C.pushHistory(label);
+      const old = target.geometry; target.geometry = geo; if (old) old.dispose();
+      delete target.userData.sc; target.userData.modSig = null; syncedGeo = geo;
+    }
+    autosave();
+  }
+  function adopt(t) { target = lastTarget = t; hideObj(t); readTarget(t); syncedGeo = t.geometry; }
+  function findTargetFor(ref) {
+    const id = ref && ref.userData && ref.userData.id; if (!id) return null;
+    const hits = C.objs.filter(o => isRetopoMesh(o) && (o.geometry.userData.pjRetopo.refs || []).includes(id));
+    return hits.length ? hits[hits.length - 1] : null;
+  }
+  /* one undo step per change: mutate() edits V/F (return false to back out), then the mesh object is rewritten */
+  function commit(label, mutate) {
+    const kv = V.map(v => v.clone()), kf = F.map(f => f.slice()), km = { on: M.on, x: M.x }, kc = chain.slice();
+    let ok = false;
+    try { ok = mutate() !== false; } catch (err) { console.warn('pj-retopo', err); ok = false; }
+    if (!ok) { V = kv; F = kf; M.on = km.on; M.x = km.x; chain = kc; bump(); rebuild(); return false; }
+    bump(); writeTarget(label); rebuild(); paintUI(); return true;
+  }
+  function finishLive(label) { bump(); writeTarget(label); rebuild(); paintUI(); }
+
+  /* ---------- overlays ---------- */
+  const lin = hex => new THREE.Color(hex).convertSRGBToLinear();
+  const rgb = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
+  const COL = { inner: rgb(0xdfe9ff), open: rgb(0xff8a3d), ghost: rgb(0x7f9ec4), chain: rgb(0xff8a3d), hover: rgb(0xffd166), del: rgb(0xff5a5a), ring: rgb(0xffd166) };
+  const PULL = 'if (projectionMatrix[2][3] != 0.0) { float pjd = max(-mvPosition.z, 1e-4); mvPosition.xyz *= 1.0 - min(.5, uRel + uAbs / pjd); } else { mvPosition.z += uAbs + uRel * 10.0; }';
+  function pull(mat, rel) {
+    const U = { uRel: { value: rel }, uAbs: { value: 0 } }; mat.userData.U = U;
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.uRel = U.uRel; sh.uniforms.uAbs = U.uAbs;
+      sh.vertexShader = 'uniform float uRel;\nuniform float uAbs;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + PULL + '\ngl_Position = projectionMatrix * mvPosition;');
+    };
+    mat.customProgramCacheKey = () => 'pjRetopoPull';
+    return U;
+  }
+  const LINE_VS = [
+    'uniform vec2 uRes;', 'uniform float uW;', 'uniform float uRel;', 'uniform float uAbs;',
+    'attribute vec3 pb;', 'attribute vec2 side;', 'attribute vec3 col;', 'varying vec3 vC;',
+    'vec4 pjPull(vec4 mv) {',
+    '  if (projectionMatrix[2][3] != 0.0) { float d = max(-mv.z, 1e-4); mv.xyz *= 1.0 - min(.5, uRel + uAbs / d); }',
+    '  else mv.z += uAbs + uRel * 10.0;',
+    '  return mv;',
+    '}',
+    'void main() {',
+    '  vC = col;',
+    '  vec4 a = modelViewMatrix * vec4(position, 1.0), b = modelViewMatrix * vec4(pb, 1.0);',
+    '  if (projectionMatrix[2][3] != 0.0) {',
+    '    float zc = -1.02 * projectionMatrix[3][2] / (projectionMatrix[2][2] - 1.0);',
+    '    if (a.z > zc && b.z > zc) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }',
+    '    if (a.z > zc) a = mix(a, b, (zc - a.z) / (b.z - a.z));',
+    '    else if (b.z > zc) b = mix(b, a, (zc - b.z) / (a.z - b.z));',
+    '  }',
+    '  a = pjPull(a); b = pjPull(b);',
+    '  vec4 A = projectionMatrix * a, Q = projectionMatrix * b;',
+    '  vec2 d = (Q.xy / Q.w - A.xy / A.w) * uRes;',
+    '  float l = length(d);',
+    '  d = l > 1e-5 ? d / l : vec2(1.0, 0.0);',
+    '  vec4 P = side.x < .5 ? A : Q;',
+    '  P.xy += vec2(-d.y, d.x) * side.y * uW / uRes * P.w;',
+    '  gl_Position = P;',
+    '}'
+  ].join('\n');
+  const LINE_FS = 'varying vec3 vC;\nvoid main() { gl_FragColor = vec4(vC, 1.0); }';
+  function tag(o) { o.userData.keep = 1; o.userData.pjHelper = 1; o.userData.aoSkip = 1; o.raycast = () => {}; o.frustumCulled = false; o.castShadow = o.receiveShadow = false; return o; }
+  /* screen-space thick lines: each segment is a quad widened in the vertex shader (WebGL lines are one pixel wide) */
+  function lineSet(width, rel, order) {
+    const U = { uRes: { value: new THREE.Vector2(1, 1) }, uW: { value: width }, uRel: { value: rel }, uAbs: { value: 0 } };
+    const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: LINE_VS, fragmentShader: LINE_FS, side: THREE.DoubleSide, depthTest: true, depthWrite: false });
+    const obj = tag(new THREE.Mesh(new THREE.BufferGeometry(), mat)); obj.renderOrder = order || 12; obj.visible = false;
+    const vs = new THREE.Vector2();
+    obj.onBeforeRender = r => { r.getDrawingBufferSize(vs); U.uRes.value.copy(vs); U.uW.value = width * r.getPixelRatio(); };
+    let cap = 0;
+    return {
+      obj, U, set(seg, col) {
+        const ns = Math.floor(seg.length / 6);
+        if (ns > cap || !cap) {
+          cap = Math.max(32, Math.ceil(ns * 1.5)); obj.geometry.dispose();
+          const g = new THREE.BufferGeometry(), mk = n => new THREE.BufferAttribute(new Float32Array(cap * 4 * n), n).setUsage(THREE.DynamicDrawUsage);
+          g.setAttribute('position', mk(3)); g.setAttribute('pb', mk(3)); g.setAttribute('col', mk(3));
+          const sd = new Float32Array(cap * 8), ix = new (cap * 4 > 65535 ? Uint32Array : Uint16Array)(cap * 6);
+          for (let s = 0; s < cap; s++) { sd.set([0, -1, 0, 1, 1, -1, 1, 1], 8 * s); const o = 4 * s; ix.set([o, o + 2, o + 1, o + 1, o + 2, o + 3], 6 * s); }
+          g.setAttribute('side', new THREE.BufferAttribute(sd, 2)); g.setIndex(new THREE.BufferAttribute(ix, 1));
+          obj.geometry = g;
+        }
+        const g = obj.geometry, PA = g.attributes.position.array, PB = g.attributes.pb.array, CL = g.attributes.col.array, one = col.length === 3;
+        for (let s = 0; s < ns; s++) for (let q = 0; q < 4; q++) {
+          const o = (4 * s + q) * 3, c = one ? 0 : 3 * s;
+          PA[o] = seg[6 * s]; PA[o + 1] = seg[6 * s + 1]; PA[o + 2] = seg[6 * s + 2];
+          PB[o] = seg[6 * s + 3]; PB[o + 1] = seg[6 * s + 4]; PB[o + 2] = seg[6 * s + 5];
+          CL[o] = col[c]; CL[o + 1] = col[c + 1]; CL[o + 2] = col[c + 2];
+        }
+        g.attributes.position.needsUpdate = g.attributes.pb.needsUpdate = g.attributes.col.needsUpdate = true;
+        g.setDrawRange(0, ns * 6); obj.visible = ns > 0;
+      }
+    };
+  }
+  let DISC = null;
+  function disc() {
+    if (DISC) return DISC;
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+    x.fillStyle = '#17162a'; x.beginPath(); x.arc(32, 32, 30, 0, 7); x.fill();
+    x.fillStyle = '#ffffff'; x.beginPath(); x.arc(32, 32, 20, 0, 7); x.fill();
+    DISC = new THREE.CanvasTexture(c); DISC.encoding = THREE.sRGBEncoding; DISC.minFilter = THREE.LinearFilter; DISC.generateMipmaps = false;
+    return DISC;
+  }
+  function pointSet(size, rel, order) {
+    const mat = new THREE.PointsMaterial({ size, sizeAttenuation: false, map: disc(), alphaTest: .5, vertexColors: true, depthWrite: false, fog: false });
+    const U = pull(mat, rel), obj = tag(new THREE.Points(new THREE.BufferGeometry(), mat)); obj.renderOrder = order || 14; obj.visible = false;
+    let cap = 0;
+    return {
+      obj, U, set(pos, col) {
+        const n = Math.floor(pos.length / 3);
+        if (n > cap || !cap) {
+          cap = Math.max(16, Math.ceil(n * 1.5)); obj.geometry.dispose(); const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(cap * 3), 3).setUsage(THREE.DynamicDrawUsage));
+          g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(cap * 3), 3).setUsage(THREE.DynamicDrawUsage)); obj.geometry = g;
+        }
+        const g = obj.geometry, P = g.attributes.position.array, K = g.attributes.color.array;
+        for (let i = 0; i < n * 3; i++) P[i] = pos[i];
+        for (let i = 0; i < n; i++) { const c = col.length === 3 ? 0 : 3 * i; K[3 * i] = col[c]; K[3 * i + 1] = col[c + 1]; K[3 * i + 2] = col[c + 2]; }
+        g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true; g.setDrawRange(0, n); obj.visible = n > 0;
+      }
+    };
+  }
+  function faceSet(hex, opacity, rel, order) {
+    const mat = new THREE.MeshBasicMaterial({ color: lin(hex), transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    const U = pull(mat, rel), obj = tag(new THREE.Mesh(new THREE.BufferGeometry(), mat)); obj.renderOrder = order || 10; obj.visible = false;
+    let cap = 0;
+    return {
+      obj, U, mat, set(tri) {
+        const n = Math.floor(tri.length / 3);
+        if (n > cap || !cap) { cap = Math.max(48, Math.ceil(n * 1.5)); obj.geometry.dispose(); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(cap * 3), 3).setUsage(THREE.DynamicDrawUsage)); obj.geometry = g; }
+        const g = obj.geometry, P = g.attributes.position.array; for (let i = 0; i < n * 3; i++) P[i] = tri[i];
+        g.attributes.position.needsUpdate = true; g.setDrawRange(0, n); obj.visible = n > 0;
+      }
+    };
+  }
+  const PCOL = { vert: [1, 1, 1], dot: lin(0xff8a3d).toArray(), pick: lin(0xffd166).toArray(), del: lin(0xff5a5a).toArray(), ghost: lin(0xbfd2ea).toArray() };
+  function makeOverlays() {
+    const grp = tag(new THREE.Group()); grp.name = 'PJ retopology overlay';
+    const o = {
+      grp,
+      faces: faceSet(0x5aa8ff, .2, .002, 10), gfaces: faceSet(0x5aa8ff, .09, .002, 10),
+      inner: lineSet(1.5, .0025, 12), ghost: lineSet(1.2, .0025, 11), open: lineSet(2.6, .0025, 13),
+      verts: pointSet(8, .003, 14), chainL: lineSet(2.2, .003, 15), dots: pointSet(12, .0035, 16),
+      hl: lineSet(2.4, .003, 17), hf: faceSet(0xffd166, .3, .0025, 10), hp: pointSet(15, .004, 18)
+    };
+    ['faces', 'gfaces', 'inner', 'ghost', 'open', 'verts', 'chainL', 'dots', 'hl', 'hf', 'hp'].forEach(k => grp.add(o[k].obj));
+    return o;
+  }
+  /* how far overlays are drawn toward the camera: a little more than a straight edge sags under a curved surface */
+  function setPull() {
+    if (!OV) return;
+    const e = avgEdge;
+    [['faces', .12], ['gfaces', .12], ['inner', .14], ['ghost', .14], ['open', .15], ['verts', .17], ['chainL', .16], ['dots', .19], ['hl', .16], ['hf', .14], ['hp', .2]].forEach(([k, f]) => { OV[k].U.uAbs.value = f * e; });
+  }
+  function flat(list) { const o = new Float32Array(list.length * 3); list.forEach((v, i) => { o[3 * i] = v.x; o[3 * i + 1] = v.y; o[3 * i + 2] = v.z; }); return o; }
+  function rebuild() {
+    if (!OV) return;
+    const T = topo(), b = bake(), P = b.P, N = vertexNormals(P, b.faces);
+    VN = V.map((v, i) => new V3(N[3 * i], N[3 * i + 1], N[3 * i + 2]));
+    const inner = [], open = [], ghost = []; let sum = 0, cnt = 0;
+    T.E.forEach(e => {
+      const A = V[e.a], Bv = V[e.b]; (e.open ? open : inner).push(A.x, A.y, A.z, Bv.x, Bv.y, Bv.z); sum += A.distanceTo(Bv); cnt++;
+      if (M.on && !e.seam) { const ia = b.map[e.a], ib = b.map[e.b]; ghost.push(P[3 * ia], P[3 * ia + 1], P[3 * ia + 2], P[3 * ib], P[3 * ib + 1], P[3 * ib + 2]); }
+    });
+    avgEdge = cnt ? sum / cnt : Math.max(refR * .03, 1e-3);
+    OV.inner.set(inner, COL.inner); OV.open.set(open, COL.open); OV.ghost.set(ghost, COL.ghost);
+    const toTris = (faces) => { const I = triangulate(P, faces), out = new Float32Array(I.length * 3); I.forEach((i, k) => { out[3 * k] = P[3 * i]; out[3 * k + 1] = P[3 * i + 1]; out[3 * k + 2] = P[3 * i + 2]; }); return out; };
+    OV.faces.set(toTris(b.faces.slice(0, F.length))); OV.gfaces.set(toTris(b.faces.slice(F.length)));
+    OV.verts.obj.material.size = V.length > 2000 ? 4 : V.length > 700 ? 6 : 8;
+    OV.verts.set(flat(V), PCOL.vert);
+    setPull(); paintChain();
+  }
+  const chainPos = () => chain.map(c => (c.i !== undefined ? V[c.i] : c.p)).filter(Boolean);
+  function paintChain(cursor) {
+    if (!OV) return;
+    const pos = chainPos(), seg = [];
+    for (let k = 0; k + 1 < pos.length; k++) seg.push(pos[k].x, pos[k].y, pos[k].z, pos[k + 1].x, pos[k + 1].y, pos[k + 1].z);
+    if (cursor && pos.length) { const l = pos[pos.length - 1]; seg.push(l.x, l.y, l.z, cursor.x, cursor.y, cursor.z); }
+    if (pos.length >= 3) { const l = pos[pos.length - 1], f = pos[0]; seg.push(l.x, l.y, l.z, f.x, f.y, f.z); }
+    OV.chainL.set(seg, COL.chain); OV.dots.set(flat(pos), PCOL.dot);
+  }
+  function clearHover() { if (!OV) return; OV.hl.set([], COL.hover); OV.hf.set([]); OV.hp.set([], PCOL.pick); paintChain(); }
+  function ringAt(h) {
+    const R = brushWorld(h.point) / 2, n = h.normal, u = new V3().crossVectors(n, Math.abs(n.y) < .9 ? new V3(0, 1, 0) : new V3(1, 0, 0)).normalize(), w = new V3().crossVectors(n, u), pts = [];
+    for (let k = 0; k < 48; k++) { const a = k / 48 * Math.PI * 2, p = h.point.clone().addScaledVector(u, Math.cos(a) * R).addScaledVector(w, Math.sin(a) * R); project(p); pts.push(p); }
+    const seg = []; pts.forEach((p, k) => { const q = pts[(k + 1) % 48]; seg.push(p.x, p.y, p.z, q.x, q.y, q.z); });
+    return seg;
+  }
+
+  /* ---------- picking ---------- */
+  const _s = new V3();
+  function screenOf(p, r) { _s.copy(p).project(C.cam); return _s.z < -1 || _s.z > 1 ? null : [(_s.x + 1) / 2 * r.width + r.left, (1 - _s.y) / 2 * r.height + r.top]; }
+  function pickVertex(cx, cy, rad, skip) {
+    const r = C.cv.getBoundingClientRect(), c = []; C.cam.updateMatrixWorld();
+    for (let i = 0; i < V.length; i++) { if (skip && skip.includes(i)) continue; const s = screenOf(V[i], r); if (!s) continue; const d = (s[0] - cx) ** 2 + (s[1] - cy) ** 2; if (d <= rad * rad) c.push([d, i]); }
+    c.sort((a, b) => a[0] - b[0]);
+    for (const [, i] of c.slice(0, 8)) if (seen(V[i], avgEdge * .1)) return i;
+    return -1;
+  }
+  function dotAt(cx, cy, rad) {
+    const r = C.cv.getBoundingClientRect(); let best = -1, bd = rad * rad;
+    chain.forEach((it, k) => { if (!it.p) return; const s = screenOf(it.p, r); if (!s) return; const d = (s[0] - cx) ** 2 + (s[1] - cy) ** 2; if (d <= bd) { bd = d; best = k; } });
+    return best;
+  }
+  function pickEdge(cx, cy, rad, openOnly) {
+    const r = C.cv.getBoundingClientRect(), T = topo(), c = []; C.cam.updateMatrixWorld();
+    const S2 = V.map(v => screenOf(v, r));
+    T.E.forEach((e, key) => {
+      if (openOnly && !e.open) return; const a = S2[e.a], b = S2[e.b]; if (!a || !b) return;
+      const d = segDist2(cx, cy, a[0], a[1], b[0], b[1]); if (d <= rad * rad) c.push([d, key, e]);
+    });
+    c.sort((a, b) => a[0] - b[0]);
+    for (const [, key, e] of c.slice(0, 8)) { const m = _c.copy(V[e.a]).add(V[e.b]).multiplyScalar(.5); if (seen(m, V[e.a].distanceTo(V[e.b]) * .5)) return key; }
+    return null;
+  }
+  function pickFace(cx, cy) {
+    const ray = setRay(cx, cy), o = ray.origin.clone(), d = ray.direction.clone(); let best = Infinity, bf = -1;
+    F.forEach((f, fi) => { for (let q = 1; q + 1 < f.length; q++) { const t = rayTriV(o, d, V[f[0]], V[f[q]], V[f[q + 1]]); if (t > 0 && t < best) { best = t; bf = fi; } } });
+    if (bf < 0) return -1;
+    const g = ensureGrid(), h = g && g.raycast(o.x, o.y, o.z, d.x, d.y, d.z, 1e9);
+    return h && best > h.t + avgEdge * .6 ? -1 : bf;
+  }
+  function snapIndex(p, skip, rad) {
+    const r = C.cv.getBoundingClientRect(), s = screenOf(p, r); if (!s) return -1;
+    return pickVertex(s[0], s[1], rad || 16, skip);
+  }
+  function edgeInfo(key) {
+    const e = topo().E.get(key); if (!e) return null;
+    const f = F[e.f[0]], i = f.indexOf(e.a);
+    return { a: e.a, b: e.b, key, ab: f[(i + 1) % f.length] === e.b };
+  }
+
+  /* ---------- operations ---------- */
+  const r2px = e => (e.pointerType === 'mouse' ? 12 : 22);
+  function closeChain() {
+    const pos = chainPos(); if (pos.length < 3) return false;
+    let order = [0, 1, 2, 3].slice(0, pos.length);
+    if (pos.length === 4) {
+      /* any tap order: the cyclic order with the shortest outline never crosses itself */
+      const per = o => o.reduce((s, i, k) => s + pos[i].distanceTo(pos[o[(k + 1) % 4]]), 0);
+      order = [[0, 1, 2, 3], [0, 1, 3, 2], [0, 2, 1, 3]].sort((a, b) => per(a) - per(b))[0];
+    }
+    const items = order.map(k => chain[k]); let why = null;
+    const ok = commit(items.length === 4 ? 'Retopo: quad' : 'Retopo: triangle', () => {
+      const idx = items.map(it => (it.i !== undefined ? it.i : addV(snapSeam(it.p.clone()))));
+      why = addFace(idx); return why === null;
+    });
+    if (ok) { chain = []; paintChain(); } else C.toast(why || 'That face could not be made');
+    return ok;
+  }
+  function drawTap(pk) {
+    if (pk.kind === 'dot') {
+      if (pk.di === 0 && chain.length === 3) return closeChain();
+      chain.splice(pk.di, 1);
+    } else if (pk.kind === 'v') {
+      const at = chain.findIndex(c => c.i === pk.vi);
+      if (at === 0 && chain.length === 3) return closeChain();
+      if (at >= 0) chain.splice(at, 1); else chain.push({ i: pk.vi });
+    } else if (pk.kind === 'surf') chain.push({ p: snapSeam(pk.hit.point.clone()) });
+    if (chain.length >= 4) closeChain();
+    paintChain(); paintUI();
+    return true;
+  }
+  function mergeVerts(from, to) {
+    F = F.map(f => { const g = f.map(i => (i === from ? to : i)); return g.filter((v, k) => g[(k + 1) % g.length] !== v); })
+      .filter(f => f.length >= 3 && new Set(f).size === f.length);
+    const seenK = new Set(); F = F.filter(f => { const k = faceKey(f); if (seenK.has(k)) return false; seenK.add(k); return true; });
+    compact();
+  }
+  function extendQuad(ed, hp) {
+    const A = V[ed.a], Bv = V[ed.b], e = _a.copy(Bv).sub(A);
+    const a2 = snapSeam(project(hp.clone().addScaledVector(e, -.5))), b2 = snapSeam(project(hp.clone().addScaledVector(e, .5)));
+    const sa = snapIndex(a2, [ed.a, ed.b]), sb = snapIndex(b2, [ed.a, ed.b, sa]);
+    return { ed, a2, b2, sa, sb };
+  }
+  function commitExtend(q) {
+    let why = null;
+    const ok = commit('Retopo: extend', () => {
+      const ia = q.sa >= 0 ? q.sa : addV(q.a2), ib = q.sb >= 0 ? q.sb : addV(q.b2);
+      why = addFace(q.ed.ab ? [q.ed.b, q.ed.a, ia, ib] : [q.ed.a, q.ed.b, ib, ia]); return why === null;
+    });
+    if (!ok) C.toast(why || 'That quad could not be made');
+  }
+  function buildStrip(samples) {
+    if (samples.length < 2) { C.toast('Draw a longer stroke across the surface'); return; }
+    let L = 0; for (let i = 1; i < samples.length; i++) L += samples[i].distanceTo(samples[i - 1]);
+    const w = brushWorld(samples[0]);
+    if (L < w * .75) { C.toast('Draw a longer stroke, or make Size smaller'); return; }
+    const segs = Math.max(1, Math.round(L / w)), cs = [samples[0].clone()];
+    let acc = 0, k = 1, want = L / segs;
+    for (let i = 1; i < samples.length && cs.length <= segs; i++) {
+      const a = samples[i - 1], b = samples[i], l = a.distanceTo(b);
+      while (acc + l >= want * k - 1e-12 && cs.length <= segs) { const t = l > 0 ? (want * k - acc) / l : 0; cs.push(a.clone().lerp(b, clamp(t, 0, 1))); k++; }
+      acc += l;
+    }
+    while (cs.length < segs + 1) cs.push(samples[samples.length - 1].clone());
+    const closed = segs >= 3 && L > 3 * w && cs[0].distanceTo(cs[segs]) < w * .9;
+    if (closed) cs.pop();
+    const m = cs.length, Lr = [], Rr = [];
+    for (let i = 0; i < m; i++) {
+      const prev = cs[closed ? (i - 1 + m) % m : Math.max(0, i - 1)], next = cs[closed ? (i + 1) % m : Math.min(m - 1, i + 1)];
+      const t = next.clone().sub(prev).normalize(), n = surfaceNormal(cs[i]), sd = new V3().crossVectors(t, n).normalize();
+      Lr.push(snapSeam(project(cs[i].clone().addScaledVector(sd, w / 2)))); Rr.push(snapSeam(project(cs[i].clone().addScaledVector(sd, -w / 2))));
+    }
+    let why = null;
+    const ok = commit('Retopo: strip', () => {
+      const iL = [], iR = [];
+      for (let i = 0; i < m; i++) {
+        const end = !closed && (i === 0 || i === m - 1);
+        let a = end ? snapIndex(Lr[i], null, 14) : -1, b = end ? snapIndex(Rr[i], a >= 0 ? [a] : null, 14) : -1;
+        iL.push(a >= 0 ? a : addV(Lr[i])); iR.push(b >= 0 ? b : addV(Rr[i]));
+      }
+      const nq = closed ? m : m - 1;
+      for (let q = 0; q < nq; q++) { const a = q, b = (q + 1) % m; why = addFace([iL[a], iR[a], iR[b], iL[b]]); if (why) return false; }
+      return true;
+    });
+    if (!ok) C.toast(why || 'That strip could not be made');
+  }
+  function ringOf(key) {
+    const T = topo(), e0 = T.E.get(key); if (!e0) return null;
+    const seenF = new Set(), faces = [];
+    let closed = false;
+    const walk = (k, fi0) => {
+      let cur = k, fi = fi0;
+      for (let guard = 0; guard < 100000 && fi !== undefined; guard++) {
+        if (seenF.has(fi)) { closed = true; return; }
+        const f = F[fi]; if (f.length !== 4) return;
+        const e = T.E.get(cur); let i = -1;
+        for (let q = 0; q < 4; q++) { const a = f[q], b = f[(q + 1) % 4]; if ((a === e.a && b === e.b) || (a === e.b && b === e.a)) { i = q; break; } }
+        if (i < 0) return;
+        seenF.add(fi); faces.push({ fi, i });
+        const opp = ek(f[(i + 2) % 4], f[(i + 3) % 4]), oe = T.E.get(opp);
+        if (!oe) return;
+        cur = opp; fi = oe.f.find(x => x !== fi);
+      }
+    };
+    walk(key, e0.f[0]);
+    if (!closed && e0.f.length > 1) walk(key, e0.f[1]);
+    return faces.length ? faces : null;
+  }
+  function loopCut(key) {
+    const ring = ringOf(key);
+    if (!ring) { C.toast('That edge is not on a quad. Loop cuts run across quads.'); return; }
+    commit('Retopo: loop cut', () => {
+      const mid = new Map(), midOf = (a, b) => {
+        const k = ek(a, b); let i = mid.get(k);
+        if (i === undefined) { const p = project(V[a].clone().add(V[b]).multiplyScalar(.5)); if (onSeam(V[a]) && onSeam(V[b])) p.x = M.x; i = addV(p); mid.set(k, i); }
+        return i;
+      };
+      const drop = new Set(), add = [];
+      ring.forEach(({ fi, i }) => {
+        const f = F[fi], v0 = f[i], v1 = f[(i + 1) % 4], v2 = f[(i + 2) % 4], v3 = f[(i + 3) % 4], mA = midOf(v0, v1), mB = midOf(v2, v3);
+        drop.add(fi); add.push([v0, mA, mB, v3], [mA, v1, v2, mB]);
+      });
+      F = F.filter((f, fi) => !drop.has(fi)).concat(add);
+      return true;
+    });
+  }
+  function deleteFace(fi) { commit('Retopo: delete face', () => { F.splice(fi, 1); compact(); return true; }); }
+  function deleteVertex(vi) { commit('Retopo: delete point', () => { F = F.filter(f => !f.includes(vi)); compact(); return true; }); }
+  function relaxVerts(list, wts, str) {
+    const T = topo(), moves = [];
+    for (let q = 0; q < list.length; q++) {
+      const i = list[q], nb = T.bnd[i] ? T.bnb[i] : T.nb[i]; if (nb.length < 2) continue;
+      let x = 0, y = 0, z = 0; nb.forEach(j => { x += V[j].x; y += V[j].y; z += V[j].z; });
+      const k = clamp(str * (wts ? wts[q] : 1), 0, 1), v = V[i], p = new V3(v.x + (x / nb.length - v.x) * k, v.y + (y / nb.length - v.y) * k, v.z + (z / nb.length - v.z) * k);
+      project(p); if (onSeam(v)) p.x = M.x;
+      moves.push([i, p]);
+    }
+    moves.forEach(([i, p]) => V[i].copy(p));
+    return moves.length;
+  }
+  function brushVerts(center, R) {
+    const cp = camPos(), list = [], wts = [], R2 = R * R, pts = [center];
+    if (M.on) pts.push(new V3(2 * M.x - center.x, center.y, center.z));
+    for (let i = 0; i < V.length; i++) {
+      let best = Infinity; pts.forEach(c => { best = Math.min(best, V[i].distanceToSquared(c)); });
+      if (best > R2) continue;
+      const n = VN[i]; if (n && n.lengthSq() > 0 && n.dot(_a.copy(cp).sub(V[i])) < 0 && !M.on) continue;
+      const t = Math.sqrt(best) / R; list.push(i); wts.push((1 - t * t) ** 2);
+    }
+    return { list, wts };
+  }
+  function relaxAll() {
+    if (!F.length) { C.toast('Nothing to relax yet'); return; }
+    commit('Retopo: relax all', () => { const all = V.map((v, i) => i); for (let it = 0; it < 3; it++) relaxVerts(all, null, .5); return true; });
+    C.toast('Relaxed ' + V.length + ' points');
+  }
+  function snapAll() {
+    if (!V.length) { C.toast('Nothing to snap yet'); return; }
+    if (!ensureGrid()) { C.toast('Pick a mesh to snap to first'); return; }
+    commit('Retopo: snap to surface', () => { V.forEach(v => { const s = onSeam(v); project(v); if (s) v.x = M.x; }); return true; });
+    C.toast('Snapped ' + V.length + ' points to the surface');
+  }
+  function clearAll() {
+    if (!F.length && !chain.length) return;
+    chain = [];
+    if (!F.length) { paintChain(); paintUI(); return; }
+    commit('Retopo: delete all', () => { V = []; F = []; return true; });
+    C.toast('Deleted the retopology mesh (undo brings it back)');
+  }
+  function toggleMirror() {
+    if (!F.length) {
+      M.on = !M.on; if (M.on) M.x = mirrorX(); bump(); rebuild(); paintUI();
+      C.toast(M.on ? 'Mirror X on: everything you draw is copied across the middle' : 'Mirror X off'); return;
+    }
+    if (M.on) {
+      commit('Retopo: apply mirror', () => { const b = bake(); V = []; for (let i = 0; i < b.P.length; i += 3) V.push(new V3(b.P[i], b.P[i + 1], b.P[i + 2])); F = b.faces; M.on = false; return true; });
+      C.toast('Mirror applied: both sides are now real and edit on their own');
+    } else {
+      const mx = mirrorX(), tol = refR * .012, left = V.some(v => v.x < mx - tol), right = V.some(v => v.x > mx + tol);
+      commit('Retopo: mirror on', () => { M.on = true; M.x = mx; V.forEach(v => { if (Math.abs(v.x - mx) <= tol) v.x = mx; }); return true; });
+      C.toast(left && right ? 'Mirror X on. You have points on both sides, so the copy overlaps: delete one side first.' : 'Mirror X on: the other side follows what you draw');
+    }
+  }
+  function mirrorX() { const g = ensureGrid(); if (!g) return 0; const x = g.center.x; return Math.abs(x) < g.R * .02 ? 0 : x; }
+
+  /* Auto quads: voxel quads (pj-sculpt-plus surface nets), laid on the surface and relaxed. Grid-aligned, not flow-following. */
+  function openEdges(T) {
+    const q = Math.max(1e-7, refR * 1e-5), id = new Map(), E = new Map(); let n = 0;
+    const vid = (x, y, z) => { const k = Math.round(x / q) + ',' + Math.round(y / q) + ',' + Math.round(z / q); let i = id.get(k); if (i === undefined) id.set(k, i = n++); return i; };
+    for (let b = 0; b < T.length; b += 9) {
+      const a = vid(T[b], T[b + 1], T[b + 2]), c = vid(T[b + 3], T[b + 4], T[b + 5]), d = vid(T[b + 6], T[b + 7], T[b + 8]);
+      if (a === c || c === d || a === d) continue;
+      [[a, c], [c, d], [d, a]].forEach(([x, y]) => { const k = ek(x, y); E.set(k, (E.get(k) || 0) + 1); });
+    }
+    let open = 0; E.forEach(c => { if (c === 1) open++; });
+    return { open, edges: E.size };
+  }
+  function autoQuads() {
+    const SP = window.PJSculptPlus;
+    if (!SP || !SP.voxelRemesh) { C.toast('Auto quads needs the sculpt tools, which did not load'); return; }
+    const g = ensureGrid(); if (!g) { C.toast('Pick a mesh first'); return; }
+    const oe = openEdges(g.T);
+    if (oe.open > Math.max(4, oe.edges * .005)) { C.toast('Auto quads needs a closed mesh. This one has ' + oe.open + ' open edges: draw by hand, or close the holes first.'); return; }
+    let area = 0; for (let t = 0; t < g.n; t++) { const b = 9 * t; _a.set(g.T[b + 3] - g.T[b], g.T[b + 4] - g.T[b + 1], g.T[b + 5] - g.T[b + 2]); _b.set(g.T[b + 6] - g.T[b], g.T[b + 7] - g.T[b + 1], g.T[b + 8] - g.T[b + 2]); area += _a.cross(_b).length() / 2; }
+    const want = S.auto, h = Math.sqrt(1.5 * area / want), ext = g.R * 2 / Math.sqrt(3), res = clamp(Math.round(ext / h), 12, 150);
+    C.toast('Building quads…');
+    setTimeout(() => {
+      const t0 = performance.now(); let geo = null;
+      try { geo = SP.voxelRemesh(g.T, res); } catch (err) { console.warn('pj-retopo auto quads', err); }
+      if (!geo) { C.toast('Auto quads failed on this mesh. Try fewer quads, or draw by hand.'); return; }
+      const P = geo.attributes.position, I = geo.index.array, nv = [], nf = [];
+      for (let i = 0; i < P.count; i++) nv.push(new V3().fromBufferAttribute(P, i));
+      for (let i = 0; i + 5 < I.length; i += 6) { const q = quadOf([I[i], I[i + 1], I[i + 2]], [I[i + 3], I[i + 4], I[i + 5]]); if (new Set(q).size >= 3) nf.push(q.filter((v, k) => q.indexOf(v) === k)); }
+      geo.dispose();
+      const wasMirror = M.on;
+      commit('Retopo: auto quads', () => {
+        V = nv; F = nf; M.on = false; chain = []; compact();
+        V.forEach(v => project(v));
+        const all = V.map((v, i) => i); bump();
+        for (let it = 0; it < 3; it++) relaxVerts(all, null, .5);
+        return F.length > 0;
+      });
+      C.toast('Auto quads: ' + F.length.toLocaleString() + ' faces in ' + Math.round(performance.now() - t0) + ' ms. Grid-aligned, so relax or redraw where the flow matters.' + (wasMirror ? ' Mirror is off.' : ''));
+    }, 40);
+  }
+
+  /* ---------- gestures ---------- */
+  let G = null, hoverPend = null;
+  const passed = new Set();
+  const stop = e => { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); };
+  function snapshot() { return V.map(v => v.clone()); }
+  function restore(s) { if (!s) return; s.forEach((v, i) => { if (V[i]) V[i].copy(v); }); }
+  function pickFor(e) {
+    if (picking || !ensureGrid()) {
+      setRay(e.clientX, e.clientY);
+      const h = C.ray.intersectObjects(candidates(), false)[0];
+      return h ? { kind: 'ref', obj: h.object } : null;
+    }
+    const t = S.tool, cx = e.clientX, cy = e.clientY, rad = r2px(e);
+    if (t === 'draw') {
+      const di = dotAt(cx, cy, rad); if (di >= 0) return { kind: 'dot', di };
+      const vi = pickVertex(cx, cy, rad); if (vi >= 0) return { kind: 'v', vi };
+      const h = hitAt(cx, cy); return h ? { kind: 'surf', hit: h } : null;
+    }
+    if (t === 'extend') {
+      const h = hitAt(cx, cy); if (!h) return null;
+      const key = pickEdge(cx, cy, 260, true);
+      return key !== null ? { kind: 'ext', hit: h, q: extendQuad(edgeInfo(key), h.point) } : { kind: 'noedge', hit: h };
+    }
+    if (t === 'strip' || t === 'relax' || t === 'tweak') { const h = hitAt(cx, cy); return h ? { kind: 'brush', hit: h } : null; }
+    if (t === 'loop') { const key = pickEdge(cx, cy, rad + 6); return key !== null ? { kind: 'edge', key } : null; }
+    if (t === 'delete') {
+      const vi = pickVertex(cx, cy, rad); if (vi >= 0) return { kind: 'v', vi };
+      const fi = pickFace(cx, cy); return fi >= 0 ? { kind: 'f', fi } : null;
+    }
+    return null;
+  }
+  function onDown(e) {
+    if (!active || e.target !== C.cv || e.__pjRt) return;
+    if (G) {
+      if (e.pointerType !== 'mouse') { const id = G.id, x = G.x, y = G.y, type = G.type; cancelG(); handOver(id, x, y, type); passed.add(e.pointerId); }
+      else stop(e);
+      return;
+    }
+    if (passed.size) { passed.add(e.pointerId); return; }
+    if (e.pointerType === 'mouse' && (e.button !== 0 || e.altKey || e.shiftKey || e.ctrlKey || e.metaKey)) { passed.add(e.pointerId); return; }
+    const pk = pickFor(e);
+    if (!pk) { passed.add(e.pointerId); return; }
+    stop(e);
+    try { C.cv.setPointerCapture(e.pointerId); } catch (err) { /* synthetic events cannot capture */ }
+    clearHover();
+    G = { id: e.pointerId, type: e.pointerType, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, pk, dragging: false, pend: null, live: null, changed: false };
+  }
+  function onMove(e) {
+    if (G && e.pointerId === G.id) {
+      stop(e); G.x = e.clientX; G.y = e.clientY;
+      if (!G.dragging && Math.hypot(G.x - G.x0, G.y - G.y0) > (G.type === 'mouse' ? 3 : 7)) {
+        G.dragging = true;
+        if (dragStart(G) === 'orbit') { const id = G.id, type = G.type; cancelG(); handOver(id, e.clientX, e.clientY, type); return; }
+      }
+      if (G.dragging) G.pend = { clientX: e.clientX, clientY: e.clientY };
+      return;
+    }
+    if (!G && active && e.pointerType === 'mouse' && !e.buttons && e.target === C.cv) hoverPend = { clientX: e.clientX, clientY: e.clientY, pointerType: 'mouse' };
+  }
+  function onUp(e) {
+    passed.delete(e.pointerId);
+    if (!G || e.pointerId !== G.id) return;
+    stop(e);
+    const g = G; G = null;
+    try { C.cv.releasePointerCapture(e.pointerId); } catch (err) { /* already released */ }
+    if (e.type !== 'pointerup') { cancelGesture(g); return; }
+    if (g.pend) { dragMove(g, g.pend); g.pend = null; }
+    if (g.dragging) dragEnd(g, e); else tap(g, e);
+  }
+  function onLeave(e) { if (e.pointerType === 'mouse' && !G) { hoverPend = null; clearHover(); } }
+  /* give a pointer to the editor's own handlers (orbit, pinch), as if it had just landed */
+  function handOver(id, x, y, type) {
+    passed.add(id);
+    let ev;
+    try { ev = new PointerEvent('pointerdown', { bubbles: true, cancelable: true, composed: true, pointerId: id, pointerType: type, isPrimary: true, clientX: x, clientY: y, button: 0, buttons: 1, pressure: .5 }); }
+    catch (err) { return; }
+    ev.__pjRt = true; C.cv.dispatchEvent(ev);
+  }
+  function cancelG() { if (!G) return; const g = G; G = null; cancelGesture(g); }
+  function cancelGesture(g) { if (g.live) { restore(g.live); rebuild(); } clearHover(); paintChain(); }
+  function dragStart(g) {
+    const pk = g.pk, t = S.tool;
+    if (pk.kind === 'ref' || pk.kind === 'surf' || pk.kind === 'noedge' || pk.kind === 'edge' || pk.kind === 'f') return 'orbit';
+    if (t === 'delete') return 'orbit';
+    if (t === 'draw' && pk.kind === 'v') { g.live = snapshot(); g.vi = pk.vi; g.wasSeam = onSeam(V[pk.vi]); return; }
+    if (t === 'draw' && pk.kind === 'dot') return;
+    if (t === 'strip') { g.samples = [pk.hit.point.clone()]; return; }
+    if (t === 'relax') { g.live = snapshot(); return; }
+    if (t === 'tweak') {
+      g.live = snapshot(); const R = brushWorld(pk.hit.point) / 2, bv = brushVerts(pk.hit.point, R);
+      g.grab = bv.list.map((i, k) => ({ i, w: bv.wts[k], o: V[i].clone(), mir: M.on && V[i].distanceToSquared(pk.hit.point) > _a.set(2 * M.x - pk.hit.point.x, pk.hit.point.y, pk.hit.point.z).distanceToSquared(V[i]), seam: onSeam(V[i]) }));
+      g.p0 = pk.hit.point.clone(); g.plane = new THREE.Plane().setFromNormalAndCoplanarPoint(camDir(), pk.hit.point);
+    }
+  }
+  function dragMove(g, p) {
+    const t = S.tool, pk = g.pk;
+    if (t === 'draw' && pk.kind === 'v') {
+      const h = hitAt(p.clientX, p.clientY); if (!h) return;
+      V[g.vi].copy(h.point); if (g.wasSeam) V[g.vi].x = M.x; else snapSeam(V[g.vi]);
+      g.changed = true; rebuild();
+      const tgt = pickVertex(p.clientX, p.clientY, 14, [g.vi]); OV.hp.set(tgt >= 0 ? flat([V[tgt]]) : [], PCOL.pick); g.merge = tgt;
+    } else if (t === 'draw' && pk.kind === 'dot') {
+      const h = hitAt(p.clientX, p.clientY); if (h && chain[pk.di]) { chain[pk.di].p.copy(snapSeam(h.point)); paintChain(); }
+    } else if (t === 'extend' && pk.kind === 'ext') {
+      const h = hitAt(p.clientX, p.clientY); if (h) pk.q = extendQuad(pk.q.ed, h.point); previewExtend(pk.q);
+    } else if (t === 'strip') {
+      const h = hitAt(p.clientX, p.clientY); if (!h) return;
+      const last = g.samples[g.samples.length - 1]; if (h.point.distanceTo(last) < brushWorld(h.point) * .08) return;
+      g.samples.push(h.point.clone());
+      const seg = []; for (let i = 1; i < g.samples.length; i++) { const a = g.samples[i - 1], b = g.samples[i]; seg.push(a.x, a.y, a.z, b.x, b.y, b.z); }
+      OV.hl.set(seg, COL.hover);
+    } else if (t === 'relax') {
+      const h = hitAt(p.clientX, p.clientY); if (!h) return;
+      const bv = brushVerts(h.point, brushWorld(h.point) / 2);
+      if (bv.list.length && relaxVerts(bv.list, bv.wts, S.str * .6)) { g.changed = true; rebuild(); }
+      OV.hl.set(ringAt(h), COL.ring);
+    } else if (t === 'tweak' && g.grab) {
+      const h = hitAt(p.clientX, p.clientY); let P = h ? h.point : null;
+      if (!P) { const ray = setRay(p.clientX, p.clientY), q = new V3(); if (ray.intersectPlane(g.plane, q)) P = q; }
+      if (!P) return;
+      const d = P.clone().sub(g.p0);
+      g.grab.forEach(({ i, w, o, mir, seam }) => { const dd = mir ? new V3(-d.x, d.y, d.z) : d; const q = o.clone().addScaledVector(dd, w); project(q); if (seam) q.x = M.x; V[i].copy(q); });
+      g.changed = true; rebuild();
+    }
+  }
+  function dragEnd(g) {
+    const t = S.tool, pk = g.pk;
+    clearHover();
+    if (t === 'draw' && pk.kind === 'v') {
+      if (!g.changed) return;
+      if (g.merge >= 0) { const from = g.vi, to = g.merge; mergeVerts(from, to); finishLive('Retopo: merge points'); C.toast('Points merged'); }
+      else finishLive('Retopo: move point');
+    } else if (t === 'extend' && pk.kind === 'ext') commitExtend(pk.q);
+    else if (t === 'strip') buildStrip(g.samples || []);
+    else if ((t === 'relax' || t === 'tweak') && g.changed) finishLive(t === 'relax' ? 'Retopo: relax' : 'Retopo: tweak');
+  }
+  function tap(g) {
+    const pk = g.pk, t = S.tool;
+    if (pk.kind === 'ref') { setRefs([pk.obj], false); return; }
+    if (t === 'draw') drawTap(pk);
+    else if (t === 'extend') { if (pk.kind === 'ext') commitExtend(pk.q); else C.toast(F.length ? 'Tap beside an open (orange) edge to grow a quad from it' : 'Extend grows quads from open edges. Make a first quad with Draw or Strip.'); }
+    else if (t === 'strip') C.toast('Draw a stroke across the surface to lay a strip of quads');
+    else if (t === 'relax') { const bv = brushVerts(pk.hit.point, brushWorld(pk.hit.point) / 2); if (bv.list.length) { relaxVerts(bv.list, bv.wts, S.str * .6); finishLive('Retopo: relax'); } }
+    else if (t === 'loop' && pk.kind === 'edge') loopCut(pk.key);
+    else if (t === 'delete') { if (pk.kind === 'v') deleteVertex(pk.vi); else if (pk.kind === 'f') deleteFace(pk.fi); }
+  }
+  function previewExtend(q) {
+    if (!q) return;
+    const A = V[q.ed.a], Bv = V[q.ed.b], a2 = q.sa >= 0 ? V[q.sa] : q.a2, b2 = q.sb >= 0 ? V[q.sb] : q.b2, poly = [A, Bv, b2, a2], seg = [], tri = [];
+    poly.forEach((p, k) => { const n = poly[(k + 1) % 4]; seg.push(p.x, p.y, p.z, n.x, n.y, n.z); });
+    [[0, 1, 2], [0, 2, 3]].forEach(t => t.forEach(i => tri.push(poly[i].x, poly[i].y, poly[i].z)));
+    OV.hl.set(seg, COL.hover); OV.hf.mat.color.copy(lin(0xffd166)); OV.hf.set(tri);
+  }
+  function hover(e) {
+    clearHover();
+    if (picking || !ensureGrid()) return;
+    const t = S.tool, cx = e.clientX, cy = e.clientY;
+    if (t === 'draw') {
+      if (dotAt(cx, cy, 12) >= 0) return;
+      const vi = pickVertex(cx, cy, 12);
+      if (vi >= 0) { OV.hp.set(flat([V[vi]]), PCOL.pick); if (chain.length) paintChain(V[vi]); return; }
+      const h = hitAt(cx, cy); if (!h) return;
+      OV.hp.set(flat([h.point]), PCOL.ghost); if (chain.length) paintChain(h.point);
+    } else if (t === 'extend') {
+      const h = hitAt(cx, cy); if (!h) return; const key = pickEdge(cx, cy, 260, true); if (key === null) return;
+      previewExtend(extendQuad(edgeInfo(key), h.point));
+    } else if (t === 'strip' || t === 'relax' || t === 'tweak') {
+      const h = hitAt(cx, cy); if (h) OV.hl.set(ringAt(h), COL.ring);
+    } else if (t === 'loop') {
+      const key = pickEdge(cx, cy, 18); if (key === null) return;
+      const ring = ringOf(key), seg = [];
+      if (ring) ring.forEach(({ fi, i }) => { const f = F[fi], a = _a.copy(V[f[i]]).add(V[f[(i + 1) % 4]]).multiplyScalar(.5), b = _b.copy(V[f[(i + 2) % 4]]).add(V[f[(i + 3) % 4]]).multiplyScalar(.5); seg.push(a.x, a.y, a.z, b.x, b.y, b.z); });
+      else { const e = topo().E.get(key); seg.push(V[e.a].x, V[e.a].y, V[e.a].z, V[e.b].x, V[e.b].y, V[e.b].z); }
+      OV.hl.set(seg, COL.hover);
+    } else if (t === 'delete') {
+      const vi = pickVertex(cx, cy, 12); if (vi >= 0) { OV.hp.set(flat([V[vi]]), PCOL.del); return; }
+      const fi = pickFace(cx, cy); if (fi < 0) return;
+      const f = F[fi], tri = []; for (let q = 1; q + 1 < f.length; q++) [f[0], f[q], f[q + 1]].forEach(i => tri.push(V[i].x, V[i].y, V[i].z));
+      OV.hf.mat.color.copy(lin(0xff5a5a)); OV.hf.set(tri);
+    }
+  }
+
+  /* ---------- frame loop: undo/redo, drags, hover ---------- */
+  function tick() {
+    if (!active) return;
+    requestAnimationFrame(tick);
+    try {
+      if (target && !C.objs.includes(target)) { target = null; syncedGeo = null; V = []; F = []; chain = []; bump(); rebuild(); paintUI(); }
+      else if (!target && lastTarget && C.objs.includes(lastTarget) && isRetopoMesh(lastTarget)) { adopt(lastTarget); rebuild(); paintUI(); }
+      else if (target && target.geometry !== syncedGeo) { if (!G) { readTarget(target); syncedGeo = target.geometry; rebuild(); paintUI(); } }
+      if (target && (target.layers.mask & 1)) hideObj(target);
+      if (G && G.pend && G.dragging) { const p = G.pend; G.pend = null; dragMove(G, p); }
+      if (hoverPend && !G) { const e = hoverPend; hoverPend = null; hover(e); }
+    } catch (err) { console.warn('pj-retopo', err); }
+  }
+
+  /* ---------- keys ---------- */
+  function onKey(e) {
+    if (!active) return;
+    const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    const s = $('#pjSearch'); if (s && !s.hidden) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key, lk = k.length === 1 ? k.toLowerCase() : k;
+    const swallow = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+    const byKey = { q: 'draw', e: 'extend', s: 'strip', r: 'relax', g: 'tweak', l: 'loop', x: 'delete' };
+    if (byKey[lk]) { setTool(byKey[lk]); swallow(); }
+    else if (lk === 'm') { toggleMirror(); swallow(); }
+    else if (k === 'Delete' || k === 'Backspace') { if (chain.length) { chain.pop(); paintChain(); paintUI(); } swallow(); }
+    else if (k === 'Enter') { if (chain.length >= 3) { closeChain(); swallow(); } }
+    else if (k === 'Escape') { if (G) cancelG(); else if (chain.length) { chain = []; paintChain(); paintUI(); } else if (picking) { picking = false; paintUI(); } }
+    else if (k === '[' || k === ']') { setSize(S.size * (k === ']' ? 1.15 : 1 / 1.15)); swallow(); }
+  }
+
+  /* ---------- panel ---------- */
+  function setTool(t, say) {
+    if (!TOOL[t]) return; S.tool = t; saveS(); chain = t === 'draw' ? chain : []; picking = false;
+    clearHover(); paintUI();
+    const hint = $('#hint'); if (hint && active) hint.textContent = TOOL[t][3];
+    if (say) C.toast(TOOL[t][1] + ': ' + TOOL[t][3]);
+  }
+  function setSize(v) { S.size = clamp(Math.round(v), 12, 240); saveS(); if (bar) { const i = bar.querySelector('[data-rt-k=size]'); if (i) i.value = S.size; } paintUI(); }
+  function setRefs(list, all) {
+    refAll = !!all; refs = refAll ? candidates() : list.filter(meshOK); picking = false; grid = null; gridSig = '';
+    if (!ensureGrid()) { paintUI(); C.toast('Nothing to retopologize: add or show a mesh'); return; }
+    if (!target) { const t = refAll ? null : findTargetFor(refs[0]); if (t) { adopt(t); C.toast('Carrying on with ' + t.name); } }
+    rebuild(); paintUI();
+    if (!target) C.toast('Retopology on ' + (refAll ? 'all visible meshes' : refs[0].name) + '. ' + TOOL[S.tool][3]);
+  }
+  function buildUI() {
+    if (bar) return bar;
+    bar = document.createElement('section'); bar.id = 'pjRetopoBar'; bar.setAttribute('aria-label', 'Retopology');
+    const tools = TOOLS.map(([k, l, key]) => '<button type="button" data-rt="' + k + '" aria-pressed="false" title="' + l + ' (' + key + ')">' + svg(k) + '<span>' + l + '</span></button>').join('');
+    const btn = (a, icon, label, title) => '<button type="button" data-rt-a="' + a + '" title="' + (title || label) + '">' + svg(icon) + '<span>' + label + '</span></button>';
+    bar.innerHTML =
+      '<div class="rt-head"><b>Retopology</b><span class="rt-stat" aria-live="polite"></span></div>' +
+      '<div class="rt-tools" role="toolbar" aria-label="Retopology tools">' + tools + '</div>' +
+      '<div class="rt-opts">' +
+      '<span class="rt-chip rt-stat2"></span>' +
+      '<div class="rt-g" data-n="Brush"><small>Brush</small>' +
+      '<label><span>Size <output data-rt-o="size"></output></span><input type="range" min="12" max="240" step="1" data-rt-k="size" data-def="60" aria-label="Brush and strip size in pixels"></label>' +
+      '<label><span>Strength <output data-rt-o="str"></output></span><input type="range" min="0.05" max="1" step="0.05" data-rt-k="str" data-def="0.5" aria-label="Relax strength"></label></div>' +
+      '<div class="rt-g"><small>Mesh</small><div class="rt-row">' + btn('mirror', 'mirror', 'Mirror X', 'Mirror X (M): copy everything across the middle') + btn('relaxAll', 'relaxAll', 'Relax all', 'Even out every quad, three passes') + btn('snap', 'snap', 'Snap all', 'Put every point back on the surface') + btn('clear', 'clear', 'Delete all', 'Delete the whole retopology mesh (undo brings it back)') + '</div></div>' +
+      '<div class="rt-g"><small>Auto quads</small><label><span>Faces <output data-rt-o="auto"></output></span><input type="range" min="300" max="8000" step="100" data-rt-k="auto" data-def="1500" aria-label="Auto quads face count"></label>' + btn('auto', 'auto', 'Build quads', 'Build grid-aligned quads from voxels and lay them on the surface (closed meshes only)') + '</div>' +
+      '<div class="rt-g"><small>Reference</small><span class="rt-ref"></span><div class="rt-row">' + btn('pick', 'pick', 'Pick', 'Tap the mesh to retopologize') + btn('all', 'all', 'All visible', 'Snap to every visible mesh') + '</div></div>' +
+      btn('done', 'done', 'Done', 'Finish and go back to Object mode') +
+      '<p class="rt-help"></p>' +
+      '</div>';
+    bar.querySelector('[data-rt-a=done]').classList.add('rt-done');
+    bar.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.rt) { setTool(b.dataset.rt, matchMedia('(max-width:760px)').matches); return; }
+      const a = b.dataset.rtA;
+      if (a === 'mirror') toggleMirror(); else if (a === 'relaxAll') relaxAll(); else if (a === 'snap') snapAll(); else if (a === 'clear') clearAll();
+      else if (a === 'auto') autoQuads(); else if (a === 'pick') { picking = true; chain = []; clearHover(); paintUI(); C.toast('Tap the mesh to retopologize'); }
+      else if (a === 'all') setRefs([], true); else if (a === 'done') exit();
+    });
+    bar.addEventListener('input', e => {
+      const k = e.target.dataset && e.target.dataset.rtK; if (!k) return;
+      const v = parseFloat(e.target.value); if (!Number.isFinite(v)) return;
+      if (k === 'size') S.size = clamp(Math.round(v), 12, 240); else if (k === 'str') S.str = clamp(v, .05, 1); else if (k === 'auto') S.auto = clamp(Math.round(v), 300, 8000);
+      saveS(); paintUI();
+    });
+    bar.querySelector('[data-rt-k=size]').value = S.size; bar.querySelector('[data-rt-k=str]').value = S.str; bar.querySelector('[data-rt-k=auto]').value = S.auto;
+    const shell = $('#shell'); (shell || document.body).append(bar);
+    return bar;
+  }
+  function counts() { const b = bake(); let q = 0, t = 0; b.faces.forEach(f => { if (f.length === 4) q++; else t++; }); return { q, t, v: b.P.length / 3 }; }
+  function paintUI() {
+    if (!bar) return;
+    bar.querySelectorAll('[data-rt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rt === S.tool)));
+    const c = counts(), txt = c.q || c.t ? c.q.toLocaleString() + (c.q === 1 ? ' quad' : ' quads') + (c.t ? ' · ' + c.t + (c.t === 1 ? ' tri' : ' tris') : '') + ' · ' + c.v.toLocaleString() + (c.v === 1 ? ' point' : ' points') : chain.length ? chain.length + ' of 4 points' : 'No faces yet';
+    bar.querySelector('.rt-stat').textContent = txt; bar.querySelector('.rt-stat2').textContent = txt;
+    const mb = bar.querySelector('[data-rt-a=mirror]'); mb.setAttribute('aria-pressed', String(M.on));
+    bar.querySelector('[data-rt-o=size]').textContent = S.size + ' px'; bar.querySelector('[data-rt-o=str]').textContent = Math.round(S.str * 100) + '%'; bar.querySelector('[data-rt-o=auto]').textContent = S.auto.toLocaleString();
+    const ref = bar.querySelector('.rt-ref'); ref.textContent = picking ? 'Tap a mesh…' : refAll ? 'All visible meshes' : refs.length ? refs.map(o => o.name).join(', ') : 'None: tap a mesh';
+    bar.querySelector('[data-rt-a=pick]').setAttribute('aria-pressed', String(picking)); bar.querySelector('[data-rt-a=all]').setAttribute('aria-pressed', String(refAll));
+    bar.querySelector('[data-rt-a=auto]').disabled = !window.PJSculptPlus || !refs.length;
+    ['relaxAll', 'snap', 'clear'].forEach(a => { bar.querySelector('[data-rt-a=' + a + ']').disabled = !F.length && !(a === 'clear' && chain.length); });
+    bar.querySelector('.rt-help').textContent = picking || !refs.length ? 'Tap the mesh you want to retopologize, or use All visible.' : TOOL[S.tool][3] + (M.on ? ' Mirror X is on: edit on the side you drew, the other side follows.' : '');
+  }
+
+  /* ---------- enter / leave ---------- */
+  const wsBtn = n => [...document.querySelectorAll('#ws button')].find(b => b.textContent.trim() === n);
+  const wsIsRetopo = () => B.dataset.ws === 'Retopo';
+  function activate() {
+    if (active) return;
+    active = true;
+    if (C.mode === 'edit' || C.mode === 'pose') { try { C.setMode('object'); } catch (e) { /* stay */ } }
+    B.classList.add('pj-retopo');
+    buildUI(); if (bar.parentElement !== $('#shell') && $('#shell')) $('#shell').append(bar);
+    if (!OV) OV = makeOverlays();
+    C.scene.add(OV.grp);
+    target = null; refs = []; refAll = false; picking = false; V = []; F = []; chain = []; M.on = false; bump();
+    const s = C.sel;
+    if (s && C.objs.includes(s) && isRetopoMesh(s)) {
+      const meta = s.geometry.userData.pjRetopo; refAll = !!meta.all;
+      refs = refAll ? [] : (meta.refs || []).map(id => C.objs.find(o => o.userData && o.userData.id === id)).filter(Boolean);
+      if (!refAll && !refs.length) { const c = candidates().filter(o => o !== s); if (c.length === 1) refs = c; }
+      adopt(s);
+    } else if (s && C.objs.includes(s) && meshOK(s)) {
+      ensureIds(); refs = [s]; const t = findTargetFor(s); if (t) adopt(t);
+    } else {
+      const c = candidates(); if (c.length === 1) { ensureIds(); refs = c; const t = findTargetFor(c[0]); if (t) adopt(t); }
+    }
+    ensureGrid(); if (!M.on) M.x = mirrorX();
+    rebuild(); paintUI();
+    const hint = $('#hint'); if (hint) hint.textContent = refs.length ? TOOL[S.tool][3] : 'Tap the mesh you want to retopologize';
+    C.toast(refs.length ? 'Retopology' + (target ? ': carrying on with ' + target.name : ' on ' + (refAll ? 'all visible meshes' : refs[0].name)) : 'Retopology: tap the mesh to work on');
+    dispatchEvent(new Event('resize'));
+    requestAnimationFrame(tick);
+  }
+  function deactivate() {
+    if (!active) return;
+    active = false;
+    if (G) cancelG(); hoverPend = null; chain = []; picking = false;
+    if (OV) { clearHover(); C.scene.remove(OV.grp); }
+    B.classList.remove('pj-retopo');
+    unhideAll();
+    const t = target && C.objs.includes(target) ? target : null;
+    if (t && (!C.sel || refs.includes(C.sel) || !C.objs.includes(C.sel))) C.select(t);
+    target = null; refs = []; grid = null; gridSig = ''; V = []; F = []; bump();
+    dispatchEvent(new Event('resize'));
+  }
+  function enter() { if (wsIsRetopo()) { activate(); return; } const b = wsBtn('Retopo'); if (b) b.click(); else { B.dataset.ws = 'Retopo'; } }
+  function exit() { if (!wsIsRetopo()) { deactivate(); return; } const b = wsBtn('Model') || wsBtn('Layout'); if (b) b.click(); else { delete B.dataset.ws; deactivate(); } }
+  new MutationObserver(() => { if (wsIsRetopo()) activate(); else deactivate(); }).observe(B, { attributes: true, attributeFilter: ['data-ws'] });
+
+  /* listeners: window capture, so they run before the editor's own canvas handlers */
+  addEventListener('pointerdown', onDown, true);
+  addEventListener('pointermove', onMove, true);
+  addEventListener('pointerup', onUp, true);
+  addEventListener('pointercancel', onUp, true);
+  addEventListener('keydown', onKey, true);
+  C.cv.addEventListener('pointerleave', onLeave);
+
+  /* ---------- styles ---------- */
+  if (!document.getElementById('pj-retopo-css')) {
+    const st = document.createElement('style'); st.id = 'pj-retopo-css';
+    st.textContent = [
+      '#shell>#pjRetopoBar{display:none}',
+      'body.pj-retopo{--pj-rail-w:188px}',
+      'html body.pj-retopo #shell>#bench,html body.pj-retopo #shell>#brush:not(.floating-window),html body.pj-retopo #extra>#bopts,html body.pj-retopo #shell>#e8,html body.pj-retopo.pj-rail:not(.classic) #shell>#dock{display:none!important}',
+      'html body.pj-retopo.pj-rail:not(.classic) #shell>#pjRetopoBar{grid-area:rail;display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;padding:6px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-size:11px;touch-action:pan-y}',
+      '#pjRetopoBar .rt-head{display:flex;flex-direction:column;gap:2px;padding:2px 2px 0}',
+      '#pjRetopoBar .rt-head b{font-size:12px}',
+      '#pjRetopoBar .rt-stat,#pjRetopoBar .rt-chip{color:var(--mut);font-variant-numeric:tabular-nums}',
+      '#pjRetopoBar .rt-chip{display:none}',
+      '#pjRetopoBar .rt-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}',
+      '#pjRetopoBar button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:36px;padding:0 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:11px;font-weight:600;line-height:1.1;cursor:pointer}',
+      '#pjRetopoBar button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '#pjRetopoBar .rt-tools button{flex-direction:column;gap:2px;min-height:48px;padding:3px 2px;font-size:10px}',
+      '#pjRetopoBar .rt-tools button:last-child:nth-child(odd){grid-column:1/-1}',
+      '#pjRetopoBar button[aria-pressed=true],#pjRetopoBar .rt-done{background:var(--acc);color:var(--accink);border-color:transparent}',
+      '#pjRetopoBar button:disabled{opacity:.45;cursor:default}',
+      '#pjRetopoBar svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}',
+      '#pjRetopoBar .rt-row svg,#pjRetopoBar .rt-opts>button svg,#pjRetopoBar .rt-g>button svg{width:16px;height:16px}',
+      '#pjRetopoBar .rt-opts{display:flex;flex-direction:column;gap:6px;min-width:0}',
+      '#pjRetopoBar .rt-g{display:flex;flex-direction:column;gap:4px;min-width:0;padding:6px;border-radius:10px;background:color-mix(in srgb,var(--ink) 5%,transparent)}',
+      '#pjRetopoBar .rt-g>small{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}',
+      '#pjRetopoBar label{display:flex;flex-direction:column;gap:1px;min-width:0}',
+      '#pjRetopoBar label>span{display:flex;justify-content:space-between;gap:4px;color:var(--mut)}',
+      '#pjRetopoBar output{color:var(--ink);font-variant-numeric:tabular-nums}',
+      '#pjRetopoBar input[type=range]{width:100%;min-width:0;height:24px;margin:0;accent-color:var(--acc)}',
+      '#pjRetopoBar .rt-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}',
+      '#pjRetopoBar .rt-ref{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:600}',
+      '#pjRetopoBar .rt-help{margin:0;padding:0 2px;color:var(--mut);line-height:1.35}',
+      '@media (orientation:landscape) and (max-height:540px){body.pj-retopo{--pj-rail-w:168px}#pjRetopoBar .rt-tools button{flex-direction:row;gap:4px;min-height:38px;font-size:10px}#pjRetopoBar .rt-tools svg{width:16px;height:16px}#pjRetopoBar .rt-head,#pjRetopoBar .rt-help{display:none}#pjRetopoBar .rt-chip{display:block}#pjRetopoBar button{min-height:34px}}',
+      '@media (max-width:760px) and (orientation:portrait),(max-width:760px) and (min-height:541px){',
+      ' body.pj-retopo{--pj-rail-w:56px}',
+      ' html body.pj-retopo.pj-rail:not(.classic) #shell>#pjRetopoBar{display:contents}',
+      ' html body.pj-retopo.pj-rail:not(.classic) #pjRetopoBar>.rt-head{display:none}',
+      ' html body.pj-retopo.pj-rail:not(.classic) #pjRetopoBar>.rt-tools{grid-area:rail;grid-template-columns:minmax(0,1fr);align-content:start;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--panel);touch-action:pan-y}',
+      ' #pjRetopoBar .rt-tools button{min-height:44px;flex-direction:column}',
+      ' #pjRetopoBar .rt-tools button:last-child:nth-child(odd){grid-column:auto}',
+      ' #pjRetopoBar .rt-tools button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}',
+      ' #pjRetopoBar .rt-tools svg{width:20px;height:20px}',
+      ' html body.pj-retopo.pj-rail:not(.classic) #pjRetopoBar>.rt-opts{grid-area:bset;flex-direction:row;align-items:stretch;gap:6px;min-width:0;overflow-x:auto;overflow-y:hidden;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-size:11px;scrollbar-width:thin;touch-action:pan-x;overscroll-behavior:contain}',
+      ' #pjRetopoBar .rt-chip{display:flex;align-items:center;flex:none;max-width:120px;padding:0 4px;white-space:normal;line-height:1.2}',
+      ' #pjRetopoBar .rt-g{flex-direction:row;align-items:center;flex:none;padding:3px 6px}',
+      ' #pjRetopoBar .rt-g>small{writing-mode:vertical-rl;transform:rotate(180deg);font-size:9px}',
+      ' #pjRetopoBar .rt-g label{width:104px;flex:none}',
+      ' #pjRetopoBar .rt-row{display:flex;gap:4px}',
+      ' #pjRetopoBar .rt-ref{max-width:90px}',
+      ' #pjRetopoBar button{min-height:40px;flex:none;white-space:nowrap}',
+      ' #pjRetopoBar .rt-help{display:none}',
+      '}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  /* ---------- API ---------- */
+  function commands() {
+    const go = f => () => { enter(); setTimeout(f, 0); };
+    return TOOLS.map(([k, l]) => ['Retopology: ' + l, go(() => setTool(k))]).concat([
+      ['Retopology: Mirror X', go(toggleMirror)], ['Retopology: Auto quads', go(autoQuads)], ['Retopology: Relax all', go(relaxAll)],
+      ['Retopology: Snap all to surface', go(snapAll)], ['Retopology: Done', exit]
+    ]);
+  }
+  window.PJRetopo = Object.freeze({
+    enter, exit, commands, setTool, toggleMirror, autoQuads, relaxAll, snapAll,
+    isActive: () => active,
+    state: () => { const c = counts(); return { active, tool: S.tool, size: S.size, mirror: M.on, mirrorX: M.x, verts: V.length, faces: F.length, quads: c.q, tris: c.t, bakedVerts: c.v, chain: chain.length, picking, target: target ? target.name : null, refs: refs.map(o => o.name), refAll, open: [...topo().E.values()].filter(e => e.open).length, avgEdge }; },
+    faces: () => F.map(f => f.slice()), verts: () => V.map(v => v.toArray())
+  });
+})();

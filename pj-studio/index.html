@@ -1592,7 +1592,7 @@ if(!window.__pjPaintBound){window.__pjPaintBound=1;
  cv.addEventListener('pointermove',e=>{if(TP.down!==e.pointerId)return;e.stopImmediatePropagation();const h=pjHit(e);if(h&&h.uv)pjDab(sel,h.uv);else TP.last=null;},true);
  const pe=e=>{if(TP.down===e.pointerId){TP.down=false;TP.last=null;e.stopImmediatePropagation();}};cv.addEventListener('pointerup',pe,true);cv.addEventListener('pointercancel',pe,true);}
 function pjImportMap(slot,file){if(!selectedMesh()||!file)return;const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{const u=sel.userData;if(slot==='map'){pjMakePaint(sel,img);}else{const t=new THREE.Texture(img);t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;u.texMaps=Object.assign(u.texMaps||{},{[slot]:t});if(slot in sel.material){sel.material[slot]=t;sel.material.needsUpdate=true;}}URL.revokeObjectURL(url);toast((slot==='map'?'Albedo':slot==='roughnessMap'?'Roughness':'Bump')+' map applied. Switch to Rendered to see roughness'+(slot==='map'?'':' and bump')+'.');};img.onerror=()=>toast('Could not read that image');img.src=url;}
-function openWorkspacePanel(name){deck.hidden=false;deckBody.innerHTML='';deckTitle.textContent=name;const note=t=>{const p=el('p');p.className='note';p.textContent=t;deckBody.append(p);};
+function openWorkspacePanel(name){if(name==='Retopo'&&window.PJRetopo){deck.hidden=true;return;}deck.hidden=false;deckBody.innerHTML='';deckTitle.textContent=name;const note=t=>{const p=el('p');p.className='note';p.textContent=t;deckBody.append(p);};
  if(name==='Retopo'){
   const stats=el('p');stats.id='pwsStats';stats.className='note';deckBody.append(stats);meshStats();
   const row=el('div','pws-actions');row.append(action('Wireframe overlay',()=>{if(!selectedMesh())return;pushHistory('Retopo wireframe');sel.material.wireframe=!sel.material.wireframe;toast('Wireframe '+(sel.material.wireframe?'on':'off'));}),action('Smooth ×2',()=>{if(selectedMesh())smoothMesh(sel,2,.28);meshStats();}),action('Subdivide',()=>{if(selectedMesh())subdivideMesh(sel,1);meshStats();}),action('Symmetrize +X → −X',()=>{if(selectedMesh())symmetrizeMesh(sel,1);meshStats();}));deckBody.append(row);
@@ -5060,7 +5060,7 @@ html body.pj-light:not(.classic) #shell>#dock{grid-area:tools!important}
   phone.addEventListener('change',()=>{placeOpts();dispatchEvent(new Event('resize'));});placeOpts();
   /* rail visibility follows the workspace; the Sculpt tool and Brush settings open the Sculpt workspace */
   const wsBtn=n=>[...ws.querySelectorAll('button')].find(b=>b.textContent.trim()===n);
-  const syncRail=()=>{const ed=B.classList.contains('edit8')&&!RAIL_WS.includes(B.dataset.ws),on=RAIL_WS.includes(B.dataset.ws)||ed;if(ed){const e8=document.getElementById('e8');if(e8&&e8.parentElement!==shell)shell.append(e8);}if(B.classList.contains('pj-edit')!==ed)B.classList.toggle('pj-edit',ed);if(B.classList.contains('pj-rail')!==on){B.classList.toggle('pj-rail',on);dispatchEvent(new Event('resize'));}};
+  const syncRail=()=>{const rt=B.classList.contains('pj-retopo'),ed=!rt&&B.classList.contains('edit8')&&!RAIL_WS.includes(B.dataset.ws),on=rt||RAIL_WS.includes(B.dataset.ws)||ed;if(ed){const e8=document.getElementById('e8');if(e8&&e8.parentElement!==shell)shell.append(e8);}if(B.classList.contains('pj-edit')!==ed)B.classList.toggle('pj-edit',ed);if(B.classList.contains('pj-rail')!==on){B.classList.toggle('pj-rail',on);dispatchEvent(new Event('resize'));}};
   new MutationObserver(syncRail).observe(B,{attributes:true,attributeFilter:['data-ws','class']});syncRail();
   const toSculpt=e=>{if(RAIL_WS.includes(B.dataset.ws))return;const b=wsBtn('Sculpt');if(!b)return;b.click();
    /* entering from the dock leaves the settings panel closed, as the workspace tab does */
@@ -5167,13 +5167,14 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script id="v20-modes-search-js">
 (()=>{
  const $=s=>document.querySelector(s),B=document.body;
- const MODES=[['object','Object','Select, move, rotate and scale whole shapes','Tab'],['edit','Edit','Vertices, edges, faces and modeling tools','Tab'],['sculpt','Sculpt','Brushes on clay',''],['paint','Vertex Paint','Paint colour onto the mesh vertices',''],['pose','Pose','Rotate the joints of a character rig','']];
+ const MODES=[['object','Object','Select, move, rotate and scale whole shapes','Tab'],['edit','Edit','Vertices, edges, faces and modeling tools','Tab'],['sculpt','Sculpt','Brushes on clay',''],['paint','Vertex Paint','Paint colour onto the mesh vertices',''],['pose','Pose','Rotate the joints of a character rig',''],['retopo','Retopology','Draw clean quads over a sculpt','']];
  const wsBtn=n=>[...document.querySelectorAll('#ws button')].find(b=>b.textContent.trim()===n);
- const RAIL=['Sculpt','Paint'];
- function cur(){if(B.dataset.ws==='Paint')return'paint';const m=window.__pjGetMode?window.__pjGetMode():'object';return m;}
+ const RAIL=['Sculpt','Paint','Retopo'];
+ function cur(){if(B.dataset.ws==='Paint')return'paint';if(B.dataset.ws==='Retopo')return'retopo';const m=window.__pjGetMode?window.__pjGetMode():'object';return m;}
  function setMode(k){if(!window.__pjSetMode)return;const inRail=RAIL.includes(B.dataset.ws);
   if(k==='sculpt'){const b=wsBtn('Sculpt');if(B.dataset.ws!=='Sculpt'&&b)b.click();window.__pjSetMode('sculpt');}
   else if(k==='paint'){window.__pjGo('Paint',null);window.__pjSetMode('sculpt');}
+  else if(k==='retopo'){const b=wsBtn('Retopo');if(b&&B.dataset.ws!=='Retopo')b.click();}
   else{if(inRail){const b=wsBtn('Layout')||wsBtn('Model');if(b)b.click();}window.__pjSetMode(k);}
   window.__pjLabelMode&&window.__pjLabelMode();}
  let tries=0;(function boot(){const nav=$('#nav'),old=[...document.querySelectorAll('button.pill.pri')].find(b=>/mode\s*\u25be/i.test(b.textContent));
@@ -5207,6 +5208,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
  function remember(id){try{const r=recent().filter(x=>x!==id);r.unshift(id);localStorage.setItem(RK,JSON.stringify(r.slice(0,8)));}catch(e){}}
  function collect(){const L=[],add=(g,l,run)=>L.push({g,l,run,id:g+'|'+l});
   MODES.forEach(([k,l])=>add('Mode',l+' Mode',()=>setMode(k)));
+  if(window.PJRetopo)window.PJRetopo.commands().forEach(([l,run])=>add('Retopology',l.replace(/^Retopology: /,''),run));
   const MN={fileMenu:'File',editMenu:'Edit',viewMenu:'View',objectMenu:'Object',sculptMenu:'Sculpt',helpMenu:'Help'};
   document.querySelectorAll('.menu-pop').forEach(sec=>{const g=MN[sec.id]||(sec.id||'Menu').replace(/Menu$/,'').replace(/^./,c=>c.toUpperCase());sec.querySelectorAll('button').forEach(b=>{const t=b.textContent.trim();if(!t)return;const c=b.dataset.command;add(g,t,()=>{if(c&&window.__pjCmd&&window.__pjCmd[c])window.__pjCmd[c]();else b.click();});});});
   document.querySelectorAll('#ws button').forEach(b=>{const t=b.textContent.trim();if(t)add('Workspace',t,()=>b.click());});
@@ -5249,5 +5251,6 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script src="./pj-sculpt-plus.js"></script>
 <script src="./pj-viewport-ao.js"></script>
 <script src="./pj-slider-reset.js"></script>
+<script src="./pj-retopo.js"></script>
 </body>
 </html>
