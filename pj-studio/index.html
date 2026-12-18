@@ -1034,7 +1034,7 @@ const CURVES={Smooth:t=>(1-t*t)**2,Sphere:t=>Math.sqrt(Math.max(0,1-t*t)),Root:t
 const CURVE_NAMES=Object.keys(CURVES);
 /* Each brush starts from its own strength, falloff, auto-smooth and clay displacement (rim).
    Tuned by measurement: one stroke at the default strength raises about a quarter of the brush radius. */
-const BRUSH_PROFILE={Draw:{s:.4,curve:'Smooth',as:.12,rim:.3},'Draw Sharp':{s:.35,curve:'Sharp',as:0,rim:.2},Clay:{s:.45,curve:'Smooth',as:.2,rim:.3},'Clay Strips':{s:.4,curve:'Plateau',as:.12,rim:.25},Inflate:{s:.3,curve:'Smooth',as:.1,rim:0},Blob:{s:.35,curve:'Sphere',as:.1,rim:0},Layer:{s:.5,curve:'Plateau',as:.1,rim:0},Pinch:{s:.35,curve:'Sharp',as:0,rim:0},Crease:{s:.35,curve:'Sharp',as:0,rim:0},Flatten:{s:.45,curve:'Smooth',as:0,rim:0},Scrape:{s:.5,curve:'Root',as:0,rim:0},Fill:{s:.45,curve:'Root',as:.08,rim:0},Thumb:{s:.4,curve:'Smooth',as:.08,rim:.35},Smooth:{s:.5,curve:'Smooth',as:0,rim:0},Relax:{s:.5,curve:'Smooth',as:0,rim:0},'Snake Hook':{s:.6,curve:'Smooth',as:.1,rim:0},Grab:{s:1,curve:'Smooth',as:0,rim:0},Elastic:{s:1,curve:'Smooth',as:0,rim:0},Nudge:{s:.4,curve:'Smooth',as:0,rim:0},Twist:{s:.35,curve:'Smooth',as:0,rim:0},Planes:{s:.45,curve:'Root',as:0,rim:0},Mask:{s:.6,curve:'Root',as:0,rim:0},Paint:{s:.6,curve:'Smooth',as:0,rim:0},Erase:{s:.8,curve:'Smooth',as:0,rim:0},Soften:{s:.5,curve:'Smooth',as:0,rim:0}};
+const BRUSH_PROFILE={Draw:{s:.4,curve:'Smooth',as:.12,rim:.3},'Draw Sharp':{s:.35,curve:'Sharp',as:0,rim:.2},Clay:{s:.45,curve:'Smooth',as:.2,rim:.3},'Clay Strips':{s:.4,curve:'Plateau',as:.12,rim:.25},Inflate:{s:.3,curve:'Smooth',as:.1,rim:0},Blob:{s:.35,curve:'Sphere',as:.1,rim:0},Layer:{s:.5,curve:'Plateau',as:.1,rim:0},Pinch:{s:.35,curve:'Sharp',as:0,rim:0},Crease:{s:.35,curve:'Sharp',as:0,rim:0},Flatten:{s:.45,curve:'Smooth',as:0,rim:0},Scrape:{s:.4,curve:'Smooth',as:.1,rim:0},Fill:{s:.4,curve:'Smooth',as:.1,rim:0},Thumb:{s:.4,curve:'Smooth',as:.08,rim:.35},Smooth:{s:.5,curve:'Smooth',as:0,rim:0},Relax:{s:.5,curve:'Smooth',as:0,rim:0},'Snake Hook':{s:.6,curve:'Smooth',as:.1,rim:0},Grab:{s:1,curve:'Smooth',as:0,rim:0},Elastic:{s:1,curve:'Smooth',as:0,rim:0},Nudge:{s:.4,curve:'Smooth',as:0,rim:0},Twist:{s:.35,curve:'Smooth',as:0,rim:0},Planes:{s:.45,curve:'Root',as:0,rim:0},Mask:{s:.6,curve:'Root',as:0,rim:0},Paint:{s:.6,curve:'Smooth',as:0,rim:0},Erase:{s:.8,curve:'Smooth',as:0,rim:0},Soften:{s:.5,curve:'Smooth',as:0,rim:0}};
 const PROF_KEYS=['s','curve','as','rim'],NO_INVERT=['Smooth','Relax','Grab','Elastic','Snake Hook','Nudge'],RIM_KINDS=['Draw','Draw Sharp','Clay','Clay Strips','Thumb'];
 const brushProf=(()=>{try{return JSON.parse(localStorage.getItem('pj-brush-prof')||'{}')||{};}catch(e){return {};}})();
 function profDefault(k){return Object.assign({s:.5,curve:'Smooth',as:0,rim:0},BRUSH_PROFILE[k]||{});}
@@ -1144,6 +1144,8 @@ const BG={Draw:.022,'Draw Sharp':.024,Inflate:.02,Blob:.02,Clay:.065,'Clay Strip
 function smoothArea(s,pos,list,amt){const lam=Math.min(.6,amt);if(lam<=0||!list.length)return;
  const step=l=>{const nw=[];list.forEach(([c,f])=>{const n=s.nb.get(c);if(!n||!n.size)return;let ax=0,ay=0,az=0;n.forEach(j=>{ax+=pos[3*j];ay+=pos[3*j+1];az+=pos[3*j+2];});const m=l*f;nw.push([c,pos[3*c]+(ax/n.size-pos[3*c])*m,pos[3*c+1]+(ay/n.size-pos[3*c+1])*m,pos[3*c+2]+(az/n.size-pos[3*c+2])*m]);});nw.forEach(([c,x,y,z])=>setC(s,pos,c,x,y,z));};
  step(lam);step(-lam*1.06);}
+/* Planar cut brushes (Scrape, Fill): strength sets how much of the gap to the plane closes per dab (squared, so low strength is gentle) and caps how far one dab can move a point. */
+function PLM(g,st,f,d,rl){const m=Math.min(.9,g*2*st*st*f),cap=st*rl*.04*Math.max(.25,f),ad=Math.abs(d);return ad*m>cap?cap/Math.max(1e-9,ad):m;}
 function dab(wp,pressure=1,hitNormal=null){
  if(PAINT_KINDS.includes(brush.k)){paintDab(wp,pressure);return;}
  if(brush.tab==='material')return;
@@ -1185,7 +1187,7 @@ function dab(wp,pressure=1,hitNormal=null){
    /* Planar family: Scrape cuts what stands above the local plane, Fill raises what sits below it, Thumb flattens and presses in. */
    const fN=SD?mirrorDelta(flatN,mirrorSign):(AN?{x:AN[0],y:AN[1],z:AN[2]}:mirrorDelta(flatN,mirrorSign)),d=(x-Q.x)*fN.x+(y-Q.y)*fN.y+(z-Q.z)*fN.z;
    if(K==='Thumb'){const m=Math.min(.9,strength*BG.Thumb*f),q=strength*BG.ThumbPress*rl*f*sign;tx-=fN.x*(d*m+q);ty-=fN.y*(d*m+q);tz-=fN.z*(d*m+q);}
-   else{const side=(K==='Scrape'?1:-1)*sign;if(d*side>0){const m=Math.min(.9,strength*BG[K]*f);tx-=fN.x*d*m;ty-=fN.y*d*m;tz-=fN.z*d*m;}}
+   else{const side=(K==='Scrape'?1:-1)*sign;if(d*side>0){const m=PLM(BG[K],strength,f,d,rl);tx-=fN.x*d*m;ty-=fN.y*d*m;tz-=fN.z*d*m;}}
   }
   else if(K==='Layer'){
    /* Raise to one fixed height per stroke, measured from where each vertex was when the stroke first reached it. */
