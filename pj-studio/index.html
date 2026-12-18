@@ -613,7 +613,7 @@ cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
     else if(rDrag){const r=cv.getBoundingClientRect(),q=new THREE.Vector3();ray.setFromCamera({x:((e.clientX-r.left)/r.width)*2-1,y:-((e.clientY-r.top)/r.height)*2+1},cam);if(ray.ray.intersectPlane(rDrag.pl,q)&&moved>4){if(!rDrag.pushed){rDrag.pushed=true;pushHistory('Move '+rDrag.o.name);if(sel!==rDrag.o)select(rDrag.o);}const o=rDrag.o,d=q.sub(rDrag.p0);if(o.parent&&o.parent!==scene){const inv=new THREE.Matrix4().copy(o.parent.matrixWorld).invert(),a=rDrag.p0.clone().applyMatrix4(inv),b=rDrag.p0.clone().add(d).applyMatrix4(inv);d.copy(b.sub(a));}o.position.copy(rDrag.s0).add(d);syncProps();}}
     else if(panM)pan(dx,dy);
     else if(CV.dir&&CV.look&&(orbitM||!isSculptTool())){cvLookAround(dx,dy);}
-    else if(orbitM||!isSculptTool()){const k=.0085;orb.th-=dx*k;orb.ph=clamp(orb.ph-dy*k,.02,Math.PI-.02);spin={x:dx*k,y:dy*k,t:performance.now()};}
+    else if(orbitM||!isSculptTool()){const k=.0085,rc=Math.cos(orb.roll||0),rs_=Math.sin(orb.roll||0),ax=dx*rc+dy*rs_,ay=-dx*rs_+dy*rc; /* the drag is read in the rolled frame of the camera */orb.th-=ax*k;orb.ph=clamp(orb.ph-ay*k,.02,Math.PI-.02);spin={x:ax*k,y:ay*k,t:performance.now()};}
   }
   updCam();});
 function up(e){if(pendS&&ptr.size===1){clearTimeout(pendS.t);beginS(pendS.e);}const was=sculpting||gAxis!==null||sculptIntent||orbitM&&isSculptTool();sculptEnd();gAxis=null;sculptIntent=false;if(!was&&ptr.size===1&&moved<8&&Date.now()-downT<450&&e.type==='pointerup'){dbl(e)||pick(e);}if(spin&&(ptr.size>1||performance.now()-spin.t>90))spin=null;ptr.delete(e.pointerId);two=null;panM=false;orbitM=false;if(rDrag&&rDrag.pushed)scheduleProjectAutosave&&scheduleProjectAutosave();rDrag=null;
