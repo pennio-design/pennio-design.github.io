@@ -191,6 +191,18 @@
       part(shell(1.07, 1.08, 1.08, .03, -.02), 'Hair cap');
       [-1, 1].forEach(sd => { const g = new T.IcosahedronGeometry(1, 1); g.scale(rx * .52, ry * .5, rz * .52); g.translate(sd * rx * .95, cy + ry * .78, -rz * .1); part(g, 'Hair puff'); });
     }
+    else if (style === 'Locs') {
+      part(shell(1.07, 1.08, 1.08, .03, -.02), 'Hair cap');
+      for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, L = ry * (1.0 + .5 * Math.abs(Math.sin(i * 2.3))); if (Math.cos(a) > .55) continue;
+        const g = new T.CylinderGeometry(rx * .09, rx * .06, L, 6, 1); g.translate(0, -L / 2, 0); g.translate(Math.sin(a) * rx * 1.02, cy + ry * .15, Math.cos(a) * rz * 1.0 - rz * .05); part(g, 'Hair loc'); }
+    } else if (style === 'Waves') {
+      part(shell(1.1, 1.12, 1.1, .05, -.04), 'Hair waves');
+      [-1, 1].forEach(sd => { for (let k = 0; k < 3; k++) { const g = new T.IcosahedronGeometry(1, 1); g.scale(rx * .22, ry * (.5 - k * .07), rz * .3); g.translate(sd * rx * (1.02 + k * .04 * (k % 2 ? -1 : 1)), cy - ry * (.25 + k * .38), -rz * .1); part(g, 'Hair wave'); } });
+    } else if (style === 'Braids') {
+      part(shell(1.07, 1.08, 1.08, .03, -.02), 'Hair cap');
+      for (let i = 0; i < 9; i++) { const a = (i / 8 - .5) * Math.PI * 1.45 + Math.PI, L = ry * (1.5 + .15 * (i % 3));
+        for (let k = 0; k < 5; k++) { const g = new T.IcosahedronGeometry(1, 0); g.scale(rx * .1, L / 10, rx * .1); g.translate(Math.sin(a) * rx * 1.08, cy + ry * .1 - k * L / 5.2, Math.cos(a) * rz * 1.04 - rz * .08); part(g, 'Hair braid'); } }
+    }
     rig.root.add(grp);
     const head = R.J && R.J.head; if (head) { rig.root.remove(grp); head.add(grp); }
   }
