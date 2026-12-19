@@ -22,12 +22,13 @@
     'Foliage':        { r: .9,  flat: 1, bands: 3, soft: .10, grain: .05, facet: .14, grad: .35, gradBase: 0, gradSpan: 2.5, shadow: [.60, .78, .70] },
     'Ground patches': { r: 1,   flat: 0, bands: 2, soft: .15, grain: .10, facet: 0,   patchS: .35, patchA: .35, shadow: [.78, .78, .9] },
     'Crystal':        { r: .12, m: .1, flat: 1, bands: 0, soft: 0, grain: 0, facet: .14, rim: .6, rimC: '#ffffff' },
+    'Wax print':      { r: .85, flat: 0, bands: 3, soft: .2,  grain: .05, facet: 0, shadow: [.80, .72, .85], wax: 1, c2: '#f2c14e', c3: '#1d2a3a' },
     'Stylized skin':  { r: .65, flat: 0, bands: 4, soft: .30, grain: .03, facet: 0,   shadow: [.95, .70, .65], rim: .15, rimC: '#ffd0b8' }
   };
 
   const HEAD_V = 'varying vec3 vSP;\n';
   const HEAD_F = [
-    'varying vec3 vSP;uniform vec4 spA;uniform vec4 spB;uniform vec3 spS;uniform vec3 spR;uniform vec2 spP;uniform vec3 gS;',
+    'varying vec3 vSP;uniform vec4 spA;uniform vec4 spB;uniform vec3 spS;uniform vec3 spR;uniform vec2 spP;uniform vec3 gS;uniform vec4 spW;uniform vec3 spC2;uniform vec3 spC3;',
     'float spH(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}',
     'float spN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);',
     ' return mix(mix(mix(spH(i),spH(i+vec3(1,0,0)),f.x),mix(spH(i+vec3(0,1,0)),spH(i+vec3(1,1,0)),f.x),f.y),',
@@ -38,6 +39,10 @@
     '#include <color_fragment>',
     '/* palette hexes are display colours: decode them so the lit result encodes back to the same hex */',
     'diffuseColor.rgb=pow(max(diffuseColor.rgb,vec3(0.0)),vec3(2.2));',
+    'if(spW.x>0.5){ vec3 wn=abs(normalize(cross(dFdx(vSP),dFdy(vSP)))); vec2 wuv=(wn.y>=wn.x&&wn.y>=wn.z?vSP.xz:(wn.x>=wn.z?vSP.zy:vSP.xy))*5.0; vec2 wc=fract(wuv)-0.5; float wr=length(wc);',
+    '  float ring=(1.0-smoothstep(0.34,0.37,wr))-(1.0-smoothstep(0.24,0.27,wr)); float wdot=1.0-smoothstep(0.10,0.13,wr);',
+    '  vec2 wc2=fract(wuv+0.5)-0.5; float wd=1.0-smoothstep(0.04,0.07,abs(length(wc2)-0.43));',
+    '  diffuseColor.rgb=mix(diffuseColor.rgb,spC2,clamp(ring+wd,0.0,1.0)); diffuseColor.rgb=mix(diffuseColor.rgb,spC3,wdot); }',
     'float spAmt=gS.y;',
     'vec3 spNrm=normalize(cross(dFdx(vSP),dFdy(vSP)));',
     'float spF=spH(floor(spNrm*5.0+0.5)+floor(dot(spNrm,vSP)*2.5));',
@@ -76,6 +81,10 @@
       sh.uniforms.spR = { value: new T.Vector3(rc.r, rc.g, rc.b) };
       sh.uniforms.spP = { value: new T.Vector2(d.patchS || 1, d.patchA || 0) };
       sh.uniforms.gS = { value: G };
+      const lin = hex => { const c = new T.Color(hex); return new T.Vector3(Math.pow(c.r, 2.2), Math.pow(c.g, 2.2), Math.pow(c.b, 2.2)); };
+      sh.uniforms.spW = { value: new T.Vector4(d.wax ? 1 : 0, 0, 0, 0) };
+      sh.uniforms.spC2 = { value: lin(d.c2 || '#ffffff') };
+      sh.uniforms.spC3 = { value: lin(d.c3 || '#000000') };
       sh.vertexShader = HEAD_V + sh.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\nvSP=(modelMatrix*vec4(transformed,1.0)).xyz;');
       sh.fragmentShader = HEAD_F + sh.fragmentShader
@@ -111,9 +120,10 @@
     const out = [];
     if (!R.rig) return out;
     R.rig.root.traverse(o => {
-      if (!o.isMesh || o.userData.mk) return;
+      if (!o.isMesh || o.userData.mk || o.userData.pjHair) return;
       const mt = o.material;
-      const role = mt === R.mats.skin ? 'skin' : mt === R.mats.cloth ? 'cloth' : mt === R.mats.eye ? 'eye' : mt === R.mats.accent ? 'accent' : 'accent';
+      if (!o.userData.pjRole) o.userData.pjRole = mt === R.mats.skin ? 'skin' : mt === R.mats.cloth ? 'cloth' : mt === R.mats.eye ? 'eye' : 'accent'; /* remembered: the base material is replaced by the first preset */
+      const role = o.userData.pjRole;
       out.push([o, role]);
     });
     return out;
@@ -125,12 +135,14 @@
   R.LPRE['Stylized dusk']  = { k: ['#ff9d6e', 1.0, 70, 18],  f: ['#8f86d8', .28, -60, 18], r: ['#ff8fb1', .45, 205, 28], amb: .3 };
   R.LPRE['Stylized night'] = { k: ['#7f9bff', .7, 40, 35],   f: ['#2b3a67', .25, -50, 15], r: ['#ff6f91', .6, 190, 30],  amb: .22 };
 
+  /* Skin tones run from ebony to golden brown. Hair is a solid faceted shape (Afro, Crop, Twin puffs),
+     because the rig's own hair is thin line strands that cannot read as coily or dense. */
   const CHAR_PRESETS = {
-    'Paper-cut hero':  { skin: ['Paper cut', '#e8b896'], cloth: ['Paper cut', '#e4572e'], accent: ['Paper cut', '#2b2a4a'], eye: ['Paper cut', '#ffffff'] },
-    'Toon hero':       { skin: ['Faceted toon', '#f0b98d'], cloth: ['Faceted toon', '#3b6fd6'], accent: ['Faceted toon', '#27304a'], eye: ['Faceted toon', '#ffffff'] },
-    'Gouache':         { skin: ['Stylized skin', '#d9976c'], cloth: ['Gouache', '#2f7a6a'], accent: ['Gouache', '#3a2a3a'], eye: ['Gouache', '#fbf6ee'] },
-    'Clay model':      { skin: ['Low-poly clay', '#d8d2c8'], cloth: ['Low-poly clay', '#d8d2c8'], accent: ['Low-poly clay', '#c9c2b6'], eye: ['Low-poly clay', '#f3efe8'] },
-    'Crystal guardian':{ skin: ['Crystal', '#9fd8ff'], cloth: ['Crystal', '#6a5cff'], accent: ['Faceted toon', '#1b1b3a'], eye: ['Crystal', '#ffffff'] }
+    'Wax-print hero':  { skin: ['Stylized skin', '#5a3825'], cloth: ['Wax print', '#d9541e'], accent: ['Faceted toon', '#1d2a3a'], eye: ['Faceted toon', '#fbf6ee'], hair: ['Afro', '#14100e'] },
+    'Toon hero':       { skin: ['Faceted toon', '#7a4b2f'], cloth: ['Faceted toon', '#2f6fd6'], accent: ['Faceted toon', '#27304a'], eye: ['Faceted toon', '#fbf6ee'], hair: ['Crop', '#14100e'] },
+    'Twin puffs':      { skin: ['Stylized skin', '#6b4128'], cloth: ['Wax print', '#2a6fb5'], accent: ['Faceted toon', '#f2c14e'], eye: ['Faceted toon', '#fbf6ee'], hair: ['Twin puffs', '#1a120d'] },
+    'Elder, gouache':  { skin: ['Stylized skin', '#3b2219'], cloth: ['Gouache', '#2f7a6a'], accent: ['Gouache', '#3a2a3a'], eye: ['Gouache', '#fbf6ee'], hair: ['Crop', '#d9d6d0'] },
+    'Clay model':      { skin: ['Low-poly clay', '#d8d2c8'], cloth: ['Low-poly clay', '#d8d2c8'], accent: ['Low-poly clay', '#c9c2b6'], eye: ['Low-poly clay', '#f3efe8'], hair: ['Afro', '#c9c2b6'] }
   };
   const ENV_PRESETS = {
     'Meadow day': {
@@ -155,10 +167,39 @@
   const saveCustom = () => { try { localStorage.setItem('pj-style-presets', JSON.stringify(custom)); } catch (e) { /* storage full or blocked */ } };
 
   function apply(o, spec) { if (spec) R.setLook(o, spec[0], spec[1]); }
+  function styleHair(style, hex) {
+    const rig = R.rig; if (!rig || !rig.hd) return;
+    const old = []; rig.root.traverse(o => { if (o.userData.pjHair && o.isGroup) old.push(o); });
+    old.forEach(o => o.parent && o.parent.remove(o));
+    R.hairState.on = false; R.buildHair();                 /* switch the line strands off */
+    if (!style || style === 'None') return;
+    const { rx, ry, rz, cy } = rig.hd, grp = new T.Group(); grp.userData.pjHair = 1;
+    const shell = (kx, ky, kz, oy, oz) => {
+      const g = new T.IcosahedronGeometry(1, 2), P = g.attributes.position;
+      for (let i = 0; i < P.count; i++) {
+        let x = P.getX(i) * rx * kx, y = cy + ry * oy + P.getY(i) * ry * ky, z = P.getZ(i) * rz * kz + rz * oz;
+        if (z > rz * .25 && y < cy + ry * .42) z = rz * .25;   /* open the face: the hairline sits above the forehead */
+        if (y < cy - ry * .15) y = cy - ry * .15;               /* no hair below the ears */
+        P.setXYZ(i, x, y, z);
+      }
+      g.computeVertexNormals(); return g;
+    };
+    const part = (geo, name) => { const m = new T.Mesh(geo, new T.MeshStandardMaterial({ color: hex, side: T.DoubleSide, flatShading: true })); m.name = name; m.userData.pjHair = 1; m.castShadow = m.receiveShadow = true; grp.add(m); R.setLook(m, 'Faceted toon', hex); };
+    if (style === 'Afro') part(shell(1.5, 1.38, 1.42, .26, -.12), 'Hair afro');
+    else if (style === 'Crop') part(shell(1.07, 1.08, 1.08, .03, -.02), 'Hair crop');
+    else if (style === 'Twin puffs') {
+      part(shell(1.07, 1.08, 1.08, .03, -.02), 'Hair cap');
+      [-1, 1].forEach(sd => { const g = new T.IcosahedronGeometry(1, 1); g.scale(rx * .52, ry * .5, rz * .52); g.translate(sd * rx * .95, cy + ry * .78, -rz * .1); part(g, 'Hair puff'); });
+    }
+    rig.root.add(grp);
+    const head = R.J && R.J.head; if (head) { rig.root.remove(grp); head.add(grp); }
+  }
   function applyCharacter(spec) {
     const list = rigRoles();
     if (!list.length) return 0;
-    list.forEach(([o, role]) => apply(o, spec[role] || spec.accent));
+    /* rig meshes get their look material directly: the viewport's matcap swap does not reach them */
+    list.forEach(([o, role]) => { apply(o, spec[role] || spec.accent); const L = R.lookFor(o); if (L) o.material = L; });
+    if (spec.hair) styleHair(spec.hair[0], spec.hair[1]);
     R.matsDirty();
     return list.length;
   }
@@ -267,5 +308,5 @@
   }
 
   window.PJStyle = Object.freeze({ looks: () => Object.keys(LOOKS), characters: () => Object.keys(CHAR_PRESETS), environments: () => Object.keys(ENV_PRESETS),
-    engine, applyCharacter: n => applyCharacter(CHAR_PRESETS[n]), applyEnvironment: n => applyEnvironment(ENV_PRESETS[n]), roleOf, global: G, capture });
+    engine, styleHair, applyCharacter: n => applyCharacter(CHAR_PRESETS[n]), applyEnvironment: n => applyEnvironment(ENV_PRESETS[n]), roleOf, global: G, capture });
 })();

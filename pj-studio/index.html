@@ -3594,7 +3594,7 @@ window.__PJScriptHost=Object.freeze({
    pj-retopo.js, pj-workspaces.js). Getters read the live editor state; wrap()
    swaps one of the named internal functions for a wrapped version, so every
    caller inside this script picks the new one up. */
-window.__pjLookReg={defs:pbrDefs,groups:PBR_GROUPS,LPRE,get LS(){return LS;},get SO(){return SO;},get objs(){return objs;},get scene(){return scene;},get rig(){return rig;},mats,lk,
+window.__pjLookReg={defs:pbrDefs,groups:PBR_GROUPS,LPRE,get LS(){return LS;},get SO(){return SO;},get objs(){return objs;},get scene(){return scene;},get rig(){return rig;},mats,lk,J,hairState:hair,lookFor:o=>lookFor(o),buildHair:()=>buildHair(),
  applyLights:()=>applyLights(),applySO:()=>applySO(),setTone:()=>setTone(),matsDirty:()=>matsDirty(),theme:()=>theme(),drawWorld:()=>drawWorld(),
  setLook(o,n,hex){if(!o||!o.isMesh||o.userData.mk)return;if(!o.userData.baseColor&&o.material&&o.material.color&&!(o.material.userData&&o.material.userData.pjLook))o.userData.baseColor='#'+o.material.color.getHexString();
   if(hex&&!o.geometry.attributes.color){o.userData.baseColor=hex;if(o.material&&o.material.color&&!(o.material.userData&&o.material.userData.pjLook))o.material.color.set(hex);}
