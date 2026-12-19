@@ -1144,8 +1144,8 @@ const BG={Draw:.022,'Draw Sharp':.024,Inflate:.02,Blob:.02,Clay:.065,'Clay Strip
 function smoothArea(s,pos,list,amt){const lam=Math.min(.6,amt);if(lam<=0||!list.length)return;
  const step=l=>{const nw=[];list.forEach(([c,f])=>{const n=s.nb.get(c);if(!n||!n.size)return;let ax=0,ay=0,az=0;n.forEach(j=>{ax+=pos[3*j];ay+=pos[3*j+1];az+=pos[3*j+2];});const m=l*f;nw.push([c,pos[3*c]+(ax/n.size-pos[3*c])*m,pos[3*c+1]+(ay/n.size-pos[3*c+1])*m,pos[3*c+2]+(az/n.size-pos[3*c+2])*m]);});nw.forEach(([c,x,y,z])=>setC(s,pos,c,x,y,z));};
  step(lam);step(-lam*1.06);}
-/* Planar cut brushes (Scrape, Fill): strength sets how much of the gap to the plane closes per dab (squared, so low strength is gentle) and caps how far one dab can move a point. */
-function PLM(g,st,f,d,rl){const m=Math.min(.9,g*2*st*st*f),cap=st*rl*.04*Math.max(.25,f),ad=Math.abs(d);return ad*m>cap?cap/Math.max(1e-9,ad):m;}
+/* Planar brushes (Flatten, Scrape, Fill): strength sets how much of the gap to the plane closes per dab (squared, so low strength is gentle) and caps how far one dab can move a point. */
+function PLM(g,st,f,d,rl,cf=.04){const m=Math.min(.9,g*2*st*st*f),cap=st*rl*cf*Math.max(.25,f),ad=Math.abs(d);return ad*m>cap?cap/Math.max(1e-9,ad):m;}
 function dab(wp,pressure=1,hitNormal=null){
  if(PAINT_KINDS.includes(brush.k)){paintDab(wp,pressure);return;}
  if(brush.tab==='material')return;
@@ -1180,7 +1180,7 @@ function dab(wp,pressure=1,hitNormal=null){
    if(d*sign<0){const m=Math.min(.9,(K==='Clay'?BG.ClayRate:BG.StripRate)*f*(.5+strength));tx-=nx*d*m;ty-=ny*d*m;tz-=nz*d*m;}}
   else if(K==='Pinch'||K==='Crease'){const m=(K==='Crease'?BG.CreasePinch*strength*f:BG.Pinch*strength*f*sign);let vx=p.x-x,vy=p.y-y,vz=p.z-z;const dn=vx*nx+vy*ny+vz*nz;vx-=nx*dn;vy-=ny*dn;vz-=nz*dn;tx+=vx*m;ty+=vy*m;tz+=vz*m;if(K==='Crease'){const q=strength*BG.Crease*rl*f*sign;tx-=nx*q;ty-=ny*q;tz-=nz*q;}}
   else if(K==='Flatten'){
-   const fN=SD?mirrorDelta(flatN,mirrorSign):(AN?{x:AN[0],y:AN[1],z:AN[2]}:mirrorDelta(flatN,mirrorSign)),d=(x-Q.x)*fN.x+(y-Q.y)*fN.y+(z-Q.z)*fN.z,m=Math.min(.9,strength*BG.Flatten*f)*sign;
+   const fN=SD?mirrorDelta(flatN,mirrorSign):(AN?{x:AN[0],y:AN[1],z:AN[2]}:mirrorDelta(flatN,mirrorSign)),d=(x-Q.x)*fN.x+(y-Q.y)*fN.y+(z-Q.z)*fN.z,m=PLM(BG.Flatten,strength,f,d,rl,.2)*sign;
    tx-=fN.x*d*m;ty-=fN.y*d*m;tz-=fN.z*d*m;
   }
   else if(K==='Scrape'||K==='Fill'||K==='Thumb'){
