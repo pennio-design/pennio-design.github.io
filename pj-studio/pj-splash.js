@@ -19,6 +19,7 @@
  '.pjs-btn{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;margin-bottom:6px;border:0;border-radius:8px;background:#2a2c36;color:#e8eaf5;font:600 13px Inter,system-ui,sans-serif;text-align:left;cursor:pointer}'+
  '.pjs-btn:hover,.pjs-btn:focus-visible{background:#363949;outline:none}.pjs-btn.pri{background:#ff6a3d;color:#fff}.pjs-btn.pri:hover{background:#ff8056}'+
  '.pjs-btn small{margin-left:auto;font-weight:500;color:#8b92b0;font-size:11px}.pjs-btn.pri small{color:#ffe3d8}'+
+ '#pjsRecent .pjs-btn{min-height:38px;font-weight:500;font-size:12.5px}#pjsRecent .none{font-size:12px;color:#8b92b0;padding:8px 2px}'+
  '.pjs-foot{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:#8b92b0;min-height:32px}'+
  '.pjs-foot label{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:32px}'+
  '@media(max-width:560px){.pjs-body{grid-template-columns:1fr}.pjs-logo b{font-size:26px}.pjs-art{aspect-ratio:16/9}}'+
@@ -28,9 +29,10 @@
  el.innerHTML='<div class="pjs-card"><div class="pjs-art"><canvas></canvas><div class="pjs-logo"><b>PJ<i>.</i> Studio</b><span>3D sculpt, rig, light, render</span></div></div>'+
  '<div class="pjs-body"><div class="pjs-col"><h4>Start</h4>'+
  '<button class="pjs-btn pri" data-a="new">New scene<small>Enter</small></button>'+
+ '<button class="pjs-btn" data-a="open">Open&hellip;<small>.pjstudio file</small></button>'+
  '<button class="pjs-btn" data-a="village">Meadow village<small>script preset</small></button>'+
  '<button class="pjs-btn" data-a="stylize">Stylized look on<small>low-poly engine</small></button></div>'+
- '<div class="pjs-col"><h4>Tips</h4><p style="margin:0;font-size:12.5px;line-height:1.55;color:#aeb4d0">Press <b style="color:#fff">F3</b> or use the search to run any command. Slider: wheel adjusts, double-tap resets. Switch to Rendered to see the final lighting.</p></div>'+
+ '<div class="pjs-col"><h4>Recent files</h4><div id="pjsRecent"></div><h4 style="margin-top:12px">Tips</h4><p style="margin:0;font-size:12px;line-height:1.5;color:#aeb4d0">F3 searches every command. Tap the character, a light or the camera to select it like any object.</p></div>'+
  '<div class="pjs-foot"><label><input type="checkbox" id="pjsOff"> Do not show again</label><span>Esc to close</span></div></div></div>';
  var cv=null,raf=0,mx=0,my=0,t0=0;
  function rnd(s){return function(){s=(s*16807)%2147483647;return(s-1)/2147483646;};}
@@ -69,11 +71,17 @@
   setTimeout(function(){try{
    if(a==='village'){var sel=document.getElementById('pj-script-preset'),go=document.getElementById('pj-script-loadrun');if(sel&&go){sel.value='arch-village';sel.dispatchEvent(new Event('change',{bubbles:true}));go.click();}}
    if(a==='stylize'&&window.PJStyle){PJStyle.engine(true);}
+   if(a==='open'&&window.__pjEnt)__pjEnt.openProject();
   }catch(e){}},450);}
- el.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(b){run(b.dataset.a);return;}if(e.target===el)close();});
+ el.addEventListener('click',function(e){var rb=e.target.closest('[data-rid]');if(rb){var id=rb.dataset.rid;close();setTimeout(function(){window.__pjEnt.openRecent(id);},450);return;}var b=e.target.closest('[data-a]');if(b){run(b.dataset.a);return;}if(e.target===el)close();});
  el.addEventListener('pointermove',function(e){var r=el.getBoundingClientRect();mx=(e.clientX/r.width-.5)*2;my=(e.clientY/r.height-.5)*2;});
+ function ago(t){var m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago';}
+ function fillRecent(){var box=el.querySelector('#pjsRecent'),B=window.__pjEnt,l=B&&B.recentList?B.recentList():[];
+  if(!l.length){box.innerHTML='<div class="none">Nothing yet. Files you save or open appear here.</div>';return;}
+  l.slice(0,4).forEach(function(r){var b=document.createElement('button');b.className='pjs-btn';b.dataset.rid=r.id;var n=document.createElement('span');n.textContent=r.name;var s=document.createElement('small');s.textContent=ago(r.t);b.append(n,s);box.appendChild(b);});}
  function show(){document.body.appendChild(el);cv=el.querySelector('canvas');size();window.addEventListener('resize',size);document.addEventListener('keydown',key,true);
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)draw(0);else raf=requestAnimationFrame(loop);
+  fillRecent();
   requestAnimationFrame(function(){el.classList.add('on');var p=el.querySelector('.pri');if(p)p.focus();});}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',show);else show();
 })();
