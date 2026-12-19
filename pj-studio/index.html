@@ -1647,12 +1647,14 @@ document.addEventListener('pj:workspaceChanged',()=>requestAnimationFrame(fitVie
 setTimeout(fitViews,0);setTimeout(fitViews,300);})();
 
 const bounds=new THREE.Box3(),mid=new THREE.Vector3(),size=new THREE.Vector3();
+/* Secondary views are separate renderers: give them the main view's encoding, tone mapping and shadows so a pane never looks different from the same scene */
+function mirrorLook(r){r.outputEncoding=renderer.outputEncoding;r.toneMapping=renderer.toneMapping;r.toneMappingExposure=renderer.toneMappingExposure;r.shadowMap.enabled=renderer.shadowMap.enabled;r.shadowMap.type=renderer.shadowMap.type;}
 let paintN=0;function paint(){followLights();shade(mainView.mode,()=>renderer.render(scene,cam));
   if((!side.offsetParent&&getComputedStyle(side).display!=='contents')||(!playing&&++paintN%2))return;views.forEach(v=>{const w=v.c.clientWidth,h=v.c.clientHeight;if(w&&h&&(w!==v.w||h!==v.h)){v.w=w;v.h=h;v.r.setPixelRatio(Math.min(devicePixelRatio||1,1.5));v.r.setSize(w,h,false);v.cam.aspect=w/h;v.cam.updateProjectionMatrix();}});bounds.makeEmpty();if(typeof rig!=='undefined'&&rig&&rig.root.visible&&rig.root.parent)bounds.expandByObject(rig.root);else if(sel&&sel.visible)bounds.expandByObject(sel);else objs.forEach(o=>o.visible&&bounds.expandByObject(o));
   if(bounds.isEmpty())bounds.setFromCenterAndSize(mid.set(0,.6,0),size.set(1,1,1));bounds.getCenter(mid);const rad=bounds.getSize(size).length()/2;
   const helpers=[grid,box,gz],was=helpers.map(o=>o.visible);helpers.forEach(o=>o.visible=false);
   views.forEach(v=>{const w=v.c.clientWidth,h=v.c.clientHeight;if(!w||!h)return;if(w!==v.w||h!==v.h){v.w=w;v.h=h;v.r.setPixelRatio(Math.min(devicePixelRatio,1.5));v.r.setSize(w,h,false);v.cam.aspect=w/h;v.cam.updateProjectionMatrix();}
-    const d=rad*3.6*v.zoom/Math.min(1,v.cam.aspect),cp=Math.cos(v.pitch);v.cam.position.set(mid.x+Math.sin(v.yaw)*cp*d,mid.y+Math.sin(v.pitch)*d,mid.z+Math.cos(v.yaw)*cp*d);v.cam.lookAt(mid);v.cam.updateMatrixWorld();v.r.setClearColor(renderer.getClearColor(new THREE.Color()));shade(v.mode,()=>v.r.render(scene,v.cam));});
+    const d=rad*3.6*v.zoom/Math.min(1,v.cam.aspect),cp=Math.cos(v.pitch);v.cam.position.set(mid.x+Math.sin(v.yaw)*cp*d,mid.y+Math.sin(v.pitch)*d,mid.z+Math.cos(v.yaw)*cp*d);v.cam.lookAt(mid);v.cam.updateMatrixWorld();v.r.setClearColor(renderer.getClearColor(new THREE.Color()));mirrorLook(v.r);shade(v.mode,()=>v.r.render(scene,v.cam));});
   helpers.forEach((o,i)=>o.visible=was[i]);}
 /* workspace tabs */
 const ws=document.createElement('nav');ws.id='ws';ws.setAttribute('aria-label','Workspaces');area.before(ws);
@@ -3351,6 +3353,7 @@ function installViewportAppearance(){
    if(prev==='Rendered'&&next!=='Rendered')setRenderedState(false);
    if(prev!=='Rendered'&&next==='Rendered')setRenderedState(true);
   }
+  if(view===mainView)views.forEach(v=>{if(v.mode===prev||v.mode==='Solid')v.mode=next;});/* panes that were following the display, or still on the default, follow it */
   view.mode=next;
   syncUI();paint();flags();
  }
