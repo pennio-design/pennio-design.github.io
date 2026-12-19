@@ -1262,7 +1262,8 @@ const PBR_GROUPS={'Basics':['Clay','Skin','Plastic','Ceramic','Wax','Rubber','Me
 let toonRamp=null;
 function rimPatch(m,col,pow){m.onBeforeCompile=sh=>{sh.uniforms.rimC={value:new THREE.Color(col)};sh.uniforms.rimP={value:pow};sh.fragmentShader='uniform vec3 rimC;uniform float rimP;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n float pjRim=1.0-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.0,1.0);totalEmissiveRadiance+=rimC*pow(pjRim,rimP);');};m.customProgramCacheKey=()=>'pjrim'+pow;}
 function makeLook(n,col,vc,wire){const d=pbrDefs[n];if(!d)return null;let m;const base={side:THREE.DoubleSide,wireframe:!!wire};
- if(d.sh==='toon'){if(!toonRamp){toonRamp=new THREE.DataTexture(new Uint8Array([28,28,28,255,80,80,80,255,150,150,150,255]),3,1,THREE.RGBAFormat);toonRamp.minFilter=toonRamp.magFilter=THREE.NearestFilter;toonRamp.needsUpdate=true;}m=new THREE.MeshToonMaterial(Object.assign(base,{color:vc?0xffffff:col,vertexColors:vc,gradientMap:toonRamp}));}
+ if(d.mk)m=d.mk(col,vc,base);
+ else if(d.sh==='toon'){if(!toonRamp){toonRamp=new THREE.DataTexture(new Uint8Array([28,28,28,255,80,80,80,255,150,150,150,255]),3,1,THREE.RGBAFormat);toonRamp.minFilter=toonRamp.magFilter=THREE.NearestFilter;toonRamp.needsUpdate=true;}m=new THREE.MeshToonMaterial(Object.assign(base,{color:vc?0xffffff:col,vertexColors:vc,gradientMap:toonRamp}));}
  else if(d.sh==='normals')m=new THREE.MeshNormalMaterial(base);
  else if(d.sh==='rim'){m=new THREE.MeshStandardMaterial(Object.assign(base,{color:vc?0xffffff:col,vertexColors:vc,roughness:.6}));rimPatch(m,'#9fd4ff',2.2);}
  else if(d.sh==='xray'){m=new THREE.MeshStandardMaterial(Object.assign(base,{color:0x000000,roughness:1,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));rimPatch(m,'#5fc8ff',1.6);}
@@ -1915,7 +1916,7 @@ function lightPos(az,el,d=9){const a=az*Math.PI/180,e=el*Math.PI/180;return [Mat
 function applyLights(){[[lk,LS.k],[lf,LS.f],[lr,LS.r]].forEach(([l,v])=>{l.color.set(v[0]);l.intensity=v[1];l.position.set(...lightPos(v[2],v[3]));});hemi.intensity=LS.amb;sun.intensity=0;renderer.toneMappingExposure=LS.expo;}
 function ballDraw(){const c=lightPanel._ball;if(!c)return;const x=c.getContext('2d'),N=c.width,img=x.createImageData(N,N),L=[LS.k,LS.f,LS.r].map(v=>{const p=lightPos(v[2],v[3],1),col=new THREE.Color(v[0]);return {p,c:[col.r,col.g,col.b],i:v[1]};});
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const nx=(i+.5)/N*2-1,ny=1-(j+.5)/N*2,r2=nx*nx+ny*ny;if(r2>=1)continue;const nz=Math.sqrt(1-r2),h=.5+.5*ny,rgb=[0,0,0],am=LS.amb*(.35+.65*h);for(let k=0;k<3;k++){rgb[k]=am*.8;L.forEach(l=>{rgb[k]+=.8*l.c[k]*l.i*Math.max(0,nx*l.p[0]+ny*l.p[1]+nz*l.p[2]);});}const o=(j*N+i)*4;for(let k=0;k<3;k++)img.data[o+k]=Math.round(255*Math.pow(Math.min(1,rgb[k]*LS.expo),1/2.2));img.data[o+3]=255;}x.putImageData(img,0,0);}
-function setTone(){renderer.toneMapping=LS.aces?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;scene.traverse(o=>o.material&&(o.material.needsUpdate=true));}
+function setTone(){renderer.toneMapping=(LS.aces&&!SO.sty)?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;scene.traverse(o=>o.material&&(o.material.needsUpdate=true));}
 function litView(){objs.forEach(o=>{const m=o.material;if(m&&m.isMeshMatcapMaterial&&lookFor(o)){o.material=lookFor(o);return;}if(m&&m.isMeshMatcapMaterial){const r=new THREE.MeshStandardMaterial({color:m.color,roughness:.6,vertexColors:m.vertexColors,side:THREE.DoubleSide,wireframe:!!m.wireframe});window.__pjApplyTex&&window.__pjApplyTex(o,r,m);o.material=r;}});toast('Lit view: lights now shade the scene');}
 const lightPanel=document.createElement('div');lightPanel.id='lightPanel';main.appendChild(lightPanel);
 function drawLight(){const P=lightPanel;P.innerHTML='';const H=t=>{const h=document.createElement('div');h.className='grp';h.textContent=t;P.appendChild(h);},
@@ -2391,7 +2392,7 @@ function matsDirty(){scene.traverse(o=>{if(o.material&&!Array.isArray(o.material
 function applySO(){grid.visible=!!SO.grid;
  if(SO.bg==='color')scene.background=new THREE.Color(SO.bgc);else theme();
  scene.fog=SO.fog?new THREE.FogExp2(new THREE.Color(SO.bg==='color'?SO.bgc:(getComputedStyle(document.documentElement).getPropertyValue('--vp').trim()||'#15162E')),SO.fogd):null;
- const f=SO.cmv&&SO.look==='Filmic';renderer.toneMapping=f?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;renderer.outputEncoding=f?THREE.sRGBEncoding:THREE.LinearEncoding;renderer.toneMappingExposure=SO.expo;matsDirty();
+ const f=SO.cmv&&SO.look==='Filmic'&&!SO.sty;renderer.toneMapping=f?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;renderer.outputEncoding=(f||SO.sty)?THREE.sRGBEncoding:THREE.LinearEncoding;renderer.toneMappingExposure=SO.expo;matsDirty();
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,SO.sharp?3:2));rs();try{localStorage.setItem('pj-so',JSON.stringify(SO));}catch(e){}}
 function drawWorld(){const p=$('#world');p.innerHTML='';
  const H=t=>{const d=document.createElement('div');d.className='grp';d.textContent=t;p.appendChild(d);};
@@ -2478,7 +2479,7 @@ async function renderHQ(o){o=o&&typeof o==='object'?o:{};if(RP.busy)return null;
  RP.busy=true;RP.stop=null;if(n>1&&!o.quiet)rpShow();
  try{vis.forEach(o=>o&&(o.visible=false));scene.traverse(o=>{if(o.visible&&(o.name==='3D cursor'||o.userData.pjHelper||o.isBox3Helper||o===brushRing||o===brushContact)){o.visible=false;mkr.push(o);}});if(rig)rig.root.traverse(o=>{if(o.userData.mk&&o.visible){o.visible=false;mkr.push(o);}});
   objs.forEach(o=>{const c=MM.get(o);if(c&&o.userData.mods.some(d=>d.on)){swaps.push([c,c.geometry]);c.geometry=modsEval(o,true);}});
-  if(SO.look==='Filmic'){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.outputEncoding=THREE.sRGBEncoding;}renderer.toneMappingExposure=SO.expo;
+  if(SO.sty){renderer.toneMapping=THREE.NoToneMapping;renderer.outputEncoding=THREE.sRGBEncoding;}else if(SO.look==='Filmic'){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.outputEncoding=THREE.sRGBEncoding;}renderer.toneMappingExposure=SO.expo;
   if(renderer.shadowMap.enabled){lk.shadow.mapSize.set(P_.sm,P_.sm);if(lk.shadow.map){lk.shadow.map.dispose();lk.shadow.map=null;}lk.shadow.radius=P_.rad;lk.shadow.bias=-.0004;lk.shadow.normalBias=.025;renderer.shadowMap.type=THREE.PCFSoftShadowMap;}
   matsDirty();
   if(kind!=='beauty'||o.hide){const dr=kind==='depth'?(o.range||sceneDepthRange()):[0,1];undoPass=passSetup(kind,dr[0],dr[1],o);if(kind==='depth')res={range:dr};}
@@ -3152,7 +3153,7 @@ setViewportLayout(vpLayout);addEventListener('load',()=>setTimeout(()=>setViewpo
       shadows=true;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
       lk.castShadow=true;lk.shadow.mapSize.set(2048,2048);
       objs.forEach(o=>{o.castShadow=true;o.receiveShadow=true;});
-      LS.aces=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
+      LS.aces=!SO.sty;renderer.toneMapping=SO.sty?THREE.NoToneMapping:THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=SO.sty?SO.expo:1;
       renderer.outputEncoding=THREE.sRGBEncoding;grid.visible=false;applyLights();
     }else{
       const q=renderStateSnapshot;shadows=false;renderer.shadowMap.enabled=false;
@@ -3165,6 +3166,7 @@ setViewportLayout(vpLayout);addEventListener('load',()=>setTimeout(()=>setViewpo
   const applySOBase=applySO;
   applySO=function(){
     applySOBase();
+    if(mainView&&mainView.mode==='Rendered')grid.visible=false;/* the grid never shows in Rendered, whatever re-applies the world */
     if(!mainView||mainView.mode!=='Rendered'){
       renderer.toneMapping=THREE.NoToneMapping;renderer.toneMappingExposure=1;
       renderer.outputEncoding=THREE.sRGBEncoding;renderer.shadowMap.enabled=false;
@@ -3592,6 +3594,12 @@ window.__PJScriptHost=Object.freeze({
    pj-retopo.js, pj-workspaces.js). Getters read the live editor state; wrap()
    swaps one of the named internal functions for a wrapped version, so every
    caller inside this script picks the new one up. */
+window.__pjLookReg={defs:pbrDefs,groups:PBR_GROUPS,LPRE,get LS(){return LS;},get SO(){return SO;},get objs(){return objs;},get scene(){return scene;},get rig(){return rig;},mats,lk,
+ applyLights:()=>applyLights(),applySO:()=>applySO(),setTone:()=>setTone(),matsDirty:()=>matsDirty(),theme:()=>theme(),drawWorld:()=>drawWorld(),
+ setLook(o,n,hex){if(!o||!o.isMesh||o.userData.mk)return;if(!o.userData.baseColor&&o.material&&o.material.color&&!(o.material.userData&&o.material.userData.pjLook))o.userData.baseColor='#'+o.material.color.getHexString();
+  if(hex&&!o.geometry.attributes.color){o.userData.baseColor=hex;if(o.material&&o.material.color&&!(o.material.userData&&o.material.userData.pjLook))o.material.color.set(hex);}
+  o.userData.look=n;lookCache.delete(o);lookSync(o);},
+ setMode(m){const sel_=document.querySelector('#viewportLookControls select');if(sel_){sel_.value=m;sel_.dispatchEvent(new Event('change',{bubbles:true}));}}};
 window.__pjCore=Object.freeze({
  THREE,
  get sel(){return sel;},get objs(){return objs;},get scene(){return scene;},get cam(){return cam;},get renderer(){return renderer;},
@@ -5668,6 +5676,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <!-- figures off until there are production models: src="./pj-cast-scans.js"> -->
 <script src="./pj-wiring.js"></script>
 <script src="./pj-matcap-gallery.js"></script>
+<script src="./pj-stylize.js"></script>
 <script src="./pj-select.js"></script>
 <script src="./pj-guard.js"></script>
 <script src="./pj-export.js"></script>
