@@ -1,6 +1,8 @@
 /* PJ Studio: slider shortcuts.
-   - Double-tap (touch) or double-click (mouse, pen) a value slider: zero.
-     (A slider whose range does not include zero goes to its nearest end.)
+   - Double-tap (touch) or double-click (mouse, pen) a value slider:
+       signed slider (range crosses zero: offsets, rotations)  -> zero;
+       any other slider (size, strength, opacity, focal length) -> its default,
+       because zero is a poor value there; with no default known, its lowest value.
    - Backspace or Delete on a focused slider: its default (see below).
    - Mouse wheel over a slider: nudge it one step per notch. Shift is 10x
      coarser, Alt is 10x finer.
@@ -49,7 +51,12 @@
 
   function reset(el, toZero) {
     if (!isSlider(el)) return false;
-    const d = toZero ? 0 : defaultOf(el);
+    let d = defaultOf(el);
+    if (toZero) {
+      const mn = el.min === '' ? 0 : +el.min, mx = el.max === '' ? 100 : +el.max;
+      if (mn < 0 && mx > 0) d = 0;            // signed: zero is the neutral value
+      else if (d === null) d = mn;
+    }
     if (d === null) return false;
     const before = el.value;
     el.value = String(d);
