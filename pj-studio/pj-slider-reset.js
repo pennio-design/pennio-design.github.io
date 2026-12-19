@@ -1,6 +1,9 @@
-/* PJ Studio: double-tap (touch) or double-click (mouse, pen) a value slider
-   to put it back to its default. Backspace or Delete does the same on a
-   focused slider.
+/* PJ Studio: slider shortcuts.
+   - Double-tap (touch) or double-click (mouse, pen) a value slider: zero.
+     (A slider whose range does not include zero goes to its nearest end.)
+   - Backspace or Delete on a focused slider: its default (see below).
+   - Mouse wheel over a slider: nudge it one step per notch. Shift is 10x
+     coarser, Alt is 10x finer.
 
    The default comes from, in order:
      1. data-def, set where the slider is built (the real default of the
@@ -44,9 +47,9 @@
     el._pjResetT = setTimeout(() => el.classList.remove('pj-reset-flash'), 600);
   }
 
-  function reset(el) {
+  function reset(el, toZero) {
     if (!isSlider(el)) return false;
-    const d = defaultOf(el);
+    const d = toZero ? 0 : defaultOf(el);
     if (d === null) return false;
     const before = el.value;
     el.value = String(d);
@@ -79,7 +82,7 @@
       last = null;
       // After the browser has finished with this release, so its own slider
       // handling cannot put the tapped value back.
-      setTimeout(() => reset(d.el), 0);
+      setTimeout(() => reset(d.el, true), 0);
       return;
     }
     last = { el: d.el, t: e.timeStamp, x: d.x, y: d.y };
@@ -96,6 +99,34 @@
     if (!first.has(el)) first.set(el, +el.value);
     if (reset(el)) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
+
+  /* Wheel: one step per notch (touchpads accumulate until they pass a notch). */
+  let acc = 0, accEl = null;
+  document.addEventListener('wheel', e => {
+    const el = e.target;
+    if (!isSlider(el) || e.ctrlKey) return;
+    const mn = +el.min || 0, mx = el.max === '' ? 100 : +el.max, rng = mx - mn;
+    let stp = el.step === 'any' ? 0 : (+el.step || 1);
+    stp = Math.max(stp, rng / 200);
+    const dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+    if (accEl !== el) { acc = 0; accEl = el; }
+    acc += dy;
+    e.preventDefault();
+    if (Math.abs(acc) < 100) return;
+    const n = Math.trunc(acc / 100); acc -= n * 100;
+    const k = e.shiftKey ? 10 : e.altKey ? 0.1 : 1;
+    if (!first.has(el)) first.set(el, +el.value);
+    const before = +el.value;
+    let v = before - n * stp * k;                 // wheel up raises the value
+    v = Math.min(mx, Math.max(mn, v));
+    const dec = (String(stp * k).split('.')[1] || '').length;
+    el.value = String(+v.toFixed(Math.min(6, dec + 1)));
+    if (+el.value !== before) {
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      clearTimeout(el._pjWheelT);
+      el._pjWheelT = setTimeout(() => el.dispatchEvent(new Event('change', { bubbles: true })), 180);
+    }
+  }, { capture: true, passive: false });
 
   const st = document.createElement('style');
   st.id = 'pj-slider-reset-css';
