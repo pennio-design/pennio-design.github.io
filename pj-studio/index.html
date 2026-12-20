@@ -413,7 +413,7 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
     </div>
     <div id="scene" class="pane"></div><div id="model" class="pane" hidden></div><div id="props" class="pane" hidden></div><div id="char" class="pane" hidden></div><div id="pipe" class="pane" hidden></div><div id="materials" class="pane" hidden></div><div id="nodes" class="pane" hidden></div><div id="mods" class="pane" hidden></div><div id="refs" class="pane" hidden></div><div id="world" class="pane" hidden></div><div id="script" class="pane" hidden><section class="pj-script-app" aria-label="JavaScript Script Runner">
  <div class="pj-script-head"><h2>Scripting · JavaScript Worker</h2><span class="pj-script-status" id="pj-script-status" data-state="idle" role="status">Idle</span></div>
- <div class="pj-script-presets" id="pj-script-presets"><label for="pj-script-preset">Preset</label><select id="pj-script-preset" aria-describedby="pj-script-preset-desc"></select><button type="button" class="pill" id="pj-script-load">Load</button><button type="button" class="pill pri" id="pj-script-loadrun">Load &amp; run</button><button type="button" class="pill" id="pj-script-restore" hidden>Restore my script</button><p class="pj-script-preset-desc" id="pj-script-preset-desc"></p></div>
+ <div class="pj-script-presets" id="pj-script-presets"><label for="pj-script-preset">Preset</label><select id="pj-script-preset" aria-describedby="pj-script-preset-desc"></select><button type="button" class="pill" id="pj-script-load">Load</button><button type="button" class="pill pri" id="pj-script-loadrun">Load &amp; run</button><button type="button" class="pill" id="pj-script-restore" hidden>Restore my script</button><p class="pj-script-preset-desc" id="pj-script-preset-desc"></p><a class="pj-script-preview" id="pj-script-preview" href="#" target="_blank" rel="noopener" hidden title="Open the 15-step preview full size"><img alt="Box-modelling keyframes: 15 steps from seed cube to subsurf handoff" loading="lazy"></a></div>
  <textarea id="pj-script-code" class="pj-script-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="JavaScript script" placeholder="// Build a scene with pj.createBox, pj.createSphere, and pj.createCylinder&#10;const id = pj.createBox('Blockout', { size: [1, 1, 1], pos: [0, 0.5, 0] });&#10;console.log('Created', id);"></textarea>
  <div class="pj-script-actions">
   <button type="button" class="pill pri" id="pj-script-run">Run</button><button type="button" class="pill" id="pj-script-stop" disabled>Stop</button>
@@ -487,6 +487,7 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/PLYExporter.js"></script>
 <script src="./pj-script-runner.js"></script>
 <!-- figures off until there are production models: src="./pj-cast-fit.js"> -->
+<script src="./pj-box-model.js"></script>
 <script src="./pj-script-presets.js"></script>
 <script src="./pj-geometry-kernel.js"></script>
 <script>
@@ -5217,6 +5218,7 @@ body.classic #classicOpts{max-width:calc(100% - 70px);touch-action:pan-x;overflo
 .pj-script-presets label{font-size:12px;color:var(--mut)}
 .pj-script-presets select{flex:1 1 180px;min-width:0;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 10px;font:inherit;font-size:13px}
 .pj-script-presets button{min-height:40px}
+.pj-script-preview{flex-basis:100%;display:block;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#171d27}.pj-script-preview[hidden]{display:none}.pj-script-preview img{display:block;width:100%;height:auto;max-height:260px;object-fit:contain}
 .pj-script-preset-desc{flex-basis:100%;font-size:12px;color:var(--mut);margin:0}
 .pj-script-log{min-height:80px;max-height:min(28dvh,240px);overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
 .pj-script-log-row{white-space:pre-wrap;overflow-wrap:anywhere;padding:2px 4px;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
@@ -5274,7 +5276,7 @@ body.classic #classicOpts{max-width:calc(100% - 70px);touch-action:pan-x;overflo
   if(!pick||!P.length){const box=q('#pj-script-presets');if(box)box.hidden=true;return;}
   P.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;pick.appendChild(o);});
   let saved=null;const cur=()=>P.find(p=>p.id===pick.value)||P[0];
-  const show=()=>{desc.textContent=cur().desc;};pick.onchange=show;show();
+  const pv=q('#pj-script-preview');const show=()=>{const c=cur();desc.textContent=c.desc;if(pv){pv.hidden=!c.preview;if(c.preview){pv.href=c.preview;pv.querySelector('img').src=c.preview;}}};pick.onchange=show;show();
   function load(){const p=cur();if(code.value.trim()&&!P.some(x=>x.code===code.value)){saved=code.value;restore.hidden=false;}code.value=p.code;code.scrollTop=0;writeLog('info','Loaded preset: '+p.name+'. Change the CAPITALISED settings at the top, then Run.');return p;}
   q('#pj-script-load').onclick=load;
   q('#pj-script-loadrun').onclick=()=>{load();files.replaceChildren();runner.run(code.value);};

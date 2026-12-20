@@ -1,0 +1,643 @@
+/* PJ Studio box-modeling presets: Tunde, Ada and Bola built the way a modeler does it.
+   One seed cube, then only the operations a poly modeler uses: cast to a sphere, taper,
+   extrude a patch of faces, round a ring, inset, subdivide. Every face stays a quad, the body
+   is one closed mesh, and the keyframes of the build are real meshes you can open
+   (STEP = "lineup" lays all 15 out side by side, STEP = 5 builds only step 5).
+   The kit below is plain code that runs in the script worker; read it, change it, run it. */
+(function () {
+  "use strict";
+
+  function boxKit() {
+    /* ---------- tiny vector helpers (arrays of 3) ---------- */
+    function vsub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+    function vadd(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+    function vmul(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
+    function vdot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+    function vcross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+    function vlen(a) { return Math.hypot(a[0], a[1], a[2]); }
+    function vunit(a) { const l = vlen(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+    function vlerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+    function clampv(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+    function smooth01(t) { t = clampv(t, 0, 1); return t * t * (3 - 2 * t); }
+
+    /* ---------- the mesh: v = [[x,y,z]], f = [[a,b,c,d]] (quads, counter-clockwise outside), tag = grid cell of a cube face ---------- */
+    function newMesh() { return { v: [], f: [], tag: [] }; }
+
+    /* A cube cut into nx x ny x nz cells per side. Tags remember which cell each face is:
+       ["y", -1, i, k] is the bottom face in column i, row k. */
+    function cubeMesh(nx, ny, nz, sx, sy, sz) {
+      const m = newMesh(), key = new Map();
+      const vid = (i, j, k) => {
+        const s = i + "," + j + "," + k;
+        if (!key.has(s)) { key.set(s, m.v.length); m.v.push([(i / nx - .5) * sx, (j / ny - .5) * sy, (k / nz - .5) * sz]); }
+        return key.get(s);
+      };
+      const add = (a, b, c, d, out, tag) => {
+        const n = vcross(vsub(m.v[b], m.v[a]), vsub(m.v[c], m.v[a]));
+        m.f.push(vdot(n, out) < 0 ? [a, d, c, b] : [a, b, c, d]); m.tag.push(tag);
+      };
+      for (const i of [0, nx]) for (let j = 0; j < ny; j++) for (let k = 0; k < nz; k++)
+        add(vid(i, j, k), vid(i, j + 1, k), vid(i, j + 1, k + 1), vid(i, j, k + 1), [i ? 1 : -1, 0, 0], ["x", i ? 1 : -1, j, k]);
+      for (const j of [0, ny]) for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++)
+        add(vid(i, j, k), vid(i + 1, j, k), vid(i + 1, j, k + 1), vid(i, j, k + 1), [0, j ? 1 : -1, 0], ["y", j ? 1 : -1, i, k]);
+      for (const k of [0, nz]) for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++)
+        add(vid(i, j, k), vid(i + 1, j, k), vid(i + 1, j + 1, k), vid(i, j + 1, k), [0, 0, k ? 1 : -1], ["z", k ? 1 : -1, i, j]);
+      return m;
+    }
+    function faceCenter(m, fi) { const f = m.f[fi]; let x = 0, y = 0, z = 0; f.forEach(i => { x += m.v[i][0]; y += m.v[i][1]; z += m.v[i][2]; }); return [x / f.length, y / f.length, z / f.length]; }
+    function faceNormal(m, fi) {
+      const f = m.f[fi]; let x = 0, y = 0, z = 0;
+      for (let i = 0; i < f.length; i++) {
+        const a = m.v[f[i]], b = m.v[f[(i + 1) % f.length]];
+        x += (a[1] - b[1]) * (a[2] + b[2]); y += (a[2] - b[2]) * (a[0] + b[0]); z += (a[0] - b[0]) * (a[1] + b[1]);
+      }
+      return vunit([x, y, z]);
+    }
+    /* Faces of a cube side by cell range: pick(m, "z", 1, [lo,hi] of the first cell index, [lo,hi] of the second). */
+    function pick(m, axis, sign, a0, a1, b0, b1) {
+      const out = [];
+      m.tag.forEach((t, i) => { if (t && t[0] === axis && t[1] === sign && t[2] >= a0 && t[2] <= a1 && t[3] >= b0 && t[3] <= b1) out.push(i); });
+      return out;
+    }
+    function selectFaces(m, pred) { const o = []; for (let i = 0; i < m.f.length; i++) if (pred(faceCenter(m, i), faceNormal(m, i), i)) o.push(i); return o; }
+    function regionVerts(m, fids) { const s = new Set(); fids.forEach(fi => m.f[fi].forEach(v => s.add(v))); return [...s]; }
+    function avgOf(m, ids) { const c = [0, 0, 0]; ids.forEach(i => { c[0] += m.v[i][0]; c[1] += m.v[i][1]; c[2] += m.v[i][2]; }); return vmul(c, 1 / (ids.length || 1)); }
+    function vertexNormals(m) {
+      const n = m.v.map(() => [0, 0, 0]);
+      m.f.forEach((f, fi) => { const fn = faceNormal(m, fi); f.forEach(i => { n[i][0] += fn[0]; n[i][1] += fn[1]; n[i][2] += fn[2]; }); });
+      return n.map(vunit);
+    }
+
+    /* ---------- shaping tools ---------- */
+    /* Pull points toward an ellipsoid: t = 0 leaves them, t = 1 puts them on it. */
+    function castTo(m, ids, c, r, t) {
+      ids.forEach(i => {
+        const p = m.v[i], d = [(p[0] - c[0]) / r[0], (p[1] - c[1]) / r[1], (p[2] - c[2]) / r[2]], l = vlen(d) || 1;
+        const q = [c[0] + d[0] / l * r[0], c[1] + d[1] / l * r[1], c[2] + d[2] / l * r[2]];
+        m.v[i] = vlerp(p, q, t);
+      });
+    }
+    function mapVerts(m, ids, fn) { ids.forEach(i => { const q = fn(m.v[i].slice(), i); if (q) m.v[i] = q; }); }
+    function relax(m, ids, fixed, iters) {
+      const set = new Set(ids), nb = new Map();
+      ids.forEach(i => nb.set(i, new Set()));
+      m.f.forEach(f => { for (let k = 0; k < 4; k++) { const a = f[k], b = f[(k + 1) % 4]; if (set.has(a)) nb.get(a).add(b); if (set.has(b)) nb.get(b).add(a); } });
+      for (let it = 0; it < iters; it++) {
+        const nxt = new Map();
+        ids.forEach(i => { if (fixed.has(i)) return; const ns = [...nb.get(i)]; if (ns.length) nxt.set(i, avgOf(m, ns)); });
+        nxt.forEach((p, i) => { m.v[i] = p; });
+      }
+    }
+    /* Rodrigues turn of points about a pivot. */
+    function turnPoints(m, ids, pivot, axis, ang) {
+      const k = vunit(axis), c = Math.cos(ang), s = Math.sin(ang);
+      ids.forEach(i => { const v = vsub(m.v[i], pivot); const r = vadd(vadd(vmul(v, c), vmul(vcross(k, v), s)), vmul(k, vdot(k, v) * (1 - c))); m.v[i] = vadd(pivot, r); });
+    }
+    function alignDir(m, ids, pivot, from, to) {
+      const a = vunit(from), b = vunit(to), ax = vcross(a, b), l = vlen(ax);
+      if (l < 1e-6) return;
+      turnPoints(m, ids, pivot, ax, Math.atan2(l, vdot(a, b)));
+    }
+
+    /* ---------- boundary loop of a set of faces, in order ---------- */
+    function boundaryLoop(m, fids) {
+      const cnt = new Map(), dir = new Map();
+      fids.forEach(fi => { const f = m.f[fi]; for (let k = 0; k < 4; k++) { const a = f[k], b = f[(k + 1) % 4]; const key = a < b ? a + "_" + b : b + "_" + a; cnt.set(key, (cnt.get(key) || 0) + 1); dir.set(key, [a, b]); } });
+      const next = new Map();
+      cnt.forEach((n, key) => { if (n === 1) { const [a, b] = dir.get(key); next.set(a, b); } });
+      const first = next.keys().next().value, loop = [first];
+      let cur = next.get(first), guard = 0;
+      while (cur !== first && guard++ < 100000) { loop.push(cur); cur = next.get(cur); }
+      return loop;
+    }
+    function ringBasis(n) {
+      const nn = vunit(n);
+      let u = Math.abs(nn[2]) > .9 ? [0, 1, 0] : [0, 0, 1];
+      u = vunit(vsub(u, vmul(nn, vdot(u, nn))));
+      return { n: nn, u, v: vcross(nn, u) };
+    }
+    function loopNormal(m, loop) {
+      let x = 0, y = 0, z = 0;
+      for (let i = 0; i < loop.length; i++) { const a = m.v[loop[i]], b = m.v[loop[(i + 1) % loop.length]]; x += (a[1] - b[1]) * (a[2] + b[2]); y += (a[2] - b[2]) * (a[0] + b[0]); z += (a[0] - b[0]) * (a[1] + b[1]); }
+      return [x, y, z];
+    }
+
+    /* Make a ring round: the loop goes onto a superellipse with half sizes r = [bigger, smaller]
+       (the bigger one goes to the direction the ring is already longer in), spread evenly by
+       arc length, so a rectangle of verts becomes a clean round loop with the same vertex count. */
+    function roundLoop(m, loop, r, pow, shift) {
+      const c = avgOf(m, loop), B = ringBasis(loopNormal(m, loop)), n = loop.length;
+      const q = loop.map(i => { const d = vsub(m.v[i], c); return [vdot(d, B.u), vdot(d, B.v)]; });
+      let eu = 0, ev = 0; q.forEach(p => { eu = Math.max(eu, Math.abs(p[0])); ev = Math.max(ev, Math.abs(p[1])); });
+      const ru = eu >= ev ? r[0] : r[1], rv = eu >= ev ? r[1] : r[0];
+      let wind = 0; for (let i = 0; i < n; i++) { const a = q[i], b = q[(i + 1) % n]; wind += a[0] * b[1] - a[1] * b[0]; }
+      const sg = wind >= 0 ? 1 : -1;
+      let st = 0, best = 9; q.forEach((p, i) => { const a = Math.abs(Math.atan2(p[1], p[0])); if (a < best - 1e-9) { best = a; st = i; } });
+      const seg = []; let tot = 0;
+      for (let i = 0; i < n; i++) { const a = q[(st + i) % n], b = q[(st + i + 1) % n]; seg.push(tot); tot += Math.hypot(b[0] - a[0], b[1] - a[1]); }
+      const e = 2 / (pow || 2), ctr = shift ? vadd(c, shift) : c;
+      for (let i = 0; i < n; i++) {
+        const th = sg * 2 * Math.PI * seg[i] / tot, cs = Math.cos(th), sn = Math.sin(th);
+        const x = Math.sign(cs) * Math.pow(Math.abs(cs), e) * ru, y = Math.sign(sn) * Math.pow(Math.abs(sn), e) * rv;
+        m.v[loop[(st + i) % n]] = vadd(ctr, vadd(vmul(B.u, x), vmul(B.v, y)));
+      }
+      return st;
+    }
+
+    /* Extrude a patch of faces. The patch lifts off, the gap fills with a ring of new quads.
+       to: where the new end's centre goes. dir: direction the end faces. r: [bigger, smaller]
+       half sizes, which rounds the new ring. sc: scale about the centre (when r is not used).
+       Returns the patch's faces, the ordered ring (loop) and the new side faces in ring order. */
+    function ext(m, fids, to, o) {
+      o = o || {};
+      const cnt = new Map();
+      fids.forEach(fi => { const f = m.f[fi]; for (let k = 0; k < 4; k++) { const a = f[k], b = f[(k + 1) % 4]; const key = a < b ? a + "_" + b : b + "_" + a; if (!cnt.has(key)) cnt.set(key, { n: 0, a, b }); cnt.get(key).n++; } });
+      const rim = new Set();
+      cnt.forEach(e => { if (e.n === 1) { rim.add(e.a); rim.add(e.b); } });
+      const dup = new Map();
+      rim.forEach(v => { dup.set(v, m.v.length); m.v.push(m.v[v].slice()); });
+      fids.forEach(fi => { m.f[fi] = m.f[fi].map(v => dup.has(v) ? dup.get(v) : v); });
+      let loop = boundaryLoop(m, fids);
+      const rv = regionVerts(m, fids), c0 = avgOf(m, loop);
+      const d = vsub(to, c0);
+      rv.forEach(i => { m.v[i] = vadd(m.v[i], d); });
+      if (o.dir) alignDir(m, rv, to, loopNormal(m, loop), o.dir);
+      if (o.sc) rv.forEach(i => { m.v[i] = vadd(to, vmul(vsub(m.v[i], to), o.sc)); });
+      /* the ring's side quads, old edge a -> b joined to the new edge */
+      const inv = new Map(); dup.forEach((nv, ov) => inv.set(nv, ov));
+      const sides = [];
+      const start = o.r ? roundLoop(m, loop, o.r, o.pow, o.shift) : (function () {
+        const c = avgOf(m, loop), B = ringBasis(loopNormal(m, loop)); let st = 0, best = 9;
+        loop.forEach((vi, i) => { const dd = vsub(m.v[vi], c), a = Math.abs(Math.atan2(vdot(dd, B.v), vdot(dd, B.u))); if (a < best - 1e-9) { best = a; st = i; } });
+        return st;
+      })();
+      loop = loop.slice(start).concat(loop.slice(0, start));
+      for (let i = 0; i < loop.length; i++) {
+        const a = loop[i], b = loop[(i + 1) % loop.length];
+        m.f.push([inv.get(a), inv.get(b), b, a]); m.tag.push(null); sides.push(m.f.length - 1);
+      }
+      if (o.r) {
+        const inner = rv.filter(i => !loop.includes(i));
+        if (inner.length) relax(m, rv, new Set(loop), 10);
+      }
+      return { faces: fids, loop, sides };
+    }
+
+    /* Open edge strip (hair): pull the boundary edges listed in loopEdges down and out. */
+    function dropEdges(m, edges, delta, sc) {
+      const dup = new Map(); const pts = [];
+      edges.forEach(e => { e.forEach(v => { if (!dup.has(v)) { dup.set(v, m.v.length); m.v.push(m.v[v].slice()); pts.push(v); } }); });
+      const cen = avgOf(m, [...dup.values()]);
+      dup.forEach((nv, ov) => { const p = vadd(m.v[ov], delta); m.v[nv] = sc ? vadd(cen, [(p[0] - cen[0]) * sc[0], p[1] - cen[1], (p[2] - cen[2]) * sc[2]]) : p; });
+      const made = [];
+      edges.forEach(e => { m.f.push([e[1], e[0], dup.get(e[0]), dup.get(e[1])]); m.tag.push(null); made.push(m.f.length - 1); });
+      const next = []; edges.forEach(e => next.push([dup.get(e[0]), dup.get(e[1])]));
+      return { edges: next, faces: made };
+    }
+    function openEdges(m) {
+      const cnt = new Map();
+      m.f.forEach(f => { for (let k = 0; k < 4; k++) { const a = f[k], b = f[(k + 1) % 4]; const key = a < b ? a + "_" + b : b + "_" + a; if (!cnt.has(key)) cnt.set(key, { n: 0, a, b }); cnt.get(key).n++; } });
+      const out = []; cnt.forEach(e => { if (e.n === 1) out.push([e.a, e.b]); }); return out;
+    }
+    /* A copy of some faces pushed out along the surface, as a separate open shell (hair). */
+    function shellOf(m, fids, off) {
+      const vn = vertexNormals(m), s = newMesh(), map = new Map();
+      fids.forEach(fi => { m.f[fi].forEach(v => { if (!map.has(v)) { map.set(v, s.v.length); s.v.push(vadd(m.v[v], vmul(vn[v], typeof off === "function" ? off(m.v[v], vn[v]) : off))); } }); });
+      const sf = fids.map(fi => m.f[fi].map(v => map.get(v)));
+      s.f = sf; s.tag = sf.map(() => null);
+      s.src = fids.slice(); s.map = map;
+      return s;
+    }
+    function copyMesh(m) { return { v: m.v.map(p => p.slice()), f: m.f.map(q => q.slice()), tag: m.tag.slice() }; }
+
+    /* Catmull-Clark: every quad becomes four, corners round off. Open edges stay open. */
+    function subdivide(m) {
+      const F = m.f, V = m.v, nV = V.length;
+      const fp = F.map(f => avgOf(m, f));
+      const E = new Map();
+      F.forEach((f, fi) => { for (let k = 0; k < 4; k++) { const a = f[k], b = f[(k + 1) % 4], key = a < b ? a + "_" + b : b + "_" + a; if (!E.has(key)) E.set(key, { a, b, faces: [] }); E.get(key).faces.push(fi); } });
+      const out = newMesh(), eid = new Map();
+      const vf = V.map(() => []), ve = V.map(() => []);
+      F.forEach((f, fi) => f.forEach(v => vf[v].push(fi)));
+      E.forEach((e, key) => { ve[e.a].push(key); ve[e.b].push(key); });
+      for (let i = 0; i < nV; i++) {
+        const P = V[i], keys = ve[i], bnd = keys.filter(k => E.get(k).faces.length === 1);
+        if (bnd.length >= 2) {
+          if (bnd.length === 2) { const o1 = E.get(bnd[0]), o2 = E.get(bnd[1]), n1 = V[o1.a === i ? o1.b : o1.a], n2 = V[o2.a === i ? o2.b : o2.a]; out.v.push([(6 * P[0] + n1[0] + n2[0]) / 8, (6 * P[1] + n1[1] + n2[1]) / 8, (6 * P[2] + n1[2] + n2[2]) / 8]); }
+          else out.v.push(P.slice());
+        } else {
+          const n = vf[i].length; let Q = [0, 0, 0], R = [0, 0, 0];
+          vf[i].forEach(fi => { Q = vadd(Q, fp[fi]); }); Q = vmul(Q, 1 / n);
+          keys.forEach(k => { const e = E.get(k); R = vadd(R, vmul(vadd(V[e.a], V[e.b]), .5)); }); R = vmul(R, 1 / keys.length);
+          out.v.push(vmul(vadd(vadd(Q, vmul(R, 2)), vmul(P, n - 3)), 1 / n));
+        }
+      }
+      E.forEach((e, key) => {
+        const mid = vmul(vadd(V[e.a], V[e.b]), .5);
+        eid.set(key, out.v.length);
+        out.v.push(e.faces.length === 2 ? vmul(vadd(vadd(V[e.a], V[e.b]), vadd(fp[e.faces[0]], fp[e.faces[1]])), .25) : mid);
+      });
+      const fid = fp.map(p => { out.v.push(p); return out.v.length - 1; });
+      const ek = (a, b) => eid.get(a < b ? a + "_" + b : b + "_" + a);
+      F.forEach((f, fi) => {
+        for (let k = 0; k < 4; k++) {
+          const a = f[k], b = f[(k + 1) % 4], z = f[(k + 3) % 4];
+          out.f.push([a, ek(a, b), fid[fi], ek(z, a)]); out.tag.push(null);
+        }
+      });
+      return out;
+    }
+
+    /* Checks the build is what it claims: all quads, every edge shared by two faces, no stray verts. */
+    function audit(m) {
+      const cnt = new Map(), used = new Set(); let bad = 0, flip = 0;
+      m.f.forEach(f => { if (f.length !== 4 || new Set(f).size !== 4) bad++; f.forEach(v => used.add(v)); for (let k = 0; k < 4; k++) { const a = f[k], b = f[(k + 1) % 4]; const key = a + ">" + b; cnt.set(key, (cnt.get(key) || 0) + 1); } });
+      let open = 0, nonman = 0;
+      cnt.forEach((n, key) => { const [a, b] = key.split(">"); const opp = cnt.get(b + ">" + a) || 0; if (n > 1) flip++; if (!opp) open++; });
+      const E = new Map(); m.f.forEach(f => { for (let k = 0; k < 4; k++) { const a = f[k], b = f[(k + 1) % 4], key = a < b ? a + "_" + b : b + "_" + a; E.set(key, (E.get(key) || 0) + 1); } });
+      E.forEach(n => { if (n > 2) nonman++; });
+      const chi = used.size - E.size + m.f.length;
+      return { quads: m.f.length, verts: used.size, edges: E.size, euler: chi, degenerate: bad, flippedEdges: flip, openEdges: open, nonManifold: nonman, unusedVerts: m.v.length - used.size };
+    }
+
+    /* ---------- showing a stage ---------- */
+    function stepNames() {
+      return ["1.0 Seed cube", "1.1 Cranium subdivide", "1.3 Jaw and chin taper", "1.4 Neck extrusion", "1.7 Head cage checkpoint",
+        "2.0 Collar ring", "2.2 Chest and back extrude", "2.5 Pelvis bridge", "3.0 Arm and leg extrude", "3.6 A-pose limb checkpoint",
+        "4.0 Palm mitten", "4.2 Finger and knuckle rings", "4.4 Foot and toe box", "5.1 Orbital and mouth loops", "5.4 Subsurf handoff"];
+    }
+    function madeList() { madeList.l = madeList.l || []; return madeList.l; }
+    /* parts: [{ name, m, flat, color, hi: [face ids to highlight] }] */
+    function showStage(n, who, parts, scale, lift, spacing) {
+      const lineup = STEP === "lineup", want = lineup || STEP === n || (STEP === "final" && n === (SMOOTH ? 15 : 14));
+      if (!want) return;
+      const ox = lineup ? (n - 8) * spacing : 0;
+      parts.forEach(p => {
+        const verts = [], faces = [];
+        p.m.v.forEach(v => verts.push(+(v[0] * scale + ox).toFixed(5), +((v[1] - lift) * scale).toFixed(5), +(v[2] * scale).toFixed(5)));
+        p.m.f.forEach(f => faces.push(4, f[0], f[1], f[2], f[3]));
+        const nm = lineup || STEP !== "final" ? who + ": " + stepNames()[n - 1] + (parts.length > 1 ? " (" + p.name + ")" : "") : who + (p.name === "Body" ? "" : " " + p.name.toLowerCase());
+        const id = pj.createMesh(nm, { verts, faces, flat: p.flat !== false, hi: p.hi || [], stage: n });
+        pj.setMaterial(id, { color: p.color, roughness: .72, metalness: 0 });
+        madeList().push(id);
+      });
+    }
+    function finishRun(who) {
+      console.log(who + ": " + madeList().length + " mesh" + (madeList().length === 1 ? "" : "es") + " made. " + (STEP === "lineup" ? "Fifteen stages side by side." : STEP === "final" ? "Finished quad cage." : "Step " + STEP + " only."));
+    }
+    function inRange(v, a, b) { return v >= a && v <= b; }
+
+    /* ---------- the build ---------- */
+    function buildCharacter(C) {
+      const who = C.name, S = C.shape;
+      const sizeScale = HEIGHT / C.designHeight, spacing = (C.lineupGap || .75) * sizeScale * 1.0;
+      const skin = C.skin, hairColor = C.hairColor;
+      const st = {};
+
+      /* ---- 1.0 seed cube: 8 cells every way, so every later patch is whole faces ---- */
+      const hd = C.head, cy = hd.cy;
+      const m = cubeMesh(8, 8, 8, hd.w, hd.h, hd.d);
+      m.v.forEach(p => { p[1] += cy; });
+      const stage = (n, hi, extra) => showStage(n, who, [{ name: "Body", m, color: skin, hi }].concat(extra || []), sizeScale, 0, spacing);
+      stage(1, selectFaces(m, (c, nn) => nn[0] > .9 && c[0] > hd.w * .3 && false).concat(pick(m, "x", 1, 3, 4, 0, 7)));
+
+      /* ---- 1.1 cranium: cast the box toward an ellipsoid, then relax each ring evenly ---- */
+      const all = m.v.map((_, i) => i), ctr = [0, cy, 0];
+      castTo(m, all, ctr, [hd.w * .54, hd.h * .55, hd.d * .55], .86);
+      stage(2, pick(m, "y", 1, 0, 7, 0, 7));
+
+      /* ---- 1.3 jaw and chin: narrow the lower third, bring the chin forward and up ---- */
+      const yJaw = cy - hd.h * .02, yChin = cy - hd.h * .5;
+      mapVerts(m, all, p => {
+        const t = smooth01((yJaw - p[1]) / (yJaw - yChin));
+        const front = clampv(p[2] / (hd.d * .5), 0, 1);
+        p[0] *= 1 - (C.jaw || .42) * t;
+        p[2] = p[2] * (1 - .16 * t * (p[2] < 0 ? 1 : 0)) + (hd.d * .035 * t * front);
+        p[1] += hd.h * .03 * t * front;
+        return p;
+      });
+      /* flatten the face: the front rows come off the dome toward a plane */
+      mapVerts(m, all, p => { if (p[2] > 0) { const t = smooth01(p[2] / (hd.d * .5)) * .22; p[2] = p[2] * (1 - t) + hd.d * .5 * .9 * t; } return p; });
+      stage(3, pick(m, "y", -1, 0, 7, 0, 7).concat(pick(m, "z", 1, 0, 7, 0, 2)));
+
+      /* ---- 1.4 neck: a 6 x 4 patch under the skull pulled down in rings ---- */
+      const neck = pick(m, "y", -1, 1, 6, 1, 4);
+      const nk = C.neck;
+      const rings = {};
+      rings.neck1 = ext(m, neck, [0, nk.y1, nk.z], { r: [nk.rx, nk.rz], dir: [0, -1, 0], pow: 2.2 });
+      rings.neck2 = ext(m, neck, [0, nk.y2, nk.z * .9], { r: [nk.rx * 1.02, nk.rz * 1.02], dir: [0, -1, 0], pow: 2.2 });
+      stage(4, rings.neck1.sides.concat(rings.neck2.sides));
+
+      /* ---- 1.7 head cage checkpoint: nose, brow, ears, lips as patches pulled off the grid ---- */
+      const F = C.face;
+      const noseF = pick(m, "z", 1, 3, 4, F.noseRow0, F.noseRow1);
+      const nc = avgOf(m, regionVerts(m, noseF));
+      [[.38, .95, -.001], [.72, .82, -.003], [1, .66, -.005]].forEach(st => ext(m, noseF, vadd(nc, [0, st[2], F.noseOut * st[0]]), { sc: st[1] }));
+      const brow = pick(m, "z", 1, 1, 6, F.browRow, F.browRow);
+      ext(m, brow, vadd(avgOf(m, regionVerts(m, brow)), [0, .001, F.browOut]), { sc: 1 });
+      const earL = [], earR = [];
+      for (const sgn of [1, -1]) {
+        const e = pick(m, "x", sgn, F.earRow, F.earRow + 1, F.earCol, F.earCol + 1);
+        const c0 = avgOf(m, regionVerts(m, e));
+        ext(m, e, vadd(c0, [sgn * hd.w * .03, 0, -.002]), { sc: .94, dir: [sgn, 0, -.12] });
+        ext(m, e, vadd(c0, [sgn * hd.w * .1, .004, -.006]), { sc: .86, dir: [sgn, 0, -.25] });
+        (sgn > 0 ? earL : earR).push(...e);
+      }
+      let hairParts = [];
+      const hairBuild = C.hairBuild;
+      if (hairBuild) hairParts = hairBuild(m, hairColor);
+      stage(5, noseF.concat(brow, earL, earR), hairParts);
+
+      /* ---- 2.0 collar ring: flare the neck into the base of the shoulders ---- */
+      const T = C.trunk, W = C.trunkSteps;
+      const cap = neck;
+      const trunk = [];
+      const stepT = (name, row) => { const R = ext(m, cap, [0, row[0], row[3]], { r: [row[1], row[2]], dir: [0, -1, 0], pow: row[4] || 2.5 }); trunk.push({ name, R, y: row[0] }); return R; };
+      stepT("collar", W.collar);
+      stage(6, trunk[0].R.sides);
+
+      /* ---- 2.2 chest and back: shoulders, ribcage, waist ---- */
+      ["trap", "shoulder", "chest1", "chest2", "under", "waist1", "waist2", "belly"].forEach(k => stepT(k, W[k]));
+      /* bust: two patches of the front faces across the chest rows */
+      const sideOf = (R, sgn, cols) => R.sides.filter((fi, i) => cols.includes(i) && Math.sign(faceCenter(m, fi)[0]) === sgn);
+      if (C.bust) {
+        const rowsB = [trunk.find(t => t.name === "chest1").R, trunk.find(t => t.name === "chest2").R];
+        for (const sgn of [1, -1]) {
+          const patch = [].concat(...rowsB.map(R => (Math.sign(faceCenter(m, R.sides[1])[0]) === sgn ? [1, 2] : [18, 17]).map(i => R.sides[i])));
+          if (patch.length === 4) {
+            const c0 = avgOf(m, regionVerts(m, patch));
+            ext(m, patch, vadd(c0, [sgn * .002, -.004, C.bust * .8]), { sc: .92 });
+            ext(m, patch, vadd(c0, [sgn * .004, -.012, C.bust * 1.6]), { sc: .66 });
+          }
+        }
+      }
+      stage(7, [].concat(...trunk.slice(1, 8).map(t => t.R.sides)));
+
+      /* ---- 2.5 pelvis bridge: hips, then the open end that becomes both legs ---- */
+      stepT("hip", W.hip); stepT("pelvis", W.pelvis);
+      stage(8, trunk[trunk.length - 1].R.sides.concat(trunk[trunk.length - 2].R.sides));
+
+      /* ---- 3.0 arms and legs: patches pulled straight out of the trunk ---- */
+      const armPoly = C.arm, ad = vunit([Math.sin(armPoly.angle * Math.PI / 180), -Math.cos(armPoly.angle * Math.PI / 180), 0]);
+      const armRows = ["shoulder", "chest1", "chest2"].map(k => trunk.find(t => t.name === k).R);
+      const arms = {}, handFaces = {};
+      for (const sgn of [1, -1]) {
+        const patch = [];
+        armRows.forEach(R => { const rowFaces = R.sides.filter((fi, i) => i >= 3 && i <= 6 || i >= 13 && i <= 16).filter(fi => Math.sign(faceCenter(m, fi)[0]) === sgn); patch.push(...rowFaces); });
+        const dsg = [ad[0] * sgn, ad[1], 0];
+        let path = armPoly.path.map(p => [p[0] * sgn, p[1], p[2]]);
+        const chain = [];
+        path.forEach((p, i) => { const R = armPoly.rings[i]; chain.push(ext(m, patch, p, { r: [R[0], R[1]], dir: i < armPoly.elbowAt ? dsg : [armPoly.angle2 ? Math.sin(armPoly.angle2 * Math.PI / 180) * sgn : dsg[0], armPoly.angle2 ? -Math.cos(armPoly.angle2 * Math.PI / 180) : dsg[1], armPoly.z2 || 0], pow: R[2] || 2 })); });
+        arms[sgn] = { patch, chain, dsg };
+      }
+      /* legs: the open pelvis end is split down the middle into two 3 x 4 patches */
+      const legs = {};
+      const lg = C.leg;
+      for (const sgn of [1, -1]) {
+        const patch = cap.filter(fi => Math.sign(faceCenter(m, fi)[0]) === sgn);
+        const chain = [];
+        lg.path.forEach((p, i) => { const R = lg.rings[i]; chain.push(ext(m, patch, [p[0] * sgn, p[1], p[2]], { r: [R[0], R[1]], dir: [0, -1, 0], pow: 2 })); });
+        legs[sgn] = { patch, chain };
+      }
+      const limbHi = [];
+      [1, -1].forEach(s => { limbHi.push(...arms[s].chain[0].sides, ...arms[s].chain[1].sides, ...legs[s].chain[0].sides, ...legs[s].chain[1].sides); });
+      stage(9, limbHi);
+      stage(10, []);
+
+      /* ---- 4.0 palm mitten: the wrist opens into a flat palm ---- */
+      const hand = C.hand;
+      for (const sgn of [1, -1]) {
+        const A = arms[sgn], dw = [hand.dir[0] * sgn, hand.dir[1], hand.dir[2]];
+        const wrist = avgOf(m, A.chain[A.chain.length - 1].loop);
+        const p1 = vadd(wrist, vmul(dw, hand.palm * .5)), p2 = vadd(wrist, vmul(dw, hand.palm));
+        const pr1 = ext(m, A.patch, p1, { r: hand.palmRing1, dir: dw, pow: 2.6 });
+        const pr2 = ext(m, A.patch, p2, { r: hand.palmRing2, dir: dw, pow: 2.6 });
+        A.palm = [pr1, pr2]; A.dw = dw; A.knuckle = p2;
+      }
+      stage(11, [].concat(...[1, -1].map(s => arms[s].palm[0].sides.concat(arms[s].palm[1].sides))));
+
+      /* ---- 4.2 fingers and thumb: columns of the palm end, three rings each ---- */
+      const fingerHi = [];
+      for (const sgn of [1, -1]) {
+        const A = arms[sgn], cols = {};
+        A.patch.forEach(fi => { const c = faceCenter(m, fi); const key = Math.round(c[2] / .005); (cols[key] = cols[key] || []).push(fi); });
+        let keys = Object.keys(cols).map(Number).sort((a, b) => b - a);
+        /* cluster the 12 faces into 4 columns of 3 by depth (z) */
+        const sorted = A.patch.slice().sort((a, b) => faceCenter(m, b)[2] - faceCenter(m, a)[2]);
+        const colsArr = [sorted.slice(0, 3), sorted.slice(3, 6), sorted.slice(6, 9), sorted.slice(9, 12)];
+        const lens = hand.fingers;
+        colsArr.forEach((cf, fi2) => {
+          const base = avgOf(m, regionVerts(m, cf)), L = lens[fi2], seg = hand.phal;
+          let pos = base;
+          for (let k = 0; k < 3; k++) {
+            pos = vadd(pos, vmul(vunit(vadd(A.dw, [0, hand.curl * k * -.4, 0])), L * seg[k]));
+            const r = hand.fingerR[fi2] * (1 - .1 * k);
+            const R = ext(m, cf, pos, { r: [r, r * .94], dir: vunit(vadd(A.dw, [0, hand.curl * k * -.4, 0])), pow: 2 });
+            fingerHi.push(...R.sides);
+          }
+        });
+        /* thumb: the palm's front-edge faces, on the first palm segment */
+        const palmSides = A.palm[0].sides.filter(fi => faceNormal(m, fi)[2] > .6);
+        if (palmSides.length) {
+          const base = avgOf(m, regionVerts(m, palmSides));
+          const td = vunit(vadd(vmul(A.dw, hand.thumbAlong), [0, hand.thumbDrop, 1]));
+          let pos = base;
+          for (let k = 0; k < 3; k++) {
+            pos = vadd(pos, vmul(td, hand.thumbLen[k]));
+            const r = hand.thumbR * (1 - .1 * k);
+            const R = ext(m, palmSides, pos, { r: [r, r * .9], dir: td, pow: 2 });
+            fingerHi.push(...R.sides);
+          }
+        }
+      }
+      stage(12, fingerHi);
+
+      /* ---- 4.4 foot: the ankle opens into a box with a long sole ---- */
+      const ft = C.foot, footHi = [];
+      for (const sgn of [1, -1]) {
+        const L = legs[sgn], cx = L.chain[L.chain.length - 1].loop;
+        const a = avgOf(m, cx);
+        const f1 = ext(m, L.patch, [a[0], ft.y1, a[2] + ft.z1], { dir: [0, -1, 0] });
+        const verts1 = regionVerts(m, L.patch);
+        const zs1 = verts1.map(i => m.v[i][2]), z1lo = Math.min(...zs1), z1hi = Math.max(...zs1);
+        mapVerts(m, verts1, p => {
+          const t = (p[2] - z1lo) / (z1hi - z1lo || 1);
+          const toe = smooth01((t - .55) / .45);
+          return [a[0] + (p[0] - a[0]) * ft.w1 + ft.toeIn * t * sgn, ft.y1 - ft.drop * toe, ft.back1 + t * (ft.front1 - ft.back1)];
+        });
+        const f2 = ext(m, L.patch, [a[0], 0, a[2] + ft.z2], { dir: [0, -1, 0] });
+        const verts2 = regionVerts(m, L.patch);
+        const zs = verts2.map(i => m.v[i][2]), zmin = Math.min(...zs), zmax = Math.max(...zs);
+        mapVerts(m, verts2, p => {
+          const t = (p[2] - zmin) / (zmax - zmin || 1), z = ft.heel + t * ft.len;
+          const wprof = ft.width[0] + (ft.width[1] - ft.width[0]) * smooth01(t * 1.6) - (ft.width[1] - ft.width[2]) * smooth01((t - .62) * 2.6);
+          return [a[0] + (p[0] - a[0]) * wprof + ft.toeIn * t * sgn, 0, z];
+        });
+        footHi.push(...f1.sides, ...f2.sides);
+      }
+      stage(13, footHi);
+
+      /* ---- 5.1 orbital and mouth loops: inset rings around the eyes and mouth ---- */
+      const loopHi = [];
+      for (const sgn of [1, -1]) {
+        const cols0 = sgn > 0 ? F.eyeCols : F.eyeCols.map(c => 7 - c).reverse();
+        const eye = pick(m, "z", 1, cols0[0], cols0[1], F.eyeRow, F.eyeRow);
+        const e0 = avgOf(m, regionVerts(m, eye));
+        const lid = ext(m, eye, vadd(e0, [0, 0, .0015]), { sc: .72 });
+        const ball = ext(m, eye, vadd(e0, [0, 0, -F.eyeSink]), { sc: .86 });
+        loopHi.push(...lid.sides, ...ball.sides);
+      }
+      const mouth = pick(m, "z", 1, F.mouthCols[0], F.mouthCols[1], F.mouthRow, F.mouthRow);
+      const m0 = avgOf(m, regionVerts(m, mouth));
+      const lip1 = ext(m, mouth, vadd(m0, [0, 0, F.lipOut * .5]), { sc: .94 });
+      const lip2 = ext(m, mouth, vadd(m0, [0, 0, -F.lipSink]), { sc: .6 });
+      loopHi.push(...lip1.sides, ...lip2.sides);
+      stage(14, loopHi, hairParts);
+
+      /* ---- 5.4 subsurf handoff ---- */
+      const body2 = subdivide(m);
+      const hairSm = hairParts.map(p => ({ name: p.name, m: subdivide(p.m), color: p.color, flat: false }));
+      const finalCage = SMOOTH ? body2 : m;
+      showStage(15, who, [{ name: "Body", m: body2, color: skin, flat: false }].concat(hairSm), sizeScale, 0, spacing);
+
+      const info = audit(m);
+      console.log(who + " cage: " + info.quads + " quads, " + info.verts + " verts, " + info.openEdges + " open edges, Euler " + info.euler + ", " + info.degenerate + " bad faces.");
+      finishRun(who);
+      return { body: m, hair: hairParts, audit: info };
+    }
+  }
+
+  window.PJ_BOX_KIT = boxKit;
+
+  /* ---------- character recipes (the settings you can edit) ---------- */
+  function boxTunde() {
+    const WHO = "tunde", STEP = "final", SMOOTH = 0, HEIGHT = 1.78;
+    /* STEP: "final", "lineup", or 1 to 15. SMOOTH: 1 smooths the finished cage once (step 15). HEIGHT in metres. */
+    const CHARACTER = {
+      name: "Tunde", designHeight: 1.775, skin: "#c8895f", hairColor: "#2a1d17", jaw: .40, bust: 0,
+      head: { w: .152, h: .222, d: .195, cy: 1.662 },
+      neck: { y1: 1.512, y2: 1.482, z: -.02, rx: .064, rz: .06 },
+      face: { noseRow0: 2, noseRow1: 3, noseOut: .017, browRow: 5, browOut: .006, earRow: 3, earCol: 3, eyeCols: [1, 2], eyeRow: 4, eyeSink: .004, mouthCols: [2, 5], mouthRow: 1, lipOut: .004, lipSink: .003 },
+      trunkSteps: {
+        collar: [1.458, .082, .07, -.014, 2.2], trap: [1.438, .13, .082, -.012, 2.3], shoulder: [1.402, .2, .098, -.01, 2.7], chest1: [1.36, .186, .122, -.004, 2.5], chest2: [1.3, .19, .13, 0, 2.5],
+        under: [1.24, .178, .124, 0], waist1: [1.17, .158, .11, -.004], waist2: [1.095, .154, .104, -.008], belly: [1.02, .164, .11, -.01],
+        hip: [.94, .18, .122, -.012], pelvis: [.865, .178, .122, -.01]
+      },
+      arm: {
+        angle: 36, angle2: 28, elbowAt: 3,
+        path: [[.214, 1.376, 0], [.276, 1.29, 0], [.338, 1.196, .002], [.396, 1.118, .008], [.45, 1.035, .02], [.495, .958, .02], [.524, .895, .02]],
+        rings: [[.07, .064], [.06, .056], [.052, .049], [.046, .043], [.047, .043], [.04, .033], [.034, .026]]
+      },
+      leg: {
+        path: [[.094, .785, -.005], [.096, .68, -.002], [.098, .585, .002], [.1, .5, .008], [.101, .415, -.003], [.102, .33, -.012], [.102, .23, -.012], [.102, .105, -.014]],
+        rings: [[.108, .1], [.096, .09], [.082, .078], [.07, .066], [.07, .066], [.06, .055], [.05, .047], [.042, .04]]
+      },
+      hand: {
+        dir: [.38, -.92, .0], palm: .1, palmRing1: [.047, .016], palmRing2: [.05, .0145],
+        fingers: [.082, .091, .085, .068], phal: [.44, .31, .25], fingerR: [.0108, .0112, .0106, .0098], curl: .25,
+        thumbAlong: .5, thumbDrop: -.1, thumbLen: [.032, .028, .024], thumbR: .0145
+      },
+      foot: { y1: .075, z1: .035, w1: 1.25, drop: .03, back1: -.065, front1: .115, z2: .06, heel: -.085, len: .275, width: [.8, 1.2, 1.0], toeIn: .003 },
+      hairBuild: function (m, color) {
+        /* crop: the top, the forehead row, the temples and the back of the skull, lifted off as a shell */
+        const ids = [].concat(pick(m, "y", 1, 0, 7, 0, 7), pick(m, "z", 1, 0, 7, 7, 7), pick(m, "x", 1, 5, 7, 0, 7), pick(m, "x", -1, 5, 7, 0, 7), pick(m, "z", -1, 0, 7, 4, 7));
+        const hair = shellOf(m, ids, .007);
+        return [{ name: "Hair", m: hair, color: color, flat: true, hi: [] }];
+      },
+      lineupGap: .74
+    };
+    const out = buildCharacter(CHARACTER);
+  }
+  function boxAda() {
+    const WHO = "ada", STEP = "final", SMOOTH = 0, HEIGHT = 1.66;
+    /* STEP: "final", "lineup", or 1 to 15. SMOOTH: 1 smooths the finished cage once (step 15). HEIGHT in metres. */
+    const CHARACTER = {
+      name: "Ada", designHeight: 1.66, skin: "#b9774f", hairColor: "#1f1814", jaw: .46, bust: .02,
+      head: { w: .142, h: .212, d: .186, cy: 1.554 },
+      neck: { y1: 1.412, y2: 1.384, z: -.018, rx: .054, rz: .052 },
+      face: { noseRow0: 2, noseRow1: 3, noseOut: .014, browRow: 5, browOut: .004, earRow: 3, earCol: 3, eyeCols: [1, 2], eyeRow: 4, eyeSink: .0035, mouthCols: [2, 5], mouthRow: 1, lipOut: .006, lipSink: .003 },
+      trunkSteps: {
+        collar: [1.364, .07, .062, -.012, 2.2], trap: [1.348, .112, .074, -.01, 2.3], shoulder: [1.318, .168, .088, -.008, 2.7], chest1: [1.27, .164, .112, -.002, 2.5], chest2: [1.214, .166, .118, 0, 2.4],
+        under: [1.16, .15, .112, 0], waist1: [1.095, .134, .1, -.003], waist2: [1.03, .13, .094, -.005], belly: [.96, .146, .1, -.006],
+        hip: [.885, .172, .116, -.01, 2.4], pelvis: [.815, .17, .116, -.008, 2.4]
+      },
+      arm: {
+        angle: 34, angle2: 27, elbowAt: 3,
+        path: [[.198, 1.292, 0], [.252, 1.215, 0], [.308, 1.13, .002], [.36, 1.062, .008], [.408, .99, .018], [.45, .92, .018], [.476, .865, .018]],
+        rings: [[.058, .054], [.05, .047], [.044, .041], [.039, .036], [.04, .036], [.033, .028], [.028, .022]]
+      },
+      leg: {
+        path: [[.088, .742, -.004], [.09, .65, -.001], [.092, .56, .003], [.094, .48, .008], [.095, .4, -.003], [.096, .315, -.01], [.096, .22, -.01], [.096, .1, -.012]],
+        rings: [[.1, .092], [.088, .082], [.075, .07], [.062, .058], [.062, .058], [.052, .048], [.042, .04], [.034, .032]]
+      },
+      hand: {
+        dir: [.38, -.92, .0], palm: .092, palmRing1: [.042, .0145], palmRing2: [.044, .013],
+        fingers: [.074, .083, .078, .062], phal: [.44, .31, .25], fingerR: [.0098, .0102, .0096, .0088], curl: .25,
+        thumbAlong: .5, thumbDrop: -.1, thumbLen: [.029, .025, .021], thumbR: .0128
+      },
+      foot: { y1: .068, z1: .03, w1: 1.2, drop: .028, back1: -.058, front1: .105, z2: .055, heel: -.078, len: .248, width: [.8, 1.2, .98], toeIn: .003 },
+      hairBuild: function (m, color) {
+        /* long hair: a cap over the skull, then the back edge pulled down in three flaring steps */
+        const ids = [].concat(pick(m, "y", 1, 0, 7, 0, 7), pick(m, "z", 1, 0, 7, 7, 7), pick(m, "x", 1, 0, 7, 5, 7), pick(m, "x", -1, 0, 7, 5, 7), pick(m, "z", -1, 0, 7, 0, 7));
+        const hair = shellOf(m, ids, .007);
+        const back = openEdges(hair).filter(e => e.every(v => hair.v[v][2] < -.02 && hair.v[v][1] < 1.5));
+        let edges = back;
+        for (let k = 0; k < 3; k++) { const r = dropEdges(hair, edges, [0, -.08 - k * .01, -.014], [1.55, 1, 1.18]); edges = r.edges; }
+        return [{ name: "Hair", m: hair, color: color, flat: true, hi: [] }];
+      },
+      lineupGap: .74
+    };
+    const out = buildCharacter(CHARACTER);
+  }
+  function boxBola() {
+    const WHO = "bola", STEP = "final", SMOOTH = 0, HEIGHT = 1.68;
+    /* STEP: "final", "lineup", or 1 to 15. SMOOTH: 1 smooths the finished cage once (step 15). HEIGHT in metres. */
+    const CHARACTER = {
+      name: "Bola", designHeight: 1.68, skin: "#7b4a31", hairColor: "#17110e", jaw: .44, bust: .013,
+      head: { w: .146, h: .214, d: .19, cy: 1.572 },
+      neck: { y1: 1.428, y2: 1.4, z: -.018, rx: .056, rz: .054 },
+      face: { noseRow0: 2, noseRow1: 3, noseOut: .015, browRow: 5, browOut: .004, earRow: 3, earCol: 3, eyeCols: [1, 2], eyeRow: 4, eyeSink: .0035, mouthCols: [2, 5], mouthRow: 1, lipOut: .007, lipSink: .003 },
+      trunkSteps: {
+        collar: [1.38, .074, .064, -.012, 2.2], trap: [1.364, .118, .076, -.01, 2.3], shoulder: [1.334, .176, .09, -.008, 2.7], chest1: [1.285, .17, .114, -.002, 2.5], chest2: [1.228, .172, .12, 0, 2.4],
+        under: [1.172, .158, .114, 0], waist1: [1.105, .142, .102, -.003], waist2: [1.04, .138, .096, -.005], belly: [.968, .152, .102, -.006],
+        hip: [.892, .176, .118, -.01, 2.4], pelvis: [.82, .174, .118, -.008, 2.4]
+      },
+      arm: {
+        angle: 35, angle2: 28, elbowAt: 3,
+        path: [[.205, 1.306, 0], [.26, 1.226, 0], [.316, 1.14, .002], [.37, 1.07, .008], [.418, .996, .018], [.462, .926, .018], [.488, .87, .018]],
+        rings: [[.06, .056], [.052, .049], [.046, .043], [.04, .037], [.041, .037], [.034, .029], [.029, .023]]
+      },
+      leg: {
+        path: [[.09, .748, -.004], [.092, .655, -.001], [.094, .565, .003], [.096, .485, .008], [.097, .405, -.003], [.098, .32, -.01], [.098, .222, -.01], [.098, .1, -.012]],
+        rings: [[.104, .096], [.092, .086], [.078, .073], [.065, .061], [.065, .061], [.054, .05], [.044, .042], [.036, .034]]
+      },
+      hand: {
+        dir: [.38, -.92, .0], palm: .094, palmRing1: [.043, .015], palmRing2: [.045, .0135],
+        fingers: [.076, .085, .08, .063], phal: [.44, .31, .25], fingerR: [.01, .0104, .0098, .009], curl: .25,
+        thumbAlong: .5, thumbDrop: -.1, thumbLen: [.03, .026, .022], thumbR: .013
+      },
+      foot: { y1: .07, z1: .03, w1: 1.22, drop: .028, back1: -.06, front1: .108, z2: .055, heel: -.08, len: .255, width: [.8, 1.2, .98], toeIn: .003 },
+      hairBuild: function (m, color) {
+        /* cornrows: a cap over the skull, ridges along the top, and a bun at the nape */
+        const ids = [].concat(pick(m, "y", 1, 0, 7, 0, 7), pick(m, "z", 1, 0, 7, 7, 7), pick(m, "x", 1, 0, 7, 5, 7), pick(m, "x", -1, 0, 7, 5, 7), pick(m, "x", 1, 0, 2, 4, 4), pick(m, "x", -1, 0, 2, 4, 4), pick(m, "z", -1, 0, 7, 3, 7));
+        const hair = shellOf(m, ids, .006);
+        const ridgeHi = [];
+        [1, 3, 4, 6].forEach(col => {
+          const strip = []; ids.forEach((fi, j) => { const t = m.tag[fi]; if (t && t[0] === "y" && t[1] === 1 && t[2] === col) strip.push(j); });
+          let nrm = [0, 0, 0]; strip.forEach(j => { nrm = vadd(nrm, faceNormal(hair, j)); }); nrm = vunit(nrm);
+          const c0 = avgOf(hair, regionVerts(hair, strip));
+          const r = ext(hair, strip, vadd(c0, vmul(nrm, .006)), { sc: .82 });
+          ridgeHi.push(...r.sides);
+        });
+        const bun = cubeMesh(4, 4, 4, .09, .08, .09);
+        castTo(bun, bun.v.map((_, i) => i), [0, 0, 0], [.047, .042, .047], .97);
+        bun.v.forEach(p => { p[1] += 1.52; p[2] += -.108; });
+        return [{ name: "Hair", m: hair, color: color, flat: true, hi: ridgeHi }, { name: "Bun", m: bun, color: color, flat: true, hi: [] }];
+      },
+      lineupGap: .74
+    };
+    const out = buildCharacter(CHARACTER);
+  }
+
+  window.PJ_BOX_RECIPES = { boxTunde: boxTunde, boxAda: boxAda, boxBola: boxBola };
+})();
