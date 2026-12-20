@@ -132,7 +132,11 @@
       const ru = eu >= ev ? r[0] : r[1], rv = eu >= ev ? r[1] : r[0];
       let wind = 0; for (let i = 0; i < n; i++) { const a = q[i], b = q[(i + 1) % n]; wind += a[0] * b[1] - a[1] * b[0]; }
       const sg = wind >= 0 ? 1 : -1;
-      let st = 0, best = 9; q.forEach((p, i) => { const a = Math.abs(Math.atan2(p[1], p[0])); if (a < best - 1e-9) { best = a; st = i; } });
+      let st = 0, best = 9;
+      /* two vertices equally near the start direction (a ring symmetric about its own axis): take the one nearer the
+         body midline, which an X mirror does not change, so the left and right limbs start from mirror images */
+      q.forEach((p, i) => { const a = Math.abs(Math.atan2(p[1], p[0]));
+        if (a < best - 1e-6 || (a < best + 1e-6 && Math.abs(m.v[loop[i]][0]) < Math.abs(m.v[loop[st]][0]) - 1e-6)) { best = Math.min(a, best); st = i; } });
       const seg = []; let tot = 0;
       for (let i = 0; i < n; i++) { const a = q[(st + i) % n], b = q[(st + i + 1) % n]; seg.push(tot); tot += Math.hypot(b[0] - a[0], b[1] - a[1]); }
       const e = 2 / (pow || 2), ctr = shift ? vadd(c, shift) : c;
@@ -273,11 +277,11 @@
         const at = new Set(); for (let x = 0; x < e; x++) at.add((p + Math.round(x * nA / (e || 1))) % nA);
         const out = []; let i = 0, j = k;
         if (grow) { for (i = 0; i < nA; i++) { if (at.has(i)) { out.push(["BB", i, j]); j += 2; } out.push(["AB", i, j]); j += 1; } }
-        else { while (i < nA) { if (at.has(i) && i + 2 <= nA) { out.push(["AA", i, j]); i += 2; } else { out.push(["AB", i, j]); i += 1; j += 1; } } }
+        else { let t = 0; while (t < nA) { const ix = (p + t) % nA; if (at.has(ix) && t + 2 <= nA) { out.push(["AA", ix, j]); t += 2; } else { out.push(["AB", ix, j]); t += 1; j += 1; } } }   /* walks on from the first pole, so a pole may wrap past the ring's start */
         return out;
       };
       const cost = pl => { let c = 0; pl.forEach(q => { const i = q[1], j = q[2];
-        c += 1e-5 * m.v[A[i % nA]][2] * (q[0] === "AB" ? 0 : 1);   /* equal-cost plans: prefer the pole toward +z, the same on both sides of the mirror */
+        c += (1e-5 * m.v[A[i % nA]][2] + 1e-7 * Math.abs(m.v[A[i % nA]][0]) + 1e-9 * m.v[A[i % nA]][1]) * (q[0] === "AB" ? 0 : 1);   /* equal-cost plans: prefer the pole toward +z, the same on both sides of the mirror */
         if (q[0] === "AB") c += d(A[i % nA], B[j % nB]) + d(A[(i + 1) % nA], B[(j + 1) % nB]);
         else if (q[0] === "BB") c += d(A[i], B[j % nB]) + d(A[i], B[(j + 1) % nB]) + d(A[i], B[(j + 2) % nB]);
         else c += d(A[i], B[j % nB]) + d(A[(i + 2) % nA], B[j % nB]) + d(A[(i + 1) % nA], B[j % nB]) * .5; }); return c; };
@@ -301,11 +305,19 @@
     /* Rebuild a cap as a w x h grid of faces with its own boundary ring: the old cap faces are reused, a quad-only
        band joins the old ring to the new one. Used to step a socket between 8, 12 and back (never a triangle).
        Returns the new cap faces and the new ring. */
-    function recap(m, patch, dirOut, w, h, scale, push) {
-      const A = boundaryLoop(m, patch), c = avgOf(m, A), n = vunit(dirOut);
-      let u = [0, 0, 0], big = 0;
-      A.forEach(i => { const d = vsub(m.v[i], c), pr = vsub(d, vmul(n, vdot(d, n))); if (vlen(pr) > big) { big = vlen(pr); u = pr; } });
+    function recap(m, patch, dirOut, w, h, scale, push, axis) {
+      const A = boundaryLoop(m, patch), n = vunit(dirOut); let c = avgOf(m, A);
+      let u = [0, 0, 0], big = 0, bi = -1;
+      /* the longest reach sets the grid's long axis; a square ring ties on every corner, so ties go to the vertex
+         highest in z then y (both unchanged by an X mirror), which makes the two mirrored limbs pick mirror images */
+      A.forEach(i => { const d = vsub(m.v[i], c), pr = vsub(d, vmul(n, vdot(d, n))), L = vlen(pr);
+        const better = L > big + 1e-6 || (L > big - 1e-6 && bi >= 0 && (m.v[i][2] > m.v[bi][2] + 1e-6 || (Math.abs(m.v[i][2] - m.v[bi][2]) <= 1e-6 && m.v[i][1] > m.v[bi][1] + 1e-6)));
+        if (better) { big = Math.max(big, L); u = pr; bi = i; } });
+      if (axis) u = vsub(axis, vmul(n, vdot(axis, n)));   /* a ring symmetric about its own axis: the caller names the long axis */
       u = vunit(u); const v = vcross(n, u);
+      /* centre the grid on the ring's own extent, not on the average of its vertices (a ring with more vertices on one side drags the average) */
+      { let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; A.forEach(i => { const d = vsub(m.v[i], c), a = vdot(d, u), b = vdot(d, v); u0 = Math.min(u0, a); u1 = Math.max(u1, a); v0 = Math.min(v0, b); v1 = Math.max(v1, b); });
+        c = vadd(c, vadd(vmul(u, (u0 + u1) / 2), vmul(v, (v0 + v1) / 2))); }
       let eu = 0, ev = 0, wind = 0;
       A.forEach((i, k) => { const a = vsub(m.v[i], c), b = vsub(m.v[A[(k + 1) % A.length]], c); eu = Math.max(eu, Math.abs(vdot(a, u))); ev = Math.max(ev, Math.abs(vdot(a, v))); wind += vdot(a, u) * vdot(b, v) - vdot(a, v) * vdot(b, u); });
       const interior = regionVerts(m, patch).filter(i => !A.includes(i));
@@ -635,9 +647,9 @@
       const lg = C.leg;
       for (const sgn of [1, -1]) {
         let patch = cap.filter(fi => Math.sign(faceCenter(m, fi)[0]) === sgn);
-        patch = recap(m, patch, [0, -1, 0], 3, 3, 1.0, -.004).cap;   /* the 8 vertex half-cap widens to a 12 vertex thigh socket */
+        patch = recap(m, patch, [0, -1, 0], 3, 3, .9, .03, [0, 0, 1]).cap;   /* the 8 vertex half-cap widens to a 12 vertex thigh socket */
         const chain = [];
-        lg.path.forEach((p, i) => { const R = lg.rings[i]; if (i === 1) patch = recap(m, patch, [0, -1, 0], 2, 2, .8, -.006).cap; chain.push(ext(m, patch, [p[0] * sgn, p[1], p[2]], { r: [R[0], R[1]], dir: [0, -1, 0], pow: 2 })); });
+        lg.path.forEach((p, i) => { const R = lg.rings[i]; if (i === 1) patch = recap(m, patch, [0, -1, 0], 2, 2, .8, .012, [0, 0, 1]).cap; chain.push(ext(m, patch, [p[0] * sgn, p[1], p[2]], { r: [R[0], R[1]], dir: [0, -1, 0], pow: 2 })); });
         legs[sgn] = { patch, chain };
       }
       const limbHi = [];
@@ -712,12 +724,12 @@
       /* Three concentric loops round each eye and the mouth: the orbital loop (the grid line round the patch),
          the outer lid, the lid margin, then the eye surface sunk in. Every ring that surrounds the cap has
          four neighbours at each vertex; the cap's own corners are the only poles. */
-      const loopHi = [], lidRings = [], capRings = [], orbitRings = [];
+      const loopHi = [], lidRings = [], capRings = [], orbitRings = [], mouthCap = [];
       const concentric = (patch, centre, steps) => {
         orbitRings.push(boundaryLoop(m, patch));
         let last = null;
         steps.forEach(stp => { const R = ext(m, patch, vadd(centre, stp[0]), { sc: stp[1] }); loopHi.push(...R.sides); if (last) lidRings.push(last.loop); last = R; });
-        capRings.push(last.loop);
+        capRings.push(last.loop); mouthCap.push(last.faces);
       };
       for (const sgn of [1, -1]) {
         const cols0 = sgn > 0 ? F.eyeCols : F.eyeCols.map(c => 7 - c).reverse();
@@ -728,6 +740,10 @@
       const mouth = pick(m, "z", 1, F.mouthCols[0], F.mouthCols[1], F.mouthRow, F.mouthRow);
       const m0 = avgOf(m, regionVerts(m, mouth));
       concentric(mouth, m0, [[[0, 0, F.lipOut * .6], .9], [[0, 0, F.lipOut * .2], .72], [[0, 0, -F.lipSink], .5]]);
+      /* the opening itself steps from the 10 vertex outline to an 8 vertex lip loop (a 2 x 2 cap): one five-valence
+         pole, on the midline, so the mouth stays quad-only and mirror-exact */
+      { const lc = capRings.pop(), lastR = mouthCap.pop();
+        const rc = recap(m, lastR, [0, 0, 1], 2, 2, .86, 0, [1, 0, 0]); loopHi.push(...rc.cap); capRings.push(rc.ring); }
       const symInfo = symmetrize(m);
       if (hairBuild) hairParts = hairBuild(m, hairColor);
       stage(14, loopHi, hairParts);
@@ -762,7 +778,7 @@
         armShaft: arms[1].chain[2].loop.length, elbowHingeRings: hingeCount(armPoly.path, armPoly.elbowAt), wristCuff: lastLoop(arms[1].chain),
         legShaft: legs[1].chain[2].loop.length, kneeHingeRings: hingeCount(C.leg.path, kneeAt), ankleCuff: lastLoop(legs[1].chain),
         palmRim: arms[1].rimLen, digitTube: arms[1].digit.ring, digitCreaseRings: arms[1].digit.rings,
-        headCollarSeam: rings.neck1.loop.length, orbitalLoop: orbitRings[0].length, mouthLoop: orbitRings[orbitRings.length - 1].length
+        headCollarSeam: rings.neck1.loop.length, orbitalLoop: orbitRings[0].length, mouthLoop: capRings[capRings.length - 1].length
       };
       const ledger = []; let prevL = null;
       [["A_TORSO_SOCKETS", snaps[8]], ["B_LIMBS_TO_CUFFS", snaps[10]], ["C_EXTREMITIES", snaps[13]], ["D_HEAD_AND_FACE", snaps[14]], ["E_SUBSURF_LEVEL_1", body2]].forEach(ph => {
