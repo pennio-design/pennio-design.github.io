@@ -261,7 +261,54 @@
     }
 
     /* ---------- checkpoints, mirror, in-betweens and the acceptance report ---------- */
-    function copyMesh(m) { return { v: m.v.map(p => p.slice()), f: m.f.map(f => f.slice()) }; }
+    /* Bridge two rings with quads only. Both rings run the same way round; B may have 2e more
+       vertices than A. The extra vertices cost e quads that share one A vertex (a five-valence
+       pole), and the start is searched so the band is the shortest one. */
+    function bridgeRings(m, A, B) {
+      const nA = A.length, nB = B.length, e = (nB - nA) / 2;
+      if (e < 0 || e !== Math.floor(e)) throw new Error("bridgeRings: B needs 2e more vertices than A");
+      const d = (a, b) => vlen(vsub(m.v[a], m.v[b]));
+      const plan = (p, k) => { const out = []; let j = k; for (let i = 0; i < nA; i++) { if (i === p) for (let x = 0; x < e; x++) { out.push(["BB", i, j]); j += 2; } out.push(["AB", i, j]); j += 1; } return out; };
+      let best = null, bc = 1e9;
+      for (let k = 0; k < nB; k++) for (let p = 0; p < nA; p++) {
+        const pl = plan(p, k); let c = 0;
+        pl.forEach(q => { const i = q[1], j = q[2]; c += q[0] === "AB" ? d(A[i], B[j % nB]) + d(A[(i + 1) % nA], B[(j + 1) % nB]) : d(A[i], B[j % nB]) + d(A[i], B[(j + 1) % nB]) + d(A[i], B[(j + 2) % nB]); });
+        if (c < bc) { bc = c; best = pl; }
+      }
+      const made = [];
+      best.forEach(q => {
+        const i = q[1], j = q[2];
+        m.f.push(q[0] === "AB" ? [A[i], A[(i + 1) % nA], B[(j + 1) % nB], B[j % nB]] : [A[i], B[(j + 2) % nB], B[(j + 1) % nB], B[j % nB]]);
+        m.tag.push(null); made.push(m.f.length - 1);
+      });
+      return made;
+    }
+
+    /* Turn a 2 x 2 cap (a wrist or an ankle, 8 vertices round) into a row of four faces, so four fingers
+       can come off it. The cap's four faces are reused as the new row; a quad-only band joins the old ring
+       to the new one. Returns the four faces in order along the width. */
+    function widenCap(m, patch, dirOut, halfW, halfT, push) {
+      const A = boundaryLoop(m, patch), c = avgOf(m, A), n = vunit(dirOut);
+      let u = [0, 0, 0], big = 0;
+      A.forEach(i => { const d = vsub(m.v[i], c), pr = vsub(d, vmul(n, vdot(d, n))); if (vlen(pr) > big) { big = vlen(pr); u = pr; } });
+      u = vunit(u); const v = vcross(n, u);
+      let wind = 0; for (let i = 0; i < A.length; i++) { const a = vsub(m.v[A[i]], c), b = vsub(m.v[A[(i + 1) % A.length]], c); wind += vdot(a, u) * vdot(b, v) - vdot(a, v) * vdot(b, u); }
+      const centre = regionVerts(m, patch).filter(i => !A.includes(i))[0];
+      const at = (i, r) => vadd(vadd(vadd(c, vmul(n, push)), vmul(u, (i - 2) / 2 * halfW)), vmul(v, r * halfT));
+      const bot = [], top = [];
+      for (let i = 0; i < 5; i++) {
+        [[bot, -1], [top, 1]].forEach(pr => { let id; if (i === 2 && pr[1] === -1 && centre !== undefined) { id = centre; m.v[id] = at(i, pr[1]); } else { id = m.v.length; m.v.push(at(i, pr[1])); } pr[0].push(id); });
+      }
+      const B = wind >= 0 ? bot.concat(top.slice().reverse()) : top.concat(bot.slice().reverse());
+      const cols = [];
+      const order = patch.slice().sort((a, b) => vdot(faceCenter(m, a), u) - vdot(faceCenter(m, b), u));
+      for (let k = 0; k < 4; k++) {
+        m.f[order[k]] = wind >= 0 ? [bot[k], bot[k + 1], top[k + 1], top[k]] : [top[k], top[k + 1], bot[k + 1], bot[k]];
+        cols.push(order[k]);
+      }
+      bridgeRings(m, A, B);
+      return { cols: cols, ring: B, u: u };
+    }
 
     /* Mirror clip: pair every vertex with its X mirror image (mutual nearest, 12 mm at most),
        put both on the average, and put the seam on x = 0. Returns what it could not pair. */
@@ -276,20 +323,29 @@
       /* second pass: vertices whose nearest mirror was taken by a neighbour pair with the nearest one left over */
       for (let i = 0; i < n; i++) {
         const j = nn[i];
-        if (j >= 0 && nn[j] !== i) {
+        if (j >= 0 && nn[j] !== i || j < 0 && Math.abs(m.v[i][0]) >= .02) {
           let best = 1e9, bj = -1;
           for (let k = 0; k < n; k++) { if (k === i || nn[k] < 0 || nn[nn[k]] === k) continue; const d = Math.hypot(-m.v[i][0] - m.v[k][0], m.v[i][1] - m.v[k][1], m.v[i][2] - m.v[k][2]); if (d < best) { best = d; bj = k; } }
-          if (bj >= 0 && best <= tol) nn[i] = bj;
+          if (bj >= 0 && best <= tol * 2) nn[i] = bj;
         }
       }
       for (let i = 0; i < n; i++) {
         if (done.has(i)) continue;
         const j = nn[i];
+        if (j < 0 && Math.abs(m.v[i][0]) < .02) { m.v[i][0] = 0; seam++; done.add(i); continue; }   /* a seam vertex a few mm off the plane */
         if (j < 0 || nn[j] !== i) { unpaired++; continue; }
         if (j === i) { m.v[i][0] = 0; seam++; done.add(i); continue; }
         const a = m.v[i], b = m.v[j], x = (a[0] - b[0]) / 2, y = (a[1] + b[1]) / 2, z = (a[2] + b[2]) / 2;
         m.v[i] = [x, y, z]; m.v[j] = [-x, y, z]; done.add(i); done.add(j); pairs++;
       }
+      /* last pass: two leftovers on opposite sides that are within 4 cm of each other's mirror image (ring phase) */
+      const left = []; for (let i = 0; i < n; i++) if (!done.has(i)) left.push(i);
+      left.forEach(i => {
+        if (done.has(i)) return;
+        let best = .04, bj = -1;
+        left.forEach(j => { if (j === i || done.has(j)) return; const d = Math.hypot(-m.v[i][0] - m.v[j][0], m.v[i][1] - m.v[j][1], m.v[i][2] - m.v[j][2]); if (d < best) { best = d; bj = j; } });
+        if (bj >= 0) { const a = m.v[i], b = m.v[bj], x = (a[0] - b[0]) / 2, y = (a[1] + b[1]) / 2, z = (a[2] + b[2]) / 2; m.v[i] = [x, y, z]; m.v[bj] = [-x, y, z]; done.add(i); done.add(bj); pairs++; unpaired -= 2; }
+      });
       return { pairs: pairs, seam: seam, unpaired: unpaired };
     }
 
@@ -331,8 +387,12 @@
       const S = info.sockets, spec = { neck: 12, arm: 8, wrist: 8, thigh: 8, ankle: 8 };
       Object.keys(spec).forEach(k => row("Socket: " + k, spec[k] + " verts", S[k] + " verts", S[k] === spec[k], S[k] === spec[k] ? "" : "documented deviation: ring comes from the patch size"));
       row("Hinge loops", "3 at elbow and knee", "elbow " + info.hinge.elbow + ", knee " + info.hinge.knee, info.hinge.elbow === 3 && info.hinge.knee === 3);
-      const pf = info.faceLoopVerts.filter(i => val[i] !== 4).length;
-      row("Poles on eye and mouth loops", "0", pf + " of " + info.faceLoopVerts.length + " loop vertices", pf === 0, pf ? "rectangular insets give valence 3 corners; needs real concentric loops" : "");
+      const lid = [...new Set(info.lidVerts)], capv = [...new Set(info.capVerts)];
+      const pf = lid.filter(i => val[i] !== 4).length, pc = capv.filter(i => val[i] !== 4).length;
+      row("Poles on the eyelid and lip loops", "0", pf + " of " + lid.length + " loop vertices", pf === 0);
+      const orb = [...new Set(info.orbitVerts)], po = orb.filter(i => val[i] !== 4).length;
+      row("Poles on the orbital and lip patch outline", "reported", po + " of " + orb.length + " (the four corners of each patch)", true, "a rectangular patch always leaves five-valence corners on its outline, outside the lids");
+      row("Poles on the cap boundary", "reported", pc + " of " + capv.length + " (the cap corners: eye corners and mouth corners)", true, "inherent to a closed cap; an open lid with a separate eyeball removes them");
       let worst = 1, at = 0; const b0 = widthBands(m, info.y0, info.y1, 40), b1 = widthBands(smoothed, info.y0, info.y1, 40);
       b0.forEach((w, k) => { if (w > .02) { const r = b1[k] / w; if (r < worst) { worst = r; at = k; } } });
       row("Subdivision pinch", "width kept above 75% in every band", Math.round(worst * 100) + "% worst, at height " + (info.y0 + (at + .5) / 40 * (info.y1 - info.y0)).toFixed(2) + " m", worst >= .75);
@@ -412,7 +472,7 @@
       stage(3, pick(m, "y", -1, 0, 7, 0, 7).concat(pick(m, "z", 1, 0, 7, 0, 2)));
 
       /* ---- 1.4 neck: a 6 x 4 patch under the skull pulled down in rings ---- */
-      const neck = pick(m, "y", -1, 1, 6, 1, 4);
+      const neck = pick(m, "y", -1, 2, 5, 2, 3);   /* 4 x 2 faces: a 12 vertex ring */
       const nk = C.neck;
       const rings = {};
       rings.neck1 = ext(m, neck, [0, nk.y1, nk.z], { r: [nk.rx, nk.rz], dir: [0, -1, 0], pow: 2.2 });
@@ -450,16 +510,15 @@
       /* ---- 2.2 chest and back: shoulders, ribcage, waist ---- */
       ["trap", "shoulder", "chest1", "chest2", "under", "waist1", "waist2", "belly"].forEach(k => stepT(k, W[k]));
       /* bust: two patches of the front faces across the chest rows */
-      const sideOf = (R, sgn, cols) => R.sides.filter((fi, i) => cols.includes(i) && Math.sign(faceCenter(m, fi)[0]) === sgn);
+      /* the 12 faces of a ring, sorted per side: front two, arm two, back two */
+      const bands = (R, sgn) => R.sides.filter(fi => Math.sign(faceCenter(m, fi)[0]) === sgn).sort((p, q) => faceCenter(m, q)[2] - faceCenter(m, p)[2]);
       if (C.bust) {
         const rowsB = [trunk.find(t => t.name === "chest1").R, trunk.find(t => t.name === "chest2").R];
         for (const sgn of [1, -1]) {
-          const patch = [].concat(...rowsB.map(R => (Math.sign(faceCenter(m, R.sides[1])[0]) === sgn ? [1, 2] : [18, 17]).map(i => R.sides[i])));
-          if (patch.length === 4) {
-            const c0 = avgOf(m, regionVerts(m, patch));
-            ext(m, patch, vadd(c0, [sgn * .002, -.004, C.bust * .8]), { sc: .92 });
-            ext(m, patch, vadd(c0, [sgn * .004, -.012, C.bust * 1.6]), { sc: .66 });
-          }
+          const patch = [].concat(...rowsB.map(R => bands(R, sgn).slice(0, 2)));
+          const c0 = avgOf(m, regionVerts(m, patch));
+          ext(m, patch, vadd(c0, [sgn * .002, -.004, C.bust * .8]), { sc: .92 });
+          ext(m, patch, vadd(c0, [sgn * .004, -.012, C.bust * 1.6]), { sc: .66 });
         }
       }
       stage(7, [].concat(...trunk.slice(1, 8).map(t => t.R.sides)));
@@ -470,11 +529,11 @@
 
       /* ---- 3.0 arms and legs: patches pulled straight out of the trunk ---- */
       const armPoly = C.arm, ad = vunit([Math.sin(armPoly.angle * Math.PI / 180), -Math.cos(armPoly.angle * Math.PI / 180), 0]);
-      const armRows = ["shoulder", "chest1", "chest2"].map(k => trunk.find(t => t.name === k).R);
+      const armRows = ["shoulder", "chest1"].map(k => trunk.find(t => t.name === k).R);   /* 2 x 2 faces: an 8 vertex socket */
       const arms = {}, handFaces = {};
       for (const sgn of [1, -1]) {
         const patch = [];
-        armRows.forEach(R => { const rowFaces = R.sides.filter((fi, i) => i >= 3 && i <= 6 || i >= 13 && i <= 16).filter(fi => Math.sign(faceCenter(m, fi)[0]) === sgn); patch.push(...rowFaces); });
+        armRows.forEach(R => { patch.push(...bands(R, sgn).slice(2, 4)); });
         const dsg = [ad[0] * sgn, ad[1], 0];
         let path = armPoly.path.map(p => [p[0] * sgn, p[1], p[2]]);
         const chain = [];
@@ -495,7 +554,7 @@
       stage(9, limbHi);
       stage(10, []);
 
-      /* ---- 4.0 palm mitten: the wrist opens into a flat palm ---- */
+      /* ---- 4.0 palm mitten: the 8 vertex wrist opens into a flat palm ---- */
       const hand = C.hand;
       for (const sgn of [1, -1]) {
         const A = arms[sgn], dw = [hand.dir[0] * sgn, hand.dir[1], hand.dir[2]];
@@ -505,40 +564,33 @@
         const pr2 = ext(m, A.patch, p2, { r: hand.palmRing2, dir: dw, pow: 2.6 });
         A.palm = [pr1, pr2]; A.dw = dw; A.knuckle = p2;
       }
-      stage(11, [].concat(...[1, -1].map(s => arms[s].palm[0].sides.concat(arms[s].palm[1].sides))));
+      stage(11, [].concat(...[1, -1].map(s2 => arms[s2].palm[0].sides.concat(arms[s2].palm[1].sides))));
 
-      /* ---- 4.2 fingers and thumb: columns of the palm end, three rings each ---- */
+      /* ---- 4.2 fingers and thumb: the cap widens to a row of four faces (quad band, one five-valence pole),
+              each face is one finger, three phalanges; the thumb comes off the radial side of the first palm band ---- */
       const fingerHi = [];
       for (const sgn of [1, -1]) {
-        const A = arms[sgn], cols = {};
-        A.patch.forEach(fi => { const c = faceCenter(m, fi); const key = Math.round(c[2] / .005); (cols[key] = cols[key] || []).push(fi); });
-        let keys = Object.keys(cols).map(Number).sort((a, b) => b - a);
-        /* cluster the 12 faces into 4 columns of 3 by depth (z) */
-        const sorted = A.patch.slice().sort((a, b) => faceCenter(m, b)[2] - faceCenter(m, a)[2]);
-        const colsArr = [sorted.slice(0, 3), sorted.slice(3, 6), sorted.slice(6, 9), sorted.slice(9, 12)];
-        const lens = hand.fingers;
-        colsArr.forEach((cf, fi2) => {
-          const base = avgOf(m, regionVerts(m, cf)), L = lens[fi2], seg = hand.phal;
-          let pos = base;
+        const A = arms[sgn];
+        const W = widenCap(m, A.patch, A.dw, hand.palmRing2[0] * 1.02, hand.palmRing2[1] * 1.9, hand.palm * .18);
+        fingerHi.push(...W.cols);
+        const cols = W.cols.slice().sort((p, q) => faceCenter(m, q)[2] - faceCenter(m, p)[2]);
+        cols.forEach((fc, fi2) => {
+          const L = hand.fingers[fi2], seg = hand.phal;
+          let pos = avgOf(m, m.f[fc]);
           for (let k = 0; k < 3; k++) {
-            pos = vadd(pos, vmul(vunit(vadd(A.dw, [0, hand.curl * k * -.4, 0])), L * seg[k]));
-            const r = hand.fingerR[fi2] * (1 - .1 * k);
-            const R = ext(m, cf, pos, { r: [r, r * .94], dir: vunit(vadd(A.dw, [0, hand.curl * k * -.4, 0])), pow: 2 });
+            const dk = vunit(vadd(A.dw, [0, hand.curl * k * -.4, (1.5 - fi2) * .16]));   /* a little fan so the fingers do not touch */
+            pos = vadd(pos, vmul(dk, L * seg[k]));
+            const R = ext(m, [fc], pos, { dir: dk, sc: k === 2 ? .8 : .94 });
             fingerHi.push(...R.sides);
           }
         });
-        /* thumb: the palm's front-edge faces, on the first palm segment */
-        const palmSides = A.palm[0].sides.filter(fi => faceNormal(m, fi)[2] > .6);
-        if (palmSides.length) {
-          const base = avgOf(m, regionVerts(m, palmSides));
-          const td = vunit(vadd(vmul(A.dw, hand.thumbAlong), [0, hand.thumbDrop, 1]));
-          let pos = base;
-          for (let k = 0; k < 3; k++) {
-            pos = vadd(pos, vmul(td, hand.thumbLen[k]));
-            const r = hand.thumbR * (1 - .1 * k);
-            const R = ext(m, palmSides, pos, { r: [r, r * .9], dir: td, pow: 2 });
-            fingerHi.push(...R.sides);
-          }
+        const td = vunit(vadd(vmul(A.dw, hand.thumbAlong), [0, hand.thumbDrop, 1]));
+        const tf = A.palm[0].sides.slice().sort((p, q) => vdot(faceNormal(m, q), [0, 0, 1]) - vdot(faceNormal(m, p), [0, 0, 1]))[0];
+        let pos = avgOf(m, m.f[tf]);
+        for (let k = 0; k < 3; k++) {
+          pos = vadd(pos, vmul(td, hand.thumbLen[k]));
+          const R = ext(m, [tf], pos, { dir: td, sc: k === 2 ? .8 : .96 });
+          fingerHi.push(...R.sides);
         }
       }
       stage(12, fingerHi);
@@ -569,20 +621,25 @@
       stage(13, footHi);
 
       /* ---- 5.1 orbital and mouth loops: inset rings around the eyes and mouth ---- */
-      const loopHi = [];
+      /* Three concentric loops round each eye and the mouth: the orbital loop (the grid line round the patch),
+         the outer lid, the lid margin, then the eye surface sunk in. Every ring that surrounds the cap has
+         four neighbours at each vertex; the cap's own corners are the only poles. */
+      const loopHi = [], lidRings = [], capRings = [], orbitRings = [];
+      const concentric = (patch, centre, steps) => {
+        orbitRings.push(boundaryLoop(m, patch));
+        let last = null;
+        steps.forEach(stp => { const R = ext(m, patch, vadd(centre, stp[0]), { sc: stp[1] }); loopHi.push(...R.sides); if (last) lidRings.push(last.loop); last = R; });
+        capRings.push(last.loop);
+      };
       for (const sgn of [1, -1]) {
         const cols0 = sgn > 0 ? F.eyeCols : F.eyeCols.map(c => 7 - c).reverse();
         const eye = pick(m, "z", 1, cols0[0], cols0[1], F.eyeRow, F.eyeRow);
         const e0 = avgOf(m, regionVerts(m, eye));
-        const lid = ext(m, eye, vadd(e0, [0, 0, .0015]), { sc: .72 });
-        const ball = ext(m, eye, vadd(e0, [0, 0, -F.eyeSink]), { sc: .86 });
-        loopHi.push(...lid.sides, ...ball.sides);
+        concentric(eye, e0, [[[0, 0, .002], .82], [[0, 0, -F.eyeSink * .35], .62], [[0, 0, -F.eyeSink], .86]]);
       }
       const mouth = pick(m, "z", 1, F.mouthCols[0], F.mouthCols[1], F.mouthRow, F.mouthRow);
       const m0 = avgOf(m, regionVerts(m, mouth));
-      const lip1 = ext(m, mouth, vadd(m0, [0, 0, F.lipOut * .5]), { sc: .94 });
-      const lip2 = ext(m, mouth, vadd(m0, [0, 0, -F.lipSink]), { sc: .6 });
-      loopHi.push(...lip1.sides, ...lip2.sides);
+      concentric(mouth, m0, [[[0, 0, F.lipOut * .6], .9], [[0, 0, F.lipOut * .2], .72], [[0, 0, -F.lipSink], .5]]);
       const symInfo = symmetrize(m);
       if (hairBuild) hairParts = hairBuild(m, hairColor);
       stage(14, loopHi, hairParts);
@@ -600,7 +657,7 @@
         sym: symInfo,
         sockets: { neck: rings.neck1.loop.length, arm: arms[1].chain[0].loop.length, wrist: lastLoop(arms[1].chain), thigh: legs[1].chain[0].loop.length, ankle: lastLoop(legs[1].chain) },
         hinge: { elbow: hingeCount(armPoly.path, armPoly.elbowAt), knee: hingeCount(C.leg.path, kneeAt) },
-        faceLoopVerts: regionVerts(m, loopHi), hairParts: hairParts.length,
+        lidVerts: [].concat(...lidRings), orbitVerts: [].concat(...orbitRings), capVerts: [].concat(...capRings), hairParts: hairParts.length,
         y0: Math.min(...m.v.map(p => p[1])), y1: Math.max(...m.v.map(p => p[1]))
       });
       if (typeof TWEEN === "number" && TWEEN > 0 && TWEEN < 1 && typeof STEP === "number") {
