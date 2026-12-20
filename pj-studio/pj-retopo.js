@@ -1273,6 +1273,30 @@
     }, 40);
   }
 
+  /* Flow quads: pj-autoretopo.js (curvature-sized remesh, cross field, quad pairing). Follows the surface better than the voxel pass. */
+  function flowQuads() {
+    const AR = window.PJAutoRetopo;
+    if (!AR || !AR.build) { C.toast('Flow quads did not load'); return; }
+    const g = ensureGrid(); if (!g) { C.toast('Pick a mesh first'); return; }
+    const oe = openEdges(g.T);
+    if (oe.open > Math.max(4, oe.edges * .005)) { C.toast('Flow quads needs a closed mesh. This one has ' + oe.open + ' open edges: close the holes first, or draw by hand.'); return; }
+    C.toast('Building flow quads…');
+    setTimeout(() => {
+      let res = null;
+      try { res = AR.build(g.T, { faces: S.auto, mirror: mirrorX() }); } catch (err) { console.warn('pj-retopo flow quads', err); }
+      if (!res || res.error || !res.P || !res.F || !res.F.length) { C.toast('Flow quads failed on this mesh' + (res && res.error ? ' (' + res.error + ')' : '') + '. Try Build quads, or draw by hand.'); return; }
+      const nv = []; for (let i = 0; i < res.P.length; i += 3) nv.push(new V3(res.P[i], res.P[i + 1], res.P[i + 2]));
+      const nf = res.F.map(q => q.slice()), half = res.mirror !== null && res.mirror !== undefined;
+      commit('Topology: flow quads', () => {
+        V = nv; F = nf; chain = []; compact();
+        if (half) { M.on = true; M.x = res.mirror; } else M.on = false;
+        return F.length > 0;
+      });
+      const q = res.stats || {};
+      C.toast('Flow quads: ' + F.length.toLocaleString() + ' faces' + (half ? ' (one side, mirrored)' : '') + ' in ' + (q.ms || 0) + ' ms. Loops follow the surface, but eyes and mouths still need hand work.');
+    }, 40);
+  }
+
   /* ---------- gestures ---------- */
   let G = null, hoverPend = null;
   const passed = new Set();
@@ -1528,7 +1552,7 @@
       '<div class="rt-g"><small>Contour</small><label><span>Ring points <output data-rt-o="ring"></output></span><input type="range" min="4" max="48" step="1" data-rt-k="ring" data-def="12" aria-label="Points in each contour ring"></label>' + btn('newchain', 'chain', 'New chain', 'Start a new chain of rings (Esc)') + '</div>' +
       '<div class="rt-g"><small>Check</small>' + btn('check', 'check', 'Check', 'Colour poles, triangles, stretched and flipped quads (H)') + '<span class="rt-chk" aria-live="polite"></span></div>' +
       '<div class="rt-g"><small>Mesh</small><div class="rt-row">' + btn('mirror', 'mirror', 'Mirror X', 'Mirror X (M): copy everything across the middle') + btn('relaxAll', 'relaxAll', 'Relax all', 'Even out every quad, three passes') + btn('snap', 'snap', 'Snap all', 'Put every point back on the surface') + btn('clear', 'clear', 'Delete all', 'Delete the whole retopology mesh (undo brings it back)') + '</div></div>' +
-      '<div class="rt-g"><small>Auto quads</small><label><span>Faces <output data-rt-o="auto"></output></span><input type="range" min="300" max="8000" step="100" data-rt-k="auto" data-def="1500" aria-label="Auto quads face count"></label>' + btn('auto', 'auto', 'Build quads', 'Build grid-aligned quads from voxels and lay them on the surface (closed meshes only)') + '</div>' +
+      '<div class="rt-g"><small>Auto quads</small><label><span>Faces <output data-rt-o="auto"></output></span><input type="range" min="300" max="8000" step="100" data-rt-k="auto" data-def="1500" aria-label="Auto quads face count"></label>' + btn('auto', 'auto', 'Build quads', 'Build grid-aligned quads from voxels and lay them on the surface (closed meshes only)') + btn('flow', 'auto', 'Flow quads', 'Build quads whose loops follow the curvature of the surface (closed meshes only)') + '</div>' +
       '<div class="rt-g"><small>Reference</small><span class="rt-ref"></span><div class="rt-row">' + btn('pick', 'pick', 'Pick', 'Tap the mesh to retopologize') + btn('all', 'all', 'All visible', 'Snap to every visible mesh') + '</div>' + btn('images', 'images', 'Images', 'Reference images: presets, your pictures, a body built from them') + '</div>' +
       btn('done', 'done', 'Done', 'Finish and go back to Object mode') +
       '<p class="rt-help"></p>' +
@@ -1541,7 +1565,7 @@
       if (a === 'mirror') toggleMirror(); else if (a === 'relaxAll') relaxAll(); else if (a === 'snap') snapAll(); else if (a === 'clear') clearAll();
       else if (a === 'newchain') { resetRing(); bridgeA = null; paintChain(); paintUI(); C.toast('New chain: the next ring starts afresh at ' + S.ring + ' points'); }
       else if (a === 'check') toggleCheck();
-      else if (a === 'auto') autoQuads(); else if (a === 'pick') { picking = true; chain = []; clearHover(); paintUI(); C.toast('Tap the mesh to retopologize'); }
+      else if (a === 'auto') autoQuads(); else if (a === 'flow') flowQuads(); else if (a === 'pick') { picking = true; chain = []; clearHover(); paintUI(); C.toast('Tap the mesh to retopologize'); }
       else if (a === 'all') setRefs([], true); else if (a === 'images') { if (window.PJRefImages) window.PJRefImages.toggle(); else C.toast('Reference images did not load'); } else if (a === 'done') exit();
     });
     bar.addEventListener('input', e => {
@@ -1686,12 +1710,12 @@
   function commands() {
     const go = f => () => { enter(); setTimeout(f, 0); };
     return TOOLS.map(([k, l]) => ['Topology: ' + l, go(() => setTool(k))]).concat([
-      ['Topology: Mirror X', go(toggleMirror)], ['Topology: Auto quads', go(autoQuads)], ['Topology: Relax all', go(relaxAll)],
+      ['Topology: Mirror X', go(toggleMirror)], ['Topology: Auto quads', go(autoQuads)], ['Topology: Flow quads', go(flowQuads)], ['Topology: Relax all', go(relaxAll)],
       ['Topology: Snap all to surface', go(snapAll)], ['Topology: Check poles and flow', go(() => toggleCheck())], ['Topology: New contour chain', go(() => { resetRing(); bridgeA = null; paintChain(); paintUI(); })], ['Topology: Done', exit]
     ]);
   }
   window.PJRetopo = Object.freeze({
-    enter, exit, commands, setTool, useRef: o => { if (active && o) setRefs([o], false); }, toggleMirror, autoQuads, relaxAll, snapAll,
+    enter, exit, commands, setTool, useRef: o => { if (active && o) setRefs([o], false); }, toggleMirror, autoQuads, flowQuads, relaxAll, snapAll,
     isActive: () => active,
     state: () => { const c = counts(); return { active, tool: S.tool, size: S.size, mirror: M.on, mirrorX: M.x, verts: V.length, faces: F.length, quads: c.q, tris: c.t, bakedVerts: c.v, chain: chain.length, picking, target: target ? target.name : null, refs: refs.map(o => o.name), refAll, open: [...topo().E.values()].filter(e => e.open).length, avgEdge }; },
     faces: () => F.map(f => f.slice()), verts: () => V.map(v => v.toArray()),
