@@ -7,7 +7,7 @@
    first pass from voxels and lays it on the surface.
 
    How it plugs into the editor (window.__pjCore, defined in index.html):
-   - Retopology is active exactly while body[data-ws="Retopo"]: the Retopo
+   - Topology is active exactly while body[data-ws="Retopo"]: the Retopo
      workspace tab, the mode menu and search all lead there. body.pj-retopo
      switches the tool rail (syncRail in index.html) and shows #pjRetopoBar.
    - The result is an ordinary mesh object (kind "Retopo"), so save, export,
@@ -729,7 +729,7 @@
       order = [[0, 1, 2, 3], [0, 1, 3, 2], [0, 2, 1, 3]].sort((a, b) => per(a) - per(b))[0];
     }
     const items = order.map(k => chain[k]); let why = null;
-    const ok = commit(items.length === 4 ? 'Retopo: quad' : 'Retopo: triangle', () => {
+    const ok = commit(items.length === 4 ? 'Topology: quad' : 'Topology: triangle', () => {
       const idx = items.map(it => (it.i !== undefined ? it.i : addV(snapSeam(it.p.clone()))));
       why = addFace(idx); return why === null;
     });
@@ -763,7 +763,7 @@
   }
   function commitExtend(q) {
     let why = null;
-    const ok = commit('Retopo: extend', () => {
+    const ok = commit('Topology: extend', () => {
       const ia = q.sa >= 0 ? q.sa : addV(q.a2), ib = q.sb >= 0 ? q.sb : addV(q.b2);
       why = addFace(q.ed.ab ? [q.ed.b, q.ed.a, ia, ib] : [q.ed.a, q.ed.b, ib, ia]); return why === null;
     });
@@ -791,7 +791,7 @@
       Lr.push(snapSeam(project(cs[i].clone().addScaledVector(sd, w / 2)))); Rr.push(snapSeam(project(cs[i].clone().addScaledVector(sd, -w / 2))));
     }
     let why = null;
-    const ok = commit('Retopo: strip', () => {
+    const ok = commit('Topology: strip', () => {
       const iL = [], iR = [];
       for (let i = 0; i < m; i++) {
         const end = !closed && (i === 0 || i === m - 1);
@@ -829,7 +829,7 @@
   function loopCut(key) {
     const ring = ringOf(key);
     if (!ring) { C.toast('That edge is not on a quad. Loop cuts run across quads.'); return; }
-    commit('Retopo: loop cut', () => {
+    commit('Topology: loop cut', () => {
       const mid = new Map(), midOf = (a, b) => {
         const k = ek(a, b); let i = mid.get(k);
         if (i === undefined) { const p = project(V[a].clone().add(V[b]).multiplyScalar(.5)); if (onSeam(V[a]) && onSeam(V[b])) p.x = M.x; i = addV(p); mid.set(k, i); }
@@ -844,8 +844,8 @@
       return true;
     });
   }
-  function deleteFace(fi) { commit('Retopo: delete face', () => { F.splice(fi, 1); compact(); return true; }); }
-  function deleteVertex(vi) { commit('Retopo: delete point', () => { F = F.filter(f => !f.includes(vi)); compact(); return true; }); }
+  function deleteFace(fi) { commit('Topology: delete face', () => { F.splice(fi, 1); compact(); return true; }); }
+  function deleteVertex(vi) { commit('Topology: delete point', () => { F = F.filter(f => !f.includes(vi)); compact(); return true; }); }
   function relaxVerts(list, wts, str) {
     const T = topo(), moves = [];
     for (let q = 0; q < list.length; q++) {
@@ -871,20 +871,20 @@
   }
   function relaxAll() {
     if (!F.length) { C.toast('Nothing to relax yet'); return; }
-    commit('Retopo: relax all', () => { const all = V.map((v, i) => i); for (let it = 0; it < 3; it++) relaxVerts(all, null, .5); return true; });
+    commit('Topology: relax all', () => { const all = V.map((v, i) => i); for (let it = 0; it < 3; it++) relaxVerts(all, null, .5); return true; });
     C.toast('Relaxed ' + V.length + ' points');
   }
   function snapAll() {
     if (!V.length) { C.toast('Nothing to snap yet'); return; }
     if (!ensureGrid()) { C.toast('Pick a mesh to snap to first'); return; }
-    commit('Retopo: snap to surface', () => { V.forEach(v => { const s = onSeam(v); project(v); if (s) v.x = M.x; }); return true; });
+    commit('Topology: snap to surface', () => { V.forEach(v => { const s = onSeam(v); project(v); if (s) v.x = M.x; }); return true; });
     C.toast('Snapped ' + V.length + ' points to the surface');
   }
   function clearAll() {
     if (!F.length && !chain.length) return;
     chain = [];
     if (!F.length) { paintChain(); paintUI(); return; }
-    commit('Retopo: delete all', () => { V = []; F = []; return true; });
+    commit('Topology: delete all', () => { V = []; F = []; return true; });
     C.toast('Deleted the retopology mesh (undo brings it back)');
   }
   function toggleMirror() {
@@ -893,11 +893,11 @@
       C.toast(M.on ? 'Mirror X on: everything you draw is copied across the middle' : 'Mirror X off'); return;
     }
     if (M.on) {
-      commit('Retopo: apply mirror', () => { const b = bake(); V = []; for (let i = 0; i < b.P.length; i += 3) V.push(new V3(b.P[i], b.P[i + 1], b.P[i + 2])); F = b.faces; M.on = false; return true; });
+      commit('Topology: apply mirror', () => { const b = bake(); V = []; for (let i = 0; i < b.P.length; i += 3) V.push(new V3(b.P[i], b.P[i + 1], b.P[i + 2])); F = b.faces; M.on = false; return true; });
       C.toast('Mirror applied: both sides are now real and edit on their own');
     } else {
       const mx = mirrorX(), tol = refR * .012, left = V.some(v => v.x < mx - tol), right = V.some(v => v.x > mx + tol);
-      commit('Retopo: mirror on', () => { M.on = true; M.x = mx; V.forEach(v => { if (Math.abs(v.x - mx) <= tol) v.x = mx; }); return true; });
+      commit('Topology: mirror on', () => { M.on = true; M.x = mx; V.forEach(v => { if (Math.abs(v.x - mx) <= tol) v.x = mx; }); return true; });
       C.toast(left && right ? 'Mirror X on. You have points on both sides, so the copy overlaps: delete one side first.' : 'Mirror X on: the other side follows what you draw');
     }
   }
@@ -933,7 +933,7 @@
       for (let i = 0; i + 5 < I.length; i += 6) { const q = quadOf([I[i], I[i + 1], I[i + 2]], [I[i + 3], I[i + 4], I[i + 5]]); if (new Set(q).size >= 3) nf.push(q.filter((v, k) => q.indexOf(v) === k)); }
       geo.dispose();
       const wasMirror = M.on;
-      commit('Retopo: auto quads', () => {
+      commit('Topology: auto quads', () => {
         V = nv; F = nf; M.on = false; chain = []; compact();
         V.forEach(v => project(v));
         const all = V.map((v, i) => i); bump();
@@ -1074,11 +1074,11 @@
     clearHover();
     if (t === 'draw' && pk.kind === 'v') {
       if (!g.changed) return;
-      if (g.merge >= 0) { const from = g.vi, to = g.merge; mergeVerts(from, to); finishLive('Retopo: merge points'); C.toast('Points merged'); }
-      else finishLive('Retopo: move point');
+      if (g.merge >= 0) { const from = g.vi, to = g.merge; mergeVerts(from, to); finishLive('Topology: merge points'); C.toast('Points merged'); }
+      else finishLive('Topology: move point');
     } else if (t === 'extend' && pk.kind === 'ext') commitExtend(pk.q);
     else if (t === 'strip') buildStrip(g.samples || []);
-    else if ((t === 'relax' || t === 'tweak') && g.changed) finishLive(t === 'relax' ? 'Retopo: relax' : 'Retopo: tweak');
+    else if ((t === 'relax' || t === 'tweak') && g.changed) finishLive(t === 'relax' ? 'Topology: relax' : 'Topology: tweak');
   }
   function tap(g) {
     const pk = g.pk, t = S.tool;
@@ -1086,7 +1086,7 @@
     if (t === 'draw') drawTap(pk);
     else if (t === 'extend') { if (pk.kind === 'ext') commitExtend(pk.q); else C.toast(F.length ? 'Tap beside an open (orange) edge to grow a quad from it' : 'Extend grows quads from open edges. Make a first quad with Draw or Strip.'); }
     else if (t === 'strip') C.toast('Draw a stroke across the surface to lay a strip of quads');
-    else if (t === 'relax') { const bv = brushVerts(pk.hit.point, brushWorld(pk.hit.point) / 2); if (bv.list.length) { relaxVerts(bv.list, bv.wts, S.str * .6); finishLive('Retopo: relax'); } }
+    else if (t === 'relax') { const bv = brushVerts(pk.hit.point, brushWorld(pk.hit.point) / 2); if (bv.list.length) { relaxVerts(bv.list, bv.wts, S.str * .6); finishLive('Topology: relax'); } }
     else if (t === 'loop' && pk.kind === 'edge') loopCut(pk.key);
     else if (t === 'delete') { if (pk.kind === 'v') deleteVertex(pk.vi); else if (pk.kind === 'f') deleteFace(pk.fi); }
   }
@@ -1170,16 +1170,16 @@
     if (!ensureGrid()) { paintUI(); C.toast('Nothing to retopologize: add or show a mesh'); return; }
     if (!target) { const t = refAll ? null : findTargetFor(refs[0]); if (t) { adopt(t); C.toast('Carrying on with ' + t.name); } }
     rebuild(); paintUI();
-    if (!target) C.toast('Retopology on ' + (refAll ? 'all visible meshes' : refs[0].name) + '. ' + TOOL[S.tool][3]);
+    if (!target) C.toast('Topology on ' + (refAll ? 'all visible meshes' : refs[0].name) + '. ' + TOOL[S.tool][3]);
   }
   function buildUI() {
     if (bar) return bar;
-    bar = document.createElement('section'); bar.id = 'pjRetopoBar'; bar.setAttribute('aria-label', 'Retopology');
+    bar = document.createElement('section'); bar.id = 'pjRetopoBar'; bar.setAttribute('aria-label', 'Topology');
     const tools = TOOLS.map(([k, l, key]) => '<button type="button" data-rt="' + k + '" aria-pressed="false" title="' + l + ' (' + key + ')">' + svg(k) + '<span>' + l + '</span></button>').join('');
     const btn = (a, icon, label, title) => '<button type="button" data-rt-a="' + a + '" title="' + (title || label) + '">' + svg(icon) + '<span>' + label + '</span></button>';
     bar.innerHTML =
-      '<div class="rt-head"><b>Retopology</b><span class="rt-stat" aria-live="polite"></span></div>' +
-      '<div class="rt-tools" role="toolbar" aria-label="Retopology tools">' + tools + '</div>' +
+      '<div class="rt-head"><b>Topology</b><span class="rt-stat" aria-live="polite"></span></div>' +
+      '<div class="rt-tools" role="toolbar" aria-label="Topology tools">' + tools + '</div>' +
       '<div class="rt-opts">' +
       '<span class="rt-chip rt-stat2"></span>' +
       '<div class="rt-g" data-n="Brush"><small>Brush</small>' +
@@ -1226,7 +1226,7 @@
   }
 
   /* ---------- enter / leave ---------- */
-  const wsBtn = n => [...document.querySelectorAll('#ws button')].find(b => b.textContent.trim() === n);
+  const wsBtn = n => [...document.querySelectorAll('#ws button')].find(b => (b.dataset.workspace || b.textContent.trim()) === n);
   const wsIsRetopo = () => B.dataset.ws === 'Retopo';
   function activate() {
     if (active) return;
@@ -1251,7 +1251,7 @@
     ensureGrid(); if (!M.on) M.x = mirrorX();
     rebuild(); paintUI();
     const hint = $('#hint'); if (hint) hint.textContent = refs.length ? TOOL[S.tool][3] : 'Tap the mesh you want to retopologize';
-    C.toast(refs.length ? 'Retopology' + (target ? ': carrying on with ' + target.name : ' on ' + (refAll ? 'all visible meshes' : refs[0].name)) : 'Retopology: tap the mesh to work on');
+    C.toast(refs.length ? 'Topology' + (target ? ': carrying on with ' + target.name : ' on ' + (refAll ? 'all visible meshes' : refs[0].name)) : 'Topology: tap the mesh to work on');
     dispatchEvent(new Event('resize'));
     requestAnimationFrame(tick);
   }
@@ -1337,9 +1337,9 @@
   /* ---------- API ---------- */
   function commands() {
     const go = f => () => { enter(); setTimeout(f, 0); };
-    return TOOLS.map(([k, l]) => ['Retopology: ' + l, go(() => setTool(k))]).concat([
-      ['Retopology: Mirror X', go(toggleMirror)], ['Retopology: Auto quads', go(autoQuads)], ['Retopology: Relax all', go(relaxAll)],
-      ['Retopology: Snap all to surface', go(snapAll)], ['Retopology: Done', exit]
+    return TOOLS.map(([k, l]) => ['Topology: ' + l, go(() => setTool(k))]).concat([
+      ['Topology: Mirror X', go(toggleMirror)], ['Topology: Auto quads', go(autoQuads)], ['Topology: Relax all', go(relaxAll)],
+      ['Topology: Snap all to surface', go(snapAll)], ['Topology: Done', exit]
     ]);
   }
   window.PJRetopo = Object.freeze({

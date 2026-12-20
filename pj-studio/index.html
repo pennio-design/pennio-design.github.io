@@ -1830,7 +1830,7 @@ function openWorkspacePanel(name){if(name==='Retopo'&&window.PJRetopo){deck.hidd
  if(name==='Retopo'){
   const stats=el('p');stats.id='pwsStats';stats.className='note';deckBody.append(stats);meshStats();
   const row=el('div','pws-actions');row.append(action('Wireframe overlay',()=>{if(!selectedMesh())return;pushHistory('Retopo wireframe');sel.material.wireframe=!sel.material.wireframe;toast('Wireframe '+(sel.material.wireframe?'on':'off'));}),action('Smooth ×2',()=>{if(selectedMesh())smoothMesh(sel,2,.28);meshStats();}),action('Subdivide',()=>{if(selectedMesh())subdivideMesh(sel,1);meshStats();}),action('Symmetrize +X → −X',()=>{if(selectedMesh())symmetrizeMesh(sel,1);meshStats();}));deckBody.append(row);
-  note('Retopology controls currently provide topology inspection, symmetry, subdivision and surface relaxation. These are mesh-editing operations, not automatic quad-flow retopology. A dedicated edge-flow and remeshing system remains a separate engineering milestone.');
+  note('Topology controls currently provide topology inspection, symmetry, subdivision and surface relaxation. These are mesh-editing operations, not automatic quad-flow retopology. A dedicated edge-flow and remeshing system remains a separate engineering milestone.');
  } else if(name==='UV Editing'){
   note('UV workspace. Generate a non-overlapping triangle atlas for the selected mesh, then inspect the resulting UV coordinates below. This is a valid starter atlas with per-triangle seams, not an artist-quality seam unwrap.');
   const row=el('div','pws-actions');row.append(action('Generate triangle atlas',()=>{if(!selectedMesh())return;pushHistory('Generate UV atlas');let g=sel.geometry.clone();if(g.index)g=g.toNonIndexed();const p=g.attributes.position,n=p.count/3,cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols),uv=new Float32Array(p.count*2),pad=.08;
@@ -1885,7 +1885,7 @@ window.__pjGo=(n,b)=>go(n,b);function go(name,b){ws.querySelectorAll('button').f
   else if(name==='Retopo'||name==='UV Editing'||name==='Texture'||name==='Surface'||name==='Materials'||name==='Lighting'||name==='Camera'||name==='Render'||name==='Keyframes'||name==='Graph Editor'){tool('select');openWorkspacePanel(name);}
   else tool('select');
   if(name==='Rig'){sec='rig';openSheet('char');}if(name==='Nodes')openSheet('nodes');if(name==='Animate'||name==='Graph Editor')draw();if(name==='Materials')openSheet('materials');dispatchEvent(new Event('resize'));}
-['Model','Sculpt','Retopo','UV Editing','Texture','Surface','Materials','Lighting','Camera','Render','Rig','Animate','Keyframes','Graph Editor','Nodes'].forEach((n,i)=>{const b=btn(n,()=>go(n,b));b.dataset.workspace=n;if(!i)b.className='on';ws.append(b);});
+['Model','Sculpt','Retopo','UV Editing','Texture','Surface','Materials','Lighting','Camera','Render','Rig','Animate','Keyframes','Graph Editor','Nodes'].forEach((n,i)=>{const b=btn(n==='Retopo'?'Topology':n,()=>go(n,b));b.dataset.workspace=n;if(!i)b.className='on';ws.append(b);});
 graph.hidden=true;stage.append(bench,graph,deck);{const o=$('#classicOpts')||$('#opts'),r=$('#rbOpen');if(o&&r)$('#opts').append(r);}document.body.dataset.ws='Model';sync();dispatchEvent(new Event('resize'));},0));
 /* v19: scene manager, project asset library and collection workflows */
 (function(){
@@ -4696,7 +4696,7 @@ button,input,select{accent-color:var(--acc)}
   model:{label:'Modeling',focalLength:50,near:.02,far:3000},
   edit:{label:'Modeling',focalLength:50,near:.02,far:3000},
   sculpt:{label:'Sculpting',focalLength:85,near:.05,far:500},
-  retopo:{label:'Retopology',focalLength:70,near:.02,far:1000},
+  retopo:{label:'Topology',focalLength:70,near:.02,far:1000},
   uv:{label:'Texturing',focalLength:50,near:.05,far:500},
   texture:{label:'Texturing',focalLength:50,near:.05,far:500},
   surface:{label:'Surface',focalLength:50,near:.05,far:500},
@@ -5668,7 +5668,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script id="v20-modes-search-js">
 (()=>{
  const $=s=>document.querySelector(s),B=document.body;
- const MODES=[['object','Object','Select, move, rotate and scale whole shapes','Tab'],['edit','Edit','Vertices, edges, faces and modeling tools','Tab'],['sculpt','Sculpt','Brushes on clay',''],['paint','Vertex Paint','Paint colour onto the mesh vertices',''],['pose','Pose','Rotate the joints of a character rig',''],['retopo','Retopology','Draw clean quads over a sculpt','']];
+ const MODES=[['object','Object','Select, move, rotate and scale whole shapes','Tab'],['edit','Edit','Vertices, edges, faces and modeling tools','Tab'],['sculpt','Sculpt','Brushes on clay',''],['paint','Vertex Paint','Paint colour onto the mesh vertices',''],['pose','Pose','Rotate the joints of a character rig',''],['retopo','Topology','Draw clean quads over a sculpt','']];
  const wsBtn=n=>[...document.querySelectorAll('#ws button')].find(b=>b.textContent.trim()===n);
  const RAIL=['Sculpt','Paint','Retopo'];
  function cur(){if(B.dataset.ws==='Paint')return'paint';if(B.dataset.ws==='Retopo')return'retopo';const m=window.__pjGetMode?window.__pjGetMode():'object';return m;}
@@ -5709,7 +5709,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
  function remember(id){try{const r=recent().filter(x=>x!==id);r.unshift(id);localStorage.setItem(RK,JSON.stringify(r.slice(0,8)));}catch(e){}}
  function collect(){const L=[],add=(g,l,run)=>L.push({g,l,run,id:g+'|'+l});
   MODES.forEach(([k,l])=>add('Mode',l+' Mode',()=>setMode(k)));
-  if(window.PJRetopo)window.PJRetopo.commands().forEach(([l,run])=>add('Retopology',l.replace(/^Retopology: /,''),run));
+  if(window.PJRetopo)window.PJRetopo.commands().forEach(([l,run])=>add('Topology',l.replace(/^Topology: /,''),run));
   if(window.PJCursor)window.PJCursor.commands().forEach(([l,run])=>add('3D cursor',l,run));if(window.PJCastScans)window.PJCastScans.commands().forEach(([l,run])=>add('Cast scans',l,run));if(window.__pjMatcap){add('MatCap','MatCap library…',()=>window.PJMatcapGallery&&window.PJMatcapGallery.open());window.__pjMatcap.order.forEach(n=>add('MatCap',n,()=>window.PJMatcapGallery?window.PJMatcapGallery.pick(n):window.__pjMatcap.set(n)));}
   const MN={fileMenu:'File',editMenu:'Edit',viewMenu:'View',objectMenu:'Object',sculptMenu:'Sculpt',helpMenu:'Help'};
   document.querySelectorAll('.menu-pop').forEach(sec=>{const g=MN[sec.id]||(sec.id||'Menu').replace(/Menu$/,'').replace(/^./,c=>c.toUpperCase());sec.querySelectorAll('button').forEach(b=>{const t=b.textContent.trim();if(!t)return;const c=b.dataset.command;add(g,t,()=>{if(c&&window.__pjCmd&&window.__pjCmd[c])window.__pjCmd[c]();else b.click();});});});
