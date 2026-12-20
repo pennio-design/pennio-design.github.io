@@ -903,7 +903,7 @@ const J={},mats={skin:makeMat('skin','#e8b896'),cloth:makeMat('cloth','#5b6bd6')
 const addStandard=add;add=function(kind,o){const m=addStandard(kind,o);if(activeMatcap){m.userData.baseColor='#'+m.material.color.getHexString();m.material=new THREE.MeshMatcapMaterial({color:m.userData.baseColor,matcap:makeMatcap(activeMatcap),side:THREE.DoubleSide});}return m;};
 const P={h:1,head:1,build:1,legs:1,arms:1},hair={on:true,n:700,len:.6,droop:.8,curl:.1,color:'#5a3a22'};
 const ears={style:'Round',size:1,out:1,up:0};let hairSolid=null;
-let rig=null,curJ='head',sec='model',slot='skin',sym=true,showSkel=true,guide=false,wire=false,shadows=false,turn=false,rigName='Studio',q=2;
+let rig=null,curJ='head',sec='model',slot='skin',sym=true,showSkel=true,showBody=true,guide=false,wire=false,shadows=false,turn=false,rigName='Studio',q=2;
 const R2=d=>d*Math.PI/180,D2=r=>r*180/Math.PI,mir=n=>/[LR]$/.test(n)?n.slice(0,-1)+(n.slice(-1)==='L'?'R':'L'):null;
 const lk=new THREE.DirectionalLight(0xffffff,1),lf=new THREE.DirectionalLight(0xffffff,.4),lr=new THREE.DirectionalLight(0xffffff,.8);scene.add(lk,lf,lr);
 lk.shadow.mapSize.set(1024,1024);Object.assign(lk.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:30});
@@ -912,7 +912,13 @@ const RIGS={Studio:{k:['#fff1e0',1,[4,6,5]],f:['#bcd0ff',.45,[-5,2,3]],r:['#ffff
 function lightRig(n){rigName=n;const r=RIGS[n];[[lk,r.k],[lf,r.f],[lr,r.r]].forEach(([l,v])=>{l.color.set(v[0]);l.intensity=v[1];l.position.set(...v[2]);});hemi.intensity=r.h;sun.intensity=0;}
 lightRig('Studio');
 function flags(){Object.values(mats).forEach(m=>m.wireframe=wire);if(rig)rig.root.traverse(o=>{if(o.isMesh&&!o.userData.mk){o.castShadow=shadows;o.receiveShadow=shadows;}});}
-function markers(){for(const k in J)J[k].children.forEach(c=>{if(c.userData.mk){c.visible=showSkel;c.material.color.set(k===curJ?'#FFB38A':'#ffffff');c.scale.setScalar(k===curJ?1.8:1);}});}
+function rigBones(){if(!rig)return;
+ rig.root.traverse(o=>{if(o.userData.mk||o.userData.pjHelper||o===rig.guide)return;if(o.isMesh||o.isLine||o.isPoints)o.visible=showBody;});
+ const js=Object.values(J);
+ if(!rig.bones){rig.bones=[];js.forEach(g=>{const pa=g.parent;if(!pa||!js.includes(pa))return;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,g.position.x,g.position.y,g.position.z],3));
+  const l=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xFFB38A,depthTest:false,transparent:true,opacity:.95}));l.renderOrder=8;l.userData.mk=1;pa.add(l);rig.bones.push(l);});}
+ rig.bones.forEach(l=>l.visible=showSkel);}
+function markers(){rigBones();for(const k in J)J[k].children.forEach(c=>{if(c.userData.mk){c.visible=showSkel;c.material.color.set(k===curJ?'#FFB38A':'#ffffff');c.scale.setScalar(k===curJ?1.8:1);}});}
 let buildSeq=0;
 function buildChar(){
  const my=++buildSeq,old=rig,pose={},keys=old?old.keys:[];
@@ -983,12 +989,14 @@ function shotLegacy(k){const r=main.getBoundingClientRect(),vis=[grid,box,gz,rig
  }catch(e){toast('Render failed: '+e.message);}finally{renderer.setPixelRatio(oldRatio);renderer.setSize(r.width,r.height,false);vis.forEach((o,i)=>o&&(o.visible=was[i]));mk.forEach(o=>o.visible=true);}}
 
 const _dt=drawTicks;drawTicks=function(){_dt();if(rig)rig.keys.forEach(k=>{const b=document.createElement('b');b.style.left=(k.f/120*100)+'%';b.style.background='var(--jade)';$('#ticks').appendChild(b);});};
-function drawChar(){if(!rig&&sec!=='render'){buildChar();orb.t.set(0,.9,2);orb.r=4.5;updCam();setMatcap(activeMatcap);}
+function drawChar(){if(sec!=='rig'&&!showBody){showBody=true;markers();}
+ if(!rig&&sec!=='render'&&sec!=='rig'){buildChar();orb.t.set(0,.9,2);orb.r=4.5;updCam();setMatcap(activeMatcap);}
  const p=$('#char');p.innerHTML='';const sg=document.createElement('div');sg.className='seg';
- [['model','Model'],['rig','Rig'],['groom','Groom'],['look','Look dev'],['render','Render']].forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.className=sec===k?'on':'';b.onclick=()=>{sec=k;drawChar();};sg.appendChild(b);});p.appendChild(sg);
+ [['model','Model'],['rig','Rig'],['groom','Groom'],['look','Look dev'],['render','Render']].forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.className=sec===k?'on':'';b.onclick=()=>{sec=k;if(k!=='rig')showBody=true;drawChar();};sg.appendChild(b);});p.appendChild(sg);
  const H=t=>{const d=document.createElement('div');d.className='grp';d.textContent=t;p.appendChild(d);};
  const B=(l,fn,c)=>{const b=document.createElement('button');b.className='pill '+(c||'');b.textContent=l;b.onclick=fn;return b;};
  const row=(...bs)=>{const d=document.createElement('div');d.className='btns';d.append(...bs);p.appendChild(d);};
+ if(sec==='rig'&&!rig){H('Rig');const t=document.createElement('p');t.className='hint';t.style.cssText='font-size:12px;opacity:.8;margin:4px 0 10px';t.textContent='A skeleton only, no body. Pick a bone layout to start posing and keying. Turn the body on later if you want to see it.';p.appendChild(t);row(...['Human','Dog','Cat'].map(n=>B(n+' skeleton',()=>addSkeleton(n),'pri')));return;}
  const S=(l,mn,mx,st,get,set)=>{const f=document.createElement('label');f.className='fld';const s=document.createElement('span');s.textContent=l;const i=document.createElement('input');i.type='range';i.min=mn;i.max=mx;i.step=st;i.value=get();{const z={Height:1,Head:1,Build:1,Legs:1,Arms:1,'Ear size':1,'Stick out':1,Strands:700,Length:.6,Droop:.8,Curl:.1,Scale:1}[l];if(z!=null)i.dataset.def=z;}const o=document.createElement('output');const u=()=>o.textContent=(+i.value).toFixed(st<1?2:0);u();i.oninput=()=>{set(+i.value);u();};f.append(s,i,o);p.appendChild(f);};
  const T=(l,on,fn)=>B(l,()=>{fn();drawChar();},on?'pri':'');
  const C=(v,fn)=>{const f=document.createElement('div');f.className='fld';f.innerHTML='<span>Color</span>';const i=document.createElement('input');i.type='color';i.value=v;i.oninput=()=>fn(i.value);f.appendChild(i);p.appendChild(f);};
@@ -1003,7 +1011,7 @@ function drawChar(){if(!rig&&sec!=='render'){buildChar();orb.t.set(0,.9,2);orb.r
   H('Rotate '+curJ);['x','y','z'].forEach(a=>S(a+'°',-180,180,1,()=>D2(J[curJ].rotation[a]),v=>{J[curJ].rotation[a]=R2(v);const m=mir(curJ);if(sym&&m)J[m].rotation[a]=R2(a==='x'?v:-v);}));
   H('Poses');row(...Object.keys(POSES).map(n=>B(n,()=>{setPose(POSES[n]);drawChar();})),B('Reset',()=>{setPose({});drawChar();}));
   H('Animate');row(B('Key pose',keyPose,'pri'),B('Walk cycle',bakeWalk),B('Clear keys',()=>{rig.keys=[];drawTicks();}));
-  row(T('Skeleton',showSkel,()=>{showSkel=!showSkel;markers();}),T('Mirror posing',sym,()=>sym=!sym));}
+  row(T('Bones',showSkel,()=>{showSkel=!showSkel;markers();}),T('Show body',showBody,()=>{showBody=!showBody;markers();}),T('Mirror posing',sym,()=>sym=!sym));row(B('Remove rig',removeRig));}
  if(sec==='groom'){H('Hair strands');row(T('Hair',hair.on,()=>{hair.on=!hair.on;buildHair();}));
   row(...Object.keys(STYLES).map(n=>B(n,()=>{hair.mohawk=0;Object.assign(hair,STYLES[n]);buildHair();drawChar();})));
   S('Strands',100,1500,50,()=>hair.n,v=>{hair.n=v;buildHair();});S('Length',.1,1.6,.05,()=>hair.len,v=>{hair.len=v;buildHair();});S('Droop',0,1.5,.05,()=>hair.droop,v=>{hair.droop=v;buildHair();});S('Curl',0,1,.05,()=>hair.curl,v=>{hair.curl=v;buildHair();});
@@ -1049,6 +1057,9 @@ function loadDef(def){const old=rig,pos=old?old.root.position.clone():new THREE.
   const m=new THREE.Mesh(geo,mats[a.mt||'skin']);if(a.k==='sph')m.scale.set(...z);const t=a.t||[0,0,0];m.position.set(t[0]*s,t[1],t[2]);if(a.r)m.rotation.set(R2(a.r[0]),R2(a.r[1]*s),R2(a.r[2]*s));g.add(m);}));
  root.position.set(pos.x,0,pos.z);{const gb=new THREE.Box3();root.updateMatrixWorld(true);root.traverse(o=>{if(o.isMesh&&!o.userData.mk)gb.expandByObject(o);});if(isFinite(gb.min.y)&&gb.min.y<0)root.position.y-=gb.min.y;}scene.add(root);const hp=J[def.root];
  rig={root,hips:hp,base:hp.position.y,hu:def.u||.4,hh:.4,keys:[],hair:null,guide:new THREE.Object3D(),hd:def.hd||null,def};root.add(rig.guide);flags();markers();}
+function addSkeleton(n){showBody=false;spName=n;curJ=n==='Human'?'head':'head';const done=()=>{if(!rig)return;select(null);markers();frameSel();drawChar();drawTicks();};
+ if(n==='Human')Promise.resolve(buildChar()).then(done);else{loadDef(DEFS[n]);done();}}
+function removeRig(){if(!rig)return;if(sel===rig.root)select(null);scene.remove(rig.root);rig.root.traverse(o=>o.geometry&&o.geometry.dispose());rig=null;for(const k in J)delete J[k];showBody=true;drawChar();drawTicks();}
 function species(n){spName=n;if(rig){rig.keys=[];for(const k in J)J[k].rotation.set(0,0,0);}if(n==='Human')buildChar();else loadDef(DEFS[n]);curJ='head';markers();frameSel();drawChar();drawTicks();}
 function blockUI(p,H,B,row,S){H('Blocking rig');S('Scale',.4,2.5,.05,()=>rig.root.scale.x,v=>rig.root.scale.setScalar(v));
  H('Ear style');row(...[['Cone','cone'],['Flop','flop'],['Round','round'],['Tall','tall']].map(([l,c])=>B(l,()=>{if(!QP[spName])return;QP[spName].ec=c;DEFS[spName]=quad(QP[spName]);loadDef(DEFS[spName]);markers();drawChar();},QP[spName]&&QP[spName].ec===c?'pri':'')));
@@ -1834,7 +1845,7 @@ window.__pjGo=(n,b)=>go(n,b);function go(name,b){ws.querySelectorAll('button').f
   if(name==='Sculpt'||name==='Paint'){tool('sculpt');setBrushPanel(false);brush.k=name==='Paint'?'Paint':(PAINT_KINDS.includes(brush.k)?'Draw':brush.k);brush.tab=name==='Paint'?'paint':'sculpt';sync();}
   else if(name==='Retopo'||name==='UV Editing'||name==='Texture'||name==='Surface'||name==='Materials'||name==='Lighting'||name==='Camera'||name==='Render'||name==='Keyframes'||name==='Graph Editor'){tool('select');openWorkspacePanel(name);}
   else tool('select');
-  if(name==='Rig')openSheet('char');if(name==='Nodes')openSheet('nodes');if(name==='Animate'||name==='Graph Editor')draw();if(name==='Materials')openSheet('materials');dispatchEvent(new Event('resize'));}
+  if(name==='Rig'){sec='rig';openSheet('char');}if(name==='Nodes')openSheet('nodes');if(name==='Animate'||name==='Graph Editor')draw();if(name==='Materials')openSheet('materials');dispatchEvent(new Event('resize'));}
 ['Model','Sculpt','Retopo','UV Editing','Texture','Surface','Materials','Lighting','Camera','Render','Rig','Animate','Keyframes','Graph Editor','Nodes'].forEach((n,i)=>{const b=btn(n,()=>go(n,b));b.dataset.workspace=n;if(!i)b.className='on';ws.append(b);});
 graph.hidden=true;stage.append(bench,graph,deck);{const o=$('#classicOpts')||$('#opts'),r=$('#rbOpen');if(o&&r)$('#opts').append(r);}document.body.dataset.ws='Model';sync();dispatchEvent(new Event('resize'));},0));
 /* v19: scene manager, project asset library and collection workflows */

@@ -147,7 +147,7 @@
     if (ph && ph.distance < best) { best = ph.distance; win = ph.object.userData.entPick; }
     var rr = charRoot();
     if (rr && rr.visible) {
-      var ch = ray.intersectObject(rr, true).filter(function (x) { return x.object.isMesh && !x.object.userData.mk && !x.object.userData.pjHelper; })[0];
+      var ch = ray.intersectObject(rr, true).filter(function (x) { return x.object.isMesh && x.object.visible && !x.object.userData.mk && !x.object.userData.pjHelper; })[0];
       if (ch && ch.distance < best) { best = ch.distance; win = rr; }
     }
     if (!win) return false;
