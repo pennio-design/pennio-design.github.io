@@ -261,48 +261,100 @@
     }
 
     /* ---------- checkpoints, mirror, in-betweens and the acceptance report ---------- */
-    /* Bridge two rings with quads only. Both rings run the same way round; B may have 2e more
-       vertices than A. The extra vertices cost e quads that share one A vertex (a five-valence
-       pole), and the start is searched so the band is the shortest one. */
-    function bridgeRings(m, A, B) {
-      const nA = A.length, nB = B.length, e = (nB - nA) / 2;
-      if (e < 0 || e !== Math.floor(e)) throw new Error("bridgeRings: B needs 2e more vertices than A");
+    /* Bridge two rings with quads only. Both rings run the same way round and A is the old ring (the one the
+       side quads already hang off). If B is bigger by 2e, e quads share one A vertex; if B is smaller by 2e,
+       e quads share one B vertex. Either way the pole is five-valence and the band is the shortest one found.
+       slots: face ids to reuse before pushing new faces. */
+    function bridgeRings(m, A, B, slots) {
+      const nA = A.length, nB = B.length, grow = nB >= nA, e = Math.abs(nB - nA) / 2;
+      if (e !== Math.floor(e)) throw new Error("bridgeRings: ring counts differ by an odd number");
       const d = (a, b) => vlen(vsub(m.v[a], m.v[b]));
-      const plan = (p, k) => { const out = []; let j = k; for (let i = 0; i < nA; i++) { if (i === p) for (let x = 0; x < e; x++) { out.push(["BB", i, j]); j += 2; } out.push(["AB", i, j]); j += 1; } return out; };
+      const plan = (p, k) => {
+        const at = new Set(); for (let x = 0; x < e; x++) at.add((p + Math.round(x * nA / (e || 1))) % nA);
+        const out = []; let i = 0, j = k;
+        if (grow) { for (i = 0; i < nA; i++) { if (at.has(i)) { out.push(["BB", i, j]); j += 2; } out.push(["AB", i, j]); j += 1; } }
+        else { while (i < nA) { if (at.has(i) && i + 2 <= nA) { out.push(["AA", i, j]); i += 2; } else { out.push(["AB", i, j]); i += 1; j += 1; } } }
+        return out;
+      };
+      const cost = pl => { let c = 0; pl.forEach(q => { const i = q[1], j = q[2];
+        c += 1e-5 * m.v[A[i % nA]][2] * (q[0] === "AB" ? 0 : 1);   /* equal-cost plans: prefer the pole toward +z, the same on both sides of the mirror */
+        if (q[0] === "AB") c += d(A[i % nA], B[j % nB]) + d(A[(i + 1) % nA], B[(j + 1) % nB]);
+        else if (q[0] === "BB") c += d(A[i], B[j % nB]) + d(A[i], B[(j + 1) % nB]) + d(A[i], B[(j + 2) % nB]);
+        else c += d(A[i], B[j % nB]) + d(A[(i + 2) % nA], B[j % nB]) + d(A[(i + 1) % nA], B[j % nB]) * .5; }); return c; };
       let best = null, bc = 1e9;
       for (let k = 0; k < nB; k++) for (let p = 0; p < nA; p++) {
-        const pl = plan(p, k); let c = 0;
-        pl.forEach(q => { const i = q[1], j = q[2]; c += q[0] === "AB" ? d(A[i], B[j % nB]) + d(A[(i + 1) % nA], B[(j + 1) % nB]) : d(A[i], B[j % nB]) + d(A[i], B[(j + 1) % nB]) + d(A[i], B[(j + 2) % nB]); });
-        if (c < bc) { bc = c; best = pl; }
+        const pl = plan(p, k);
+        if (!grow && pl.reduce((n, q) => n + (q[0] === "AA" ? 2 : 1), 0) !== nA) continue;
+        const c = cost(pl); if (c < bc) { bc = c; best = pl; }
       }
       const made = [];
+      const put = f => { if (slots && slots.length) { const id = slots.shift(); m.f[id] = f; made.push(id); } else { m.f.push(f); m.tag.push(null); made.push(m.f.length - 1); } };
       best.forEach(q => {
         const i = q[1], j = q[2];
-        m.f.push(q[0] === "AB" ? [A[i], A[(i + 1) % nA], B[(j + 1) % nB], B[j % nB]] : [A[i], B[(j + 2) % nB], B[(j + 1) % nB], B[j % nB]]);
-        m.tag.push(null); made.push(m.f.length - 1);
+        if (q[0] === "AB") put([A[i % nA], A[(i + 1) % nA], B[(j + 1) % nB], B[j % nB]]);
+        else if (q[0] === "BB") put([A[i], B[(j + 2) % nB], B[(j + 1) % nB], B[j % nB]]);
+        else put([A[i], A[(i + 1) % nA], A[(i + 2) % nA], B[j % nB]]);
       });
       return made;
+    }
+
+    /* Rebuild a cap as a w x h grid of faces with its own boundary ring: the old cap faces are reused, a quad-only
+       band joins the old ring to the new one. Used to step a socket between 8, 12 and back (never a triangle).
+       Returns the new cap faces and the new ring. */
+    function recap(m, patch, dirOut, w, h, scale, push) {
+      const A = boundaryLoop(m, patch), c = avgOf(m, A), n = vunit(dirOut);
+      let u = [0, 0, 0], big = 0;
+      A.forEach(i => { const d = vsub(m.v[i], c), pr = vsub(d, vmul(n, vdot(d, n))); if (vlen(pr) > big) { big = vlen(pr); u = pr; } });
+      u = vunit(u); const v = vcross(n, u);
+      let eu = 0, ev = 0, wind = 0;
+      A.forEach((i, k) => { const a = vsub(m.v[i], c), b = vsub(m.v[A[(k + 1) % A.length]], c); eu = Math.max(eu, Math.abs(vdot(a, u))); ev = Math.max(ev, Math.abs(vdot(a, v))); wind += vdot(a, u) * vdot(b, v) - vdot(a, v) * vdot(b, u); });
+      const interior = regionVerts(m, patch).filter(i => !A.includes(i));
+      const grid = [];
+      for (let j = 0; j <= h; j++) { grid.push([]); for (let i = 0; i <= w; i++) {
+        const interiorNode = i > 0 && i < w && j > 0 && j < h;
+        const pos = vadd(vadd(vadd(c, vmul(n, push)), vmul(u, (i / w - .5) * 2 * eu * scale)), vmul(v, (j / h - .5) * 2 * ev * scale));
+        let id;
+        if (interiorNode && interior.length) { id = interior.shift(); m.v[id] = pos; } else { id = m.v.length; m.v.push(pos); }
+        grid[j].push(id);
+      } }
+      /* old interior vertices that the new grid has no node for stay behind unused; output drops them (compacted) */
+      const ring = [];
+      for (let i = 0; i <= w; i++) ring.push(grid[0][i]);
+      for (let j = 1; j <= h; j++) ring.push(grid[j][w]);
+      for (let i = w - 1; i >= 0; i--) ring.push(grid[h][i]);
+      for (let j = h - 1; j >= 1; j--) ring.push(grid[j][0]);
+      const B = wind >= 0 ? ring : ring.slice().reverse();
+      const slots = patch.slice(), capIds = [];
+      for (let cj = 0; cj < h; cj++) for (let ci = 0; ci < w; ci++) {
+        const q = [grid[cj][ci], grid[cj][ci + 1], grid[cj + 1][ci + 1], grid[cj + 1][ci]], f = wind >= 0 ? q : q.slice().reverse();
+        let id; if (slots.length) { id = slots.shift(); m.f[id] = f; } else { m.f.push(f); m.tag.push(null); id = m.f.length - 1; }
+        capIds.push(id);
+      }
+      bridgeRings(m, A, B, slots);
+      if (slots.length) throw new Error("recap: " + slots.length + " cap faces left over");
+      return { cap: capIds, ring: B };
     }
 
     /* Turn a 2 x 2 cap (a wrist or an ankle, 8 vertices round) into a row of four faces, so four fingers
        can come off it. The cap's four faces are reused as the new row; a quad-only band joins the old ring
        to the new one. Returns the four faces in order along the width. */
-    function widenCap(m, patch, dirOut, halfW, halfT, push) {
+    function widenCap(m, patch, dirOut, halfW, halfT, push) {   /* 4 faces become 5: a 12 vertex rim, four fingers and a thumb */
       const A = boundaryLoop(m, patch), c = avgOf(m, A), n = vunit(dirOut);
       let u = [0, 0, 0], big = 0;
       A.forEach(i => { const d = vsub(m.v[i], c), pr = vsub(d, vmul(n, vdot(d, n))); if (vlen(pr) > big) { big = vlen(pr); u = pr; } });
       u = vunit(u); const v = vcross(n, u);
       let wind = 0; for (let i = 0; i < A.length; i++) { const a = vsub(m.v[A[i]], c), b = vsub(m.v[A[(i + 1) % A.length]], c); wind += vdot(a, u) * vdot(b, v) - vdot(a, v) * vdot(b, u); }
       const centre = regionVerts(m, patch).filter(i => !A.includes(i))[0];
-      const at = (i, r) => vadd(vadd(vadd(c, vmul(n, push)), vmul(u, (i - 2) / 2 * halfW)), vmul(v, r * halfT));
+      const at = (i, r) => vadd(vadd(vadd(c, vmul(n, push)), vmul(u, (i - 2.5) / 2.5 * halfW)), vmul(v, r * halfT));
       const bot = [], top = [];
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 6; i++) {
         [[bot, -1], [top, 1]].forEach(pr => { let id; if (i === 2 && pr[1] === -1 && centre !== undefined) { id = centre; m.v[id] = at(i, pr[1]); } else { id = m.v.length; m.v.push(at(i, pr[1])); } pr[0].push(id); });
       }
+      m.f.push([0, 0, 0, 0]); m.tag.push(null); patch = patch.concat([m.f.length - 1]);
       const B = wind >= 0 ? bot.concat(top.slice().reverse()) : top.concat(bot.slice().reverse());
       const cols = [];
-      const order = patch.slice().sort((a, b) => vdot(faceCenter(m, a), u) - vdot(faceCenter(m, b), u));
-      for (let k = 0; k < 4; k++) {
+      const order = patch.slice();   /* the old cap faces are re-pointed wholesale, so any slot order will do */
+      for (let k = 0; k < 5; k++) {
         m.f[order[k]] = wind >= 0 ? [bot[k], bot[k + 1], top[k + 1], top[k]] : [top[k], top[k + 1], bot[k + 1], bot[k]];
         cols.push(order[k]);
       }
@@ -313,10 +365,12 @@
     /* Mirror clip: pair every vertex with its X mirror image (mutual nearest, 12 mm at most),
        put both on the average, and put the seam on x = 0. Returns what it could not pair. */
     function symmetrize(m) {
-      const n = m.v.length, nn = new Array(n), tol = .012;
+      const n = m.v.length, nn = new Array(n), tol = .012, used = new Set(); m.f.forEach(f => f.forEach(i => used.add(i)));
       for (let i = 0; i < n; i++) {
+        if (!used.has(i)) { nn[i] = i; continue; }   /* a vertex no face uses is left alone */
         const a = m.v[i]; let best = 1e9, bj = -1;
-        for (let j = 0; j < n; j++) { const b = m.v[j], d = Math.hypot(-a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (d < best) { best = d; bj = j; } }
+        for (let j = 0; j < n; j++) {
+          if (!used.has(j)) continue; const b = m.v[j], d = Math.hypot(-a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (d < best) { best = d; bj = j; } }
         nn[i] = best <= tol ? bj : -1;
       }
       let pairs = 0, seam = 0, unpaired = 0; const done = new Set();
@@ -363,6 +417,12 @@
       return { v: v, f: b.f };
     }
 
+    /* the same mesh without vertices no face uses (a reduction leaves a few behind) */
+    function compacted(m) {
+      const map = new Map(), v = [];
+      m.f.forEach(f => f.forEach(i => { if (!map.has(i)) { map.set(i, v.length); v.push(m.v[i]); } }));
+      return { v: v, f: m.f.map(f => f.map(i => map.get(i))), tag: m.f.map(() => null) };
+    }
     function valenceOf(m) { const adj = m.v.map(() => new Set()); m.f.forEach(f => f.forEach((a, k) => { const c = f[(k + 1) % 4]; adj[a].add(c); adj[c].add(a); })); return adj.map(s => s.size); }
     function signedVolume(m) {
       let vol = 0;
@@ -384,7 +444,7 @@
       row("Watertight", "0 open, 0 non-manifold", A.openEdges + " open, " + A.nonManifold + " non-manifold, Euler " + A.euler, A.openEdges === 0 && A.nonManifold === 0 && A.euler === 2);
       row("Normals", "consistent, outward", (A.flippedEdges ? A.flippedEdges + " flipped" : "consistent") + ", volume " + vol.toFixed(3), A.flippedEdges === 0 && vol > 0);
       row("X mirror", "every vertex paired, seam on x=0", info.sym.pairs * 2 + info.sym.seam + " paired, " + info.sym.unpaired + " unpaired", info.sym.unpaired === 0);
-      const S = info.sockets, spec = { neck: 12, arm: 8, wrist: 8, thigh: 8, ankle: 8 };
+      const S = info.sockets, spec = { neck: 12, arm: 12, wrist: 8, thigh: 12, ankle: 8 };
       Object.keys(spec).forEach(k => row("Socket: " + k, spec[k] + " verts", S[k] + " verts", S[k] === spec[k], S[k] === spec[k] ? "" : "documented deviation: ring comes from the patch size"));
       row("Hinge loops", "3 at elbow and knee", "elbow " + info.hinge.elbow + ", knee " + info.hinge.knee, info.hinge.elbow === 3 && info.hinge.knee === 3);
       const lid = [...new Set(info.lidVerts)], capv = [...new Set(info.capVerts)];
@@ -405,6 +465,34 @@
       rows.forEach(r => console.log("  " + (r.ok ? "PASS " : "FAIL ") + r.name + ": " + r.got + " (spec " + r.want + ")" + (r.note ? " - " + r.note : "")));
     }
 
+    /* ---------- phase contract (the locked ring counts) and the ledger ---------- */
+    function ringContract() { return {
+      seamTolerance: 1e-4,
+      ringTargets: { neckCollar: 12, shoulderSocket: 12, armShaft: 8, elbowHingeRings: 3, wristCuff: 8, palmRim: 12, digitTube: 4, digitCreaseRings: 3, thighSocket: 12, legShaft: 8, kneeHingeRings: 3, ankleCuff: 8, headCollarSeam: 12, orbitalLoop: 8, mouthLoop: 8 },
+      phases: {
+        A_TORSO_SOCKETS: ["neckCollar", "shoulderSocket", "thighSocket"],
+        B_LIMBS_TO_CUFFS: ["armShaft", "elbowHingeRings", "wristCuff", "legShaft", "kneeHingeRings", "ankleCuff"],
+        C_EXTREMITIES: ["palmRim", "digitTube", "digitCreaseRings"],
+        D_HEAD_AND_FACE: ["headCollarSeam", "orbitalLoop", "mouthLoop"],
+        E_SUBSURF_LEVEL_1: []
+      }
+    }; }
+    /* how far a vertex's mirror image is from the nearest vertex: 0 means the half-mesh really is mirrored */
+    function mirrorDelta(mesh) {
+      let worst = 0; const used = new Set(); mesh.f.forEach(f => f.forEach(i => used.add(i)));
+      mesh.v.forEach((a, ai) => { if (!used.has(ai)) return; let best = 1e9; for (let j = 0; j < mesh.v.length; j++) { if (!used.has(j)) continue; const b = mesh.v[j], d = Math.hypot(-a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (d < best) best = d; if (best < 1e-9) break; } if (best > worst) worst = best; });
+      return worst;
+    }
+    function assertPhase(id, mesh, measured, prev) {
+      const RC = ringContract(), fails = [], A = audit(mesh), md = mirrorDelta(mesh);
+      if (A.degenerate) fails.push("nonQuads=" + A.degenerate);
+      if (A.flippedEdges) fails.push("flippedEdges=" + A.flippedEdges);
+      if (md > RC.seamTolerance) fails.push("mirrorDelta=" + md.toFixed(5) + " > " + RC.seamTolerance);
+      RC.phases[id].forEach(k => { const want = RC.ringTargets[k], got = measured[k]; if (got !== want) fails.push("ring." + k + "=" + (got === undefined ? "missing" : got) + " (expected " + want + ")"); });
+      if (prev && A.verts < prev.verts) fails.push("vertexDrop=" + (A.verts - prev.verts) + " with no reset tag");
+      return { phase: id, pass: fails.length === 0, verts: A.verts, faces: mesh.f.length, openEdges: A.openEdges, maxMirrorDelta: md, fails: fails };
+    }
+
     /* ---------- showing a stage ---------- */
     function stepNames() {
       return ["1.0 Seed cube", "1.1 Cranium subdivide", "1.3 Jaw and chin taper", "1.4 Neck extrusion", "1.7 Head cage checkpoint",
@@ -418,9 +506,9 @@
       if (!want) return;
       const ox = lineup ? (n - 8) * spacing : 0;
       parts.forEach(p => {
-        const verts = [], faces = [];
-        p.m.v.forEach(v => verts.push(+(v[0] * scale + ox).toFixed(5), +((v[1] - lift) * scale).toFixed(5), +(v[2] * scale).toFixed(5)));
-        p.m.f.forEach(f => faces.push(4, f[0], f[1], f[2], f[3]));
+        const verts = [], faces = [], pm = compacted(p.m);
+        pm.v.forEach(v => verts.push(+(v[0] * scale + ox).toFixed(5), +((v[1] - lift) * scale).toFixed(5), +(v[2] * scale).toFixed(5)));
+        pm.f.forEach(f => faces.push(4, f[0], f[1], f[2], f[3]));
         const nm = lineup || STEP !== "final" ? who + ": " + stepNames()[n - 1] + (parts.length > 1 ? " (" + p.name + ")" : "") : who + (p.name === "Body" ? "" : " " + p.name.toLowerCase());
         const id = pj.createMesh(nm, { verts, faces, flat: p.flat !== false, hi: p.hi || [], stage: n });
         pj.setMaterial(id, { color: p.color, roughness: .72, metalness: 0 });
@@ -525,11 +613,12 @@
 
       /* ---- 2.5 pelvis bridge: hips, then the open end that becomes both legs ---- */
       stepT("hip", W.hip); stepT("pelvis", W.pelvis);
+      symmetrize(m);
       stage(8, trunk[trunk.length - 1].R.sides.concat(trunk[trunk.length - 2].R.sides));
 
       /* ---- 3.0 arms and legs: patches pulled straight out of the trunk ---- */
       const armPoly = C.arm, ad = vunit([Math.sin(armPoly.angle * Math.PI / 180), -Math.cos(armPoly.angle * Math.PI / 180), 0]);
-      const armRows = ["shoulder", "chest1"].map(k => trunk.find(t => t.name === k).R);   /* 2 x 2 faces: an 8 vertex socket */
+      const armRows = ["shoulder", "chest1", "chest2", "under"].map(k => trunk.find(t => t.name === k).R);   /* 2 x 4 faces: a 12 vertex socket */
       const arms = {}, handFaces = {};
       for (const sgn of [1, -1]) {
         const patch = [];
@@ -537,21 +626,24 @@
         const dsg = [ad[0] * sgn, ad[1], 0];
         let path = armPoly.path.map(p => [p[0] * sgn, p[1], p[2]]);
         const chain = [];
-        path.forEach((p, i) => { const R = armPoly.rings[i]; chain.push(ext(m, patch, p, { r: [R[0], R[1]], dir: i < armPoly.elbowAt ? dsg : [armPoly.angle2 ? Math.sin(armPoly.angle2 * Math.PI / 180) * sgn : dsg[0], armPoly.angle2 ? -Math.cos(armPoly.angle2 * Math.PI / 180) : dsg[1], armPoly.z2 || 0], pow: R[2] || 2 })); });
-        arms[sgn] = { patch, chain, dsg };
+        let cap = patch;
+        path.forEach((p, i) => { const R = armPoly.rings[i]; if (i === 1) { const rc = recap(m, cap, dsg, 2, 2, .8, .006); cap = rc.cap; } chain.push(ext(m, cap, p, { r: [R[0], R[1]], dir: i < armPoly.elbowAt ? dsg : [armPoly.angle2 ? Math.sin(armPoly.angle2 * Math.PI / 180) * sgn : dsg[0], armPoly.angle2 ? -Math.cos(armPoly.angle2 * Math.PI / 180) : dsg[1], armPoly.z2 || 0], pow: R[2] || 2 })); });
+        arms[sgn] = { patch: cap, chain, dsg };
       }
       /* legs: the open pelvis end is split down the middle into two 3 x 4 patches */
       const legs = {};
       const lg = C.leg;
       for (const sgn of [1, -1]) {
-        const patch = cap.filter(fi => Math.sign(faceCenter(m, fi)[0]) === sgn);
+        let patch = cap.filter(fi => Math.sign(faceCenter(m, fi)[0]) === sgn);
+        patch = recap(m, patch, [0, -1, 0], 3, 3, 1.0, -.004).cap;   /* the 8 vertex half-cap widens to a 12 vertex thigh socket */
         const chain = [];
-        lg.path.forEach((p, i) => { const R = lg.rings[i]; chain.push(ext(m, patch, [p[0] * sgn, p[1], p[2]], { r: [R[0], R[1]], dir: [0, -1, 0], pow: 2 })); });
+        lg.path.forEach((p, i) => { const R = lg.rings[i]; if (i === 1) patch = recap(m, patch, [0, -1, 0], 2, 2, .8, -.006).cap; chain.push(ext(m, patch, [p[0] * sgn, p[1], p[2]], { r: [R[0], R[1]], dir: [0, -1, 0], pow: 2 })); });
         legs[sgn] = { patch, chain };
       }
       const limbHi = [];
       [1, -1].forEach(s => { limbHi.push(...arms[s].chain[0].sides, ...arms[s].chain[1].sides, ...legs[s].chain[0].sides, ...legs[s].chain[1].sides); });
       stage(9, limbHi);
+      symmetrize(m);
       stage(10, []);
 
       /* ---- 4.0 palm mitten: the 8 vertex wrist opens into a flat palm ---- */
@@ -566,32 +658,27 @@
       }
       stage(11, [].concat(...[1, -1].map(s2 => arms[s2].palm[0].sides.concat(arms[s2].palm[1].sides))));
 
-      /* ---- 4.2 fingers and thumb: the cap widens to a row of four faces (quad band, one five-valence pole),
-              each face is one finger, three phalanges; the thumb comes off the radial side of the first palm band ---- */
+      /* ---- 4.2 fingers and thumb: the 8 vertex cap widens to a row of five faces with a 12 vertex rim (quad band,
+              two five-valence poles); four are fingers, the radial one is the thumb, each three phalanges ---- */
       const fingerHi = [];
       for (const sgn of [1, -1]) {
         const A = arms[sgn];
         const W = widenCap(m, A.patch, A.dw, hand.palmRing2[0] * 1.02, hand.palmRing2[1] * 1.9, hand.palm * .18);
         fingerHi.push(...W.cols);
-        const cols = W.cols.slice().sort((p, q) => faceCenter(m, q)[2] - faceCenter(m, p)[2]);
-        cols.forEach((fc, fi2) => {
-          const L = hand.fingers[fi2], seg = hand.phal;
-          let pos = avgOf(m, m.f[fc]);
+        const cols = W.cols.slice().sort((p, q) => faceCenter(m, q)[2] - faceCenter(m, p)[2]);   /* thumb side first */
+        A.rimLen = W.ring.length; A.digit = { ring: 0, rings: 0 };
+        const tdir = vunit(vadd(vmul(A.dw, hand.thumbAlong), [0, hand.thumbDrop, 1]));
+        cols.forEach((fc, ci) => {
+          const thumb = ci === 0, L = thumb ? 1 : hand.fingers[ci - 1], seg = hand.phal;
+          let pos = avgOf(m, m.f[fc]), count = 0;
           for (let k = 0; k < 3; k++) {
-            const dk = vunit(vadd(A.dw, [0, hand.curl * k * -.4, (1.5 - fi2) * .16]));   /* a little fan so the fingers do not touch */
-            pos = vadd(pos, vmul(dk, L * seg[k]));
-            const R = ext(m, [fc], pos, { dir: dk, sc: k === 2 ? .8 : .94 });
-            fingerHi.push(...R.sides);
+            const dk = thumb ? tdir : vunit(vadd(A.dw, [0, hand.curl * k * -.4, (2 - ci) * .16]));   /* a little fan so the fingers do not touch */
+            pos = vadd(pos, vmul(dk, thumb ? hand.thumbLen[k] : L * seg[k]));
+            const R = ext(m, [fc], pos, { dir: dk, sc: k === 2 ? .8 : thumb ? .96 : .94 });
+            fingerHi.push(...R.sides); count++; A.digit.ring = R.loop.length;
           }
+          A.digit.rings = count;
         });
-        const td = vunit(vadd(vmul(A.dw, hand.thumbAlong), [0, hand.thumbDrop, 1]));
-        const tf = A.palm[0].sides.slice().sort((p, q) => vdot(faceNormal(m, q), [0, 0, 1]) - vdot(faceNormal(m, p), [0, 0, 1]))[0];
-        let pos = avgOf(m, m.f[tf]);
-        for (let k = 0; k < 3; k++) {
-          pos = vadd(pos, vmul(td, hand.thumbLen[k]));
-          const R = ext(m, [tf], pos, { dir: td, sc: k === 2 ? .8 : .96 });
-          fingerHi.push(...R.sides);
-        }
       }
       stage(12, fingerHi);
 
@@ -618,6 +705,7 @@
         });
         footHi.push(...f1.sides, ...f2.sides);
       }
+      symmetrize(m);
       stage(13, footHi);
 
       /* ---- 5.1 orbital and mouth loops: inset rings around the eyes and mouth ---- */
@@ -633,7 +721,7 @@
       };
       for (const sgn of [1, -1]) {
         const cols0 = sgn > 0 ? F.eyeCols : F.eyeCols.map(c => 7 - c).reverse();
-        const eye = pick(m, "z", 1, cols0[0], cols0[1], F.eyeRow, F.eyeRow);
+        const eye = pick(m, "z", 1, cols0[0], cols0[1], F.eyeRow - 1, F.eyeRow);   /* 2 x 2 faces: an 8 vertex orbital loop */
         const e0 = avgOf(m, regionVerts(m, eye));
         concentric(eye, e0, [[[0, 0, .002], .82], [[0, 0, -F.eyeSink * .35], .62], [[0, 0, -F.eyeSink], .86]]);
       }
@@ -645,7 +733,7 @@
       stage(14, loopHi, hairParts);
 
       /* ---- 5.4 subsurf handoff ---- */
-      const body2 = subdivide(m);
+      const mc = compacted(m), body2 = subdivide(mc);
       const hairSm = hairParts.map(p => ({ name: p.name, m: subdivide(p.m), color: p.color, flat: false }));
       const finalCage = SMOOTH ? body2 : m;
       showStage(15, who, [{ name: "Body", m: body2, color: skin, flat: false }].concat(hairSm), sizeScale, 0, spacing);
@@ -653,7 +741,7 @@
       const lastLoop = c => c[c.length - 1].loop.length;
       const kneeAt = C.leg.kneeAt || 3, near = (p, q, tolr) => vlen(vsub(p, q)) < tolr;
       const hingeCount = (path, at) => path.filter(p => near(p, path[at], vlen(vsub(path[1], path[0])) * 1.3)).length;
-      const vcheck = validateCage(m, body2, {
+      const vcheck = validateCage(mc, body2, {
         sym: symInfo,
         sockets: { neck: rings.neck1.loop.length, arm: arms[1].chain[0].loop.length, wrist: lastLoop(arms[1].chain), thigh: legs[1].chain[0].loop.length, ankle: lastLoop(legs[1].chain) },
         hinge: { elbow: hingeCount(armPoly.path, armPoly.elbowAt), knee: hingeCount(C.leg.path, kneeAt) },
@@ -662,20 +750,35 @@
       });
       if (typeof TWEEN === "number" && TWEEN > 0 && TWEEN < 1 && typeof STEP === "number") {
         if (snaps[STEP] && snaps[STEP + 1]) {
-          const bt = inbetween(snaps[STEP], snaps[STEP + 1], TWEEN), verts = [], faces = [];
+          const bt = compacted(inbetween(snaps[STEP], snaps[STEP + 1], TWEEN)), verts = [], faces = [];
           bt.v.forEach(v => verts.push(+(v[0] * sizeScale).toFixed(5), +(v[1] * sizeScale).toFixed(5), +(v[2] * sizeScale).toFixed(5)));
           bt.f.forEach(f => faces.push(4, f[0], f[1], f[2], f[3]));
           const id = pj.createMesh(who + ": in-between " + STEP + " to " + (STEP + 1) + " (" + Math.round(TWEEN * 100) + "%)", { verts, faces, flat: true, stage: STEP });
           pj.setMaterial(id, { color: skin, roughness: .72, metalness: 0 }); madeList().push(id);
         } else console.log("TWEEN needs STEP between 1 and 13 (checkpoints run 1 to 14).");
       }
+      const meas = {
+        neckCollar: rings.neck1.loop.length, shoulderSocket: arms[1].chain[0].loop.length, thighSocket: legs[1].chain[0].loop.length,
+        armShaft: arms[1].chain[2].loop.length, elbowHingeRings: hingeCount(armPoly.path, armPoly.elbowAt), wristCuff: lastLoop(arms[1].chain),
+        legShaft: legs[1].chain[2].loop.length, kneeHingeRings: hingeCount(C.leg.path, kneeAt), ankleCuff: lastLoop(legs[1].chain),
+        palmRim: arms[1].rimLen, digitTube: arms[1].digit.ring, digitCreaseRings: arms[1].digit.rings,
+        headCollarSeam: rings.neck1.loop.length, orbitalLoop: orbitRings[0].length, mouthLoop: orbitRings[orbitRings.length - 1].length
+      };
+      const ledger = []; let prevL = null;
+      [["A_TORSO_SOCKETS", snaps[8]], ["B_LIMBS_TO_CUFFS", snaps[10]], ["C_EXTREMITIES", snaps[13]], ["D_HEAD_AND_FACE", snaps[14]], ["E_SUBSURF_LEVEL_1", body2]].forEach(ph => {
+        const r = assertPhase(ph[0], ph[1], meas, prevL); ledger.push(r); prevL = r;
+      });
+      console.log(who + " phase ledger:");
+      ledger.forEach(r => console.log(r.pass ? "  [PASS] " + r.phase + " | V:" + r.verts + " F:" + r.faces + " open:" + r.openEdges + " maxSymDelta:" + r.maxMirrorDelta.toFixed(6)
+        : "  [AUDIT FAIL] " + r.phase + " | V:" + r.verts + " F:" + r.faces + " open:" + r.openEdges + " maxSymDelta:" + r.maxMirrorDelta.toFixed(6) + " | " + r.fails.join(" | ")));
       console.log(who + " operation log:");
       OPS.forEach(o => console.log("  " + o.id + " " + o.step + ": " + o.quads + " quads (+" + o.added + "), " + o.verts + " verts, " + o.open + " open edges, Euler " + o.euler));
       reportRows(who, vcheck);
       const info = audit(m);
       console.log(who + " cage: " + info.quads + " quads, " + info.verts + " verts, " + info.openEdges + " open edges, Euler " + info.euler + ", " + info.degenerate + " bad faces.");
       finishRun(who);
-      return { body: m, hair: hairParts, audit: info, ops: OPS, checks: vcheck };
+      if (typeof STRICT !== "undefined" && STRICT && ledger.some(r => !r.pass)) throw new Error("[AUDIT FAIL] " + ledger.filter(r => !r.pass).map(r => r.phase + ": " + r.fails.join(", ")).join(" || "));
+      return { body: m, hair: hairParts, audit: info, ops: OPS, checks: vcheck, ledger: ledger };
     }
   }
 
@@ -683,8 +786,8 @@
 
   /* ---------- character recipes (the settings you can edit) ---------- */
   function boxTunde() {
-    const WHO = "tunde", STEP = "final", SMOOTH = 0, TWEEN = 0, HEIGHT = 1.78;
-    /* STEP: "final", "lineup", or 1 to 15. SMOOTH: 1 smooths the finished cage once (step 15). TWEEN: 0.1 to 0.9 with STEP 1 to 13 builds that far between step STEP and the next. HEIGHT in metres. */
+    const WHO = "tunde", STEP = "final", SMOOTH = 0, TWEEN = 0, STRICT = 0, HEIGHT = 1.78;
+    /* STEP: "final", "lineup", or 1 to 15. SMOOTH: 1 smooths the finished cage once (step 15). TWEEN: 0.1 to 0.9 with STEP 1 to 13 builds that far between step STEP and the next. STRICT: 1 stops with an error when any phase is off the ring-count contract. HEIGHT in metres. */
     const CHARACTER = {
       name: "Tunde", designHeight: 1.775, skin: "#c8895f", hairColor: "#2a1d17", jaw: .40, bust: 0,
       head: { w: .152, h: .222, d: .195, cy: 1.662 },
@@ -721,8 +824,8 @@
     const out = buildCharacter(CHARACTER);
   }
   function boxAda() {
-    const WHO = "ada", STEP = "final", SMOOTH = 0, TWEEN = 0, HEIGHT = 1.66;
-    /* STEP: "final", "lineup", or 1 to 15. SMOOTH: 1 smooths the finished cage once (step 15). TWEEN: 0.1 to 0.9 with STEP 1 to 13 builds that far between step STEP and the next. HEIGHT in metres. */
+    const WHO = "ada", STEP = "final", SMOOTH = 0, TWEEN = 0, STRICT = 0, HEIGHT = 1.66;
+    /* STEP: "final", "lineup", or 1 to 15. SMOOTH: 1 smooths the finished cage once (step 15). TWEEN: 0.1 to 0.9 with STEP 1 to 13 builds that far between step STEP and the next. STRICT: 1 stops with an error when any phase is off the ring-count contract. HEIGHT in metres. */
     const CHARACTER = {
       name: "Ada", designHeight: 1.66, skin: "#b9774f", hairColor: "#1f1814", jaw: .46, bust: .02,
       head: { w: .142, h: .212, d: .186, cy: 1.554 },
@@ -762,8 +865,8 @@
     const out = buildCharacter(CHARACTER);
   }
   function boxBola() {
-    const WHO = "bola", STEP = "final", SMOOTH = 0, TWEEN = 0, HEIGHT = 1.68;
-    /* STEP: "final", "lineup", or 1 to 15. SMOOTH: 1 smooths the finished cage once (step 15). TWEEN: 0.1 to 0.9 with STEP 1 to 13 builds that far between step STEP and the next. HEIGHT in metres. */
+    const WHO = "bola", STEP = "final", SMOOTH = 0, TWEEN = 0, STRICT = 0, HEIGHT = 1.68;
+    /* STEP: "final", "lineup", or 1 to 15. SMOOTH: 1 smooths the finished cage once (step 15). TWEEN: 0.1 to 0.9 with STEP 1 to 13 builds that far between step STEP and the next. STRICT: 1 stops with an error when any phase is off the ring-count contract. HEIGHT in metres. */
     const CHARACTER = {
       name: "Bola", designHeight: 1.68, skin: "#7b4a31", hairColor: "#17110e", jaw: .44, bust: .013,
       head: { w: .146, h: .214, d: .19, cy: 1.572 },
