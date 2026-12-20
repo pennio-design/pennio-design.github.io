@@ -639,7 +639,7 @@
         let path = armPoly.path.map(p => [p[0] * sgn, p[1], p[2]]);
         const chain = [];
         let cap = patch;
-        path.forEach((p, i) => { const R = armPoly.rings[i]; if (i === 1) { const rc = recap(m, cap, dsg, 2, 2, .8, .006); cap = rc.cap; } chain.push(ext(m, cap, p, { r: [R[0], R[1]], dir: i < armPoly.elbowAt ? dsg : [armPoly.angle2 ? Math.sin(armPoly.angle2 * Math.PI / 180) * sgn : dsg[0], armPoly.angle2 ? -Math.cos(armPoly.angle2 * Math.PI / 180) : dsg[1], armPoly.z2 || 0], pow: R[2] || 2 })); });
+        path.forEach((p, i) => { const R = armPoly.rings[i]; if (i === 1) { const rc = recap(m, cap, dsg, 2, 2, .8, .006); cap = rc.cap; roundLoop(m, rc.ring, [armPoly.rings[0][0], armPoly.rings[0][1]], 2); } chain.push(ext(m, cap, p, { r: [R[0], R[1]], dir: i < armPoly.elbowAt ? dsg : [armPoly.angle2 ? Math.sin(armPoly.angle2 * Math.PI / 180) * sgn : dsg[0], armPoly.angle2 ? -Math.cos(armPoly.angle2 * Math.PI / 180) : dsg[1], armPoly.z2 || 0], pow: R[2] || 2 })); });
         arms[sgn] = { patch: cap, chain, dsg };
       }
       /* legs: the open pelvis end is split down the middle into two 3 x 4 patches */
@@ -647,9 +647,10 @@
       const lg = C.leg;
       for (const sgn of [1, -1]) {
         let patch = cap.filter(fi => Math.sign(faceCenter(m, fi)[0]) === sgn);
-        patch = recap(m, patch, [0, -1, 0], 3, 3, .9, .03, [0, 0, 1]).cap;   /* the 8 vertex half-cap widens to a 12 vertex thigh socket */
+        { const rc0 = recap(m, patch, [0, -1, 0], 3, 3, 1.0, .03, [0, 0, 1]); patch = rc0.cap;
+          roundLoop(m, rc0.ring, [lg.rings[0][0], lg.rings[0][1]], 2); }   /* the square grid becomes a round socket the size of the first thigh ring */   /* the 8 vertex half-cap widens to a 12 vertex thigh socket */
         const chain = [];
-        lg.path.forEach((p, i) => { const R = lg.rings[i]; if (i === 1) patch = recap(m, patch, [0, -1, 0], 2, 2, .8, .012, [0, 0, 1]).cap; chain.push(ext(m, patch, [p[0] * sgn, p[1], p[2]], { r: [R[0], R[1]], dir: [0, -1, 0], pow: 2 })); });
+        lg.path.forEach((p, i) => { const R = lg.rings[i]; if (i === 2) { const rc1 = recap(m, patch, [0, -1, 0], 2, 2, 1.0, .03, [0, 0, 1]); patch = rc1.cap; roundLoop(m, rc1.ring, [lg.rings[i - 1][0], lg.rings[i - 1][1]], 2); } chain.push(ext(m, patch, [p[0] * sgn, p[1], p[2]], { r: [R[0], R[1]], dir: [0, -1, 0], pow: 2 })); });
         legs[sgn] = { patch, chain };
       }
       const limbHi = [];
