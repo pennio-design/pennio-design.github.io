@@ -452,7 +452,7 @@
       let worst = 1, at = 0; const b0 = widthBands(m, info.y0, info.y1, 40), b1 = widthBands(smoothed, info.y0, info.y1, 40);
       b0.forEach((w, k) => { if (w > .02) { const r = b1[k] / w; if (r < worst) { worst = r; at = k; } } });
       row("Subdivision pinch", "width kept above 75% in every band", Math.round(worst * 100) + "% worst, at height " + (info.y0 + (at + .5) / 40 * (info.y1 - info.y0)).toFixed(2) + " m", worst >= .75);
-      row("Hair", "separate meshes", info.hairParts + " separate", info.hairParts > 0);
+      row("Hair or headwear", "separate meshes", info.hairParts + " separate", info.hairParts > 0);
       return rows;
     }
     function reportRows(who, rows) {
@@ -487,6 +487,91 @@
       RC.phases[id].forEach(k => { const want = RC.ringTargets[k], got = measured[k]; if (got !== want) fails.push("ring." + k + "=" + (got === undefined ? "missing" : got) + " (expected " + want + ")"); });
       if (prev && A.verts < prev.verts) fails.push("vertexDrop=" + (A.verts - prev.verts) + " with no reset tag");
       return { phase: id, pass: fails.length === 0, verts: A.verts, faces: mesh.f.length, openEdges: A.openEdges, maxMirrorDelta: md, fails: fails };
+    }
+
+    /* ---------- costume and prop tools: separate quad meshes built on the finished body ----------
+       A garment is modelled the way a modeller does it on a finished cage: a shell lifted off the body's own faces,
+       or rings lofted round it, or a tube swept along a path. None of these touch the body mesh. */
+    /* the points the faces use (ext leaves no stale vertex in a face, but a replaced cap can leave one unused) */
+    function usedPoints(m) { const u = new Set(); m.f.forEach(f => f.forEach(i => u.add(i))); return [...u].map(i => m.v[i]); }
+    /* points spread over every face (corners, edge middles, centre for k = 2): a cage's vertices are too far apart to
+       measure the surface a garment has to clear, the flat faces between them bulge past any line drawn vertex to vertex */
+    function surfacePoints(m, k) {
+      k = k || 2; const out = [];
+      m.f.forEach(f => { const a = m.v[f[0]], b = m.v[f[1]], c = m.v[f[2]], d = m.v[f[3]];
+        for (let i = 0; i <= k; i++) for (let j = 0; j <= k; j++) out.push(vlerp(vlerp(a, b, i / k), vlerp(d, c, i / k), j / k)); });
+      return out;
+    }
+    /* Join rings of points (all the same length) into quads; closedPath joins the last ring to the first.
+       Faces turn outward: away from each ring's own centre. */
+    function loftRings(rings, closedPath) {
+      const s = newMesh(), n = rings[0].length, base = [];
+      rings.forEach(r => { base.push(s.v.length); r.forEach(p => s.v.push(p.slice())); });
+      const nr = rings.length, segs = closedPath ? nr : nr - 1;
+      for (let i = 0; i < segs; i++) { const a = base[i], b = base[(i + 1) % nr];
+        for (let k = 0; k < n; k++) { const k2 = (k + 1) % n; s.f.push([a + k, a + k2, b + k2, b + k]); s.tag.push(null); } }
+      const cen = rings.map(r => avgOf({ v: r }, r.map((_, i) => i)));
+      let score = 0; s.f.forEach((f, fi) => { score += vdot(faceNormal(s, fi), vsub(faceCenter(s, fi), cen[Math.floor(fi / n)])); });
+      if (score < 0) s.f = s.f.map(f => [f[0], f[3], f[2], f[1]]);
+      return s;
+    }
+    /* A tube along a path, nv points round each path point. r: a number, [across, out] for a flat band, or a function of the
+       point index. up: keeps the section's first axis toward it (a closed ring in a plane: pass the plane's normal, no twist). */
+    function sweepTube(path, r, nv, closed, up) {
+      const N = path.length, rings = []; let prevU = null;
+      for (let i = 0; i < N; i++) {
+        const a = path[closed ? (i - 1 + N) % N : Math.max(0, i - 1)], b = path[closed ? (i + 1) % N : Math.min(N - 1, i + 1)];
+        const t = vunit(vsub(b, a)), ref = up || prevU || ringBasis(t).u;
+        let u = vsub(ref, vmul(t, vdot(ref, t))); if (vlen(u) < 1e-6) u = ringBasis(t).u; u = vunit(u); prevU = u;
+        const w = vcross(t, u), rr = typeof r === "function" ? r(i) : r, ru = Array.isArray(rr) ? rr[0] : rr, rw = Array.isArray(rr) ? rr[1] : rr, ring = [];
+        for (let k = 0; k < nv; k++) { const th = 2 * Math.PI * (k + .5) / nv; ring.push(vadd(path[i], vadd(vmul(u, Math.cos(th) * ru), vmul(w, Math.sin(th) * rw)))); }
+        rings.push(ring);
+      }
+      return loftRings(rings, closed);
+    }
+    /* points on a circle: centre, the plane's normal, radius (or [r1, r2] for an ellipse), count */
+    function circlePath(c, nrm, R, n) {
+      const B = ringBasis(nrm), r1 = Array.isArray(R) ? R[0] : R, r2 = Array.isArray(R) ? R[1] : R, out = [];
+      for (let k = 0; k < n; k++) { const th = 2 * Math.PI * k / n; out.push(vadd(c, vadd(vmul(B.u, Math.cos(th) * r1), vmul(B.v, Math.sin(th) * r2)))); }
+      return out;
+    }
+    /* Several meshes as one (a pair of earrings, four bangles): they stay separate shells. */
+    function mergeMeshes(list) {
+      const s = newMesh(); list.forEach(p => { const o = s.v.length; p.v.forEach(q => s.v.push(q.slice())); p.f.forEach(f => { s.f.push(f.map(i => i + o)); s.tag.push(null); }); });
+      return s;
+    }
+    /* Faces reached from a seed without crossing the edges of the given loops (each loop is a closed ring of vertex ids). */
+    function floodFaces(m, seed, loops) {
+      const key = (a, b) => a < b ? a + "_" + b : b + "_" + a, wall = new Set(), byEdge = new Map();
+      loops.forEach(L => { for (let i = 0; i < L.length; i++) wall.add(key(L[i], L[(i + 1) % L.length])); });
+      m.f.forEach((f, fi) => { for (let k = 0; k < 4; k++) { const e = key(f[k], f[(k + 1) % 4]); if (!byEdge.has(e)) byEdge.set(e, []); byEdge.get(e).push(fi); } });
+      const seen = new Set([seed]), todo = [seed];
+      while (todo.length) { const fi = todo.pop(), f = m.f[fi];
+        for (let k = 0; k < 4; k++) { const e = key(f[k], f[(k + 1) % 4]); if (wall.has(e)) continue; (byEdge.get(e) || []).forEach(g => { if (!seen.has(g)) { seen.add(g); todo.push(g); } }); } }
+      return [...seen];
+    }
+    /* Open edges of a shell whose two ends both came from the listed body vertices (a hem, a cuff). */
+    function edgesFrom(shell, bodyIds) { const want = new Set(bodyIds.map(i => shell.map.get(i)).filter(i => i !== undefined)); return openEdges(shell).filter(e => want.has(e[0]) && want.has(e[1])); }
+    /* Like dropEdges, but the new edge ring grows by one factor in every direction from its own centre (a sleeve that flares along its own axis). */
+    function flareEdges(m, edges, delta, sc) {
+      const dup = new Map(); edges.forEach(e => e.forEach(v => { if (!dup.has(v)) { dup.set(v, m.v.length); m.v.push(m.v[v].slice()); } }));
+      const cen = avgOf(m, [...dup.keys()]);
+      dup.forEach((nv, ov) => { m.v[nv] = vadd(vadd(cen, vmul(vsub(m.v[ov], cen), sc)), delta); });
+      edges.forEach(e => { m.f.push([e[1], e[0], dup.get(e[0]), dup.get(e[1])]); m.tag.push(null); });
+      return edges.map(e => [dup.get(e[0]), dup.get(e[1])]);
+    }
+    /* the body's outline at a height, from the points within a band: largest |x|, and front and back z, arms left out */
+    function bodySlice(P, y, band, xMax, x0, x1) {
+      let ax = 0, zf = -1, zb = 1, n = 0;
+      P.forEach(p => { if (Math.abs(p[1] - y) > band || Math.abs(p[0]) > xMax) return; if (x0 !== undefined && (p[0] < x0 || p[0] > x1)) return; n++; ax = Math.max(ax, Math.abs(p[0])); zf = Math.max(zf, p[2]); zb = Math.min(zb, p[2]); });
+      return n ? { x: ax, zf: zf, zb: zb, n: n } : null;
+    }
+    /* how far the body reaches from an axis point in one direction (for a necklace or a strap that has to sit on it) */
+    function bodyReach(P, c, dir, band, cone) {
+      const d = vunit([dir[0], 0, dir[2]]); let best = 0;
+      P.forEach(p => { const q = vsub(p, c); if (Math.abs(q[1]) > band) return; const along = q[0] * d[0] + q[2] * d[2]; if (along <= 0) return;
+        if (Math.abs(q[0] * d[2] - q[2] * d[0]) <= cone) best = Math.max(best, along); });
+      return best;
     }
 
     /* ---------- showing a stage ---------- */
@@ -601,8 +686,9 @@
         for (const sgn of [1, -1]) {
           const patch = [].concat(...rowsB.map(R => bands(R, sgn).slice(0, 2)));
           const c0 = avgOf(m, regionVerts(m, patch));
-          ext(m, patch, vadd(c0, [sgn * .002, -.004, C.bust * .8]), { sc: .92 });
-          ext(m, patch, vadd(c0, [sgn * .004, -.012, C.bust * 1.6]), { sc: .66 });
+          const drop = C.bustDrop || 0;   /* a fuller or older bust sits lower: the apex moves down, the root stays */
+          ext(m, patch, vadd(c0, [sgn * .002, -.004 - drop * .4, C.bust * .8]), { sc: .92 });
+          ext(m, patch, vadd(c0, [sgn * .004, -.012 - drop, C.bust * 1.6]), { sc: .66 });
         }
       }
       stage(7, [].concat(...trunk.slice(1, 8).map(t => t.R.sides)));
@@ -679,6 +765,7 @@
       const fingerHi = [];
       for (const sgn of [1, -1]) {
         const A = arms[sgn], dw = A.dw, rad = [0, 0, 1];
+        A.tips = [];
         const palmN = vmul(vunit(vcross(dw, rad)), sgn);           /* palm faces the thigh */
         const K = recap(m, A.patch, dw, 4, 2, .9, hand.palm * .12, rad);
         A.rimLen = K.ring.length; A.digit = { ring: 0, rings: 0 };
@@ -704,7 +791,7 @@
             const R = ext(m, [fc], pos, { dir: dk, sc: tap[k] });
             fingerHi.push(...R.sides); count++; A.digit.ring = R.loop.length;
           }
-          A.digit.rings = count;
+          A.digit.rings = count; A.tips.push(pos);
         });
         /* thumb: the side face of the wrist-to-mid-palm band that faces most radial and palmar */
         const want = vunit(vadd(vmul(rad, .8), vmul(palmN, .55)));
@@ -744,7 +831,10 @@
         footHi.push(...f1.sides, ...f2.sides);
       }
       symmetrize(m);
-      stage(13, footHi);
+      /* props that hang on the hands and feet (bangles, sandals, a held basket): separate meshes, built on the finished limbs */
+      const ctx = { arms: arms, legs: legs, trunk: trunk, rings: rings, hand: hand, head: hd };
+      const propsX = C.extremityProps ? C.extremityProps(m, ctx) : [];
+      stage(13, footHi, propsX);
 
       /* ---- 5.1 orbital and mouth loops: inset rings around the eyes and mouth ---- */
       /* Three concentric loops round each eye and the mouth: the orbital loop (the grid line round the patch),
@@ -772,11 +862,14 @@
         const rc = recap(m, lastR, [0, 0, 1], 2, 2, .86, 0, [1, 0, 0]); loopHi.push(...rc.cap); capRings.push(rc.ring); }
       const symInfo = symmetrize(m);
       if (hairBuild) hairParts = hairBuild(m, hairColor);
-      stage(14, loopHi, hairParts);
+      /* garments over the finished cage (blouse, wrapper, shawl, beads): shells and lofts, the body is not changed */
+      const propsG = C.garmentProps ? C.garmentProps(m, ctx) : [];
+      const extraParts = propsX.concat(propsG);
+      stage(14, loopHi, hairParts.concat(extraParts));
 
       /* ---- 5.4 subsurf handoff ---- */
       const mc = compacted(m), body2 = subdivide(mc);
-      const hairSm = hairParts.map(p => ({ name: p.name, m: subdivide(p.m), color: p.color, flat: false }));
+      const hairSm = hairParts.concat(extraParts).map(p => ({ name: p.name, m: subdivide(p.m), color: p.color, flat: false }));
       const finalCage = SMOOTH ? body2 : m;
       showStage(15, who, [{ name: "Body", m: body2, color: skin, flat: false }].concat(hairSm), sizeScale, 0, spacing);
 
@@ -956,5 +1049,159 @@
     const out = buildCharacter(CHARACTER);
   }
 
-  window.PJ_BOX_RECIPES = { boxTunde: boxTunde, boxAda: boxAda, boxBola: boxBola };
+  function boxAjoke() {
+    const WHO = "ajoke", STEP = "final", SMOOTH = 0, TWEEN = 0, STRICT = 0, HEIGHT = 1.58;
+    /* STEP: "final", "lineup", or 1 to 15. SMOOTH: 1 smooths the finished cage once (step 15). TWEEN: 0.1 to 0.9 with STEP 1 to 13 builds that far between step STEP and the next. STRICT: 1 stops with an error when any phase is off the ring-count contract. HEIGHT in metres. */
+    /* Ajoké: a short, stout market woman. The body is the same contract as the others (12 / 8 / 4 rings, mirror exact,
+       all quads); stoutness is carried by the trunk rings (belly forward, no waist taper, hips widest, buttocks back),
+       thicker upper arms, thighs and calves, and a fuller, lower bust. The costume is separate meshes on the finished
+       cage: gele and gold hoops with the head (steps 5 and 14); bangles, sandals and the basket on the limbs (step 13);
+       buba, iro, ipele and coral beads over the finished body (step 14). She is built in the symmetric A-pose a rig
+       needs; the raised greeting hand is a pose for the rig, not the cage. */
+    const COL = { gele: "#d9601c", buba: "#ee8a2a", iro: "#b8322a", ipele: "#c49a5e", coral: "#d2402a", gold: "#d4a33a", basket: "#c4924e", nuts: "#7a4626", sandal: "#5b3a24" };
+    const CHARACTER = {
+      name: "Ajoké", designHeight: 1.58, skin: "#94603e", hairColor: "#1b1410", jaw: .38, bust: .032, bustDrop: .014,
+      head: { w: .156, h: .218, d: .195, cy: 1.471 },
+      neck: { y1: 1.344, y2: 1.318, z: -.018, rx: .062, rz: .058 },
+      face: { noseRow0: 2, noseRow1: 3, noseOut: .014, browRow: 5, browOut: .004, earRow: 3, earCol: 3, eyeCols: [1, 2], eyeRow: 4, eyeSink: .0035, mouthCols: [2, 5], mouthRow: 1, lipOut: .007, lipSink: .003 },
+      trunkSteps: {
+        collar: [1.302, .082, .072, -.012, 2.2], trap: [1.289, .134, .086, -.01, 2.3], shoulder: [1.258, .186, .1, -.006, 2.7], chest1: [1.209, .182, .128, .002, 2.5], chest2: [1.156, .186, .138, .006, 2.4],
+        under: [1.104, .18, .136, .008, 2.4], waist1: [1.042, .182, .14, .014, 2.3], waist2: [.981, .192, .148, .02, 2.3], belly: [.914, .204, .15, .02, 2.3],
+        hip: [.843, .216, .152, -.012, 2.4], pelvis: [.776, .21, .145, -.024, 2.4]
+      },
+      arm: {
+        angle: 34, angle2: 27, elbowAt: 3,
+        path: [[.214, 1.23, 0], [.268, 1.157, 0], [.324, 1.076, .002], [.376, 1.011, .008], [.424, .943, .018], [.466, .876, .018], [.492, .823, .018]],
+        rings: [[.066, .062], [.058, .054], [.05, .047], [.043, .04], [.046, .042], [.038, .032], [.03, .024]]
+      },
+      leg: {
+        path: [[.108, .706, -.004], [.108, .619, -.001], [.106, .533, .003], [.103, .457, .008], [.102, .381, -.003], [.101, .3, -.01], [.1, .209, -.01], [.1, .095, -.012]],
+        rings: [[.116, .102], [.104, .096], [.086, .08], [.068, .064], [.068, .064], [.062, .057], [.048, .045], [.037, .035]]
+      },
+      hand: {
+        dir: [.38, -.92, .0], palm: .088, palmRing1: [.043, .0155], palmRing2: [.045, .014],
+        fingers: [.071, .079, .075, .059], phal: [.44, .31, .25], fingerR: [.0098, .0102, .0096, .0088], curl: .25,
+        thumbLen: [.042, .03, .024], thumbWidth: .021
+      },
+      foot: { y1: .065, z1: .029, w1: 1.25, drop: .027, back1: -.056, front1: .1, z2: .052, heel: -.075, len: .24, width: [.85, 1.25, 1.02], toeIn: .003 },
+      hairBuild: function (m) {
+        /* gele: a shell over the skull above the ears, lifted into a tall crown that leans back and fans out, with a fold at each side */
+        const ids = [].concat(pick(m, "y", 1, 0, 7, 0, 7), pick(m, "z", 1, 0, 7, 7, 7), pick(m, "x", 1, 5, 7, 0, 7), pick(m, "x", -1, 5, 7, 0, 7), pick(m, "z", -1, 0, 7, 3, 7));
+        const g = shellOf(m, ids, .016);
+        const top = [], sides = { 1: [], "-1": [] };
+        ids.forEach((fi, j) => { const t = m.tag[fi]; if (t[0] === "y") top.push(j); else if (t[0] === "x" && t[2] >= 6 && t[3] >= 2 && t[3] <= 5) sides[t[1]].push(j); });
+        const c = avgOf(g, boundaryLoop(g, top)), hi = [];
+        [[[0, .014, -.012], 1.2, [0, .9, -.44]], [[0, .028, -.034], 1.5, [0, .72, -.69]], [[0, .032, -.058], 1.26, [0, .5, -.87]]].forEach((s, k) => {
+          const R = ext(g, top, vadd(c, s[0]), { sc: s[1], dir: s[2] }); hi.push(...R.sides);
+          if (k === 0) { const lc = avgOf(g, R.loop), n = vunit(loopNormal(g, R.loop)); mapVerts(g, regionVerts(g, top), p => vsub(p, vmul(n, vdot(vsub(p, lc), n) * .55))); }   /* the cloth is pulled flat over the crown, not domed like the skull */
+        });
+        [1, -1].forEach(sgn => { const sp = sides[sgn], cs = avgOf(g, boundaryLoop(g, sp)); hi.push(...ext(g, sp, vadd(cs, [sgn * .026, .01, -.004]), { sc: .8, dir: [sgn, .35, 0] }).sides); });
+        /* gold hoops on the lobes: the bottom of each ear patch */
+        const hoops = [1, -1].map(sgn => {
+          const ev = regionVerts(m, pick(m, "x", sgn, 3, 4, 3, 4)), lo = Math.min(...ev.map(i => m.v[i][1])), ec = avgOf(m, ev);
+          return sweepTube(circlePath([ec[0] + sgn * .003, lo - .013, ec[2]], [1, 0, 0], .015, 16), .0018, 4, true, [1, 0, 0]);
+        });
+        return [{ name: "Gele", m: g, color: COL.gele, flat: true, hi: hi }, { name: "Earrings", m: mergeMeshes(hoops), color: COL.gold, flat: true, hi: [] }];
+      },
+      extremityProps: function (m, ctx) {
+        const P = surfacePoints(m, 2);
+        /* bangles: two gold bands on each wrist, loose on the lower forearm */
+        const bangles = [];
+        [1, -1].forEach(sgn => {
+          const A = ctx.arms[sgn], loop = A.chain[A.chain.length - 1].loop, c0 = avgOf(m, loop);
+          [-.024, -.008].forEach(o => {
+            const c = vadd(c0, vmul(A.dw, o));
+            let r = 0; P.forEach(p => { const q = vsub(p, c), a = vdot(q, A.dw); if (Math.abs(a) < .008) { const d = vlen(vsub(q, vmul(A.dw, a))); if (d < .07) r = Math.max(r, d); } });
+            bangles.push(sweepTube(circlePath(c, A.dw, r + .005, 16), [.0055, .0028], 4, true, A.dw));
+          });
+        });
+        /* sandals: a sole cut to each footprint (the foot's own outline, 7 mm margin) and a wide strap over the forefoot */
+        const sandal = [];
+        [1, -1].forEach(sgn => {
+          const F = P.filter(p => p[0] * sgn > .02 && Math.abs(p[0]) < .3 && p[1] < .004), zs = F.map(p => p[2]);
+          const z0 = Math.min(...zs) - .008, z1 = Math.max(...zs) + .01, rows = [];
+          for (let k = 0; k <= 6; k++) { const z = z0 + (z1 - z0) * k / 6, near = F.filter(p => Math.abs(p[2] - z) < (z1 - z0) / 9);
+            rows.push(near.length ? [Math.min(...near.map(p => p[0])) - .007, Math.max(...near.map(p => p[0])) + .007] : null); }
+          for (let k = 0; k <= 6; k++) if (!rows[k]) rows[k] = (rows[k - 1] || rows[k + 1] || rows.find(r => r)).slice();
+          [0, 6].forEach(k => { const mid = (rows[k][0] + rows[k][1]) / 2, hw = (rows[k][1] - rows[k][0]) * .32; rows[k] = [mid - hw, mid + hw]; });   /* round heel and toe */
+          const s = cubeMesh(3, 1, 6, 1, 1, 1);
+          s.v = s.v.map(p => { const k = Math.round((p[2] + .5) * 6), u = p[0] + .5, R = rows[k]; return [R[0] + (R[1] - R[0]) * u, (p[1] + .5) * .014, z0 + (z1 - z0) * (p[2] + .5)]; });
+          sandal.push(s);
+          const zs2 = z0 + (z1 - z0) * .64, sec = P.filter(p => p[0] * sgn > .02 && Math.abs(p[0]) < .3 && Math.abs(p[2] - zs2) < .018 && p[1] < .15);
+          const cx = sec.reduce((a, p) => a + p[0], 0) / sec.length, ys = sec.map(p => p[1]), cy = (Math.min(...ys) + Math.max(...ys)) / 2, path = [];
+          let last = .03;
+          for (let k = 0; k < 14; k++) { const a = 2 * Math.PI * k / 14, ca = Math.cos(a), sa = Math.sin(a); let best = 0;
+            sec.forEach(p => { const dx = p[0] - cx, dy = p[1] - cy, al = dx * ca + dy * sa; if (al > 0 && Math.abs(dx * sa - dy * ca) < .012) best = Math.max(best, al); });
+            if (best) last = best; path.push([cx + ca * (last + .004), Math.max(.007, cy + sa * (last + .004)), zs2]); }
+          sandal.push(sweepTube(path, [.009, .0025], 4, true, [0, 0, 1]));
+        });
+        /* basket: held at the rim by the left hand (+x is her left). A box rounded toward a bowl, the base narrowed,
+           the top inset for the rim and pushed down for the hollow; nuts as a low mound inside */
+        const A = ctx.arms[1], tips = A.tips, tc = avgOf({ v: tips }, tips.map((_, i) => i)), ylo = Math.min(...tips.map(p => p[1]));
+        const R = .125, H = .1, b = cubeMesh(4, 2, 4, 2 * R, H, 2 * R), all = b.v.map((_, i) => i);
+        castTo(b, all, [0, 0, 0], [R * 1.08, H * .62, R * 1.08], .5);
+        mapVerts(b, all, p => { const t = (p[1] + H / 2) / H, s = .7 + .3 * smooth01(t * 1.3); return [p[0] * s, p[1] < -H * .3 ? -H / 2 : p[1], p[2] * s]; });
+        const top = pick(b, "y", 1, 0, 3, 0, 3), cl = avgOf(b, boundaryLoop(b, top));
+        ext(b, top, cl, { sc: .9 });
+        ext(b, top, vadd(cl, [0, -H * .72, 0]), { sc: .93 });
+        const yf = avgOf(b, boundaryLoop(b, top))[1]; mapVerts(b, regionVerts(b, top), p => [p[0], yf, p[2]]);
+        const nuts = cubeMesh(4, 1, 4, 2 * R * .8, .04, 2 * R * .8); castTo(nuts, nuts.v.map((_, i) => i), [0, 0, 0], [R * .82, .026, R * .82], .85);
+        const bc = [tc[0] - .012 + R, ylo + .012 - H * .5, tc[2]];
+        [b, nuts].forEach((q, k) => q.v.forEach(p => { p[0] += bc[0]; p[1] += bc[1] + (k ? H * .5 - .028 : 0); p[2] += bc[2]; }));
+        return [{ name: "Bangles", m: mergeMeshes(bangles), color: COL.gold, flat: true, hi: [] }, { name: "Sandals", m: mergeMeshes(sandal), color: COL.sandal, flat: true, hi: [] },
+          { name: "Basket", m: b, color: COL.basket, flat: true, hi: [] }, { name: "Nuts", m: nuts, color: COL.nuts, flat: true, hi: [] }];
+      },
+      garmentProps: function (m, ctx) {
+        const P = surfacePoints(m, 2), T = k => ctx.trunk.find(t => t.name === k);
+        /* buba: a shell lifted off the body between the collar ring, the hip ring and a ring on each upper arm; looser toward
+           the cuffs and over the belly, then the short sleeves flare wide and the hem drops over the wrapper */
+        const collar = T("collar").R.loop, hipL = T("hip").R.loop, cuffs = [1, -1].map(s => ctx.arms[s].chain[2].loop), y0 = T("waist1").y;
+        let seed = -1, bz = -9; m.f.forEach((f, fi) => { const c = faceCenter(m, fi); if (Math.abs(c[0]) < .12 && Math.abs(c[1] - y0) < .05 && c[2] > bz) { bz = c[2]; seed = fi; } });
+        const fids = floodFaces(m, seed, [collar, hipL].concat(cuffs));
+        if (fids.length > m.f.length * .5) throw new Error("buba: the blouse region leaked past its rings (" + fids.length + " of " + m.f.length + " faces)");
+        const bu = shellOf(m, fids, p => .009 + .013 * smooth01((1.06 - p[1]) / .1) + .022 * smooth01((Math.abs(p[0]) - .2) / .12));
+        [1, -1].forEach((s, k) => { let e = edgesFrom(bu, cuffs[k]); const d = ctx.arms[s].dsg; e = flareEdges(bu, e, vmul(d, .022), 1.22); flareEdges(bu, e, vmul(d, .016), 1.08); });
+        let he = edgesFrom(bu, hipL); he = flareEdges(bu, he, [0, -.04, 0], 1.05); flareEdges(bu, he, [0, -.03, 0], 1.02);
+        /* iro: rings lofted round the body from under the buba hem to the lower calf (it is tied at the waist, the buba covers the tie); below the widest ring it falls straight and narrows a little, as a tied wrapper does */
+        const ys = [.8, .76, .7, .63, .55, .46, .37, .29, .21], sl = ys.map(y => bodySlice(P, y, .022, .3) || bodySlice(P, y, .05, .3));
+        let wx = 0, wf = -1, wb = 1, yw = ys[0];
+        const rings = ys.map((y, i) => {
+          const S = sl[i] || sl[i - 1], ease = y > .77 ? -.006 : .013;   /* the top ring hides inside the buba hem (a 12-sided ring): tucked in, not pressed out through its flat sides */ let rx = S.x + ease, zf = S.zf + ease, zb = S.zb - ease;
+          if (rx >= wx) { wx = rx; yw = y; }
+          const t = clampv((yw - y) / (yw - ys[ys.length - 1]), 0, 1), k = 1 - .2 * t;
+          rx = Math.max(rx, wx * k); wf = Math.max(wf, zf); wb = Math.min(wb, zb);
+          const zc = (wf + wb) / 2, rz = (wf - wb) / 2 * (1 - .14 * t), out = [];
+          for (let j = 0; j < 24; j++) { const a = 2 * Math.PI * j / 24, ca = Math.cos(a), sa = Math.sin(a), e = 2 / 2.4; out.push([Math.sign(ca) * Math.pow(Math.abs(ca), e) * rx, y, zc + Math.sign(sa) * Math.pow(Math.abs(sa), e) * rz]); }
+          return out;
+        });
+        const iro = loftRings(rings, false);
+        /* ipele: a folded band over her left shoulder, front to back, each section measured off the body at both edges */
+        const off = y => .034 + .02 * smooth01((1 - y) / .12), xs = [.07, .12, .17, .225], th = .008;
+        const near = (x, y, z) => P.filter(p => Math.abs(p[0]) < .3 && Math.abs(p[0] - x) < .03 && (y === null || Math.abs(p[1] - y) < .045) && (z === null || Math.abs(p[2] - z) < .035));
+        const secs = [], fy = [1.22, 1.15, 1.08, 1.0, .93, .86], ring = (pts, out) => pts.concat(pts.slice().reverse().map(p => vadd(p, out)));
+        /* front and back: the band hangs from the highest point it passes, so it bridges the hollow under the bust instead of following it in */
+        let run = xs.map(() => -1); const front = fy.map(y => xs.map((x, k) => { run[k] = Math.max(Math.max(...near(x, y, null).map(p => p[2])), run[k] - .025); return [x, y, run[k] + off(y)]; })).reverse();
+        run = xs.map(() => 1); const back = fy.map(y => xs.map((x, k) => { run[k] = Math.min(Math.min(...near(x, y, null).map(p => p[2])), run[k] + .025); return [x, y, run[k] - off(y)]; }));
+        const topS = [.07, .025, -.02, -.065].map(z => xs.map(x => { const yy = Math.max(...near(x, null, z).filter(p => p[1] > 1.1 && p[1] < 1.33).map(p => p[1])); return [x, yy + off(yy), z]; }));
+        front.forEach(s => secs.push(ring(s, [0, 0, th])));
+        topS.forEach(s => secs.push(ring(s, [0, th, 0])));
+        back.forEach(s => secs.push(ring(s, [0, 0, -th])));
+        const ipele = loftRings(secs, false);
+        /* coral beads: two strands resting on the neck and chest; each bead centre sits just off the measured body surface */
+        const yTop = T("collar").y + .012, strands = [];
+        [[.07, .0075, .0045], [.115, .0085, .005]].forEach((st, s) => {
+          const path = [];
+          for (let k = 0; k < 32; k++) { const a = 2 * Math.PI * k / 32, dir = [Math.sin(a), 0, Math.cos(a)], y = yTop - s * .01 - st[0] * Math.pow(Math.max(0, Math.cos(a)), 2), c = [0, y, -.01];
+            path.push(vadd(c, vmul(dir, bodyReach(P, c, dir, .03, .03) + .016 + st[1]))); }
+          strands.push(sweepTube(path, i => i % 2 ? st[1] : st[2], 6, true, [0, 1, 0]));
+        });
+        return [{ name: "Buba", m: bu, color: COL.buba, flat: true, hi: [] }, { name: "Iro", m: iro, color: COL.iro, flat: true, hi: [] },
+          { name: "Ipele", m: ipele, color: COL.ipele, flat: true, hi: [] }, { name: "Necklace", m: mergeMeshes(strands), color: COL.coral, flat: true, hi: [] }];
+      },
+      lineupGap: .82
+    };
+    const out = buildCharacter(CHARACTER);
+  }
+
+  window.PJ_BOX_RECIPES = { boxTunde: boxTunde, boxAda: boxAda, boxBola: boxBola, boxAjoke: boxAjoke };
 })();
