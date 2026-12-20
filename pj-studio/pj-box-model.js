@@ -125,11 +125,11 @@
     /* Make a ring round: the loop goes onto a superellipse with half sizes r = [bigger, smaller]
        (the bigger one goes to the direction the ring is already longer in), spread evenly by
        arc length, so a rectangle of verts becomes a clean round loop with the same vertex count. */
-    function roundLoop(m, loop, r, pow, shift) {
+    function roundLoop(m, loop, r, pow, shift, majorU) {
       const c = avgOf(m, loop), B = ringBasis(loopNormal(m, loop)), n = loop.length;
       const q = loop.map(i => { const d = vsub(m.v[i], c); return [vdot(d, B.u), vdot(d, B.v)]; });
       let eu = 0, ev = 0; q.forEach(p => { eu = Math.max(eu, Math.abs(p[0])); ev = Math.max(ev, Math.abs(p[1])); });
-      const ru = eu >= ev ? r[0] : r[1], rv = eu >= ev ? r[1] : r[0];
+      const ru = (majorU || eu >= ev) ? r[0] : r[1], rv = (majorU || eu >= ev) ? r[1] : r[0];   /* majorU: the bigger radius goes on u (world z for a limb ring) whatever the ring was */
       let wind = 0; for (let i = 0; i < n; i++) { const a = q[i], b = q[(i + 1) % n]; wind += a[0] * b[1] - a[1] * b[0]; }
       const sg = wind >= 0 ? 1 : -1;
       let st = 0, best = 9;
@@ -146,6 +146,17 @@
         m.v[loop[(st + i) % n]] = vadd(ctr, vadd(vmul(B.u, x), vmul(B.v, y)));
       }
       return st;
+    }
+
+    /* Set a four-vertex ring to a square of the given side, centred on c, square to the axis, keeping its vertex
+       order and turning it as little as possible (the four corners go to 90 degree steps nearest where they were). */
+    function squareRing(m, loop, c, axis, side) {
+      const B = ringBasis(axis), n = loop.length, ang = loop.map(i => { const d = vsub(m.v[i], c); return Math.atan2(vdot(d, B.v), vdot(d, B.u)); });
+      let wind = 0; for (let k = 0; k < n; k++) { let dd = ang[(k + 1) % n] - ang[k]; while (dd > Math.PI) dd -= 2 * Math.PI; while (dd < -Math.PI) dd += 2 * Math.PI; wind += dd; }
+      const sg = wind >= 0 ? 1 : -1;
+      let sx = 0, sy = 0; ang.forEach((a, k) => { const t = 4 * (a - sg * k * Math.PI / 2); sx += Math.cos(t); sy += Math.sin(t); });
+      const a0 = Math.atan2(sy, sx) / 4, r = side / Math.SQRT2;
+      loop.forEach((i, k) => { const t = a0 + sg * k * Math.PI / 2; m.v[i] = vadd(c, vadd(vmul(B.u, Math.cos(t) * r), vmul(B.v, Math.sin(t) * r))); });
     }
 
     /* Extrude a patch of faces. The patch lifts off, the gap fills with a ring of new quads.
@@ -170,7 +181,7 @@
       /* the ring's side quads, old edge a -> b joined to the new edge */
       const inv = new Map(); dup.forEach((nv, ov) => inv.set(nv, ov));
       const sides = [];
-      const start = o.r ? roundLoop(m, loop, o.r, o.pow, o.shift) : (function () {
+      const start = o.r ? roundLoop(m, loop, o.r, o.pow, o.shift, o.majorU) : (function () {
         const c = avgOf(m, loop), B = ringBasis(loopNormal(m, loop)); let st = 0, best = 9;
         loop.forEach((vi, i) => { const dd = vsub(m.v[vi], c), a = Math.abs(Math.atan2(vdot(dd, B.v), vdot(dd, B.u))); if (a < best - 1e-9) { best = a; st = i; } });
         return st;
@@ -345,33 +356,6 @@
       bridgeRings(m, A, B, slots);
       if (slots.length) throw new Error("recap: " + slots.length + " cap faces left over");
       return { cap: capIds, ring: B };
-    }
-
-    /* Turn a 2 x 2 cap (a wrist or an ankle, 8 vertices round) into a row of four faces, so four fingers
-       can come off it. The cap's four faces are reused as the new row; a quad-only band joins the old ring
-       to the new one. Returns the four faces in order along the width. */
-    function widenCap(m, patch, dirOut, halfW, halfT, push) {   /* 4 faces become 5: a 12 vertex rim, four fingers and a thumb */
-      const A = boundaryLoop(m, patch), c = avgOf(m, A), n = vunit(dirOut);
-      let u = [0, 0, 0], big = 0;
-      A.forEach(i => { const d = vsub(m.v[i], c), pr = vsub(d, vmul(n, vdot(d, n))); if (vlen(pr) > big) { big = vlen(pr); u = pr; } });
-      u = vunit(u); const v = vcross(n, u);
-      let wind = 0; for (let i = 0; i < A.length; i++) { const a = vsub(m.v[A[i]], c), b = vsub(m.v[A[(i + 1) % A.length]], c); wind += vdot(a, u) * vdot(b, v) - vdot(a, v) * vdot(b, u); }
-      const centre = regionVerts(m, patch).filter(i => !A.includes(i))[0];
-      const at = (i, r) => vadd(vadd(vadd(c, vmul(n, push)), vmul(u, (i - 2.5) / 2.5 * halfW)), vmul(v, r * halfT));
-      const bot = [], top = [];
-      for (let i = 0; i < 6; i++) {
-        [[bot, -1], [top, 1]].forEach(pr => { let id; if (i === 2 && pr[1] === -1 && centre !== undefined) { id = centre; m.v[id] = at(i, pr[1]); } else { id = m.v.length; m.v.push(at(i, pr[1])); } pr[0].push(id); });
-      }
-      m.f.push([0, 0, 0, 0]); m.tag.push(null); patch = patch.concat([m.f.length - 1]);
-      const B = wind >= 0 ? bot.concat(top.slice().reverse()) : top.concat(bot.slice().reverse());
-      const cols = [];
-      const order = patch.slice();   /* the old cap faces are re-pointed wholesale, so any slot order will do */
-      for (let k = 0; k < 5; k++) {
-        m.f[order[k]] = wind >= 0 ? [bot[k], bot[k + 1], top[k + 1], top[k]] : [top[k], top[k + 1], bot[k + 1], bot[k]];
-        cols.push(order[k]);
-      }
-      bridgeRings(m, A, B);
-      return { cols: cols, ring: B, u: u };
     }
 
     /* Mirror clip: pair every vertex with its X mirror image (mutual nearest, 12 mm at most),
@@ -639,7 +623,7 @@
         let path = armPoly.path.map(p => [p[0] * sgn, p[1], p[2]]);
         const chain = [];
         let cap = patch;
-        path.forEach((p, i) => { const R = armPoly.rings[i]; if (i === 1) { const rc = recap(m, cap, dsg, 2, 2, .8, .006); cap = rc.cap; roundLoop(m, rc.ring, [armPoly.rings[0][0], armPoly.rings[0][1]], 2); } chain.push(ext(m, cap, p, { r: [R[0], R[1]], dir: i < armPoly.elbowAt ? dsg : [armPoly.angle2 ? Math.sin(armPoly.angle2 * Math.PI / 180) * sgn : dsg[0], armPoly.angle2 ? -Math.cos(armPoly.angle2 * Math.PI / 180) : dsg[1], armPoly.z2 || 0], pow: R[2] || 2 })); });
+        path.forEach((p, i) => { const R = armPoly.rings[i]; if (i === 1) { const rc = recap(m, cap, dsg, 2, 2, .8, .006); cap = rc.cap; roundLoop(m, rc.ring, [armPoly.rings[0][0], armPoly.rings[0][1]], 2); } chain.push(ext(m, cap, p, { r: [R[0], R[1]], dir: i < armPoly.elbowAt ? dsg : [armPoly.angle2 ? Math.sin(armPoly.angle2 * Math.PI / 180) * sgn : dsg[0], armPoly.angle2 ? -Math.cos(armPoly.angle2 * Math.PI / 180) : dsg[1], armPoly.z2 || 0], pow: R[2] || 2, majorU: i >= armPoly.elbowAt + 2 })); });   /* the distal forearm is broad front to back in the neutral (palm to thigh) position */
         arms[sgn] = { patch: cap, chain, dsg };
       }
       /* legs: the open pelvis end is split down the middle into two 3 x 4 patches */
@@ -660,37 +644,78 @@
       stage(10, []);
 
       /* ---- 4.0 palm mitten: the 8 vertex wrist opens into a flat palm ---- */
-      const hand = C.hand;
+      /* anatomical hand defaults, a recipe overrides any of them. Lengths in metres at design height.
+         knuckleArc: how far each knuckle node sits back along the hand (little side to index side; the middle knuckle
+         is furthest out, the little one about a centimetre back). flex: resting flexion in degrees at MCP, PIP, DIP for
+         index, middle, ring, little (the cascade: more toward the little finger). spread: sideways lean toward the thumb
+         side. taper: scale of each phalanx section. thumbDirs: along the hand, toward the thumb side, toward the palm,
+         for metacarpal, proximal and distal; thumbLen in metres (adult metacarpal about 4.5 cm, phalanges 3.2 and 2.5). */
+      const hand = Object.assign({
+        knuckleArc: [-.016, -.007, -.001, -.001, -.006],
+        flex: [[6, 12, 6], [8, 15, 8], [10, 18, 10], [13, 22, 12]],
+        spread: [.07, .01, -.04, -.1],
+        taper: [[.84, .93, .8], [.86, .93, .8], [.83, .93, .8], [.78, .93, .8]],
+        thumbDirs: [[.92, .25, .1], [.94, .05, .22], [.9, -.12, .3]],
+        thumbLen: [.044, .032, .026], thumbTaper: [1, .92, .8], thumbWidth: .022
+      }, C.hand);
+      if (C.hand.thumbLen && C.hand.thumbLen[0] < .035) hand.thumbLen = [.044, .032, .026];   /* older recipes gave phalanx-only thumb lengths; the thumb now starts at its metacarpal. Resting tip: about 12 cm along the hand, level with the index edge, 2 to 3 cm in front of the palm */
       for (const sgn of [1, -1]) {
         const A = arms[sgn], dw = [hand.dir[0] * sgn, hand.dir[1], hand.dir[2]];
         const wrist = avgOf(m, A.chain[A.chain.length - 1].loop);
         const p1 = vadd(wrist, vmul(dw, hand.palm * .5)), p2 = vadd(wrist, vmul(dw, hand.palm));
-        const pr1 = ext(m, A.patch, p1, { r: hand.palmRing1, dir: dw, pow: 2.6 });
-        const pr2 = ext(m, A.patch, p2, { r: hand.palmRing2, dir: dw, pow: 2.6 });
+        const pr1 = ext(m, A.patch, p1, { r: hand.palmRing1, dir: dw, pow: 2.6, majorU: true });   /* neutral forearm: the palm faces the thigh, broad front to back */
+        const pr2 = ext(m, A.patch, p2, { r: hand.palmRing2, dir: dw, pow: 2.6, majorU: true });
         A.palm = [pr1, pr2]; A.dw = dw; A.knuckle = p2;
       }
       stage(11, [].concat(...[1, -1].map(s2 => arms[s2].palm[0].sides.concat(arms[s2].palm[1].sides))));
 
-      /* ---- 4.2 fingers and thumb: the 8 vertex cap widens to a row of five faces with a 12 vertex rim (quad band,
-              two five-valence poles); four are fingers, the radial one is the thumb, each three phalanges ---- */
+      /* ---- 4.2 fingers and thumb, anatomically placed ----
+         Knuckles: the 8 vertex palm end becomes a 4 x 2 cap (a 12 vertex rim): four columns across the palm, a
+         dorsal and a palmar row. Each finger grows from one dorsal cell (a 4 vertex tube); the palmar row stays as
+         the pads under the knuckles. The knuckle line is an arc (middle furthest, little finger about a centimetre
+         back). Fingers flex toward the palm at rest, more from index to little (the finger cascade), and taper.
+         The thumb is not a fifth finger: it grows from the thenar face on the radial palm side near the wrist,
+         as metacarpal, proximal and distal phalanx, its square turned a quarter relative to the fingers. */
       const fingerHi = [];
       for (const sgn of [1, -1]) {
-        const A = arms[sgn];
-        const W = widenCap(m, A.patch, A.dw, hand.palmRing2[0] * 1.02, hand.palmRing2[1] * 1.9, hand.palm * .18);
-        fingerHi.push(...W.cols);
-        const cols = W.cols.slice().sort((p, q) => faceCenter(m, q)[2] - faceCenter(m, p)[2]);   /* thumb side first */
-        A.rimLen = W.ring.length; A.digit = { ring: 0, rings: 0 };
-        const tdir = vunit(vadd(vmul(A.dw, hand.thumbAlong), [0, hand.thumbDrop, 1]));
-        cols.forEach((fc, ci) => {
-          const thumb = ci === 0, L = thumb ? 1 : hand.fingers[ci - 1], seg = hand.phal;
-          let pos = avgOf(m, m.f[fc]), count = 0;
+        const A = arms[sgn], dw = A.dw, rad = [0, 0, 1];
+        const palmN = vmul(vunit(vcross(dw, rad)), sgn);           /* palm faces the thigh */
+        const K = recap(m, A.patch, dw, 4, 2, .9, hand.palm * .12, rad);
+        A.rimLen = K.ring.length; A.digit = { ring: 0, rings: 0 };
+        const kc = avgOf(m, regionVerts(m, K.cap));
+        let eu = 0, ev = 0; regionVerts(m, K.cap).forEach(i => { const d = vsub(m.v[i], kc); eu = Math.max(eu, Math.abs(vdot(d, rad))); ev = Math.max(ev, Math.abs(vdot(d, palmN))); });
+        /* knuckle arc across the width (t = -1 little side .. +1 index side) and a dorsal row a little thicker than the palmar one */
+        const arcT = [-1, -.5, 0, .5, 1], arcV = hand.knuckleArc;
+        const arcAt = t => { for (let k = 0; k < 4; k++) if (t <= arcT[k + 1] + 1e-9) { const f = (t - arcT[k]) / (arcT[k + 1] - arcT[k]); return arcV[k] + (arcV[k + 1] - arcV[k]) * f; } return arcV[4]; };
+        regionVerts(m, K.cap).forEach(i => { const d = vsub(m.v[i], kc), t = Math.max(-1, Math.min(1, vdot(d, rad) / (eu || 1))), pv = vdot(d, palmN);
+          let q = vadd(m.v[i], vmul(dw, arcAt(t)));
+          if (Math.abs(pv) < ev * .3) q = vadd(q, vmul(palmN, ev * .18));
+          m.v[i] = q; });
+        fingerHi.push(...K.cap);
+        const dorsal = K.cap.filter(fi => vdot(vsub(faceCenter(m, fi), kc), palmN) < 0).sort((p, q) => faceCenter(m, q)[2] - faceCenter(m, p)[2]);   /* index first */
+        if (dorsal.length !== 4) throw new Error("hand: expected four dorsal knuckle cells, got " + dorsal.length);
+        dorsal.forEach((fc, ci) => {
+          const L = hand.fingers[ci], flex = hand.flex[ci], spread = hand.spread[ci], tap = hand.taper[ci];
+          let pos = avgOf(m, m.f[fc]), th = 0, count = 0;
           for (let k = 0; k < 3; k++) {
-            const dk = thumb ? tdir : vunit(vadd(A.dw, [0, hand.curl * k * -.4, (2 - ci) * .16]));   /* a little fan so the fingers do not touch */
-            pos = vadd(pos, vmul(dk, thumb ? hand.thumbLen[k] : L * seg[k]));
-            const R = ext(m, [fc], pos, { dir: dk, sc: k === 2 ? .8 : thumb ? .96 : .94 });
+            th += flex[k] * Math.PI / 180;
+            const dk = vunit(vadd(vadd(vmul(dw, Math.cos(th)), vmul(palmN, Math.sin(th))), vmul(rad, spread)));
+            pos = vadd(pos, vmul(dk, L * hand.phal[k]));
+            const R = ext(m, [fc], pos, { dir: dk, sc: tap[k] });
             fingerHi.push(...R.sides); count++; A.digit.ring = R.loop.length;
           }
           A.digit.rings = count;
+        });
+        /* thumb: the side face of the wrist-to-mid-palm band that faces most radial and palmar */
+        const want = vunit(vadd(vmul(rad, .8), vmul(palmN, .55)));
+        const tf = A.palm[0].sides.slice().sort((p, q) => vdot(faceNormal(m, q), want) - vdot(faceNormal(m, p), want))[0];
+        let tpos = avgOf(m, m.f[tf]); const tbase = tpos;
+        hand.thumbDirs.forEach((w, k) => {
+          const dk = vunit(vadd(vadd(vmul(dw, w[0]), vmul(rad, w[1])), vmul(palmN, w[2])));
+          tpos = vadd(tpos, vmul(dk, hand.thumbLen[k]));
+          const R = ext(m, [tf], tpos, { dir: dk, sc: hand.thumbTaper[k] });
+          if (k === 0) squareRing(m, R.loop, tpos, dk, hand.thumbWidth);   /* the thumb is round in section, not the flat shape of the palm face it grew from */
+          fingerHi.push(...R.sides);
         });
       }
       stage(12, fingerHi);
