@@ -260,6 +260,91 @@
       return { quads: m.f.length, verts: used.size, edges: E.size, euler: chi, degenerate: bad, flippedEdges: flip, openEdges: open, nonManifold: nonman, unusedVerts: m.v.length - used.size };
     }
 
+    /* ---------- checkpoints, mirror, in-betweens and the acceptance report ---------- */
+    function copyMesh(m) { return { v: m.v.map(p => p.slice()), f: m.f.map(f => f.slice()) }; }
+
+    /* Mirror clip: pair every vertex with its X mirror image (mutual nearest, 12 mm at most),
+       put both on the average, and put the seam on x = 0. Returns what it could not pair. */
+    function symmetrize(m) {
+      const n = m.v.length, nn = new Array(n), tol = .012;
+      for (let i = 0; i < n; i++) {
+        const a = m.v[i]; let best = 1e9, bj = -1;
+        for (let j = 0; j < n; j++) { const b = m.v[j], d = Math.hypot(-a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (d < best) { best = d; bj = j; } }
+        nn[i] = best <= tol ? bj : -1;
+      }
+      let pairs = 0, seam = 0, unpaired = 0; const done = new Set();
+      /* second pass: vertices whose nearest mirror was taken by a neighbour pair with the nearest one left over */
+      for (let i = 0; i < n; i++) {
+        const j = nn[i];
+        if (j >= 0 && nn[j] !== i) {
+          let best = 1e9, bj = -1;
+          for (let k = 0; k < n; k++) { if (k === i || nn[k] < 0 || nn[nn[k]] === k) continue; const d = Math.hypot(-m.v[i][0] - m.v[k][0], m.v[i][1] - m.v[k][1], m.v[i][2] - m.v[k][2]); if (d < best) { best = d; bj = k; } }
+          if (bj >= 0 && best <= tol) nn[i] = bj;
+        }
+      }
+      for (let i = 0; i < n; i++) {
+        if (done.has(i)) continue;
+        const j = nn[i];
+        if (j < 0 || nn[j] !== i) { unpaired++; continue; }
+        if (j === i) { m.v[i][0] = 0; seam++; done.add(i); continue; }
+        const a = m.v[i], b = m.v[j], x = (a[0] - b[0]) / 2, y = (a[1] + b[1]) / 2, z = (a[2] + b[2]) / 2;
+        m.v[i] = [x, y, z]; m.v[j] = [-x, y, z]; done.add(i); done.add(j); pairs++;
+      }
+      return { pairs: pairs, seam: seam, unpaired: unpaired };
+    }
+
+    /* A state between two checkpoints. Vertices keep their index from one checkpoint to the next
+       (every operation appends, nothing is renumbered), so the blend is exact for old vertices and
+       new vertices grow out of the nearest old one. */
+    function inbetween(a, b, t) {
+      const n0 = a.v.length, v = [];
+      for (let i = 0; i < b.v.length; i++) {
+        let from;
+        if (i < n0) from = a.v[i];
+        else { let best = 1e9, bj = 0; for (let j = 0; j < n0; j++) { const d = vlen(vsub(b.v[j], b.v[i])); if (d < best) { best = d; bj = j; } } from = b.v[bj]; }
+        v.push(vlerp(from, b.v[i], t));
+      }
+      return { v: v, f: b.f };
+    }
+
+    function valenceOf(m) { const adj = m.v.map(() => new Set()); m.f.forEach(f => f.forEach((a, k) => { const c = f[(k + 1) % 4]; adj[a].add(c); adj[c].add(a); })); return adj.map(s => s.size); }
+    function signedVolume(m) {
+      let vol = 0;
+      m.f.forEach(f => { const a = m.v[f[0]]; for (let k = 1; k < 3; k++) { const b = m.v[f[k]], c = m.v[f[k + 1]]; vol += vdot(a, vcross(b, c)) / 6; } });
+      return vol;
+    }
+    /* widest x extent per height band: a subdivided body that pinches loses width in a band */
+    function widthBands(m, y0, y1, n) {
+      const w = new Array(n).fill(0);
+      m.v.forEach(p => { const k = Math.floor((p[1] - y0) / (y1 - y0) * n); if (k >= 0 && k < n) w[k] = Math.max(w[k], Math.abs(p[0])); });
+      return w;
+    }
+
+    /* The acceptance report. Each row is measured on the finished cage; none is decided by eye. */
+    function validateCage(m, smoothed, info) {
+      const rows = [], row = (name, want, got, ok, note) => rows.push({ name: name, want: want, got: got, ok: ok, note: note || "" });
+      const A = audit(m), val = valenceOf(m), vol = signedVolume(m);
+      row("Base topology", "100% quads", (A.degenerate ? A.degenerate + " bad" : "all quads"), A.degenerate === 0);
+      row("Watertight", "0 open, 0 non-manifold", A.openEdges + " open, " + A.nonManifold + " non-manifold, Euler " + A.euler, A.openEdges === 0 && A.nonManifold === 0 && A.euler === 2);
+      row("Normals", "consistent, outward", (A.flippedEdges ? A.flippedEdges + " flipped" : "consistent") + ", volume " + vol.toFixed(3), A.flippedEdges === 0 && vol > 0);
+      row("X mirror", "every vertex paired, seam on x=0", info.sym.pairs * 2 + info.sym.seam + " paired, " + info.sym.unpaired + " unpaired", info.sym.unpaired === 0);
+      const S = info.sockets, spec = { neck: 12, arm: 8, wrist: 8, thigh: 8, ankle: 8 };
+      Object.keys(spec).forEach(k => row("Socket: " + k, spec[k] + " verts", S[k] + " verts", S[k] === spec[k], S[k] === spec[k] ? "" : "documented deviation: ring comes from the patch size"));
+      row("Hinge loops", "3 at elbow and knee", "elbow " + info.hinge.elbow + ", knee " + info.hinge.knee, info.hinge.elbow === 3 && info.hinge.knee === 3);
+      const pf = info.faceLoopVerts.filter(i => val[i] !== 4).length;
+      row("Poles on eye and mouth loops", "0", pf + " of " + info.faceLoopVerts.length + " loop vertices", pf === 0, pf ? "rectangular insets give valence 3 corners; needs real concentric loops" : "");
+      let worst = 1, at = 0; const b0 = widthBands(m, info.y0, info.y1, 40), b1 = widthBands(smoothed, info.y0, info.y1, 40);
+      b0.forEach((w, k) => { if (w > .02) { const r = b1[k] / w; if (r < worst) { worst = r; at = k; } } });
+      row("Subdivision pinch", "width kept above 75% in every band", Math.round(worst * 100) + "% worst, at height " + (info.y0 + (at + .5) / 40 * (info.y1 - info.y0)).toFixed(2) + " m", worst >= .75);
+      row("Hair", "separate meshes", info.hairParts + " separate", info.hairParts > 0);
+      return rows;
+    }
+    function reportRows(who, rows) {
+      const pass = rows.filter(r => r.ok).length;
+      console.log(who + " acceptance: " + pass + " of " + rows.length + " pass");
+      rows.forEach(r => console.log("  " + (r.ok ? "PASS " : "FAIL ") + r.name + ": " + r.got + " (spec " + r.want + ")" + (r.note ? " - " + r.note : "")));
+    }
+
     /* ---------- showing a stage ---------- */
     function stepNames() {
       return ["1.0 Seed cube", "1.1 Cranium subdivide", "1.3 Jaw and chin taper", "1.4 Neck extrusion", "1.7 Head cage checkpoint",
@@ -269,7 +354,7 @@
     function madeList() { madeList.l = madeList.l || []; return madeList.l; }
     /* parts: [{ name, m, flat, color, hi: [face ids to highlight] }] */
     function showStage(n, who, parts, scale, lift, spacing) {
-      const lineup = STEP === "lineup", want = lineup || STEP === n || (STEP === "final" && n === (SMOOTH ? 15 : 14));
+      const lineup = STEP === "lineup", tween = typeof TWEEN === "number" && TWEEN > 0 && TWEEN < 1 && typeof STEP === "number", want = !tween && lineup || !tween && STEP === n || (STEP === "final" && n === (SMOOTH ? 15 : 14));
       if (!want) return;
       const ox = lineup ? (n - 8) * spacing : 0;
       parts.forEach(p => {
@@ -298,7 +383,13 @@
       const hd = C.head, cy = hd.cy;
       const m = cubeMesh(8, 8, 8, hd.w, hd.h, hd.d);
       m.v.forEach(p => { p[1] += cy; });
-      const stage = (n, hi, extra) => showStage(n, who, [{ name: "Body", m, color: skin, hi }].concat(extra || []), sizeScale, 0, spacing);
+      const OPS = [], snaps = {};
+      const stage = (n, hi, extra) => {
+        const A0 = audit(m), prev = OPS.length ? OPS[OPS.length - 1] : null;
+        snaps[n] = copyMesh(m);
+        OPS.push({ id: "op-" + (n < 10 ? "0" : "") + n, step: stepNames()[n - 1], quads: A0.quads, verts: A0.verts, added: A0.quads - (prev ? prev.quads : 0), open: A0.openEdges, euler: A0.euler });
+        showStage(n, who, [{ name: "Body", m, color: skin, hi }].concat(extra || []), sizeScale, 0, spacing);
+      };
       stage(1, selectFaces(m, (c, nn) => nn[0] > .9 && c[0] > hd.w * .3 && false).concat(pick(m, "x", 1, 3, 4, 0, 7)));
 
       /* ---- 1.1 cranium: cast the box toward an ellipsoid, then relax each ring evenly ---- */
@@ -492,6 +583,8 @@
       const lip1 = ext(m, mouth, vadd(m0, [0, 0, F.lipOut * .5]), { sc: .94 });
       const lip2 = ext(m, mouth, vadd(m0, [0, 0, -F.lipSink]), { sc: .6 });
       loopHi.push(...lip1.sides, ...lip2.sides);
+      const symInfo = symmetrize(m);
+      if (hairBuild) hairParts = hairBuild(m, hairColor);
       stage(14, loopHi, hairParts);
 
       /* ---- 5.4 subsurf handoff ---- */
@@ -500,10 +593,32 @@
       const finalCage = SMOOTH ? body2 : m;
       showStage(15, who, [{ name: "Body", m: body2, color: skin, flat: false }].concat(hairSm), sizeScale, 0, spacing);
 
+      const lastLoop = c => c[c.length - 1].loop.length;
+      const kneeAt = C.leg.kneeAt || 3, near = (p, q, tolr) => vlen(vsub(p, q)) < tolr;
+      const hingeCount = (path, at) => path.filter(p => near(p, path[at], vlen(vsub(path[1], path[0])) * 1.3)).length;
+      const vcheck = validateCage(m, body2, {
+        sym: symInfo,
+        sockets: { neck: rings.neck1.loop.length, arm: arms[1].chain[0].loop.length, wrist: lastLoop(arms[1].chain), thigh: legs[1].chain[0].loop.length, ankle: lastLoop(legs[1].chain) },
+        hinge: { elbow: hingeCount(armPoly.path, armPoly.elbowAt), knee: hingeCount(C.leg.path, kneeAt) },
+        faceLoopVerts: regionVerts(m, loopHi), hairParts: hairParts.length,
+        y0: Math.min(...m.v.map(p => p[1])), y1: Math.max(...m.v.map(p => p[1]))
+      });
+      if (typeof TWEEN === "number" && TWEEN > 0 && TWEEN < 1 && typeof STEP === "number") {
+        if (snaps[STEP] && snaps[STEP + 1]) {
+          const bt = inbetween(snaps[STEP], snaps[STEP + 1], TWEEN), verts = [], faces = [];
+          bt.v.forEach(v => verts.push(+(v[0] * sizeScale).toFixed(5), +(v[1] * sizeScale).toFixed(5), +(v[2] * sizeScale).toFixed(5)));
+          bt.f.forEach(f => faces.push(4, f[0], f[1], f[2], f[3]));
+          const id = pj.createMesh(who + ": in-between " + STEP + " to " + (STEP + 1) + " (" + Math.round(TWEEN * 100) + "%)", { verts, faces, flat: true, stage: STEP });
+          pj.setMaterial(id, { color: skin, roughness: .72, metalness: 0 }); madeList().push(id);
+        } else console.log("TWEEN needs STEP between 1 and 13 (checkpoints run 1 to 14).");
+      }
+      console.log(who + " operation log:");
+      OPS.forEach(o => console.log("  " + o.id + " " + o.step + ": " + o.quads + " quads (+" + o.added + "), " + o.verts + " verts, " + o.open + " open edges, Euler " + o.euler));
+      reportRows(who, vcheck);
       const info = audit(m);
       console.log(who + " cage: " + info.quads + " quads, " + info.verts + " verts, " + info.openEdges + " open edges, Euler " + info.euler + ", " + info.degenerate + " bad faces.");
       finishRun(who);
-      return { body: m, hair: hairParts, audit: info };
+      return { body: m, hair: hairParts, audit: info, ops: OPS, checks: vcheck };
     }
   }
 
@@ -511,8 +626,8 @@
 
   /* ---------- character recipes (the settings you can edit) ---------- */
   function boxTunde() {
-    const WHO = "tunde", STEP = "final", SMOOTH = 0, HEIGHT = 1.78;
-    /* STEP: "final", "lineup", or 1 to 15. SMOOTH: 1 smooths the finished cage once (step 15). HEIGHT in metres. */
+    const WHO = "tunde", STEP = "final", SMOOTH = 0, TWEEN = 0, HEIGHT = 1.78;
+    /* STEP: "final", "lineup", or 1 to 15. SMOOTH: 1 smooths the finished cage once (step 15). TWEEN: 0.1 to 0.9 with STEP 1 to 13 builds that far between step STEP and the next. HEIGHT in metres. */
     const CHARACTER = {
       name: "Tunde", designHeight: 1.775, skin: "#c8895f", hairColor: "#2a1d17", jaw: .40, bust: 0,
       head: { w: .152, h: .222, d: .195, cy: 1.662 },
@@ -549,8 +664,8 @@
     const out = buildCharacter(CHARACTER);
   }
   function boxAda() {
-    const WHO = "ada", STEP = "final", SMOOTH = 0, HEIGHT = 1.66;
-    /* STEP: "final", "lineup", or 1 to 15. SMOOTH: 1 smooths the finished cage once (step 15). HEIGHT in metres. */
+    const WHO = "ada", STEP = "final", SMOOTH = 0, TWEEN = 0, HEIGHT = 1.66;
+    /* STEP: "final", "lineup", or 1 to 15. SMOOTH: 1 smooths the finished cage once (step 15). TWEEN: 0.1 to 0.9 with STEP 1 to 13 builds that far between step STEP and the next. HEIGHT in metres. */
     const CHARACTER = {
       name: "Ada", designHeight: 1.66, skin: "#b9774f", hairColor: "#1f1814", jaw: .46, bust: .02,
       head: { w: .142, h: .212, d: .186, cy: 1.554 },
@@ -590,8 +705,8 @@
     const out = buildCharacter(CHARACTER);
   }
   function boxBola() {
-    const WHO = "bola", STEP = "final", SMOOTH = 0, HEIGHT = 1.68;
-    /* STEP: "final", "lineup", or 1 to 15. SMOOTH: 1 smooths the finished cage once (step 15). HEIGHT in metres. */
+    const WHO = "bola", STEP = "final", SMOOTH = 0, TWEEN = 0, HEIGHT = 1.68;
+    /* STEP: "final", "lineup", or 1 to 15. SMOOTH: 1 smooths the finished cage once (step 15). TWEEN: 0.1 to 0.9 with STEP 1 to 13 builds that far between step STEP and the next. HEIGHT in metres. */
     const CHARACTER = {
       name: "Bola", designHeight: 1.68, skin: "#7b4a31", hairColor: "#17110e", jaw: .44, bust: .013,
       head: { w: .146, h: .214, d: .19, cy: 1.572 },

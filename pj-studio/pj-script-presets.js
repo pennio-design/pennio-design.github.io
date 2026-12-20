@@ -2509,7 +2509,7 @@
   const BR = window.PJ_BOX_RECIPES || {};
   const PB = (id, name, desc, fn, preview) => ({ id, name, desc, preview, code: body(fn) + "\n\n" + BK + "\n" });
   const BOX_PRESETS = window.PJ_BOX_KIT ? [
-    PB("box-tunde", "Box model: Tunde (male)", "Seed cube to a clean all-quad body in 15 steps: cranium, jaw, neck, collar, chest, pelvis, limbs, hands, feet, face loops, subsurf. Set STEP to 1 to 15 for one keyframe, \"lineup\" for all 15, SMOOTH for the subdivided result.", BR.boxTunde, "art/box/tunde.jpg"),
+    PB("box-tunde", "Box model: Tunde (male)", "Seed cube to a clean all-quad body in 15 steps: cranium, jaw, neck, collar, chest, pelvis, limbs, hands, feet, face loops, subsurf. Set STEP to 1 to 15 for one keyframe, \"lineup\" for all 15, SMOOTH for the subdivided result, TWEEN (0.1 to 0.9) for a state between two steps. The console prints the operation log and a pass/fail acceptance report.", BR.boxTunde, "art/box/tunde.jpg"),
     PB("box-ada", "Box model: Ada (female)", "The same 15 box-modelling steps with a fuller bust, hips and a back curtain of long hair. STEP, \"lineup\" and SMOOTH work as in Tunde.", BR.boxAda, "art/box/ada.jpg"),
     PB("box-bola", "Box model: Bola (female, cornrows)", "The 15 box-modelling steps with cornrow ridges and a bun at the nape. STEP, \"lineup\" and SMOOTH work as in Tunde.", BR.boxBola, "art/box/bola.jpg")
   ].filter(p => p.code.length > 50 && BR) : [];
