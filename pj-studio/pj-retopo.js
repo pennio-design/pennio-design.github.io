@@ -2,9 +2,12 @@
 
    Draw a clean quad mesh over a reference (a sculpt, a scan, a blockout).
    Tools: Draw (tap four points, get a quad), Extend (grow a quad from an open
-   edge), Strip (one stroke lays a row of quads), Relax, Tweak, Loop cut and
-   Delete. Mirror X copies the work across the middle. Auto quads builds a
-   first pass from voxels and lays it on the surface.
+   edge), Strip (one stroke lays a row of quads), Contour (one stroke across a
+   form cuts the reference with a plane and makes the whole ring; the next ring
+   joins it), Relax, Tweak, Loop cut, Bridge (join two borders), Fill (close a
+   hole with a grid of quads) and Delete. Check colours poles, triangles,
+   stretched and flipped quads. Mirror X copies the work across the middle.
+   Auto quads builds a first pass from voxels and lays it on the surface.
 
    How it plugs into the editor (window.__pjCore, defined in index.html):
    - Topology is active exactly while body[data-ws="Retopo"]: the Retopo
@@ -37,9 +40,12 @@
     ['draw', 'Draw', 'Q', 'Tap four points on the surface to make a quad. Tap a point to reuse it; tap the first of three to close a triangle. Drag a point to move it, drop it on another to merge.'],
     ['extend', 'Extend', 'E', 'Tap or drag beside an open edge to grow a quad from it. New corners join points close by.'],
     ['strip', 'Strip', 'S', 'Draw a stroke across the surface to lay a row of quads along it. Size sets their width. End where you began to close a loop.'],
+    ['contour', 'Contour', 'C', 'Draw a stroke across a limb or the torso. The ring is the cut your line makes through the reference, all the way round. Draw the next ring to join it. With Mirror X, you get half rings.'],
     ['relax', 'Relax', 'R', 'Brush over the quads to even them out. They stay on the surface.'],
     ['tweak', 'Tweak', 'G', 'Drag to slide points along the surface. Size sets how far the pull reaches.'],
     ['loop', 'Loop cut', 'L', 'Tap an edge to cut a new loop across its ring of quads.'],
+    ['bridge', 'Bridge', 'B', 'Tap an open (orange) border, then the border it should join. Both need the same number of points.'],
+    ['fill', 'Fill', 'F', 'Tap the open edges round a hole to close it with a grid of quads. The hole needs an even number of points.'],
     ['delete', 'Delete', 'X', 'Tap a quad or a point to delete it.']
   ];
   const TOOL = Object.fromEntries(TOOLS.map(t => [t[0], t]));
@@ -50,6 +56,11 @@
     relax: '<path d="M3 8c2-2.5 4 2.5 6 0s4 2.5 6 0 4 2.5 6 0M3 16h18"/>',
     tweak: '<circle cx="8.5" cy="15.5" r="3.5"/><path d="M11.5 12.5L20 4M15 4h5v5"/>',
     loop: '<path d="M5 5h14v14H5z"/><path d="M12 2.5v19" stroke-dasharray="2.4 2"/>',
+    contour: '<path d="M3 17c4 3 14 3 18 0M3 12c4 3 14 3 18 0M3 7c4 3 14 3 18 0"/><path d="M12 3.5v16" stroke-dasharray="2 2"/>',
+    bridge: '<path d="M3 5v14M21 5v14"/><path d="M3 8h18M3 12h18M3 16h18"/><circle cx="3" cy="8" r="1.4" fill="currentColor"/><circle cx="21" cy="16" r="1.4" fill="currentColor"/>',
+    fill: '<path d="M4 4h16v16H4z"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/>',
+    check: '<circle cx="12" cy="12" r="8"/><path d="M8 12.5l2.7 2.7L16.5 9"/>',
+    chain: '<path d="M4 9a5 5 0 0 1 5-5h2M20 15a5 5 0 0 1-5 5h-2M9 15l6-6"/><path d="M4 9a5 5 0 0 0 5 5M20 15a5 5 0 0 0-5-5" stroke-dasharray="2 2"/>',
     delete: '<path d="M5 5h14v14H5z"/><path d="M9 9l6 6M15 9l-6 6"/>',
     mirror: '<path d="M12 3v18" stroke-dasharray="2 2"/><path d="M9 7L4 12l5 5zM15 7l5 5-5 5z"/>',
     relaxAll: '<path d="M3 7c2-2.5 4 2.5 6 0s4 2.5 6 0 4 2.5 6 0M3 12h18M3 17h18"/>',
@@ -58,15 +69,16 @@
     pick: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
     all: '<path d="M4 8h7v8H4zM13 5h7v14h-7z"/>',
     clear: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    images: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5.5-5.5 4 4 2.5-2.5 4 4"/>',
     done: '<path d="M5 12.5l4.5 4.5L19 7"/>'
   };
   const svg = k => '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg>';
 
   /* ---------- settings kept on this device ---------- */
   const SKEY = 'pjRetopo';
-  const S = { tool: 'draw', size: 60, str: .5, auto: 1500 };
-  try { const o = JSON.parse(localStorage.getItem(SKEY) || '{}'); if (TOOL[o.tool]) S.tool = o.tool; ['size', 'str', 'auto'].forEach(k => { if (Number.isFinite(o[k])) S[k] = o[k]; }); } catch (e) { /* defaults */ }
-  S.size = clamp(S.size, 12, 240); S.str = clamp(S.str, .05, 1); S.auto = clamp(S.auto, 300, 8000);
+  const S = { tool: 'draw', size: 60, str: .5, auto: 1500, ring: 12 };
+  try { const o = JSON.parse(localStorage.getItem(SKEY) || '{}'); if (TOOL[o.tool]) S.tool = o.tool; ['size', 'str', 'auto', 'ring'].forEach(k => { if (Number.isFinite(o[k])) S[k] = o[k]; }); } catch (e) { /* defaults */ }
+  S.ring = clamp(Math.round(S.ring), 4, 48); S.size = clamp(S.size, 12, 240); S.str = clamp(S.str, .05, 1); S.auto = clamp(S.auto, 300, 8000);
   const saveS = () => { try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) { /* private mode */ } };
 
   /* ---------- state ---------- */
@@ -409,7 +421,7 @@
   }
   /* Read a mesh back into quads. Ours (checksum matches): exact. Anything else: weld, then pair triangles across their longest edge. */
   function readTarget(t) {
-    V = []; F = []; chain = []; bump();
+    V = []; F = []; chain = []; resetRing(); bridgeA = null; bump();
     const g = t && t.geometry, pa = g && g.attributes && g.attributes.position;
     if (!pa || !pa.count) return;
     t.updateMatrixWorld(true);
@@ -629,16 +641,17 @@
       faces: faceSet(0x5aa8ff, .2, .002, 10), gfaces: faceSet(0x5aa8ff, .09, .002, 10),
       inner: lineSet(1.5, .0025, 12), ghost: lineSet(1.2, .0025, 11), open: lineSet(2.6, .0025, 13),
       verts: pointSet(8, .003, 14), chainL: lineSet(2.2, .003, 15), dots: pointSet(12, .0035, 16),
-      hl: lineSet(2.4, .003, 17), hf: faceSet(0xffd166, .3, .0025, 10), hp: pointSet(15, .004, 18)
+      hl: lineSet(2.4, .003, 17), hf: faceSet(0xffd166, .3, .0025, 10), hp: pointSet(15, .004, 18),
+      ct: faceSet(0xff3b3b, .55, .0022, 10), cs: faceSet(0xffb020, .5, .0022, 10), cf: faceSet(0xe040fb, .6, .0022, 10)
     };
-    ['faces', 'gfaces', 'inner', 'ghost', 'open', 'verts', 'chainL', 'dots', 'hl', 'hf', 'hp'].forEach(k => grp.add(o[k].obj));
+    ['faces', 'gfaces', 'ct', 'cs', 'cf', 'inner', 'ghost', 'open', 'verts', 'chainL', 'dots', 'hl', 'hf', 'hp'].forEach(k => grp.add(o[k].obj));
     return o;
   }
   /* how far overlays are drawn toward the camera: a little more than a straight edge sags under a curved surface */
   function setPull() {
     if (!OV) return;
     const e = avgEdge;
-    [['faces', .12], ['gfaces', .12], ['inner', .14], ['ghost', .14], ['open', .15], ['verts', .17], ['chainL', .16], ['dots', .19], ['hl', .16], ['hf', .14], ['hp', .2]].forEach(([k, f]) => { OV[k].U.uAbs.value = f * e; });
+    [['faces', .12], ['gfaces', .12], ['inner', .14], ['ghost', .14], ['open', .15], ['verts', .17], ['chainL', .16], ['dots', .19], ['hl', .16], ['hf', .14], ['hp', .2], ['ct', .13], ['cs', .13], ['cf', .13]].forEach(([k, f]) => { OV[k].U.uAbs.value = f * e; });
   }
   function flat(list) { const o = new Float32Array(list.length * 3); list.forEach((v, i) => { o[3 * i] = v.x; o[3 * i + 1] = v.y; o[3 * i + 2] = v.z; }); return o; }
   function rebuild() {
@@ -656,15 +669,19 @@
     OV.faces.set(toTris(b.faces.slice(0, F.length))); OV.gfaces.set(toTris(b.faces.slice(F.length)));
     OV.verts.obj.material.size = V.length > 2000 ? 4 : V.length > 700 ? 6 : 8;
     OV.verts.set(flat(V), PCOL.vert);
-    setPull(); paintChain();
+    setPull(); paintChain(); paintCheck();
+    try { dispatchEvent(new Event('pjretopo:change')); } catch (e) { /* optional */ }
   }
   const chainPos = () => chain.map(c => (c.i !== undefined ? V[c.i] : c.p)).filter(Boolean);
   function paintChain(cursor) {
     if (!OV) return;
-    const pos = chainPos(), seg = [];
+    let pos, close, seg = [];
+    if (S.tool === 'contour') { const r = ringPos(); pos = r ? r.pos : []; close = !!(r && r.closed) && pos.length >= 3; cursor = null; }
+    else if (S.tool === 'bridge' && bridgeA && bridgeA.v.every(i => V[i])) { pos = bridgeA.v.map(i => V[i]); close = bridgeA.closed; cursor = null; }
+    else { pos = chainPos(); close = pos.length >= 3; }
     for (let k = 0; k + 1 < pos.length; k++) seg.push(pos[k].x, pos[k].y, pos[k].z, pos[k + 1].x, pos[k + 1].y, pos[k + 1].z);
     if (cursor && pos.length) { const l = pos[pos.length - 1]; seg.push(l.x, l.y, l.z, cursor.x, cursor.y, cursor.z); }
-    if (pos.length >= 3) { const l = pos[pos.length - 1], f = pos[0]; seg.push(l.x, l.y, l.z, f.x, f.y, f.z); }
+    if (close) { const l = pos[pos.length - 1], f = pos[0]; seg.push(l.x, l.y, l.z, f.x, f.y, f.z); }
     OV.chainL.set(seg, COL.chain); OV.dots.set(flat(pos), PCOL.dot);
   }
   function clearHover() { if (!OV) return; OV.hl.set([], COL.hover); OV.hf.set([]); OV.hp.set([], PCOL.pick); paintChain(); }
@@ -844,6 +861,318 @@
       return true;
     });
   }
+  /* ---------- contour, bridge, fill, check ---------- */
+  let pendRing = null, lastRing = null, bridgeA = null, checkOn = false, chkT = 0, chkInfo = null, chkFlip = null;
+  const ringOK = r => r && r.idx.length && r.idx.every((i, k) => V[i] && V[i].distanceToSquared(r.pos[k]) <= (refR * 1e-5) ** 2 + 1e-14);
+  function liveRing() { if (lastRing && !ringOK(lastRing)) lastRing = null; return lastRing; }
+  function resetRing() { pendRing = lastRing = null; }
+  const ringPos = () => { const l = liveRing(); return l ? { pos: l.idx.map(i => V[i]), closed: l.closed } : pendRing ? { pos: pendRing.pts, closed: pendRing.closed } : null; };
+
+  /* the best-fit plane through a stroke of surface hits: [normal, d] with normal . p = d */
+  function strokePlane(S3) {
+    const n = S3.length, c = new V3(); S3.forEach(p => c.add(p)); c.multiplyScalar(1 / n);
+    const m = [0, 0, 0, 0, 0, 0]; // xx xy xz yy yz zz
+    S3.forEach(p => { const x = p.x - c.x, y = p.y - c.y, z = p.z - c.z; m[0] += x * x; m[1] += x * y; m[2] += x * z; m[3] += y * y; m[4] += y * z; m[5] += z * z; });
+    const mul = (M, v) => new V3(M[0] * v.x + M[1] * v.y + M[2] * v.z, M[1] * v.x + M[3] * v.y + M[4] * v.z, M[2] * v.x + M[4] * v.y + M[5] * v.z);
+    const power = (M, seed) => { let v = seed.clone().normalize(), l = 0; for (let it = 0; it < 40; it++) { const w = mul(M, v); l = w.length(); if (l < 1e-30) break; v = w.divideScalar(l); } return { v, l }; };
+    const e1 = power(m, new V3(1, .37, .21));
+    const d = [m[0] - e1.l * e1.v.x * e1.v.x, m[1] - e1.l * e1.v.x * e1.v.y, m[2] - e1.l * e1.v.x * e1.v.z, m[3] - e1.l * e1.v.y * e1.v.y, m[4] - e1.l * e1.v.y * e1.v.z, m[5] - e1.l * e1.v.z * e1.v.z];
+    const seed = new V3(.31, .74, .59); seed.addScaledVector(e1.v, -seed.dot(e1.v));
+    const e2 = power(d, seed);
+    const l3 = Math.max(0, m[0] + m[3] + m[5] - e1.l - e2.l);
+    let nrm;
+    if (e2.l > e1.l * 1e-3 && l3 < e2.l * .12) nrm = new V3().crossVectors(e1.v, e2.v).normalize();
+    else {
+      /* a straight stroke: the plane of the stroke and the line of sight, which is where a knife along your line would cut */
+      const a = S3[0], b = S3[n - 1], chord = b.clone().sub(a), mid = S3[n >> 1], sight = mid.clone().sub(camPos()).normalize();
+      nrm = new V3().crossVectors(chord, sight); if (nrm.lengthSq() < 1e-14) return null; nrm.normalize();
+    }
+    /* within 8 degrees of level, or of a side or front plane: cut exactly flat, at the height drawn (a perspective view tilts the plane through the eye) */
+    const ax = [['x', nrm.x], ['y', nrm.y], ['z', nrm.z]].sort((p, q) => Math.abs(q[1]) - Math.abs(p[1]))[0];
+    if (Math.abs(ax[1]) > Math.cos(8 * Math.PI / 180)) { nrm.set(0, 0, 0); nrm[ax[0]] = ax[1] < 0 ? -1 : 1; }
+    return { n: nrm, d: nrm.dot(c), c };
+  }
+  /* every outline where a plane cuts the reference triangles, as {pts, closed} */
+  function sectionLoops(nrm, d0) {
+    const g = ensureGrid(); if (!g) return [];
+    const T = g.T, q = Math.max(1e-7, refR * 1e-5), ids = new Map(), pos = [], adj = [];
+    const node = (x, y, z) => { const k = Math.round(x / q) + ',' + Math.round(y / q) + ',' + Math.round(z / q); let i = ids.get(k); if (i === undefined) { i = pos.length; ids.set(k, i); pos.push(new V3(x, y, z)); adj.push([]); } return i; };
+    const nx = nrm.x, ny = nrm.y, nz = nrm.z, tmp = [];
+    for (let t = 0; t < g.n; t++) {
+      const b = 9 * t, da = nx * T[b] + ny * T[b + 1] + nz * T[b + 2] - d0, db = nx * T[b + 3] + ny * T[b + 4] + nz * T[b + 5] - d0, dc = nx * T[b + 6] + ny * T[b + 7] + nz * T[b + 8] - d0;
+      const pa = da > 0, pb = db > 0, pc = dc > 0; if (pa === pb && pb === pc) continue;
+      tmp.length = 0;
+      const cut = (i0, d0_, i1, d1_) => { if ((d0_ > 0) !== (d1_ > 0)) { const s = d0_ / (d0_ - d1_), o = b + 3 * i0, p = b + 3 * i1; tmp.push(node(T[o] + (T[p] - T[o]) * s, T[o + 1] + (T[p + 1] - T[o + 1]) * s, T[o + 2] + (T[p + 2] - T[o + 2]) * s)); } };
+      cut(0, da, 1, db); cut(1, db, 2, dc); cut(2, dc, 0, da);
+      if (tmp.length === 2 && tmp[0] !== tmp[1]) { adj[tmp[0]].push(tmp[1]); adj[tmp[1]].push(tmp[0]); }
+    }
+    const used = new Set(), eK = (a, b) => (a < b ? a * 4194304 + b : b * 4194304 + a), out = [];
+    const walk = (start, first) => {
+      const path = [start]; let cur = first; used.add(eK(start, first));
+      for (let guard = 0; guard < 400000; guard++) {
+        path.push(cur); if (cur === start) break;
+        const nb = adj[cur].filter(n => !used.has(eK(cur, n))); if (!nb.length) break;
+        used.add(eK(cur, nb[0])); cur = nb[0];
+      }
+      const closed = path.length > 3 && path[path.length - 1] === start; if (closed) path.pop();
+      return { pts: path.map(i => pos[i].clone()), closed };
+    };
+    for (let i = 0; i < pos.length; i++) if (adj[i].length === 1 && !adj[i].every(n => used.has(eK(i, n)))) out.push(walk(i, adj[i][0]));
+    for (let i = 0; i < pos.length; i++) { const n = adj[i].find(m => !used.has(eK(i, m))); if (n !== undefined) out.push(walk(i, n)); }
+    return out.filter(l => l.pts.length >= 3);
+  }
+  const polyLen = (pts, closed) => { let L = 0; for (let i = 1; i < pts.length; i++) L += pts[i].distanceTo(pts[i - 1]); if (closed) L += pts[pts.length - 1].distanceTo(pts[0]); return L; };
+  /* n points spaced evenly by length along a polyline (closed: n points round, open: both ends kept) */
+  function resamplePoly(pts, n, closed) {
+    const P = closed ? pts.concat([pts[0]]) : pts, cum = [0];
+    for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + P[i].distanceTo(P[i - 1]));
+    const L = cum[cum.length - 1]; if (!(L > 0)) return null;
+    const out = []; let j = 0;
+    for (let k = 0; k < n; k++) {
+      const d = closed ? L * k / n : L * k / (n - 1);
+      while (j < P.length - 2 && cum[j + 1] < d) j++;
+      const seg = cum[j + 1] - cum[j]; out.push(P[j].clone().lerp(P[j + 1], seg > 0 ? clamp((d - cum[j]) / seg, 0, 1) : 0));
+    }
+    return out;
+  }
+  /* keep the arc of a loop that lies on one side of the mirror plane, ending exactly on it */
+  function clipToSide(pts, closed, sd, near) {
+    const s = pts.map(p => sd * (p.x - M.x)), eps = seamEps(), n = pts.length, inn = s.map(v => v >= -eps);
+    if (inn.every(Boolean) || !inn.some(Boolean)) return { pts, closed };
+    const cross = (i, j) => { const p = pts[i].clone().lerp(pts[j], s[i] / (s[i] - s[j])); p.x = M.x; return p; }, runs = [];
+    let cur = null;
+    if (closed) {
+      const st = inn.indexOf(false);
+      for (let k = 1; k <= n; k++) {
+        const i = (st + k) % n, pr = (st + k - 1) % n;
+        if (inn[i] && !inn[pr]) cur = [cross(pr, i)];
+        if (inn[i] && cur) cur.push(pts[i].clone());
+        if (!inn[i] && inn[pr] && cur) { cur.push(cross(pr, i)); runs.push(cur); cur = null; }
+      }
+    } else {
+      for (let i = 0; i < n; i++) {
+        if (inn[i]) { if (!cur) { cur = i > 0 ? [cross(i - 1, i)] : []; } cur.push(pts[i].clone()); }
+        else if (cur) { cur.push(cross(i - 1, i)); runs.push(cur); cur = null; }
+      }
+      if (cur) runs.push(cur);
+    }
+    const good = runs.filter(r => r.length >= 3); if (!good.length) return { pts, closed };
+    const dist = r => Math.min(...r.map(p => p.distanceToSquared(near)));
+    good.sort((x, y) => dist(x) - dist(y));
+    return { pts: good[0], closed: false };
+  }
+  const pointAtLen = (pts, len) => { let a = 0; for (let k = 1; k < pts.length; k++) { const d = pts[k].distanceTo(pts[k - 1]); if (a + d >= len) return pts[k - 1].clone().lerp(pts[k], d > 0 ? (len - a) / d : 0); a += d; } return pts[pts.length - 1].clone(); };
+  /* turn a stroke into a ring: the full cross-section of the reference through the stroke, else the stroke itself */
+  function contourRing(samples, n) {
+    const pl = samples.length >= 3 ? strokePlane(samples) : null, mid = samples[samples.length >> 1], sL = polyLen(samples, false);
+    let line = null;
+    if (pl) {
+      let best = Infinity;
+      sectionLoops(pl.n, pl.d).forEach(l => { let d = Infinity; l.pts.forEach(p => { const e = p.distanceToSquared(mid); if (e < d) d = e; }); if (d < best) { best = d; line = l; } });
+      if (line && Math.sqrt(best) >= refR * .2) line = null;
+    }
+    const cut = !!line;
+    if (!line) line = { pts: samples.map(p => p.clone()), closed: samples.length > 4 && sL > 0 && samples[0].distanceTo(samples[samples.length - 1]) < sL * .15 };
+    let { pts, closed } = line;
+    if (cut) {
+      if (M.on) { const mx = samples.reduce((t, p) => t + p.x, 0) / samples.length, c = clipToSide(pts, closed, mx >= M.x ? 1 : -1, mid); pts = c.pts; closed = c.closed; }
+      /* start where the stroke started and run the way it ran */
+      const a0 = samples[0];
+      if (closed) {
+        let bi = 0, bd = Infinity; pts.forEach((p, i) => { const d = p.distanceToSquared(a0); if (d < bd) { bd = d; bi = i; } });
+        pts = pts.slice(bi).concat(pts.slice(0, bi));
+        const ell = Math.min(sL * .15, polyLen(pts, true) / 4), want = pointAtLen(samples, ell);
+        const rev = [pts[0]].concat(pts.slice(1).reverse());
+        if (pointAtLen(rev, ell).distanceToSquared(want) < pointAtLen(pts, ell).distanceToSquared(want)) pts = rev;
+      } else if (pts[pts.length - 1].distanceToSquared(a0) < pts[0].distanceToSquared(a0)) pts = pts.slice().reverse();
+    }
+    const out = resamplePoly(pts, n, closed); if (!out) return null;
+    if (!cut) out.forEach(p => project(p));
+    if (M.on && !closed) { const e = refR * .035; [0, out.length - 1].forEach(i => { if (Math.abs(out[i].x - M.x) < e) out[i].x = M.x; }); }
+    return { pts: out, closed, cut };
+  }
+  /* pair two rings of vertex indices point for point: the start and direction that keep matching points closest; returns B reordered */
+  function alignRing(A, B, closed) {
+    const n = A.length; let best = Infinity, bq = null;
+    for (const rev of [false, true]) {
+      const R = rev ? B.slice().reverse() : B.slice();
+      for (let k = 0; k < (closed ? n : 1); k++) {
+        let c = 0; for (let i = 0; i < n; i++) c += V[A[i]].distanceToSquared(V[R[(i + k) % n]]);
+        if (c < best) { best = c; bq = A.map((_, i) => R[(i + k) % n]); }
+      }
+    }
+    return bq;
+  }
+  function bridgeRings(A, B, closed) {
+    const n = A.length, nq = closed ? n : n - 1;
+    for (let i = 0; i < nq; i++) { const j = (i + 1) % n, why = addFace([A[i], A[j], B[j], B[i]]); if (why) return why; }
+    return null;
+  }
+  function buildContour(samples) {
+    if (!ensureGrid()) { C.toast('Pick a mesh first'); return; }
+    let L = 0; for (let i = 1; i < samples.length; i++) L += samples[i].distanceTo(samples[i - 1]);
+    if (samples.length < 3 || L < brushWorld(samples[0]) * .8) { C.toast('Draw a stroke across the form: the ring follows the cut your line makes'); return; }
+    const lr = liveRing(), n = lr ? lr.idx.length : pendRing ? pendRing.pts.length : S.ring;
+    const ring = contourRing(samples, n); if (!ring) { C.toast('That stroke made no ring. Draw it across the form.'); return; }
+    const prevClosed = lr ? lr.closed : pendRing ? pendRing.closed : null;
+    if (prevClosed === null || prevClosed !== ring.closed) {
+      pendRing = ring; lastRing = null; paintChain(); paintUI();
+      C.toast((ring.closed ? 'Ring' : 'Half ring') + ' of ' + n + ' points' + (ring.cut ? '' : ' (from your stroke, no cut found)') + '. Draw the next one to join them.'); return;
+    }
+    let why = null, idx = null;
+    const ok = commit('Topology: contour', () => {
+      const A = lr ? lr.idx : pendRing.pts.map(p => addV(p.clone()));
+      const B = ring.pts.map(p => addV(p.clone()));
+      idx = B; why = bridgeRings(A, alignRing(A, B, ring.closed), ring.closed); return why === null;
+    });
+    if (ok) { pendRing = null; lastRing = { idx, closed: ring.closed, pos: idx.map(i => V[i].clone()) }; paintChain(); paintUI(); }
+    else C.toast(why || 'Those rings could not be joined');
+  }
+
+  /* the border (open edges) that holds an edge: {v, closed} walking the boundary */
+  function borderChain(key) {
+    const T = topo(), e0 = T.E.get(key); if (!e0 || !e0.open) return null;
+    const step = (prev, cur) => { const nb = T.bnb[cur]; if (nb.length > 2) return -2; if (nb.length !== 2) return -1; return nb[0] === prev ? nb[1] : nb[0]; };
+    const v = [e0.a, e0.b]; let closed = false, complex = false;
+    for (let g = 0; g < 200000; g++) {
+      const n = step(v[v.length - 2], v[v.length - 1]);
+      if (n === -2) { complex = true; break; } if (n === -1) break;
+      if (n === v[0]) { closed = true; break; }
+      if (v.includes(n)) { complex = true; break; }
+      v.push(n);
+    }
+    if (!closed && !complex) {
+      for (let g = 0; g < 200000; g++) {
+        const n = step(v[1], v[0]); if (n === -2) { complex = true; break; } if (n === -1) break;
+        if (v.includes(n)) { complex = true; break; }
+        v.unshift(n);
+      }
+    }
+    return { v, closed, complex };
+  }
+  const borderSeg = c => { const s = []; for (let i = 0; i < c.v.length - (c.closed ? 0 : 1); i++) { const a = V[c.v[i]], b = V[c.v[(i + 1) % c.v.length]]; s.push(a.x, a.y, a.z, b.x, b.y, b.z); } return s; };
+  function bridgeTap(key) {
+    const c = borderChain(key); if (!c) return;
+    if (c.complex) { C.toast('That border touches itself or another border. Delete the quads where they meet, then try again.'); return; }
+    if (!bridgeA) { bridgeA = c; paintChain(); C.toast('Border 1: ' + c.v.length + ' points. Now tap the border it should join.'); return; }
+    const A = bridgeA;
+    if (A.v.some(i => c.v.includes(i))) { C.toast('That is the same border. Tap a different one.'); return; }
+    if (A.closed !== c.closed) { C.toast('One border is a closed loop and the other is open. Bridge two loops or two open runs.'); return; }
+    if (A.v.length !== c.v.length) { C.toast('The borders have ' + A.v.length + ' and ' + c.v.length + ' points. Make the counts equal first: Loop cut the smaller side or delete a row on the larger.'); return; }
+    let why = null;
+    const ok = commit('Topology: bridge', () => { why = bridgeRings(A.v, alignRing(A.v, c.v, A.closed), A.closed); return why === null; });
+    bridgeA = null; paintChain();
+    if (ok) C.toast('Bridged ' + A.v.length + ' points'); else C.toast(why || 'Those borders could not be bridged');
+  }
+  /* split an even loop of N points into a grid a x b (N = 2a + 2b): the corners where the four sides come out the same length */
+  function bestGrid(pts) {
+    const N = pts.length, cum = [0]; for (let i = 0; i <= N; i++) cum.push(cum[i] + pts[i % N].distanceTo(pts[(i + 1) % N]));
+    const span = (s, k) => { const e = s + k; return e <= N ? cum[e] - cum[s] : cum[N] - cum[s] + cum[e - N]; };
+    const cosAt = i => { const p = pts[i], u = pts[(i + N - 1) % N].clone().sub(p).normalize(), w = pts[(i + 1) % N].clone().sub(p).normalize(); return u.dot(w); };
+    const co = pts.map((_, i) => cosAt(i)); let best = null;
+    for (let a = 1; a <= N / 2 - 1; a++) {
+      const b = N / 2 - a; if (b < a) break;
+      for (const [x, y] of a === b ? [[a, b]] : [[a, b], [b, a]]) for (let k = 0; k < N; k++) {
+        const l = [span(k, x) / x, span(k + x, y) / y, span(k + x + y, x) / x, span(k + 2 * x + y, y) / y], m = (l[0] + l[1] + l[2] + l[3]) / 4;
+        let sc = l.reduce((s, v) => s + (v - m) ** 2, 0) / (m * m + 1e-12);
+        [k, (k + x) % N, (k + x + y) % N, (k + 2 * x + y) % N].forEach(i => { sc += .3 * co[i] * co[i]; });
+        /* the cells should come out square: opposite sides stand about one cell-width per column and one cell-height per row apart */
+        const mid = (st, cnt) => pts[(st + (cnt >> 1)) % N].clone().add(pts[(st + ((cnt + 1) >> 1)) % N]).multiplyScalar(.5);
+        const d13 = mid(k, x).distanceTo(mid(k + x + y, x)), d24 = mid(k + x, y).distanceTo(mid(k + 2 * x + y, y));
+        if (m > 0 && d13 > 0 && d24 > 0) sc += Math.log(d24 / (x * m)) ** 2 + Math.log(d13 / (y * m)) ** 2;
+        if (!best || sc < best.sc) best = { sc, a: x, b: y, k };
+      }
+    }
+    return best;
+  }
+  function fillTap(key) {
+    const c = borderChain(key); if (!c) return;
+    if (c.complex) { C.toast('That border touches itself or another border. Delete the quads where they meet, then try again.'); return; }
+    if (!c.closed) { C.toast('That border is not a closed hole. Fill needs a loop of open edges all the way round.'); return; }
+    const N = c.v.length;
+    if (N < 4) { C.toast('A ' + N + '-point hole cannot be all quads. Loop cut one edge to make it 4, then Fill.'); return; }
+    if (N % 2) { C.toast('This hole has ' + N + ' points. Quads need an even number: add a point with Loop cut or remove one, then Fill.'); return; }
+    const pts = c.v.map(i => V[i]), pl = bestGrid(pts), { a, b, k } = pl;
+    const L = i => c.v[(k + i) % N], pt = i => V[L(i)];
+    let why = null;
+    const ok = commit('Topology: fill hole', () => {
+      const G = Array.from({ length: a + 1 }, () => new Array(b + 1).fill(-1));
+      for (let i = 0; i <= a; i++) { G[i][0] = L(i); G[i][b] = L(2 * a + b - i); }
+      for (let j = 0; j <= b; j++) { G[0][j] = L((N - j) % N); G[a][j] = L(a + j); }
+      const P00 = pt(0), P10 = pt(a), P11 = pt(a + b), P01 = pt(2 * a + b), inner = [];
+      for (let i = 1; i < a; i++) for (let j = 1; j < b; j++) {
+        const s = i / a, t = j / b, p = new V3();
+        p.addScaledVector(V[G[i][0]], 1 - t).addScaledVector(V[G[i][b]], t).addScaledVector(V[G[0][j]], 1 - s).addScaledVector(V[G[a][j]], s)
+          .addScaledVector(P00, -(1 - s) * (1 - t)).addScaledVector(P10, -s * (1 - t)).addScaledVector(P01, -(1 - s) * t).addScaledVector(P11, -s * t);
+        project(p); G[i][j] = addV(p); inner.push([i, j]);
+      }
+      for (let it = 0; it < 8 && inner.length; it++) inner.forEach(([i, j]) => {
+        const q = new V3().add(V[G[i - 1][j]]).add(V[G[i + 1][j]]).add(V[G[i][j - 1]]).add(V[G[i][j + 1]]).multiplyScalar(.25); project(q); V[G[i][j]].lerp(q, .6);
+      });
+      for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) { why = addFace([G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1]]); if (why) return false; }
+      return true;
+    });
+    if (ok) C.toast('Filled the ' + N + '-point hole with ' + a * b + ' quads (' + a + ' by ' + b + ')'); else C.toast(why || 'That hole could not be filled');
+  }
+
+  /* Check: poles, triangles, stretched and flipped quads, on the baked mesh (both halves) */
+  const CHK = { p3: rgb(0x4aa3ff), p5: rgb(0xffb020), p6: rgb(0xff4d4d), p2: rgb(0xe040fb), plain: [1, 1, 1] };
+  function runCheck(withFlip) {
+    const g = ensureGrid(), b = bake(), P = b.P, faces = b.faces, nv = P.length / 3;
+    const E = new Map(), nbs = Array.from({ length: nv }, () => new Set());
+    faces.forEach(f => f.forEach((a, k) => { const c = f[(k + 1) % f.length], key = ek(a, c); E.set(key, (E.get(key) || 0) + 1); nbs[a].add(c); nbs[c].add(a); }));
+    const bnd = new Uint8Array(nv); E.forEach((c, key) => { if (c === 1) { const a = Math.floor(key / 2097152); bnd[a] = 1; bnd[key - a * 2097152] = 1; } });
+    const st = { faces: faces.length, quads: 0, tris: 0, ngons: 0, stretched: 0, flipped: 0, p3: 0, p5: 0, p6: 0, p2: 0, open: 0 };
+    const col = new Float32Array(Math.max(1, b.nA) * 3), vp = (i, c) => { col[3 * i] = c[0]; col[3 * i + 1] = c[1]; col[3 * i + 2] = c[2]; };
+    for (let i = 0; i < nv; i++) {
+      let c = CHK.plain;
+      if (bnd[i]) st.open++;
+      else { const v = nbs[i].size; if (v === 3) { st.p3++; c = CHK.p3; } else if (v === 5) { st.p5++; c = CHK.p5; } else if (v >= 6) { st.p6++; c = CHK.p6; } else if (v < 3) { st.p2++; c = CHK.p2; } }
+      if (i < b.nA) vp(i, c);
+    }
+    const tri = [], str = [], flp = [], push = (arr, f) => { for (let q = 1; q + 1 < f.length; q++) [f[0], f[q], f[q + 1]].forEach(i => arr.push(P[3 * i], P[3 * i + 1], P[3 * i + 2])); };
+    const sig = faces.length + ':' + b.nA + ':' + sigOf(P), pv = new V3(), pu = new V3();
+    if (withFlip && g) {
+      const sg = [], nrm = new V3(), q = new V3(); let pos = 0, neg = 0;
+      faces.forEach((f, fi) => {
+        const pts = f.map(i => new V3(P[3 * i], P[3 * i + 1], P[3 * i + 2])); newell(pts, nrm); if (nrm.lengthSq() < 1e-20) { sg.push(0); return; }
+        nrm.normalize(); const cen = centroid(pts), t = g.closest(cen.x, cen.y, cen.z, q.copy(cen)); if (t < 0) { sg.push(0); return; }
+        const d = nrm.x * g.N[3 * t] + nrm.y * g.N[3 * t + 1] + nrm.z * g.N[3 * t + 2]; sg.push(Math.abs(d) < .2 ? 0 : d > 0 ? 1 : -1); if (d > .2) pos++; else if (d < -.2) neg++;
+      });
+      const maj = pos >= neg ? 1 : -1; chkFlip = { sig, set: new Set(sg.map((s, i) => (s && s !== maj ? i : -1)).filter(i => i >= 0)) };
+    }
+    const flip = chkFlip && chkFlip.sig === sig ? chkFlip.set : null;
+    faces.forEach((f, fi) => {
+      if (f.length === 3) { st.tris++; push(tri, f); } else if (f.length > 4) { st.ngons++; push(tri, f); } else {
+        st.quads++;
+        const pts = f.map(i => pv.set(P[3 * i], P[3 * i + 1], P[3 * i + 2]).clone()), el = pts.map((p, k) => p.distanceTo(pts[(k + 1) % 4]));
+        let worst = 0; for (let k = 0; k < 4; k++) { const u = pts[(k + 3) % 4].clone().sub(pts[k]).normalize(), w = pts[(k + 1) % 4].clone().sub(pts[k]).normalize(); worst = Math.max(worst, Math.abs(Math.acos(clamp(u.dot(w), -1, 1)) * 180 / Math.PI - 90)); }
+        if (Math.max(...el) > 3 * Math.min(...el) + 1e-12 || worst > 38) { st.stretched++; push(str, f); }
+      }
+      if (flip && flip.has(fi)) { st.flipped++; push(flp, f); }
+    });
+    st.flipKnown = !!flip; st.pctQuads = st.faces ? Math.round(1000 * st.quads / st.faces) / 10 : 0; st.poles = st.p3 + st.p5 + st.p6 + st.p2;
+    if (OV) { OV.verts.set(flat(V), col.subarray(0, V.length * 3)); OV.ct.set(tri); OV.cs.set(str); OV.cf.set(flp); }
+    chkInfo = st; return st;
+  }
+  function paintCheck() {
+    if (!OV) return;
+    if (!checkOn) { if (chkInfo) { chkInfo = null; OV.ct.set([]); OV.cs.set([]); OV.cf.set([]); } return; }
+    runCheck(false); clearTimeout(chkT); chkT = setTimeout(() => { if (active && checkOn) { runCheck(true); paintUI(); } }, 220);
+  }
+  function toggleCheck(on) {
+    checkOn = on === undefined ? !checkOn : !!on;
+    if (!checkOn && OV) { OV.verts.set(flat(V), PCOL.vert); }
+    paintCheck(); paintUI();
+    if (checkOn && !F.length) C.toast('Check shows poles, triangles, stretched and flipped quads. Draw some faces first.');
+  }
+  const chkText = () => {
+    const s = chkInfo; if (!checkOn) return ''; if (!s || !s.faces) return 'Nothing to check yet';
+    const bits = [s.pctQuads + '% quads', s.poles + ' pole' + (s.poles === 1 ? '' : 's') + ' (3: ' + s.p3 + ', 5: ' + s.p5 + (s.p6 ? ', 6+: ' + s.p6 : '') + (s.p2 ? ', 2: ' + s.p2 : '') + ')'];
+    if (s.tris) bits.push(s.tris + ' tri' + (s.tris === 1 ? '' : 's')); if (s.ngons) bits.push(s.ngons + ' n-gon' + (s.ngons === 1 ? '' : 's'));
+    bits.push(s.stretched + ' stretched'); bits.push(s.flipKnown ? s.flipped + ' flipped' : 'flip check…');
+    return bits.join(' · ');
+  };
   function deleteFace(fi) { commit('Topology: delete face', () => { F.splice(fi, 1); compact(); return true; }); }
   function deleteVertex(vi) { commit('Topology: delete point', () => { F = F.filter(f => !f.includes(vi)); compact(); return true; }); }
   function relaxVerts(list, wts, str) {
@@ -967,7 +1296,8 @@
       const key = pickEdge(cx, cy, 260, true);
       return key !== null ? { kind: 'ext', hit: h, q: extendQuad(edgeInfo(key), h.point) } : { kind: 'noedge', hit: h };
     }
-    if (t === 'strip' || t === 'relax' || t === 'tweak') { const h = hitAt(cx, cy); return h ? { kind: 'brush', hit: h } : null; }
+    if (t === 'strip' || t === 'contour' || t === 'relax' || t === 'tweak') { const h = hitAt(cx, cy); return h ? { kind: 'brush', hit: h } : null; }
+    if (t === 'bridge' || t === 'fill') { const key = pickEdge(cx, cy, rad + 14, true); return key !== null ? { kind: 'open', key } : null; }
     if (t === 'loop') { const key = pickEdge(cx, cy, rad + 6); return key !== null ? { kind: 'edge', key } : null; }
     if (t === 'delete') {
       const vi = pickVertex(cx, cy, rad); if (vi >= 0) return { kind: 'v', vi };
@@ -1026,11 +1356,11 @@
   function cancelGesture(g) { if (g.live) { restore(g.live); rebuild(); } clearHover(); paintChain(); }
   function dragStart(g) {
     const pk = g.pk, t = S.tool;
-    if (pk.kind === 'ref' || pk.kind === 'surf' || pk.kind === 'noedge' || pk.kind === 'edge' || pk.kind === 'f') return 'orbit';
+    if (pk.kind === 'ref' || pk.kind === 'surf' || pk.kind === 'noedge' || pk.kind === 'edge' || pk.kind === 'f' || pk.kind === 'open') return 'orbit';
     if (t === 'delete') return 'orbit';
     if (t === 'draw' && pk.kind === 'v') { g.live = snapshot(); g.vi = pk.vi; g.wasSeam = onSeam(V[pk.vi]); return; }
     if (t === 'draw' && pk.kind === 'dot') return;
-    if (t === 'strip') { g.samples = [pk.hit.point.clone()]; return; }
+    if (t === 'strip' || t === 'contour') { g.samples = [pk.hit.point.clone()]; return; }
     if (t === 'relax') { g.live = snapshot(); return; }
     if (t === 'tweak') {
       g.live = snapshot(); const R = brushWorld(pk.hit.point) / 2, bv = brushVerts(pk.hit.point, R);
@@ -1049,7 +1379,7 @@
       const h = hitAt(p.clientX, p.clientY); if (h && chain[pk.di]) { chain[pk.di].p.copy(snapSeam(h.point)); paintChain(); }
     } else if (t === 'extend' && pk.kind === 'ext') {
       const h = hitAt(p.clientX, p.clientY); if (h) pk.q = extendQuad(pk.q.ed, h.point); previewExtend(pk.q);
-    } else if (t === 'strip') {
+    } else if (t === 'strip' || t === 'contour') {
       const h = hitAt(p.clientX, p.clientY); if (!h) return;
       const last = g.samples[g.samples.length - 1]; if (h.point.distanceTo(last) < brushWorld(h.point) * .08) return;
       g.samples.push(h.point.clone());
@@ -1078,6 +1408,7 @@
       else finishLive('Topology: move point');
     } else if (t === 'extend' && pk.kind === 'ext') commitExtend(pk.q);
     else if (t === 'strip') buildStrip(g.samples || []);
+    else if (t === 'contour') buildContour(g.samples || []);
     else if ((t === 'relax' || t === 'tweak') && g.changed) finishLive(t === 'relax' ? 'Topology: relax' : 'Topology: tweak');
   }
   function tap(g) {
@@ -1087,6 +1418,9 @@
     else if (t === 'extend') { if (pk.kind === 'ext') commitExtend(pk.q); else C.toast(F.length ? 'Tap beside an open (orange) edge to grow a quad from it' : 'Extend grows quads from open edges. Make a first quad with Draw or Strip.'); }
     else if (t === 'strip') C.toast('Draw a stroke across the surface to lay a strip of quads');
     else if (t === 'relax') { const bv = brushVerts(pk.hit.point, brushWorld(pk.hit.point) / 2); if (bv.list.length) { relaxVerts(bv.list, bv.wts, S.str * .6); finishLive('Topology: relax'); } }
+    else if (t === 'contour') C.toast('Draw a stroke across the form. The ring is the cut your line makes through the reference.');
+    else if (t === 'bridge' && pk.kind === 'open') bridgeTap(pk.key);
+    else if (t === 'fill' && pk.kind === 'open') fillTap(pk.key);
     else if (t === 'loop' && pk.kind === 'edge') loopCut(pk.key);
     else if (t === 'delete') { if (pk.kind === 'v') deleteVertex(pk.vi); else if (pk.kind === 'f') deleteFace(pk.fi); }
   }
@@ -1110,6 +1444,11 @@
     } else if (t === 'extend') {
       const h = hitAt(cx, cy); if (!h) return; const key = pickEdge(cx, cy, 260, true); if (key === null) return;
       previewExtend(extendQuad(edgeInfo(key), h.point));
+    } else if (t === 'contour') {
+      const h = hitAt(cx, cy); if (h) OV.hp.set(flat([h.point]), PCOL.ghost);
+    } else if (t === 'bridge' || t === 'fill') {
+      const key = pickEdge(cx, cy, 24, true); if (key === null) return;
+      const c = borderChain(key); if (c && !c.complex) OV.hl.set(borderSeg(c), COL.hover);
     } else if (t === 'strip' || t === 'relax' || t === 'tweak') {
       const h = hitAt(cx, cy); if (h) OV.hl.set(ringAt(h), COL.ring);
     } else if (t === 'loop') {
@@ -1148,18 +1487,19 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key, lk = k.length === 1 ? k.toLowerCase() : k;
     const swallow = () => { e.preventDefault(); e.stopImmediatePropagation(); };
-    const byKey = { q: 'draw', e: 'extend', s: 'strip', r: 'relax', g: 'tweak', l: 'loop', x: 'delete' };
+    const byKey = { q: 'draw', e: 'extend', s: 'strip', c: 'contour', r: 'relax', g: 'tweak', l: 'loop', b: 'bridge', f: 'fill', x: 'delete' };
     if (byKey[lk]) { setTool(byKey[lk]); swallow(); }
     else if (lk === 'm') { toggleMirror(); swallow(); }
+    else if (lk === 'h') { toggleCheck(); swallow(); }
     else if (k === 'Delete' || k === 'Backspace') { if (chain.length) { chain.pop(); paintChain(); paintUI(); } swallow(); }
     else if (k === 'Enter') { if (chain.length >= 3) { closeChain(); swallow(); } }
-    else if (k === 'Escape') { if (G) cancelG(); else if (chain.length) { chain = []; paintChain(); paintUI(); } else if (picking) { picking = false; paintUI(); } }
+    else if (k === 'Escape') { if (G) cancelG(); else if (pendRing || lastRing || bridgeA) { resetRing(); bridgeA = null; paintChain(); paintUI(); } else if (chain.length) { chain = []; paintChain(); paintUI(); } else if (picking) { picking = false; paintUI(); } }
     else if (k === '[' || k === ']') { setSize(S.size * (k === ']' ? 1.15 : 1 / 1.15)); swallow(); }
   }
 
   /* ---------- panel ---------- */
   function setTool(t, say) {
-    if (!TOOL[t]) return; S.tool = t; saveS(); chain = t === 'draw' ? chain : []; picking = false;
+    if (!TOOL[t]) return; S.tool = t; saveS(); chain = t === 'draw' ? chain : []; picking = false; if (t !== 'bridge') bridgeA = null;
     clearHover(); paintUI();
     const hint = $('#hint'); if (hint && active) hint.textContent = TOOL[t][3];
     if (say) C.toast(TOOL[t][1] + ': ' + TOOL[t][3]);
@@ -1185,9 +1525,11 @@
       '<div class="rt-g" data-n="Brush"><small>Brush</small>' +
       '<label><span>Size <output data-rt-o="size"></output></span><input type="range" min="12" max="240" step="1" data-rt-k="size" data-def="60" aria-label="Brush and strip size in pixels"></label>' +
       '<label><span>Strength <output data-rt-o="str"></output></span><input type="range" min="0.05" max="1" step="0.05" data-rt-k="str" data-def="0.5" aria-label="Relax strength"></label></div>' +
+      '<div class="rt-g"><small>Contour</small><label><span>Ring points <output data-rt-o="ring"></output></span><input type="range" min="4" max="48" step="1" data-rt-k="ring" data-def="12" aria-label="Points in each contour ring"></label>' + btn('newchain', 'chain', 'New chain', 'Start a new chain of rings (Esc)') + '</div>' +
+      '<div class="rt-g"><small>Check</small>' + btn('check', 'check', 'Check', 'Colour poles, triangles, stretched and flipped quads (H)') + '<span class="rt-chk" aria-live="polite"></span></div>' +
       '<div class="rt-g"><small>Mesh</small><div class="rt-row">' + btn('mirror', 'mirror', 'Mirror X', 'Mirror X (M): copy everything across the middle') + btn('relaxAll', 'relaxAll', 'Relax all', 'Even out every quad, three passes') + btn('snap', 'snap', 'Snap all', 'Put every point back on the surface') + btn('clear', 'clear', 'Delete all', 'Delete the whole retopology mesh (undo brings it back)') + '</div></div>' +
       '<div class="rt-g"><small>Auto quads</small><label><span>Faces <output data-rt-o="auto"></output></span><input type="range" min="300" max="8000" step="100" data-rt-k="auto" data-def="1500" aria-label="Auto quads face count"></label>' + btn('auto', 'auto', 'Build quads', 'Build grid-aligned quads from voxels and lay them on the surface (closed meshes only)') + '</div>' +
-      '<div class="rt-g"><small>Reference</small><span class="rt-ref"></span><div class="rt-row">' + btn('pick', 'pick', 'Pick', 'Tap the mesh to retopologize') + btn('all', 'all', 'All visible', 'Snap to every visible mesh') + '</div></div>' +
+      '<div class="rt-g"><small>Reference</small><span class="rt-ref"></span><div class="rt-row">' + btn('pick', 'pick', 'Pick', 'Tap the mesh to retopologize') + btn('all', 'all', 'All visible', 'Snap to every visible mesh') + '</div>' + btn('images', 'images', 'Images', 'Reference images: presets, your pictures, a body built from them') + '</div>' +
       btn('done', 'done', 'Done', 'Finish and go back to Object mode') +
       '<p class="rt-help"></p>' +
       '</div>';
@@ -1197,16 +1539,18 @@
       if (b.dataset.rt) { setTool(b.dataset.rt, matchMedia('(max-width:760px)').matches); return; }
       const a = b.dataset.rtA;
       if (a === 'mirror') toggleMirror(); else if (a === 'relaxAll') relaxAll(); else if (a === 'snap') snapAll(); else if (a === 'clear') clearAll();
+      else if (a === 'newchain') { resetRing(); bridgeA = null; paintChain(); paintUI(); C.toast('New chain: the next ring starts afresh at ' + S.ring + ' points'); }
+      else if (a === 'check') toggleCheck();
       else if (a === 'auto') autoQuads(); else if (a === 'pick') { picking = true; chain = []; clearHover(); paintUI(); C.toast('Tap the mesh to retopologize'); }
-      else if (a === 'all') setRefs([], true); else if (a === 'done') exit();
+      else if (a === 'all') setRefs([], true); else if (a === 'images') { if (window.PJRefImages) window.PJRefImages.toggle(); else C.toast('Reference images did not load'); } else if (a === 'done') exit();
     });
     bar.addEventListener('input', e => {
       const k = e.target.dataset && e.target.dataset.rtK; if (!k) return;
       const v = parseFloat(e.target.value); if (!Number.isFinite(v)) return;
-      if (k === 'size') S.size = clamp(Math.round(v), 12, 240); else if (k === 'str') S.str = clamp(v, .05, 1); else if (k === 'auto') S.auto = clamp(Math.round(v), 300, 8000);
+      if (k === 'size') S.size = clamp(Math.round(v), 12, 240); else if (k === 'str') S.str = clamp(v, .05, 1); else if (k === 'auto') S.auto = clamp(Math.round(v), 300, 8000); else if (k === 'ring') { S.ring = clamp(Math.round(v), 4, 48); resetRing(); paintChain(); }
       saveS(); paintUI();
     });
-    bar.querySelector('[data-rt-k=size]').value = S.size; bar.querySelector('[data-rt-k=str]').value = S.str; bar.querySelector('[data-rt-k=auto]').value = S.auto;
+    bar.querySelector('[data-rt-k=size]').value = S.size; bar.querySelector('[data-rt-k=str]').value = S.str; bar.querySelector('[data-rt-k=auto]').value = S.auto; bar.querySelector('[data-rt-k=ring]').value = S.ring;
     const shell = $('#shell'); (shell || document.body).append(bar);
     return bar;
   }
@@ -1217,7 +1561,8 @@
     const c = counts(), txt = c.q || c.t ? c.q.toLocaleString() + (c.q === 1 ? ' quad' : ' quads') + (c.t ? ' · ' + c.t + (c.t === 1 ? ' tri' : ' tris') : '') + ' · ' + c.v.toLocaleString() + (c.v === 1 ? ' point' : ' points') : chain.length ? chain.length + ' of 4 points' : 'No faces yet';
     bar.querySelector('.rt-stat').textContent = txt; bar.querySelector('.rt-stat2').textContent = txt;
     const mb = bar.querySelector('[data-rt-a=mirror]'); mb.setAttribute('aria-pressed', String(M.on));
-    bar.querySelector('[data-rt-o=size]').textContent = S.size + ' px'; bar.querySelector('[data-rt-o=str]').textContent = Math.round(S.str * 100) + '%'; bar.querySelector('[data-rt-o=auto]').textContent = S.auto.toLocaleString();
+    bar.querySelector('[data-rt-o=size]').textContent = S.size + ' px'; bar.querySelector('[data-rt-o=str]').textContent = Math.round(S.str * 100) + '%'; bar.querySelector('[data-rt-o=auto]').textContent = S.auto.toLocaleString(); bar.querySelector('[data-rt-o=ring]').textContent = S.ring;
+    bar.querySelector('[data-rt-a=check]').setAttribute('aria-pressed', String(checkOn)); bar.querySelector('.rt-chk').textContent = chkText(); bar.querySelector('[data-rt-a=newchain]').disabled = !(pendRing || lastRing || bridgeA);
     const ref = bar.querySelector('.rt-ref'); ref.textContent = picking ? 'Tap a mesh…' : refAll ? 'All visible meshes' : refs.length ? refs.map(o => o.name).join(', ') : 'None: tap a mesh';
     bar.querySelector('[data-rt-a=pick]').setAttribute('aria-pressed', String(picking)); bar.querySelector('[data-rt-a=all]').setAttribute('aria-pressed', String(refAll));
     bar.querySelector('[data-rt-a=auto]').disabled = !window.PJSculptPlus || !refs.length;
@@ -1309,6 +1654,8 @@
       '#pjRetopoBar input[type=range]{width:100%;min-width:0;height:24px;margin:0;accent-color:var(--acc)}',
       '#pjRetopoBar .rt-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}',
       '#pjRetopoBar .rt-ref{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:600}',
+      '#pjRetopoBar .rt-chk{font-size:10px;line-height:1.35;color:var(--mut);font-variant-numeric:tabular-nums}',
+      '#pjRetopoBar .rt-chk:empty{display:none}',
       '#pjRetopoBar .rt-help{margin:0;padding:0 2px;color:var(--mut);line-height:1.35}',
       '@media (orientation:landscape) and (max-height:540px){body.pj-retopo{--pj-rail-w:168px}#pjRetopoBar .rt-tools button{flex-direction:row;gap:4px;min-height:38px;font-size:10px}#pjRetopoBar .rt-tools svg{width:16px;height:16px}#pjRetopoBar .rt-head,#pjRetopoBar .rt-help{display:none}#pjRetopoBar .rt-chip{display:block}#pjRetopoBar button{min-height:34px}}',
       '@media (max-width:760px) and (orientation:portrait),(max-width:760px) and (min-height:541px){',
@@ -1327,6 +1674,7 @@
       ' #pjRetopoBar .rt-g label{width:104px;flex:none}',
       ' #pjRetopoBar .rt-row{display:flex;gap:4px}',
       ' #pjRetopoBar .rt-ref{max-width:90px}',
+      ' #pjRetopoBar .rt-chk{width:150px;flex:none}',
       ' #pjRetopoBar button{min-height:40px;flex:none;white-space:nowrap}',
       ' #pjRetopoBar .rt-help{display:none}',
       '}'
@@ -1339,13 +1687,16 @@
     const go = f => () => { enter(); setTimeout(f, 0); };
     return TOOLS.map(([k, l]) => ['Topology: ' + l, go(() => setTool(k))]).concat([
       ['Topology: Mirror X', go(toggleMirror)], ['Topology: Auto quads', go(autoQuads)], ['Topology: Relax all', go(relaxAll)],
-      ['Topology: Snap all to surface', go(snapAll)], ['Topology: Done', exit]
+      ['Topology: Snap all to surface', go(snapAll)], ['Topology: Check poles and flow', go(() => toggleCheck())], ['Topology: New contour chain', go(() => { resetRing(); bridgeA = null; paintChain(); paintUI(); })], ['Topology: Done', exit]
     ]);
   }
   window.PJRetopo = Object.freeze({
-    enter, exit, commands, setTool, toggleMirror, autoQuads, relaxAll, snapAll,
+    enter, exit, commands, setTool, useRef: o => { if (active && o) setRefs([o], false); }, toggleMirror, autoQuads, relaxAll, snapAll,
     isActive: () => active,
     state: () => { const c = counts(); return { active, tool: S.tool, size: S.size, mirror: M.on, mirrorX: M.x, verts: V.length, faces: F.length, quads: c.q, tris: c.t, bakedVerts: c.v, chain: chain.length, picking, target: target ? target.name : null, refs: refs.map(o => o.name), refAll, open: [...topo().E.values()].filter(e => e.open).length, avgEdge }; },
-    faces: () => F.map(f => f.slice()), verts: () => V.map(v => v.toArray())
+    faces: () => F.map(f => f.slice()), verts: () => V.map(v => v.toArray()),
+    check: on => { if (on !== undefined) toggleCheck(on); return runCheck(true); },
+    /* test hooks: the same paths the gestures use, without a pointer */
+    _t: { plane: pts => { const q = strokePlane(pts.map(p => new V3(p[0], p[1], p[2]))); return q && { n: q.n.toArray(), d: q.d }; }, contour: pts => buildContour(pts.map(p => new V3(p[0], p[1], p[2]))), bridge: key => bridgeTap(key), fill: key => fillTap(key), border: key => borderChain(key), openKeys: () => [...topo().E.entries()].filter(([, e]) => e.open).map(([k]) => k), ring: () => ({ pend: pendRing ? pendRing.pts.length : 0, last: liveRing() ? lastRing.idx.length : 0 }) }
   });
 })();

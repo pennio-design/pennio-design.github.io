@@ -3680,7 +3680,7 @@ window.__pjLookReg={defs:pbrDefs,groups:PBR_GROUPS,LPRE,get LS(){return LS;},get
  setMode(m){const sel_=document.querySelector('#viewportLookControls select');if(sel_){sel_.value=m;sel_.dispatchEvent(new Event('change',{bubbles:true}));}}};
 window.__pjEnt={recentList:()=>recentList(),openRecent:id=>openRecent(id),openProject:()=>openProject(),newProject:()=>newProject(),THREE,get CV(){return CV;},get sel(){return sel;},get objs(){return objs;},scene,get cam(){return cam;},get orb(){return orb;},get rig(){return rig;},J,
  select:m=>select(m),cvApply:c=>cvApply(c),cvSnap:()=>cvSnap(),cvLook:on=>cvLook(on),updCam:()=>updCam(),toast:t=>toast(t),drawScene:()=>drawScene(),drawProps:()=>drawProps(),setTab:t=>setTab(t),pushHistory:l=>pushHistory(l),
- get tool(){return tool;},get mode(){return mode;},cv,box,drawChar:()=>drawChar(),frameSel:()=>frameSel(),get playing(){return playing;}};
+ get tool(){return tool;},get mode(){return mode;},cv,box,drawChar:()=>drawChar(),frameSel:()=>frameSel(),get playing(){return playing;},viewTo:v=>{vt=Object.assign({},v);}};
 window.__pjCore=Object.freeze({
  THREE,
  get sel(){return sel;},get objs(){return objs;},get scene(){return scene;},get cam(){return cam;},get renderer(){return renderer;},
@@ -5709,7 +5709,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
  function remember(id){try{const r=recent().filter(x=>x!==id);r.unshift(id);localStorage.setItem(RK,JSON.stringify(r.slice(0,8)));}catch(e){}}
  function collect(){const L=[],add=(g,l,run)=>L.push({g,l,run,id:g+'|'+l});
   MODES.forEach(([k,l])=>add('Mode',l+' Mode',()=>setMode(k)));
-  if(window.PJRetopo)window.PJRetopo.commands().forEach(([l,run])=>add('Topology',l.replace(/^Topology: /,''),run));
+  if(window.PJRetopo)window.PJRetopo.commands().forEach(([l,run])=>add('Topology',l.replace(/^Topology: /,''),run));if(window.PJRefImages)window.PJRefImages.commands().forEach(([l,run])=>add('Topology',l,run));
   if(window.PJCursor)window.PJCursor.commands().forEach(([l,run])=>add('3D cursor',l,run));if(window.PJCastScans)window.PJCastScans.commands().forEach(([l,run])=>add('Cast scans',l,run));if(window.__pjMatcap){add('MatCap','MatCap library…',()=>window.PJMatcapGallery&&window.PJMatcapGallery.open());window.__pjMatcap.order.forEach(n=>add('MatCap',n,()=>window.PJMatcapGallery?window.PJMatcapGallery.pick(n):window.__pjMatcap.set(n)));}
   const MN={fileMenu:'File',editMenu:'Edit',viewMenu:'View',objectMenu:'Object',sculptMenu:'Sculpt',helpMenu:'Help'};
   document.querySelectorAll('.menu-pop').forEach(sec=>{const g=MN[sec.id]||(sec.id||'Menu').replace(/Menu$/,'').replace(/^./,c=>c.toUpperCase());sec.querySelectorAll('button').forEach(b=>{const t=b.textContent.trim();if(!t)return;const c=b.dataset.command;add(g,t,()=>{if(c&&window.__pjCmd&&window.__pjCmd[c])window.__pjCmd[c]();else b.click();});});});
@@ -5754,6 +5754,8 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script src="./pj-viewport-ao.js"></script>
 <script src="./pj-slider-reset.js"></script>
 <script src="./pj-retopo.js"></script>
+<script src="./pj-refimg-core.js"></script>
+<script src="./pj-refimages.js"></script>
 <script src="./pj-cursor.js"></script>
 <!-- figures off until there are production models: src="./pj-cast-scans.js"> -->
 <script src="./pj-wiring.js"></script>
