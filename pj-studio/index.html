@@ -4454,7 +4454,7 @@ body>header #pjQuickSave:active,body>header #pjCloudSync:active{background:var(-
  #shell[data-viewport-layout="single"]>#dock button{display:flex!important;flex:0 0 auto!important;flex-direction:column!important;width:42px!important;min-width:42px!important;min-height:44px!important;height:auto!important;padding:3px 1px!important;font-size:8px!important;white-space:normal!important}
  body[data-ws="Sculpt"] #shell[data-viewport-layout="single"]>#dock,body[data-ws="Paint"] #shell[data-viewport-layout="single"]>#dock{display:flex!important}
  body[data-ws="Sculpt"] #shell[data-viewport-layout="single"]>#dock [data-tool="select"],body[data-ws="Sculpt"] #shell[data-viewport-layout="single"]>#dock [data-tool="move"],body[data-ws="Sculpt"] #shell[data-viewport-layout="single"]>#dock [data-tool="rotate"],body[data-ws="Sculpt"] #shell[data-viewport-layout="single"]>#dock [data-tool="scale"],body[data-ws="Paint"] #shell[data-viewport-layout="single"]>#dock [data-tool="select"],body[data-ws="Paint"] #shell[data-viewport-layout="single"]>#dock [data-tool="move"],body[data-ws="Paint"] #shell[data-viewport-layout="single"]>#dock [data-tool="rotate"],body[data-ws="Paint"] #shell[data-viewport-layout="single"]>#dock [data-tool="scale"]{display:none!important}
- body[data-ws="Sculpt"] #shell[data-viewport-layout="single"]>#dock [data-tool="sculpt"],body[data-ws="Paint"] #shell[data-viewport-layout="single"]>#dock [data-tool="sculpt"]{display:flex!important}
+ body[data-ws="Sculpt"] #shell[data-viewport-layout="single"]>#dock [data-tool="sculpt"],body[data-ws="Paint"] #shell[data-viewport-layout="single"]>#dock [data-tool="sculpt"]{display:none!important}
 }
 </style>
 <script id="pjDirectFileActions">
@@ -5785,7 +5785,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script src="./pj-hscroll.js"></script>
 <script src="./pj-icons.js"></script>
 <style id="pj-one-way">/* Sculpt, Topology and Model are modes: switch them from the mode button. The tabs and the dock button that did the same job are hidden (they stay in the page, so the mode button can still drive them). */
-#ws button[data-workspace="Sculpt"],#ws button[data-workspace="Retopo"],#ws button[data-pj-dup],html body #shell>#dock>button[data-tool="sculpt"],html body #dock>button[data-tool="sculpt"]{display:none!important}</style>
+#ws button[data-workspace="Sculpt"],#ws button[data-workspace="Retopo"],#ws button[data-pj-dup],html body[data-ws] #shell>#dock>button[data-tool="sculpt"],html body[data-ws] #dock>button[data-tool="sculpt"],html body[data-ws=Sculpt]:not(#x) #dock button[data-tool="sculpt"],html body #shell>#dock>button[data-tool="sculpt"],html body #dock>button[data-tool="sculpt"]{display:none!important}</style>
 <script>(()=>{const m=()=>{const b=[...document.querySelectorAll('#ws button')].filter(x=>x.dataset.workspace==='Model');if(b.length>1)b.slice(1).forEach(x=>x.dataset.pjDup='1');};m();addEventListener('load',()=>setTimeout(m,200));})();</script>
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
 </body>
