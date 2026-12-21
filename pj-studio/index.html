@@ -384,7 +384,7 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
   </section>
   <section class="menu-pop" id="editMenu" hidden><button data-command="undo">Undo</button><button data-command="redo">Redo</button><button data-command="duplicate">Duplicate selection</button><button data-command="delete">Delete selection</button></section>
   <section class="menu-pop" id="viewMenu" hidden><button data-command="home">Home view</button><button data-command="frame">Frame selection</button><button data-command="pan">Pan mode</button><button data-command="matcap">Cycle MatCap</button><button data-command="lighting">Lighting setup</button></section>
-  <section class="menu-pop" id="objectMenu" hidden><button data-command="sphere">Add sphere</button><button data-command="cube">Add cube</button><button data-command="jp">Add JP mark</button><button data-command="rename">Rename selection</button></section>
+  <section class="menu-pop" id="objectMenu" hidden><button data-command="newobj">New shape with sliders…</button><button data-command="sphere">Add sphere</button><button data-command="cube">Add cube</button><button data-command="jp">Add JP mark</button><button data-command="rename">Rename selection</button></section>
   <section class="menu-pop" id="sculptMenu" hidden><button data-command="sculpt">Enter sculpt mode</button><button data-command="brush">Brush settings</button><button data-command="mirror">Toggle sculpt symmetry</button></section>
   <section class="menu-pop" id="helpMenu" hidden><button data-command="guide">Manual &amp; tutorials</button><button data-command="tutorial">Start guided tutorial</button></section>
 </nav>
@@ -4902,7 +4902,7 @@ body.classic #classicOpts{max-width:calc(100% - 70px);touch-action:pan-x;overflo
   const specs={
    fileMenu:[{title:'Project',commands:['new','open','save','saveAs']},{title:'Import & Export',commands:['importGlb','exportGlb','exportProject','share','drive']}],
    editMenu:[{title:'History',commands:['undo','redo']},{title:'Selection',commands:['duplicate','delete']}],
-   objectMenu:[{title:'Add Objects',commands:['sphere','cube','jp']},{title:'Object',commands:['rename']}],
+   objectMenu:[{title:'Add Objects',commands:['newobj','sphere','cube','jp']},{title:'Object',commands:['rename']}],
    sculptMenu:[{title:'Sculpt',commands:['sculpt','brush','mirror']}],
    helpMenu:[{title:'Help',commands:['guide','tutorial']}]
   };
@@ -5763,6 +5763,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script src="./pj-matcap-gallery.js"></script>
 <script src="./pj-stylize.js"></script>
 <script src="./pj-entities.js"></script>
+<script src="./pj-primitives.js"></script>
 <script src="./pj-splash.js"></script>
 <script src="./pj-select.js"></script>
 <script src="./pj-guard.js"></script>
