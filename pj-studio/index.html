@@ -2331,6 +2331,9 @@ function modsTick(){const now=performance.now();
   if(!c){c=new THREE.Mesh(new THREE.BufferGeometry(),o.material);c.userData.modMesh=true;c.raycast=()=>{};c.castShadow=o.castShadow;c.receiveShadow=o.receiveShadow;o.add(c);MM.set(o,c);o.userData.modSig=null;
    o.raycast=function(r,h){THREE.Mesh.prototype.raycast.call(this,r,h);const k=MM.get(this);if(k&&mode==='object'){const n=h.length;THREE.Mesh.prototype.raycast.call(k,r,h);for(let i=n;i<h.length;i++)h[i].object=this;}};}
   if(c.material!==o.material)c.material=o.material;c.castShadow=o.castShadow;c.receiveShadow=o.receiveShadow;
+  /* Sculpting works on the base mesh: while a brush is active on this object the modifier result is hidden and the base is shown and pickable (otherwise the base is drawn with an empty range and the brush finds nothing). */
+  if(o===sel&&isSculptTool()){if(c.visible)c.visible=false;if(o.geometry.drawRange.count!==Infinity)o.geometry.setDrawRange(0,Infinity);o.userData.modSig=null;return;}
+  if(!c.visible)c.visible=true;
   const g=o.geometry,pa=g.attributes.position,mx=ms.map(d=>{const R=d.t==='mirror'&&d.on?mirMat(o,d):null;if(d.t==='bool'&&d.on){const t=mirTarget(o,d);if(!t)return 'b0';o.updateWorldMatrix(true,false);t.updateWorldMatrix(true,false);const tp=t.geometry.attributes.position;return 'b'+t.uuid+t.geometry.uuid+tp.version+tp.count+t.matrixWorld.elements.map(v=>v.toFixed(3)).join()+o.matrixWorld.elements.map(v=>v.toFixed(3)).join();}return R?R.elements.map(v=>v.toFixed(4)).join():'';}).join('|'),sig=g.uuid+':'+pa.version+':'+pa.count+':'+JSON.stringify(ms)+mx+(o.userData.modShade||'');
   if(sig!==o.userData.modSig){o.userData.modSig=sig;o.userData.modT=now;o.userData.modP=1;}
   if(o.userData.modP&&(now-o.userData.modT>110||now-(o.userData.modL||0)>260)){o.userData.modP=0;o.userData.modL=now;const ng=modsEval(o,false);c.geometry.dispose();c.geometry=ng;}
