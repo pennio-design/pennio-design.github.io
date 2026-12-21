@@ -634,7 +634,10 @@ function zoomAt(cx,cy,f){vt=null;const p0=planePt(cx,cy);orb.r=clamp(orb.r*f,RMI
 function inertTick(){if(!spin||ptr.size)return;orb.th-=spin.x;orb.ph=clamp(orb.ph-spin.y,.02,Math.PI-.02);spin.x*=.9;spin.y*=.9;if(Math.abs(spin.x)+Math.abs(spin.y)<4e-4)spin=null;updCam();}
 function dbl(e){const n=Date.now();if(n-lastTap<320&&Math.hypot(e.clientX-lx,e.clientY-ly)<30){lastTap=0;pick(e);frameSel();toast(sel?'Framed '+sel.name:'Framed scene');return true;}lastTap=n;lx=e.clientX;ly=e.clientY;return false;}
 function homeView(){vt={t:new THREE.Vector3(0,1,0),r:ortho?9*13:9,th:.7,ph:1.1,roll:0};toast('Home view');}
-function toggleOrtho(b){const f0=cam.fov;ortho=!ortho;const f1=ortho?4:50;orb.r*=Math.tan(THREE.MathUtils.degToRad(f0/2))/Math.tan(THREE.MathUtils.degToRad(f1/2));cam.fov=f1;cam.updateProjectionMatrix();vt=null;updCam();if(b)b.setAttribute('aria-pressed',ortho);toast(ortho?'Orthographic (narrow lens)':'Perspective');}
+/* The Ortho button, the 5 key and the Lens popover all drive the one real orthographic camera (the camera engine), so they can never disagree. */
+function syncOrthoBtns(){const on=!!cam.isOrthographicCamera;document.querySelectorAll('[data-vportho]').forEach(x=>x.setAttribute('aria-pressed',String(on)));}
+function toggleOrtho(b){const want=cam.isOrthographicCamera?'perspective':'orthographic',pb=document.querySelector('#pj-optics-pop [data-projection="'+want+'"]');vt=null;if(pb)pb.click();else if(window.__PJCameraEngine)window.__PJCameraEngine.setProjection(want);syncOrthoBtns();toast(want==='orthographic'?'Orthographic':'Perspective');}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-projection]'))setTimeout(syncOrthoBtns,0);},true);
 addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return;const k=e.key;if(e.code==='Numpad0'){cvLook();return;}if(k==='Home')homeView();else if(k==='f'||k==='.'||k==='Decimal')frameSel();else if(k==='1')snapView('z');else if(k==='3')snapView('x');else if(k==='7')snapView('y');else if(k==='5')toggleOrtho(document.querySelector('[data-vportho]')||[...document.querySelectorAll('#nav .nv')].find(b=>b.textContent.trim()==='Ortho'));});
 const ray=new THREE.Raycaster();
 /* sculpt mode: a quick tap on a different shape selects it (a tap on the sculpted shape stays a dab) */
