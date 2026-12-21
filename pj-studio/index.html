@@ -378,8 +378,8 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
     <button data-command="open">Open project <small>Ctrl/⌘ O</small></button>
     <button data-command="save">Save <small>Ctrl/⌘ S</small></button>
     <button data-command="saveAs">Save as…</button>
-    <hr><button data-command="importGlb">Import 3D model (.glb)</button>
-    <button data-command="exportGlb">Export scene (.glb)</button>
+    <hr><button data-command="importGlb">Import model (GLB, glTF, OBJ, STL, PLY)</button>
+    <button data-command="exportGlb">Export scene (.glb)</button><button data-command="exportObj">Export scene (.obj)</button><button data-command="exportStl">Export scene (.stl)</button><button data-command="exportPly">Export scene (.ply)</button><button data-command="exportGltf">Export scene (.gltf)</button>
     <button data-command="exportProject">Export project (.pjstudio)</button>
     <button data-command="share">Share project…</button><button data-command="drive">Google Drive <small>Connect after OAuth setup</small></button>
   </section>
@@ -393,7 +393,7 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
   <button data-command="save" title="Save project">Save</button><button data-command="open" title="Open project">Open</button><i></i><button data-command="home" title="Home view">Home</button><button data-command="frame" title="Frame selection">Frame</button><button data-command="pan" title="Pan viewport">Pan</button><button data-command="share" title="Share project">Share</button>
 </div>
 <input id="projectPicker" type="file" accept=".pjstudio,.json,application/json" hidden>
-<input id="glbPicker" type="file" accept=".glb,model/gltf-binary" hidden>
+<input id="glbPicker" type="file" accept=".glb,.gltf,.obj,.stl,.ply,model/gltf-binary" hidden>
 <main id="main">
   <canvas id="cv" aria-label="3D viewport"></canvas>
   <div id="hint">Orbit: drag. Pan: activate Pan, then drag. Two fingers pan and zoom. Double-tap to frame.</div>
@@ -484,6 +484,7 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
 <script src="./vendor/GLTFExporter.js"></script>
 <script src="./vendor/GLTFLoader.js"></script>
 <script src="./vendor/OBJExporter.js"></script>
+<script src="./vendor/OBJLoader.js"></script><script src="./vendor/STLLoader.js"></script><script src="./vendor/PLYLoader.js"></script>
 <script src="./vendor/STLExporter.js"></script>
 <script src="./vendor/PLYExporter.js"></script>
 <script src="./pj-script-runner.js"></script>
@@ -1691,6 +1692,27 @@ function blendScript(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.l
     'for o in list(bpy.data.objects): bpy.data.objects.remove(o)','bpy.ops.import_scene.gltf(filepath=glb)',cycPy(),
     "here = os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() and os.path.isfile(__file__) else os.path.expanduser('~')",
     "bpy.ops.wm.save_as_mainfile(filepath=os.path.join(here, 'pj_scene.blend'))"].join('\n');}
+/* One importer for every format: GLB/glTF, OBJ, STL, PLY. Each mesh becomes an object with its world transform baked in.
+   OBJ materials (.mtl) are not read; objects arrive in a plain material. Files over ~400k triangles are refused with a message. */
+function importModel(f){const ext=((f.name||'').match(/\.([a-z0-9]+)$/i)||[])[1];const e=(ext||'').toLowerCase();
+  if(e==='glb'||e==='gltf')return importGLB(f);
+  if(!['obj','stl','ply'].includes(e)){toast('Use a .glb, .gltf, .obj, .stl or .ply file');return;}
+  const base=(f.name||'Import').replace(/\.[a-z0-9]+$/i,'').slice(0,60)||'Import',MAXT=400000;
+  const put=(geo,name,color)=>{if(!geo.attributes.normal)geo.computeVertexNormals();return add('Import',{geo,name,p:[0,0,0],quiet:true,color:color||'#cccccc'});};
+  const tris=g=>g.index?g.index.count/3:g.attributes.position.count/3;
+  toast('Reading '+f.name+'…');
+  (e==='obj'?f.text():f.arrayBuffer()).then(data=>{
+    let n=0,t=0;const list=[];
+    if(e==='obj'){const grp=new THREE.OBJLoader().parse(data);grp.updateMatrixWorld(true);grp.traverse(c=>{if(c.isMesh){const g=c.geometry.clone();g.applyMatrix4(c.matrixWorld);list.push([g,c.name||base,c.material&&c.material.color?'#'+c.material.color.getHexString():null]);}});}
+    else if(e==='stl'){list.push([new THREE.STLLoader().parse(data),base]);}
+    else{const g=new THREE.PLYLoader().parse(data);if(!g.index&&!g.attributes.position)throw new Error('empty');list.push([g,base]);}
+    list.forEach(x=>t+=tris(x[0]));
+    if(!t){toast('No faces found in '+f.name+(e==='ply'?' (point clouds are not meshes)':''));return;}
+    if(t>MAXT){toast('That file has '+Math.round(t/1000)+'k triangles. Over '+MAXT/1000+'k can freeze the browser; reduce it in Blender first.');return;}
+    pushHistory('Import '+f.name);
+    list.forEach(x=>{x[0].computeBoundingBox();put(x[0],x[1],x[2]);n++;});
+    select(null);toast('Imported '+n+' mesh'+(n>1?'es':'')+', '+Math.round(t).toLocaleString()+' triangles'+(e==='obj'?' (materials not read)':''));
+  }).catch(err=>toast('Could not read '+f.name+': '+(err&&err.message||'unknown error')));}
 function importGLB(f){f.arrayBuffer().then(b=>new THREE.GLTFLoader().parse(b,'',gl=>{let n=0;gl.scene.updateMatrixWorld(true);
   gl.scene.traverse(c=>{if(!c.isMesh)return;const geo=c.geometry.clone();geo.applyMatrix4(c.matrixWorld);const mt=c.material,m=add('Import',{geo,name:c.name||'Import',p:[0,0,0],quiet:true,color:'#'+(mt.color?mt.color.getHexString():'cccccc')});
     if(mt.map)m.material.map=mt.map;if(mt.roughness!==undefined)m.material.roughness=mt.roughness;if(mt.metalness!==undefined)m.material.metalness=mt.map&&!mt.metalnessMap&&mt.metalness>=1?0:mt.metalness;n++;});
@@ -1710,7 +1732,7 @@ $('#nodeEdit').onclick=()=>setTab('materials');$('#nodeApply').onclick=()=>{appl
 function drawPipe(){const p=$('#pipe');p.innerHTML='<div class="grp">Blender round trip</div><div class="btns"><button class="pill pri" id="pxg">Export GLB</button><button class="pill" id="pig">Import GLB</button><button class="pill" id="ppy">Blender script</button></div><div class="btns"><button class="pill" id="pun">Undo move</button></div><p class="note">GLB carries meshes, PBR materials and keyframes at 24 fps. Blender reads it with File, Import, glTF 2.0. Units are metres, Y up (Blender converts to Z up). Run the script in the Scripting tab of Blender to set fps, frame range, smooth shading, a camera and a sun. Sculpt edits export as baked geometry; undo covers moves, rotations and scales.</p>';
   $('#pxg').onclick=exportGLB;$('#pun').onclick=undo;
   $('#ppy').onclick=()=>outFile('pj_import.py',PY+'\n'+cycPy());
-  $('#pig').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.glb,.gltf,model/gltf-binary';i.onchange=()=>i.files[0]&&importGLB(i.files[0]);i.click();};drawCyc(p);}
+  $('#pig').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.glb,.gltf,.obj,.stl,.ply,model/gltf-binary';i.onchange=()=>i.files[0]&&importModel(i.files[0]);i.click();};drawCyc(p);}
 /* Blender-style split viewports and shading */
 const area=document.createElement('div');area.id='area';main.before(area);
 const side=document.createElement('div');side.id='side';area.append(main,side,$('#sheet'));main.append($('#dock'));
@@ -1781,6 +1803,7 @@ const showSkins=on=>{skinPop.hidden=!on;skinBtn.setAttribute('aria-expanded',on)
 skinBtn.onclick=()=>showSkins(skinPop.hidden);document.addEventListener('pointerdown',e=>{if(!skinPop.contains(e.target)&&!skinBtn.contains(e.target))showSkins(false);},true);
 $('header').append(skinBtn,skinPop);dq.addEventListener('change',()=>setTimeout(paintSkin,60));new MutationObserver(paintSkin).observe(root,{attributeFilter:['data-theme']});paintSkin();
 window.pjExport=exportScene;
+addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault();});addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f&&/\.(glb|gltf|obj|stl|ply)$/i.test(f.name)){e.preventDefault();importModel(f);}});
 /* v5: snake hook, brush shelf, workspaces, graph editor */
 var hook=null;
 function snake(){const cur=new THREE.Vector3();if(!ray.ray.intersectPlane(hook.pl,cur))return;const step=cur.distanceTo(hook.w);if(step<1e-4)return;
@@ -2004,7 +2027,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave()
 /* Application menus and project commands */
 const menuCommands={
  new:newProject,open:openProject,save:saveProject,saveAs:()=>saveProject(true),guide:()=>openSheet("help"),tutorial:()=>{openSheet("help");setHelpMode("tutorial");},exportProject:()=>outFile((projectName||'Untitled')+'.pjstudio',new Blob([JSON.stringify(projectDocument())],{type:'application/vnd.pjstudio+json'})),share:shareProject,drive:()=>toast('Google Drive needs a Google OAuth web client ID and Drive API configuration for this site.'),
- undo,redo,home:homeView,frame:frameSel,pan:()=>{panMode=!panMode;const b=document.querySelector('#projectToolbar [data-command="pan"]');if(b)b.setAttribute('aria-pressed',String(panMode));setProjectStatus(panMode?'Pan mode active':'Orbit mode active');$('#hint').textContent=panMode?'Pan mode: drag to move the view. Tap Pan again to orbit.':'Orbit mode: drag to rotate the view.';},exportGlb:exportGLB,importGlb:()=>$('#glbPicker').click(),
+ undo,redo,home:homeView,frame:frameSel,pan:()=>{panMode=!panMode;const b=document.querySelector('#projectToolbar [data-command="pan"]');if(b)b.setAttribute('aria-pressed',String(panMode));setProjectStatus(panMode?'Pan mode active':'Orbit mode active');$('#hint').textContent=panMode?'Pan mode: drag to move the view. Tap Pan again to orbit.':'Orbit mode: drag to rotate the view.';},exportGlb:exportGLB,exportObj:()=>exportScene('obj'),exportStl:()=>exportScene('stl'),exportPly:()=>exportScene('ply'),exportGltf:()=>exportScene('gltf'),importGlb:()=>$('#glbPicker').click(),
  sphere:()=>add('Sphere',{name:'Sphere'}),cube:()=>add('Cube',{name:'Cube'}),jp:()=>add('JP Mark',{name:'JP Mark',color:'#8F3F43'}),delete:()=>sel&&remove(sel),
  duplicate:()=>{if(sel)duplicateObject(sel);},
  rename:async()=>{if(sel){const n=await dlg('Object name',sel.name);if(n){pushHistory('Rename');sel.name=n;select(sel);}}},
@@ -2085,7 +2108,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){dismissPanels(null)
 document.querySelectorAll('[data-menu]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.menu,p=$('#'+id),open=p.hidden;document.querySelectorAll('.menu-pop').forEach(x=>x.hidden=true);document.querySelectorAll('[data-menu]').forEach(x=>x.setAttribute('aria-expanded','false'));p.hidden=!open;b.setAttribute('aria-expanded',String(open));}));
 document.querySelectorAll('.menu-pop [data-command],#projectToolbar [data-command]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.menu-pop').forEach(x=>x.hidden=true);document.querySelectorAll('[data-menu]').forEach(x=>x.setAttribute('aria-expanded','false'));const fn=menuCommands[b.dataset.command];if(fn)fn();}));
 $('#projectPicker').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)openProjectFile(f);e.target.value='';});
-$('#glbPicker').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)importGLB(f);e.target.value='';});
+$('#glbPicker').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)importModel(f);e.target.value='';});
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#menuBar')){document.querySelectorAll('.menu-pop').forEach(x=>x.hidden=true);document.querySelectorAll('[data-menu]').forEach(x=>x.setAttribute('aria-expanded','false'));}});
 document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;const mod=e.ctrlKey||e.metaKey;if(mod&&e.key.toLowerCase()==='s'){e.preventDefault();saveProject(false);}else if(mod&&e.key.toLowerCase()==='o'){e.preventDefault();openProject();}else if(mod&&e.key.toLowerCase()==='n'){e.preventDefault();newProject();}});
 
@@ -4926,7 +4949,7 @@ body.classic #classicOpts{max-width:calc(100% - 70px);touch-action:pan-x;overflo
  }
  function commandMenus(){
   const specs={
-   fileMenu:[{title:'Project',commands:['new','open','save','saveAs']},{title:'Import & Export',commands:['importGlb','exportGlb','exportProject','share','drive']}],
+   fileMenu:[{title:'Project',commands:['new','open','save','saveAs']},{title:'Import & Export',commands:['importGlb','exportGlb','exportObj','exportStl','exportPly','exportGltf','exportProject','share','drive']}],
    editMenu:[{title:'History',commands:['undo','redo']},{title:'Selection',commands:['duplicate','delete']}],
    objectMenu:[{title:'Add Objects',commands:['newobj','sphere','cube','jp']},{title:'Object',commands:['rename']}],
    sculptMenu:[{title:'Sculpt',commands:['sculpt','brush','mirror']}],
