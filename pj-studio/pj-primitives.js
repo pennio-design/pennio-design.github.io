@@ -17,7 +17,9 @@
       faces: function (v) { return [v.seg * (v.ring - 2), 2 * v.seg]; } },
     'Cylinder': { p: [['rt', 'Top radius', 0, 3, .05, .5, 'n'], ['rb', 'Bottom radius', 0, 3, .05, .5, 'n'], ['h', 'Height', .1, 4, .05, 1.2, 'n'], ['seg', 'Sides', 3, 64, 1, 32, 'i'], ['hs', 'Height rows', 1, 32, 1, 1, 'i'], ['cap', 'Caps (0 off, 1 on)', 0, 1, 1, 1, 'i']],
       geo: function (v) { return new T.CylinderGeometry(v.rt, v.rb, v.h, v.seg, v.hs, !v.cap); },
-      faces: function (v) { var apex = (v.rt === 0 ? 1 : 0) + (v.rb === 0 ? 1 : 0), caps = v.cap ? 2 - apex : 0; return [v.seg * v.hs - apex * v.seg, v.seg * (caps + apex)]; } },
+      faces: function (v) { var apex = (v.rt === 0 ? 1 : 0) + (v.rb === 0 ? 1 : 0), caps = v.cap ? 2 - apex : 0, side = v.seg * v.hs - apex * v.seg, fan = v.seg * (caps + apex);
+        /* An even number of sides pairs each cap fan into quads (centre plus three rim points), so only odd counts leave a triangle behind. */
+        return v.seg % 2 === 0 ? [side + fan / 2, 0] : [side + (fan - caps) / 2 | 0, fan % 2 + caps]; } },
     'Torus': { p: [['r', 'Ring radius', .1, 3, .05, .5, 'n'], ['t', 'Tube radius', .02, 1.5, .02, .2, 'n'], ['rs', 'Tube sides', 3, 48, 1, 16, 'i'], ['ts', 'Ring sides', 3, 96, 1, 40, 'i']],
       geo: function (v) { return new T.TorusGeometry(v.r, v.t, v.rs, v.ts); },
       faces: function (v) { return [v.rs * v.ts, 0]; } },

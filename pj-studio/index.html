@@ -2302,8 +2302,8 @@ function mQuads(m){const P=m.P,T=m.T,nt=T.length/3,n=P.length/3,ek=(a,b)=>a<b?a*
   const ta=[T[3*a],T[3*a+1],T[3*a+2]],tb=[T[3*b],T[3*b+1],T[3*b+2]],sh=ta.filter(v=>tb.includes(v));if(sh.length!==2)return;
   const oa=ta.find(v=>!sh.includes(v)),ob=tb.find(v=>!sh.includes(v));  /* quad in winding order: oa, then the shared vertex that follows it in tri a, ob, the other shared vertex */
   const k=ta.indexOf(oa),s1=ta[(k+1)%3],s2=ta[(k+2)%3],q=[oa,s1,ob,s2];
-  let sc=0;for(let j=0;j<4;j++){const p0=3*q[j],p1=3*q[(j+1)%4],p2=3*q[(j+3)%4],ax=P[p1]-P[p0],ay=P[p1+1]-P[p0+1],az=P[p1+2]-P[p0+2],bx=P[p2]-P[p0],by=P[p2+1]-P[p0+1],bz=P[p2+2]-P[p0+2];const d=(ax*bx+ay*by+az*bz)/((Math.hypot(ax,ay,az)*Math.hypot(bx,by,bz))||1);if(d>.5||d<-.5){sc=-1;break;}sc+=1-Math.abs(d);}
-  if(sc>0)C.push([sc,a,b,q]);});
+  let sc=0;for(let j=0;j<4;j++){const p0=3*q[j],p1=3*q[(j+1)%4],p2=3*q[(j+3)%4],ax=P[p1]-P[p0],ay=P[p1+1]-P[p0+1],az=P[p1+2]-P[p0+2],bx=P[p2]-P[p0],by=P[p2+1]-P[p0+1],bz=P[p2+2]-P[p0+2];const d=(ax*bx+ay*by+az*bz)/((Math.hypot(ax,ay,az)*Math.hypot(bx,by,bz))||1);if(d>.98||d<-.9999){sc=-1;break;}sc+=1-Math.abs(d)*.5;}
+  if(sc>0)C.push([Math.round(sc*200)/200,a,b,q]);});
  C.sort((x,y)=>y[0]-x[0]);const used=new Uint8Array(nt),F=[];
  C.forEach(([,a,b,q])=>{if(used[a]||used[b])return;used[a]=used[b]=1;F.push(q);});
  for(let t=0;t<nt;t++)if(!used[t])F.push([T[3*t],T[3*t+1],T[3*t+2]]);
