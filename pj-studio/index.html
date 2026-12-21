@@ -1209,9 +1209,14 @@ function dynCollapse(m,Lc,near,Lmax,lim){const s=m.userData.sc||prep(m),g=m.geom
  if(!n)return null;const out=[],ua=g.attributes.uv,ca=g.attributes.color,Uu=[],Cc=[];
  for(let t=0;t<T;t++){let A=tri[3*t],B=tri[3*t+1],C=tri[3*t+2];const ci=[0,1,2].map(k=>ix?ix[3*t+k]:3*t+k);A=mv.get(A)??A;B=mv.get(B)??B;C=mv.get(C)??C;if(A===B||B===C||A===C)continue;[A,B,C].forEach((w,k)=>{const q=np.get(w);if(q)out.push(q[0],q[1],q[2]);else out.push(P[3*w],P[3*w+1],P[3*w+2]);if(ua)Uu.push(ua.getX(ci[k]),ua.getY(ci[k]));if(ca)Cc.push(ca.getX(ci[k]),ca.getY(ci[k]),ca.getZ(ci[k]));});}
  const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.Float32BufferAttribute(out,3));if(ua)g2.setAttribute('uv',new THREE.Float32BufferAttribute(Uu,2));if(ca)g2.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));return g2;}
-function dynRefine(wp){const L=dynLen(wp),rl=rad()*1.15,cs=ctr(wp).map(c=>c[0]),near=(x,y,z)=>cs.some(p=>{const a=x-p.x,b=y-p.y,c=z-p.z;return a*a+b*b+c*c<rl*rl;});let changed=false;
+/* Each refine rebuilds the whole mesh (adjacency and normals), so its cost grows with every triangle. Run it no more often than it can afford:
+   wait three times as long as the last one took, and only one pass on a touch screen. Skipped dabs are caught up by the next one, since it splits every long edge in reach. */
+const DYN_TOUCH=matchMedia('(pointer:coarse)').matches;
+const dynCap=()=>DYN_TOUCH?Math.min(brush.cap,30):brush.cap; /* a refine takes about 50 to 150 ms at 11 to 22k triangles on a desktop; a phone is slower still */
+function dynRefine(wp){const now=performance.now();if(brush._dl&&now-brush._dl<Math.max(DYN_TOUCH?90:45,3*(brush._dt||0)))return false;const t0=now,r=dynRefine0(wp);brush._dt=performance.now()-t0;brush._dl=performance.now();return r;}
+function dynRefine0(wp){const L=dynLen(wp),rl=rad()*1.15,cs=ctr(wp).map(c=>c[0]),near=(x,y,z)=>cs.some(p=>{const a=x-p.x,b=y-p.y,c=z-p.z;return a*a+b*b+c*c<rl*rl;});let changed=false;
  if(brush.dc&&(brush._n=(brush._n||0)+1)%3===0){const g=dynCollapse(sel,L*.42,near,L,120);if(g){swapGeo(sel,g);changed=true;}}
- for(let pass=0;pass<2;pass++){if(dynTris()>=brush.cap*1000){if(!brush._ct||Date.now()-brush._ct>2500){brush._ct=Date.now();toast('Dyntopo budget reached ('+brush.cap+'k). Raise it or Simplify');}break;}
+ for(let pass=0;pass<(DYN_TOUCH?1:2);pass++){if(dynTris()>=dynCap()*1000){if(!brush._ct||Date.now()-brush._ct>2500){brush._ct=Date.now();toast('Dyntopo budget reached ('+dynCap()+'k'+(DYN_TOUCH&&brush.cap>dynCap()?', the phone limit':'')+'). Simplify to go on');}break;}
   const l2=L*L,g=refineSoup(sel.geometry,(a,b)=>{const dx=a[0]-b[0],dy=a[1]-b[1],dz=a[2]-b[2];return dx*dx+dy*dy+dz*dz>l2&&near((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);});
   if(!g)break;swapGeo(sel,g);changed=true;}
  if(changed)dynInfo();return changed;}
