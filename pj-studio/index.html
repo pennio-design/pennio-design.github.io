@@ -382,6 +382,7 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
     <button data-command="exportGlb">Export scene (.glb)</button><button data-command="exportObj">Export scene (.obj)</button><button data-command="exportStl">Export scene (.stl)</button><button data-command="exportPly">Export scene (.ply)</button><button data-command="exportGltf">Export scene (.gltf)</button>
     <button data-command="exportProject">Export project (.pjstudio)</button>
     <button data-command="share">Share project…</button><button data-command="drive">Google Drive <small>Connect after OAuth setup</small></button>
+    <hr><button data-command="prefs">Preferences &amp; settings…</button><button data-command="splash" id="splashToggle">Splash screen at start: on</button>
   </section>
   <section class="menu-pop" id="editMenu" hidden><button data-command="undo">Undo</button><button data-command="redo">Redo</button><button data-command="duplicate">Duplicate selection</button><button data-command="delete">Delete selection</button><button data-command="join">Join selected objects</button><button data-command="separate">Separate faces to new object</button><button data-command="copyfaces">Copy faces to new object</button></section>
   <section class="menu-pop" id="viewMenu" hidden><button data-command="home">Home view</button><button data-command="frame">Frame selection</button><button data-command="pan">Pan mode</button><button data-command="matcap">Cycle MatCap</button><button data-command="lighting">Lighting setup</button></section>
@@ -525,6 +526,29 @@ theme();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>
 
 const curveDefault=[[ -1,0,0],[-.4,.8,0],[.4,-.8,0],[1,0,0]];
 function curveGeo(points,closed=false){const pts=(points||curveDefault).map(v=>new THREE.Vector3(...v));const path=new THREE.CatmullRomCurve3(pts,!!closed,'centripetal');return new THREE.TubeGeometry(path,Math.max(32,pts.length*16),.025,8,!!closed);}
+/* File > Preferences & settings: theme and the start-up splash screen in one place. */
+const SPLASH_KEY='pj-splash-off';
+function splashOn(){try{return localStorage.getItem(SPLASH_KEY)!=='1';}catch(e){return true;}}
+function syncSplashLabel(){const b=document.getElementById('splashToggle');if(b)b.textContent='Splash screen at start: '+(splashOn()?'on':'off');const c=document.getElementById('prefSplash');if(c)c.checked=splashOn();}
+function toggleSplash(){try{if(splashOn())localStorage.setItem(SPLASH_KEY,'1');else localStorage.removeItem(SPLASH_KEY);}catch(e){}syncSplashLabel();toast('Splash screen at start: '+(splashOn()?'on':'off'));}
+try{syncSplashLabel();}catch(e){}
+function openPrefs(){const old=document.getElementById('pjPrefs');if(old){old.remove();return;}
+ const wrap=document.createElement('div');wrap.id='pjPrefs';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');wrap.setAttribute('aria-label','Preferences and settings');
+ wrap.style.cssText='position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);padding:12px';
+ const card=document.createElement('div');card.style.cssText='background:var(--panel,#222);color:var(--ink,#eee);border:1px solid var(--line,#444);border-radius:14px;padding:16px;width:min(420px,100%);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:14px;font:14px/1.4 system-ui,sans-serif';
+ const sk=window.__pjSkins;
+ card.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:16px">Preferences &amp; settings</b><button type="button" id="prefClose" aria-label="Close" style="min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line,#444);background:transparent;color:inherit;font-size:18px">×</button></div>'+
+ '<label style="display:flex;flex-direction:column;gap:6px"><span>Theme</span><select id="prefTheme" style="min-height:44px;border-radius:10px;border:1px solid var(--line,#444);background:var(--bg,#111);color:inherit;padding:0 10px;font:inherit">'+(sk?sk.names().map(n=>'<option'+(n===sk.get()?' selected':'')+'>'+n+'</option>').join(''):'<option>Auto</option>')+'</select></label>'+
+ '<label style="display:flex;align-items:center;gap:10px;min-height:44px"><input type="checkbox" id="prefSplash" style="width:22px;height:22px"><span>Show the splash screen when Studio starts</span></label>'+
+ '<small style="opacity:.75">Saved on this device. The splash screen also has its own "don\'t show again" box.</small>';
+ wrap.appendChild(card);document.body.appendChild(wrap);
+ const close=()=>{wrap.remove();document.removeEventListener('keydown',key,true);};
+ const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}};document.addEventListener('keydown',key,true);
+ wrap.addEventListener('pointerdown',e=>{if(e.target===wrap)close();});
+ card.querySelector('#prefClose').onclick=close;
+ card.querySelector('#prefTheme').onchange=e=>{if(sk)sk.set(e.target.value);};
+ const c=card.querySelector('#prefSplash');c.checked=splashOn();c.onchange=()=>{try{if(c.checked)localStorage.removeItem(SPLASH_KEY);else localStorage.setItem(SPLASH_KEY,'1');}catch(e){}syncSplashLabel();};
+ card.querySelector('#prefTheme').focus();}
 /* All quads: a cube divided n times per edge and cast onto a sphere (equal-area mapping), the same as a Cube with a Cast modifier and Subdivision Surface x3 (n=8). */
 function quadSphereGeo(r,n){const g=new THREE.BoxGeometry(2,2,2,n,n,n),p=g.attributes.position,nm=g.attributes.normal;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),x2=x*x,y2=y*y,z2=z*z,a=x*Math.sqrt(Math.max(0,1-y2/2-z2/2+y2*z2/3)),b=y*Math.sqrt(Math.max(0,1-z2/2-x2/2+z2*x2/3)),c=z*Math.sqrt(Math.max(0,1-x2/2-y2/2+x2*y2/3));p.setXYZ(i,a*r,b*r,c*r);nm.setXYZ(i,a,b,c);}g.computeBoundingSphere();return g;}
 window.__pjQuadSphere=quadSphereGeo;
@@ -1846,6 +1870,7 @@ const showSkins=on=>{skinPop.hidden=!on;skinBtn.setAttribute('aria-expanded',on)
   b.innerHTML='<i style="background:'+(v?'linear-gradient(135deg,'+v[1]+' 55%,'+v[5]+' 55%)':'linear-gradient(135deg,#fff 50%,#222226 50%)')+'"></i>'+n;b.setAttribute('aria-pressed',n===skin);
   b.onclick=()=>{skin=n;try{localStorage.setItem('pj-skin',n);}catch(e){}paintSkin();skinPop.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));showSkins(false);};skinPop.append(b);});
 skinBtn.onclick=()=>showSkins(skinPop.hidden);document.addEventListener('pointerdown',e=>{if(!skinPop.contains(e.target)&&!skinBtn.contains(e.target))showSkins(false);},true);
+window.__pjSkins={names:()=>['Auto',...Object.keys(SKINS)],get:()=>skin,set:n=>{skin=n;try{localStorage.setItem('pj-skin',n);}catch(e){}paintSkin();skinPop.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent.trim()===n)));}};
 $('header').append(skinBtn,skinPop);dq.addEventListener('change',()=>setTimeout(paintSkin,60));new MutationObserver(paintSkin).observe(root,{attributeFilter:['data-theme']});paintSkin();
 window.pjExport=exportScene;
 addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault();});addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f&&/\.(glb|gltf|obj|stl|ply)$/i.test(f.name)){e.preventDefault();importModel(f);}});
@@ -2075,6 +2100,7 @@ const menuCommands={
  undo,redo,home:homeView,frame:frameSel,pan:()=>{panMode=!panMode;const b=document.querySelector('#projectToolbar [data-command="pan"]');if(b)b.setAttribute('aria-pressed',String(panMode));setProjectStatus(panMode?'Pan mode active':'Orbit mode active');$('#hint').textContent=panMode?'Pan mode: drag to move the view. Tap Pan again to orbit.':'Orbit mode: drag to rotate the view.';},exportGlb:exportGLB,exportObj:()=>exportScene('obj'),exportStl:()=>exportScene('stl'),exportPly:()=>exportScene('ply'),exportGltf:()=>exportScene('gltf'),importGlb:()=>$('#glbPicker').click(),
  sphere:()=>add('Sphere',{name:'Sphere'}),cube:()=>add('Cube',{name:'Cube'}),jp:()=>add('JP Mark',{name:'JP Mark',color:'#8F3F43'}),delete:()=>sel&&remove(sel),
  duplicate:()=>{if(sel)duplicateObject(sel);},
+ prefs:()=>openPrefs(),splash:()=>toggleSplash(),
  join:()=>window.__pjEditOps&&window.__pjEditOps.join(),separate:()=>window.__pjEditOps&&window.__pjEditOps.faces(true),copyfaces:()=>window.__pjEditOps&&window.__pjEditOps.faces(false),
  rename:async()=>{if(sel){const n=await dlg('Object name',sel.name);if(n){pushHistory('Rename');sel.name=n;select(sel);}}},
  sculpt:()=>document.querySelector('[data-tool="sculpt"]')?.click(),brush:()=>{$('#brushToggle')?.click();},mirror:()=>{brush.sym=!brush.sym;drawBrush();toast('Sculpt symmetry '+(brush.sym?'on':'off'));},
@@ -5014,7 +5040,7 @@ body.classic #classicOpts{max-width:calc(100% - 70px);touch-action:pan-x;overflo
  }
  function commandMenus(){
   const specs={
-   fileMenu:[{title:'Project',commands:['new','open','save','saveAs']},{title:'Import & Export',commands:['importGlb','exportGlb','exportObj','exportStl','exportPly','exportGltf','exportProject','share','drive']}],
+   fileMenu:[{title:'Project',commands:['new','open','save','saveAs']},{title:'Import & Export',commands:['importGlb','exportGlb','exportObj','exportStl','exportPly','exportGltf','exportProject','share','drive']},{title:'Preferences',commands:['prefs','splash']}],
    editMenu:[{title:'History',commands:['undo','redo']},{title:'Selection',commands:['duplicate','delete']},{title:'Objects',commands:['join','separate','copyfaces']}],
    objectMenu:[{title:'Add Objects',commands:['newobj','sphere','cube','jp']},{title:'Object',commands:['rename']}],
    sculptMenu:[{title:'Sculpt',commands:['sculpt','brush','mirror']}],
