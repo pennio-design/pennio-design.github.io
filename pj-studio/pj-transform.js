@@ -22,6 +22,8 @@
   function snap(m) { return { p: m.position.clone(), q: m.quaternion.clone(), s: m.scale.clone() }; }
   function restore() { if (target && base && dirty) { target.position.copy(base.p); target.quaternion.copy(base.q); target.scale.copy(base.s); } }
   function chosen() { return Object.keys(axes).filter(function (k) { return axes[k]; }); }
+  /* Scale with no axis chosen means all three (uniform): a typed factor or preset should never do nothing silently. */
+  function eff() { var a = chosen(); return (!a.length && kind === 'scale') ? ['X', 'Y', 'Z'] : a; }
   function put(m, k, v, ax) {
     var i;
     if (k === 'move') { for (i = 0; i < ax.length; i++) m.position.addScaledVector(AX[ax[i]], v); }
@@ -29,7 +31,7 @@
     else { for (i = 0; i < ax.length; i++) { var c = ax[i].toLowerCase(); m.scale[c] = base.s[c] * v; } }
   }
   function preview() {
-    var v = parse(val), ax = chosen();
+    var v = parse(val), ax = eff();
     if (!dirty && target) base = snap(target); /* gizmo drags since the last snapshot are real edits, keep them */
     restore();
     if (v == null || !ax.length) { dirty = false; return; }
@@ -43,7 +45,7 @@
     target = null; base = null; dirty = false;
   }
   function apply() {
-    var v = parse(val), ax = chosen();
+    var v = parse(val), ax = eff();
     if (!target || v == null || !ax.length) { C.toast(ax.length ? 'Type a number first' : 'Tap an axis first'); return; }
     if (!dirty && target) base = snap(target);
     restore();

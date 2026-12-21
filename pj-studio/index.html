@@ -525,7 +525,10 @@ theme();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>
 
 const curveDefault=[[ -1,0,0],[-.4,.8,0],[.4,-.8,0],[1,0,0]];
 function curveGeo(points,closed=false){const pts=(points||curveDefault).map(v=>new THREE.Vector3(...v));const path=new THREE.CatmullRomCurve3(pts,!!closed,'centripetal');return new THREE.TubeGeometry(path,Math.max(32,pts.length*16),.025,8,!!closed);}
-const geos={Curve:()=>curveGeo(curveDefault),'Beveled Cube':()=>roundedCubeGeo(.08,4),Cube:()=>new THREE.BoxGeometry(1,1,1),Sphere:()=>new THREE.SphereGeometry(.6,32,20),Cylinder:()=>new THREE.CylinderGeometry(.5,.5,1.2,32),Cone:()=>new THREE.ConeGeometry(.6,1.2,32),Torus:()=>new THREE.TorusGeometry(.5,.2,16,40),Plane:()=>new THREE.PlaneGeometry(2,2)};
+/* All quads: a cube divided n times per edge and cast onto a sphere (equal-area mapping), the same as a Cube with a Cast modifier and Subdivision Surface x3 (n=8). */
+function quadSphereGeo(r,n){const g=new THREE.BoxGeometry(2,2,2,n,n,n),p=g.attributes.position,nm=g.attributes.normal;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),x2=x*x,y2=y*y,z2=z*z,a=x*Math.sqrt(Math.max(0,1-y2/2-z2/2+y2*z2/3)),b=y*Math.sqrt(Math.max(0,1-z2/2-x2/2+z2*x2/3)),c=z*Math.sqrt(Math.max(0,1-x2/2-y2/2+x2*y2/3));p.setXYZ(i,a*r,b*r,c*r);nm.setXYZ(i,a,b,c);}g.computeBoundingSphere();return g;}
+window.__pjQuadSphere=quadSphereGeo;
+const geos={Curve:()=>curveGeo(curveDefault),'Beveled Cube':()=>roundedCubeGeo(.08,4),Cube:()=>new THREE.BoxGeometry(1,1,1),Sphere:()=>quadSphereGeo(.6,8),'UV Sphere':()=>new THREE.SphereGeometry(.6,32,20),Cylinder:()=>new THREE.CylinderGeometry(.5,.5,1.2,32),Cone:()=>new THREE.ConeGeometry(.6,1.2,32),Torus:()=>new THREE.TorusGeometry(.5,.2,16,40),Plane:()=>new THREE.PlaneGeometry(2,2)};
 function jpMarkGeo(){
  const j=new THREE.Shape();j.moveTo(-.55,.66);j.lineTo(-.11,.66);j.lineTo(-.11,-.48);
  j.bezierCurveTo(-.11,-.80,-.29,-.98,-.59,-.98);
@@ -1646,7 +1649,7 @@ function gzAxes(){const ax=gzChosen(),n=ax.length;
  if(gAxis===null||!cn.userData.s)cn.userData.s=[cam.position.x>c.x?1:-1,cam.position.y>c.y?1:-1,cam.position.z>c.z?1:-1];
  const sg=cn.userData.s;cn.scale.set(sg[0],sg[1],sg[2]);
  cg.position.copy(gz.worldToLocal(new THREE.Vector3(sg[0]>0?bb.max.x:bb.min.x,sg[1]>0?bb.max.y:bb.min.y,sg[2]>0?bb.max.z:bb.min.z)));}
-function gzHit(){const hs=ray.intersectObjects(gz.children,true);for(const h of hs){const a=h.object.userData.axis;if(a==null)continue;if(a<3){const g=gz.children[a];if(g&&g.visible===false)continue;}else{const p=h.object.parent;if(p&&p.name==='gzcorner'?!p.visible:h.object.name==='gzcube'&&!h.object.visible)continue;}return h;}return null;}
+function gzHit(){const hs=ray.intersectObjects(gz.children,true);let first=null;for(const h of hs){const a=h.object.userData.axis;if(a==null)continue;if(a<3){const g=gz.children[a];if(g&&g.visible===false)continue;}else{const p=h.object.parent;if(p&&p.name==='gzcorner'?!p.visible:h.object.name==='gzcube'&&!h.object.visible)continue;}if(a===3)return h;if(!first)first=h;}return first;}/* the centre cube and corner handle win over the arrows that run through them, so uniform scale is easy to grab */
 function gStart(e){vt=null;gAxis=null;if(!gz.visible)return;gz.updateMatrixWorld(true);ray.setFromCamera(nd(e),cam);const h=gzHit();if(!h)return;gAxis=h.object.userData.axis;pushHistory(mode==='pose'?'Pose joint':mode==='edit'?'Edit vertices':'Transform object');g0={acc:0};
  if(mode==='edit'){const pos=em.m.geometry.attributes.position.array;g0.base=pos.slice();g0.med=em.med.clone();g0.w=eW();}
  else{const t=tgt();g0.pos=t.position.clone();g0.q=t.quaternion.clone();g0.sc=t.scale.clone();}}
