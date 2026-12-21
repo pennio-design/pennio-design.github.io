@@ -371,7 +371,7 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
 </header>
 <nav id="menuBar" aria-label="Application menu">
   <div class="menu-brand">P&amp;J</div>
-  <button data-menu="fileMenu">File</button><button data-menu="editMenu">Edit</button><button data-menu="viewMenu">View</button><button data-menu="objectMenu">Object</button><button data-menu="sculptMenu">Sculpt</button><button data-menu="helpMenu">Help</button><span class="menu-spacer"></span><span id="saveState">All changes local</span>
+  <button data-menu="fileMenu">File</button><button data-menu="editMenu">Edit</button><button data-menu="viewMenu">View</button><button data-menu="objectMenu">Object</button><button data-menu="helpMenu">Help</button><span class="menu-spacer"></span><span id="saveState">All changes local</span>
   <section class="menu-pop" id="fileMenu" hidden>
     <button data-command="new">New project <small>Ctrl/⌘ N</small></button>
     <button data-command="open">Open project <small>Ctrl/⌘ O</small></button>
@@ -5687,7 +5687,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
   sb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><span>Search</span><kbd>F3</kbd>';
   lead.append(mb,sb);nav.prepend(lead);
   const menu=document.createElement('div');menu.id='pjModeMenu';menu.setAttribute('role','menu');menu.hidden=true;document.body.append(menu);
-  MODES.forEach(([k,l,d,kb])=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitemradio');b.dataset.mode=k;b.innerHTML='<span>'+l+' Mode</span><kbd>'+kb+'</kbd><small>'+d+'</small>';b.onclick=()=>{close();setMode(k);};menu.append(b);});
+  MODES.forEach(([k,l,d,kb])=>{if(k==='sculpt'||k==='retopo')return;/* Sculpt and Topology are workspaces: switch with the tabs */const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitemradio');b.dataset.mode=k;b.innerHTML='<span>'+l+' Mode</span><kbd>'+kb+'</kbd><small>'+d+'</small>';b.onclick=()=>{close();setMode(k);};menu.append(b);});
   const close=()=>{menu.hidden=true;mb.setAttribute('aria-expanded','false');};
   mb.onclick=e=>{e.stopPropagation();if(!menu.hidden)return close();const r=mb.getBoundingClientRect();menu.style.left=Math.max(6,Math.min(r.left,innerWidth-236))+'px';menu.style.top=(r.bottom+4)+'px';menu.hidden=false;mb.setAttribute('aria-expanded','true');label();menu.querySelector('[aria-checked=true]')?.focus();};
   addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&e.target!==mb)close();},true);

@@ -208,7 +208,34 @@
       note: 'Cornrows into a low bun, a straighter side profile than Ada. The braids are a pattern on the head shape, so block the skull first.' },
     { id: 'tunde', name: 'Tunde', tag: 'Male, defined build', src: './refs/tunde-turnaround.jpg', height: 1.775, grid: [1600, 900],
       views: [['front', [86, 86, 472, 838]], ['back', [514, 86, 901, 836]], ['right', [964, 85, 1086, 837]]],
-      note: 'Fitted shorts, clear muscle groups, flat feet. The best sheet for learning where the loops of the shoulder, chest and knee go.' }
+      note: 'Fitted shorts, clear muscle groups, flat feet. The best sheet for learning where the loops of the shoulder, chest and knee go.' },
+    { id: 'artist', name: 'Kemi (artist)', tag: 'Wide trousers, braided updo, tote', src: './refs/artist-turnaround.jpg', height: 1.68, grid: [1600, 900],
+      views: [['front', [115, 147, 463, 806]], ['right', [492, 148, 729, 803]], ['back', [735, 146, 1099, 805]]],
+      note: '3D sheet. Very wide trouser legs hide the knees, so model the legs as two tubes first and the trousers as a shell. Long arms and small hands are stylised; keep the shoulder and elbow loops where a normal arm would have them. Height is an assumption, not measured from the sheet.' },
+    { id: 'courier', name: 'Dayo (courier)', tag: 'Padded jacket, cargo shorts', src: './refs/courier-turnaround.jpg', height: 1.78, grid: [1600, 900],
+      views: [['front', [141, 171, 462, 806]], ['right', [521, 172, 691, 805]], ['back', [762, 171, 1083, 807]]],
+      note: '3D sheet. Bare legs and a jacket: the cleanest sheet for knee, shoulder and cuff loops. The messenger bag is a separate object. Height is an assumption, not measured from the sheet.' },
+    { id: 'elder', name: 'Mama Nkechi (elder)', tag: 'Gele, wrapper, broad build', src: './refs/elder-turnaround.jpg', height: 1.60, grid: [1600, 900],
+      views: [['front', [140, 146, 463, 811]], ['right', [519, 148, 708, 810]], ['back', [761, 146, 1084, 810]]],
+      note: '3D sheet. Heavy wrapper and gele: build the body under them, then the cloth as shells. The head wrap adds about 12 cm above the skull. Height is an assumption, not measured from the sheet.' },
+    { id: 'student', name: 'Tobi (student)', tag: 'Cap, backpack, long shorts', src: './refs/student-turnaround.jpg', height: 1.50, grid: [1600, 900],
+      views: [['front', [141, 171, 463, 803]], ['right', [492, 171, 690, 803]], ['back', [762, 170, 1083, 803]]],
+      note: '3D sheet. Height includes the cap. The backpack hides the back view of the shoulders; use front and side for the torso. Height is an assumption, not measured from the sheet.' },
+    { id: 'skater', name: 'Zainab (skater)', tag: 'Puff buns, patterned trousers', src: './refs/skater-turnaround.jpg', height: 1.55, grid: [1600, 900],
+      views: [['front', [100, 153, 464, 804]], ['right', [501, 152, 718, 804]], ['back', [735, 153, 1083, 804]]],
+      note: 'Flat 2D sheet with shading marks only. The skateboard sits beside the figure in each view; ignore it when tracing. Height is an assumption, not measured from the sheet.' },
+    { id: 'fruitseller', name: 'Ngozi (fruit seller)', tag: 'Basket on the head, wrap skirt', src: './refs/fruitseller-turnaround.jpg', height: 1.76, grid: [1600, 900],
+      views: [['front', [140, 130, 479, 804]], ['right', [485, 130, 690, 804]], ['back', [761, 130, 1084, 804]]],
+      note: 'Flat 2D sheet. The top of the outline is the basket, not the head: the head top sits about 0.14 m lower, so the real standing height is nearer 1.62 m. Keep that in mind when you check the match. Height is an assumption, not measured from the sheet.' },
+    { id: 'chief', name: 'Baba Eko (chief)', tag: 'Agbada, cap, staff', src: './refs/chief-turnaround.jpg', height: 1.70, grid: [1600, 900],
+      views: [['front', [119, 167, 464, 803]], ['right', [503, 168, 719, 804]], ['back', [761, 169, 1098, 804]]],
+      note: 'Flat 2D sheet. The robe covers the whole body from the side; model the figure under it. The staff is a separate object. Height is an assumption, not measured from the sheet.' },
+    { id: 'fisherman', name: 'Ade (fisherman)', tag: 'Straw hat, vest, rolled trousers', src: './refs/fisherman-turnaround.jpg', height: 1.72, grid: [1600, 900],
+      views: [['front', [140, 164, 479, 803]], ['right', [485, 164, 690, 803]], ['back', [761, 163, 1084, 804]]],
+      note: 'Flat 2D sheet. Height includes the hat brim. Rolled trousers show the calf and ankle, which makes it a good lower-leg study. Height is an assumption, not measured from the sheet.' },
+    { id: 'girl', name: 'Amaka (girl)', tag: 'Puff buns, patterned dress', src: './refs/girl-turnaround.jpg', height: 1.40, grid: [1600, 900],
+      views: [['front', [140, 152, 464, 803]], ['right', [516, 154, 690, 804]], ['back', [761, 151, 1084, 804]]],
+      note: 'Flat 2D sheet of a child. Larger head in proportion, shorter limbs. Use it for age-appropriate characters, and do not stretch an adult hull onto it. Height is an assumption, not measured from the sheet.' }
   ];
   const presetBusy = { on: false };
   async function loadPreset(id) {
@@ -570,7 +597,7 @@
       '<header class="ri-head"><b>Reference images</b><button type="button" class="ri-x" aria-label="Close reference images">×</button></header>' +
       '<div class="ri-body">' +
       '<div class="ri-g ri-presets" data-g="presets"><small>Study presets</small><div class="ri-pcards">' + PRESETS.map(P => '<button type="button" class="ri-pcard" data-preset="' + P.id + '" aria-label="Use the ' + P.name + ' preset"><img src="' + P.src + '" alt="" loading="lazy" decoding="async"><b>' + P.name + '</b><span>' + P.tag + '</span></button>').join('') + '</div>' +
-      '<p class="ri-note">Front, side and back sheets to model from. Each loads at its design height with the outlines cut out. <a href="./docs/references/" target="_blank" rel="noopener">How to model from references</a></p></div>' +
+      '<p class="ri-note">Front, side and back sheets to model from. Each loads at its design height with the outlines cut out. <a href="./docs/references/" target="_blank" rel="noopener">How to model from references</a> · <a href="./docs/topology/" target="_blank" rel="noopener">Topology guide</a></p></div>' +
       '<div class="ri-add"><label class="ri-btn ri-pri"><input type="file" accept="image/*" multiple>' + ic('img') + '<span>Add images</span></label><button type="button" class="ri-btn" data-ri="board">From board</button></div>' +
       '<div class="ri-pick" hidden></div>' +
       '<p class="ri-empty">Add a front, side and back picture, or one turnaround sheet. Each is cut out, split into views and stood up in the scene. Then build a body from them and draw your topology on it.</p>' +
