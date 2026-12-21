@@ -380,7 +380,7 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
     <button data-command="saveAs">Save as…</button>
     <hr><button data-command="importGlb">Import model (GLB, glTF, OBJ, STL, PLY)</button>
     <button data-command="exportGlb">Export scene (.glb)</button><button data-command="exportObj">Export scene (.obj)</button><button data-command="exportStl">Export scene (.stl)</button><button data-command="exportPly">Export scene (.ply)</button><button data-command="exportGltf">Export scene (.gltf)</button>
-    <button data-command="saveImage">Save image (.png)</button><button data-command="exportProject">Export project (.pjstudio)</button>
+    <button data-command="exportProject">Export project (.pjstudio)</button>
     <button data-command="share">Share project…</button><button data-command="drive">Google Drive <small>Connect after OAuth setup</small></button>
     <hr><button data-command="prefs">Preferences &amp; settings…</button><button data-command="splash" id="splashToggle">Splash screen at start: on</button>
   </section>
@@ -1041,18 +1041,12 @@ function bakeWalk(){rig.keys=[];for(let f=0;f<=120;f+=15){const p=Math.PI*f/30,s
  setFrame(0);drawTicks();toast('Walk cycle baked. Press Play');}
 const POSES={'T pose':{shoulderL:[0,0,90],shoulderR:[0,0,-90]},'A pose':{shoulderL:[0,0,40],shoulderR:[0,0,-40],elbowL:[-10,0,0],elbowR:[-10,0,0]},Relaxed:{hips:[0,0,4],spine:[0,0,-3],chest:[0,0,-3],head:[0,0,4],shoulderL:[0,0,10],shoulderR:[0,0,-10],elbowL:[-18,0,0],elbowR:[-18,0,0],kneeL:[6,0,0]},Wave:{shoulderR:[0,0,-150],elbowR:[-20,0,0],head:[0,20,6],shoulderL:[0,0,8]}};
 const STYLES={Crop:{len:.18,droop:.1,curl:.05},Bob:{len:.6,droop:.8,curl:.1},Long:{len:1.2,droop:1.1,curl:.15},Curly:{len:.55,droop:.35,curl:.9},Mohawk:{len:.5,droop:.3,curl:.05,mohawk:1}};
-/* Save image: the current view as a PNG, without grid, gizmo or rig markers. */
-function saveImage(){const r=main.getBoundingClientRect(),vis=[grid,box,gz,rig&&rig.guide],was=vis.map(o=>o&&o.visible),mk=[],oldRatio=renderer.getPixelRatio();
- try{vis.forEach(o=>o&&(o.visible=false));if(rig)rig.root.traverse(o=>{if(o.userData.mk&&o.visible){o.visible=false;mk.push(o);}});
-  renderer.setPixelRatio(Math.min(2,Math.max(1,devicePixelRatio||1)));renderer.setSize(r.width,r.height,false);renderer.render(scene,cam);
-  cv.toBlob(b=>{if(!b){toast('Could not save the image on this device');return;}const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=((projectName||'View')+'.png').replace(/[^\w.-]+/g,'_');a.click();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Image saved');},'image/png');
- }catch(e){toast('Image failed: '+e.message);}finally{renderer.setPixelRatio(oldRatio);renderer.setSize(r.width,r.height,false);vis.forEach((o,i)=>o&&(o.visible=was[i]));mk.forEach(o=>o.visible=true);}}
 function shotLegacy(k){const r=main.getBoundingClientRect(),vis=[grid,box,gz,rig&&rig.guide],was=vis.map(o=>o&&o.visible),mk=[],oldRatio=renderer.getPixelRatio();
  try{vis.forEach(o=>o&&(o.visible=false));if(rig)rig.root.traverse(o=>{if(o.userData.mk&&o.visible){o.visible=false;mk.push(o);}});
   renderer.setPixelRatio(Math.min(Math.max(1,k),3));renderer.setSize(r.width,r.height,false);renderer.render(scene,cam);const url=cv.toDataURL('image/png');
   const d=document.createElement('div');d.id='shot';const img=document.createElement('img');img.alt='Rendered still';img.src=url;d.append(img);
   const note=document.createElement('div');note.textContent='Preview render · '+k+'× resolution';d.append(note);
-  const save=document.createElement('a');save.className='pill pri';save.textContent='Download PNG';save.href=url;save.download='pj-render.png';save.style.cssText='text-decoration:none;display:inline-flex;align-items:center';d.append(save);
+  const save=document.createElement('a');save.className='pill pri';save.textContent='Save image (PNG)';save.href=url;save.download='pj-render.png';save.style.cssText='text-decoration:none;display:inline-flex;align-items:center';d.append(save);
   const c=document.createElement('button');c.className='pill';c.textContent='Close';c.onclick=()=>d.remove();d.append(c);main.appendChild(d);
  }catch(e){toast('Render failed: '+e.message);}finally{renderer.setPixelRatio(oldRatio);renderer.setSize(r.width,r.height,false);vis.forEach((o,i)=>o&&(o.visible=was[i]));mk.forEach(o=>o.visible=true);}}
 
@@ -2189,7 +2183,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave()
 /* Application menus and project commands */
 const menuCommands={
  new:newProject,open:openProject,save:saveProject,saveAs:()=>saveProject(true),guide:()=>openSheet("help"),tutorial:()=>{openSheet("help");setHelpMode("tutorial");},exportProject:()=>outFile((projectName||'Untitled')+'.pjstudio',new Blob([JSON.stringify(projectDocument())],{type:'application/vnd.pjstudio+json'})),share:shareProject,drive:()=>toast('Google Drive needs a Google OAuth web client ID and Drive API configuration for this site.'),
- undo,redo,saveImage,home:homeView,frame:frameSel,pan:()=>{panMode=!panMode;const b=document.querySelector('#projectToolbar [data-command="pan"]');if(b)b.setAttribute('aria-pressed',String(panMode));setProjectStatus(panMode?'Pan mode active':'Orbit mode active');$('#hint').textContent=panMode?'Pan mode: drag to move the view. Tap Pan again to orbit.':'Orbit mode: drag to rotate the view.';},exportGlb:exportGLB,exportObj:()=>exportScene('obj'),exportStl:()=>exportScene('stl'),exportPly:()=>exportScene('ply'),exportGltf:()=>exportScene('gltf'),importGlb:()=>$('#glbPicker').click(),
+ undo,redo,home:homeView,frame:frameSel,pan:()=>{panMode=!panMode;const b=document.querySelector('#projectToolbar [data-command="pan"]');if(b)b.setAttribute('aria-pressed',String(panMode));setProjectStatus(panMode?'Pan mode active':'Orbit mode active');$('#hint').textContent=panMode?'Pan mode: drag to move the view. Tap Pan again to orbit.':'Orbit mode: drag to rotate the view.';},exportGlb:exportGLB,exportObj:()=>exportScene('obj'),exportStl:()=>exportScene('stl'),exportPly:()=>exportScene('ply'),exportGltf:()=>exportScene('gltf'),importGlb:()=>$('#glbPicker').click(),
  sphere:()=>add('Sphere',{name:'Sphere'}),cube:()=>add('Cube',{name:'Cube'}),jp:()=>add('JP Mark',{name:'JP Mark',color:'#8F3F43'}),delete:()=>sel&&remove(sel),
  duplicate:()=>{if(sel)duplicateObject(sel);},
  prefs:()=>openPrefs(),splash:()=>toggleSplash(),
@@ -2653,7 +2647,7 @@ function bdSelect(id){BD.sel=id;RUI.sel=id;BD.els.forEach((e,k)=>e.classList.tog
  const b=(l,fn)=>{const t=document.createElement('button');t.className='mini';t.textContent=l;t.onclick=async()=>{await fn();bdPlace(r);RDB.put(r);};bdQ.append(t);};
  b('Flip',()=>r.fl=r.fl?0:1);b('Gray',()=>r.gy=r.gy?0:1);b('Rotate -15',()=>r.rot=((r.rot||0)-15)%360);b('Rotate +15',()=>r.rot=((r.rot||0)+15)%360);b('Front',()=>r.bz=++BD.z);b(r.lock?'Unlock':'Lock',()=>r.lock=r.lock?0:1);b('Pin to viewport',()=>pinRef(r));
  if(r.cat==='Render'){const f=RENDER_FILES.get(r.id);const dl=(blob,name)=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);};
-  b('Download '+(f?'PNG':'JPEG'),async()=>{if(f)dl(f.blob,f.name);else{const bl=await (await fetch(r.img)).blob();dl(bl,(r.title||'Render').replace(/[^\w.-]+/g,'_')+'.jpg');}});
+  b('Save image ('+(f?'PNG':'JPEG')+')',async()=>{if(f)dl(f.blob,f.name);else{const bl=await (await fetch(r.img)).blob();dl(bl,(r.title||'Render').replace(/[^\w.-]+/g,'_')+'.jpg');}});
   if(f&&navigator.canShare){try{const file=new File([f.blob],f.name,{type:'image/png'});if(navigator.canShare({files:[file]}))b('Share',()=>navigator.share({files:[file]}).catch(()=>{}));}catch(e){}}}
  b('Delete',async()=>{if(await dlg('Delete this reference?')){await RDB.del(r.id);RENDER_FILES.delete(r.id);bdSelect(null);bdRender();}});
  const p=$('#refs');if(p&&!p.hidden)drawRefs();}
@@ -2879,7 +2873,7 @@ async function renderToBoard(b,cvs,W,H,frames,ss){
 function showShot(b,W,H,ss){const url=URL.createObjectURL(b),d=document.createElement('div');d.id='shot';const img=new Image();img.alt='Rendered still';img.src=url;
  const info=document.createElement('div');info.textContent=W+' \u00d7 '+H+' px, '+(ss>1.01?ss.toFixed(1)+'\u00d7 supersampled':'native')+', '+(b.size/1048576).toFixed(1)+' MB';
  const r=document.createElement('div');r.className='btns';r.style.justifyContent='center';
- const dl=document.createElement('a');dl.className='pill pri';dl.href=url;dl.download=((projectName||'Render')+'-'+W+'x'+H+'.png').replace(/[^\w.-]+/g,'_');dl.textContent='Download PNG';dl.style.cssText='display:inline-flex;align-items:center;text-decoration:none';r.append(dl);
+ const dl=document.createElement('a');dl.className='pill pri';dl.href=url;dl.download=((projectName||'Render')+'-'+W+'x'+H+'.png').replace(/[^\w.-]+/g,'_');dl.textContent='Save image (PNG)';dl.style.cssText='display:inline-flex;align-items:center;text-decoration:none';r.append(dl);
  try{const f=new File([b],'render.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){const s=document.createElement('button');s.className='pill';s.textContent='Share';s.onclick=()=>navigator.share({files:[f]}).catch(()=>{});r.append(s);}}catch(e){}
  const cl=document.createElement('button');cl.className='pill';cl.textContent='Close';cl.onclick=()=>{d.remove();URL.revokeObjectURL(url);};r.append(cl);d.append(img,info,r);main.append(d);}
 window.__pjExportBridge={range:()=>exportRange(),confirm:m=>dlg(m),SO:()=>SO,setFrame:f=>setFrame(f),getFrame:()=>frame,stopPlay:()=>{playing=false;const b=$('#play');if(b)b.textContent='Play';},render:o=>renderHQ(Object.assign({quiet:true,ret:true},o)),RP,rpShow,rpSet,rpHide,toast:m=>toast(m),name:()=>projectName||'PJ-Studio',busy:()=>RP.busy,toBoard:(b,c,W,H)=>renderToBoard(b,c,W,H,0,1),depthRange:()=>sceneDepthRange(),CAMP,campKey,campDel,orb,doc:()=>projectDocument(),CV,cvLook,cvDirector,cvToView,cvToCamera,cvLookAround,cvTick};
@@ -5193,7 +5187,7 @@ body.classic #classicOpts{max-width:calc(100% - 70px);touch-action:pan-x;overflo
  }
  function commandMenus(){
   const specs={
-   fileMenu:[{title:'Project',commands:['new','open','save','saveAs']},{title:'Import & Export',commands:['importGlb','saveImage','exportGlb','exportObj','exportStl','exportPly','exportGltf','exportProject','share','drive']},{title:'Preferences',commands:['prefs','splash']}],
+   fileMenu:[{title:'Project',commands:['new','open','save','saveAs']},{title:'Import & Export',commands:['importGlb','exportGlb','exportObj','exportStl','exportPly','exportGltf','exportProject','share','drive']},{title:'Preferences',commands:['prefs','splash']}],
    editMenu:[{title:'History',commands:['undo','redo']},{title:'Selection',commands:['duplicate','delete']},{title:'Objects',commands:['join','separate','copyfaces']}],
    objectMenu:[{title:'Add Objects',commands:['newobj','sphere','cube','jp']},{title:'Object',commands:['rename']}],
    sculptMenu:[{title:'Sculpt',commands:['sculpt','brush','mirror']}],
