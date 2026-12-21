@@ -1230,6 +1230,18 @@ function dynFlood(){if(!okMesh())return toast('Select a mesh first');prep(sel);p
 function dynSimplify(){if(!okMesh())return toast('Select a mesh first');const s=prep(sel),L=dynLen(null);pushHistory('Dyntopo simplify');const t0=dynTris();let n=0;
  for(let i=0;i<4;i++){const g=dynCollapse(sel,L*.6,()=>true,L*1.15,1e9);if(!g)break;swapGeo(sel,g);n++;}
  dynInfo();toast(n?'Simplified '+Math.round(t0).toLocaleString()+' to '+Math.round(dynTris()).toLocaleString()+' triangles':'Nothing to simplify at this detail');}
+/* Reduce: the opposite of refine. The brush merges short edges under it (so a patch that dyntopo over-subdivided can be smoothed and edited again);
+   dynReduceTo brings the whole mesh down to a share of its triangles. Both use the same edge collapse as Simplify. */
+function dynAvgEdge(near){const s=sel.userData.sc||prep(sel),P=sel.geometry.attributes.position.array;let sum=0,n=0;
+ s.nb.forEach((set,a)=>{if(near&&!near(P[3*a],P[3*a+1],P[3*a+2]))return;set.forEach(b=>{if(b<a)return;sum+=Math.hypot(P[3*a]-P[3*b],P[3*a+1]-P[3*b+1],P[3*a+2]-P[3*b+2]);n++;});});return n?sum/n:0;}
+function dynReduce(wp,str){if(!okMesh())return false;const now=performance.now();if(brush._rl&&now-brush._rl<Math.max(DYN_TOUCH?90:45,3*(brush._rt||0)))return false;
+ const rl=rad()*1.15,cs=ctr(wp).map(c=>c[0]),near=(x,y,z)=>cs.some(p=>{const a=x-p.x,b=y-p.y,c=z-p.z;return a*a+b*b+c*c<rl*rl;});
+ const avg=dynAvgEdge(near);if(!avg)return false;const Lc=avg*(.85+.9*Math.min(1,Math.max(.05,str)));
+ const g=dynCollapse(sel,Lc,near,Lc*1.9,200);brush._rt=performance.now()-now;brush._rl=performance.now();
+ if(!g)return false;swapGeo(sel,g);dynInfo();return true;}
+function dynReduceTo(pct){if(!okMesh())return toast('Select a mesh first');pct=Math.min(.95,Math.max(.05,pct));pushHistory('Reduce mesh');const t0=dynTris(),goal=t0*pct;let it=0;
+ while(dynTris()>goal&&it<14){it++;const avg=dynAvgEdge(null);if(!avg)break;const f=Math.min(2.4,1.05+.18*it),g=dynCollapse(sel,avg*f,()=>true,avg*f*1.9,Math.max(1,Math.round((dynTris()-goal)/2)));if(!g)break;swapGeo(sel,g);}
+ dynInfo();toast(dynTris()<t0?'Reduced '+Math.round(t0).toLocaleString()+' to '+Math.round(dynTris()).toLocaleString()+' triangles':'Nothing more can be merged here without breaking the shape');}
 function dynControls(sl){const h=document.createElement('div');h.className='grp';h.textContent='Dynamic topology';bb.appendChild(h);
  const intro=document.createElement('p');intro.className='note';intro.textContent=brush.dyn?'Enabled. Brush strokes refine the mesh locally.':'Disabled. Enable it to add mesh detail while sculpting.';bb.appendChild(intro);
  const toggle=document.createElement('button');toggle.type='button';toggle.className='pill'+(brush.dyn?' pri':'');toggle.textContent=brush.dyn?'Dyntopo enabled · Tap to disable':'Enable Dyntopo';toggle.onclick=()=>{brush.dyn=!brush.dyn;drawBrush();toast(brush.dyn?'Dynamic topology enabled':'Dynamic topology disabled');};bb.appendChild(toggle);
@@ -1238,6 +1250,7 @@ function dynControls(sl){const h=document.createElement('div');h.className='grp'
  if(brush.dm==='Brush')sl('Detail (% of brush)',.04,.6,.01,'dr',v=>Math.round(v*100)+'%');else if(brush.dm==='Screen')sl('Detail (screen px)',3,40,1,'dp',v=>v+' px');else sl('Detail (world)',.01,.5,.005,'detail',v=>v.toFixed(3));
  sl('Triangle budget',10,100,5,'cap',v=>v+'k');
  const r=document.createElement('div');r.className='btns brush-size-actions';[['Collapse '+(brush.dc?'on':'off'),()=>{brush.dc=!brush.dc;drawBrush();},brush.dc],['Flood fill',()=>brush.dyn?dynFlood():toast('Enable Dyntopo first')],['Simplify',()=>brush.dyn?dynSimplify():toast('Enable Dyntopo first')]].forEach(([l,fn,on])=>{const b=document.createElement('button');b.className='pill'+(on?' pri':'');b.textContent=l;b.onclick=fn;r.appendChild(b);});bb.appendChild(r);
+ chipRow('Reduce the whole mesh to',['75%','50%','25%'],()=>false,n=>dynReduceTo(parseInt(n)/100));
  const p=document.createElement('p');p.className='note';p.id='dynInfo';bb.appendChild(p);dynInfo();}
 /* Per-dab gains, multiplied by strength, brush radius and falloff. */
 const BG={Draw:.022,'Draw Sharp':.024,Inflate:.02,Blob:.02,Clay:.065,'Clay Strips':.075,ClayRate:.32,StripRate:.45,Layer:.3,Pinch:.12,CreasePinch:.1,Crease:.016,Flatten:.3,Scrape:.4,Fill:.32,Thumb:.28,ThumbPress:.008,Smooth:.85,Relax:.5,Rim:.9};
@@ -3700,7 +3713,7 @@ window.__pjCore=Object.freeze({
  get mode(){return mode;},get tool(){return tool;},get brush(){return brush;},get orb(){return orb;},get frame(){return frame;},
  get sculpting(){return sculpting;},set sculpting(v){sculpting=!!v;},get gb(){return gb;},set gb(v){gb=v;},get hook(){return hook;},set hook(v){hook=v;},
  get rig(){return rig;},get views(){return views;},get mainView(){return mainView;},J,cv,ray,nd:e=>nd(e),SCULPT_KINDS,PAINT_KINDS,
- select:m=>select(m),add:(k,o)=>add(k,o),duplicate:o=>duplicateObject(o),pushHistory:l=>pushHistory(l),toast:t=>toast(t),drawScene:()=>drawScene(),
+ select:m=>select(m),add:(k,o)=>add(k,o),dynReduce:(wp,k)=>dynReduce(wp,k),dynReduceTo:p=>dynReduceTo(p),duplicate:o=>duplicateObject(o),pushHistory:l=>pushHistory(l),toast:t=>toast(t),drawScene:()=>drawScene(),
  prep:m=>prep(m),aff:(p,r,s)=>aff(p,r,s),ctr:wp=>ctr(wp),rad:()=>rad(),renorm:(m,s)=>renorm(m,s),surfaceHit:e=>surfaceHit(e),
  mirrorDelta:(v,s)=>mirrorDelta(v,s),tangentPlane:h=>tangentPlane(h),drawBrush:()=>drawBrush(),setMode:m=>setMode(m),updCam:()=>updCam(),
  wrap(name,f){switch(name){

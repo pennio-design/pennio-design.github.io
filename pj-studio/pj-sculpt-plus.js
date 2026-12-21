@@ -11,20 +11,22 @@
   const C = window.__pjCore;
   if (!C) { console.warn('pj-sculpt-plus: editor bridge missing'); return; }
   const THREE = C.THREE, V3 = THREE.Vector3;
-  const KINDS = ['Mask', 'Elastic', 'Nudge', 'Twist', 'Planes'];
+  const KINDS = ['Mask', 'Elastic', 'Nudge', 'Twist', 'Planes', 'Reduce'];
   const ICON = {
     Mask: 'M6 23L13 7M11 23L18 7M16 23L23 7M21 23L26 12',
     Elastic: 'M2 22C10 22 10 11 16 11S22 22 30 22M16 11V4M13 7L16 4L19 7',
     Nudge: 'M2 21H8C11 21 11 13 16 13S21 21 24 21H30M9 7H23M20 4L23 7L20 10',
     Twist: 'M24 16A8 8 0 1 1 16 8M16 8L20 4M16 8L20 12',
-    Planes: 'M2 21H9L12 13H20L23 21H30M7 9H25'
+    Planes: 'M2 21H9L12 13H20L23 21H30M7 9H25',
+    Reduce: 'M3 8H29M3 16H29M3 24H29M10 5V11M22 13V19M10 21V27'
   };
   const THUMBS = {
     Mask: (x, y, d, b) => b > .02 ? .45 : 0,
     Elastic: (x, y, d) => 1 / Math.pow(1 + d * d * 6, 1.5),
     Nudge: (x, y, d, b) => b * (.55 + .45 * x),
     Twist: (x, y, d, b) => b * (.6 + .4 * Math.sin(Math.atan2(y, x) * 3)),
-    Planes: (x, y, d, b) => Math.min(1, b * 3) * .6
+    Planes: (x, y, d, b) => Math.min(1, b * 3) * .6,
+    Reduce: (x, y, d, b) => b > .02 ? .3 + .3 * Math.sin(x * 9) * Math.sin(y * 9) : 0
   };
   const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 
@@ -139,6 +141,7 @@
     const l = Math.hypot(x, y, z); return l > 1e-9 ? new V3(x / l, y / l, z / l) : null;
   }
   function plusDab(k, wp, pressure) {
+    if (k === 'Reduce') { C.dynReduce(wp, C.brush.s * (C.brush.pressure ? Math.max(.08, Math.min(1, pressure)) : 1)); return; }
     const m = C.sel; if (!m || !m.geometry) return;
     const s = m.userData.sc || C.prep(m), g = m.geometry, pos = g.attributes.position.array, nor = g.attributes.normal.array, br = C.brush;
     const rl = C.rad(), strength = br.s * (br.pressure ? Math.min(1, Math.max(.08, pressure)) : 1), sign = br.inv ? -1 : 1, centres = C.ctr(wp);
