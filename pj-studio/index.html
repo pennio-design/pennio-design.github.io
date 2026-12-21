@@ -1071,7 +1071,14 @@ function drawChar(){if(sec!=='rig'&&!showBody){showBody=true;markers();}
   const cus=spName==='Custom';
   if(cus){H('Armature');row(T('Edit bones',armEdit,()=>{armEdit=!armEdit;const tb=document.querySelector('[data-tool='+(armEdit?'move':'rotate')+']');if(armEdit){setPose({});setMode('pose');}if(tb)tb.click();setMode('pose',1);}),B('Extrude from '+curJ,extrudeBone,'pri'),B('Rename',renameBone),B('Delete bone',deleteBone));
    const tp=document.createElement('p');tp.style.cssText='font-size:12px;opacity:.8;margin:2px 0 8px';tp.textContent=armEdit?'Edit bones is on: drag the arrows on the joint to move it (its children follow). Tap a joint in the view to select it. Turn it off to pose.':'Posing: drag the rings to rotate. Turn Edit bones on to move joints.';p.appendChild(tp);
-   const sob=sel&&objs.includes(sel)?sel:null;H('Bind');if(sob){const b=sob.userData.bind;row(B(b?'Bound to '+b.j+' (rebind to '+curJ+')':'Bind '+sob.name+' to '+curJ,()=>{bindObj(sob,curJ);drawChar();}),...(b?[B('Unbind',()=>{delete sob.userData.bind;drawChar();})]:[]));}else{const q=document.createElement('p');q.style.cssText='font-size:12px;opacity:.8';q.textContent='Select a shape, then bind it to the chosen bone and it follows the bone as a rigid piece. Bindings are not saved with the project yet.';p.appendChild(q);}}
+   const sob=sel&&objs.includes(sel)?sel:null;H('Bind');if(sob){const b=sob.userData.bind;row(B(b?'Bound to '+b.j+' (rebind to '+curJ+')':'Bind '+sob.name+' to '+curJ,()=>{bindObj(sob,curJ);drawChar();}),...(b?[B('Unbind',()=>{delete sob.userData.bind;drawChar();})]:[]));}else{const q=document.createElement('p');q.style.cssText='font-size:12px;opacity:.8';q.textContent='Select a shape, then bind it to the chosen bone and it follows the bone as a rigid piece, or skin it to the whole rig so it bends. Both are saved with the project.';p.appendChild(q);}
+   if(sob){H('Smooth skin');const sk=sob.userData.skin;
+    if(!sk)row(B('Skin '+sob.name+' to the rig',()=>{if(skinBind(sob))drawChar();}));
+    else{const q=document.createElement('p');q.style.cssText='font-size:12px;opacity:.8';q.textContent='Skinned: up to 4 joints per point. Pick a joint, then show or paint its weight (blue none, red full).';p.appendChild(q);
+     row(B(SK.show?'Hide weights':'Show weights of '+curJ,()=>{skShow(!SK.show);drawChar();},SK.show?'pri':''),B('Smooth',()=>{skSmooth(sob);toast('Weights smoothed');}),B('Re-skin',()=>{skinBind(sob);skShow(SK.show);drawChar();}));
+     row(B('Paint +',()=>{SK.paint=SK.paint===1?0:1;if(SK.paint&&!SK.show)skShow(true);drawChar();toast(SK.paint?'Drag on the mesh to add weight to '+curJ:'Paint off');},SK.paint===1?'pri':''),B('Paint -',()=>{SK.paint=SK.paint===-1?0:-1;if(SK.paint&&!SK.show)skShow(true);drawChar();toast(SK.paint?'Drag on the mesh to remove weight from '+curJ:'Paint off');},SK.paint===-1?'pri':''),B('Undo stroke',()=>{if(sk.undo){sk.idx.set(sk.undo.idx);sk.w.set(sk.undo.w);sk.undo=null;skinSync(sob,true);skPaintColors(sob);}}));
+     S('Brush size',.03,1,.01,()=>SK.r,v=>{SK.r=v;});S('Brush strength',.05,1,.05,()=>SK.k,v=>{SK.k=v;});
+     row(B('Remove skin',()=>{skShow(false);SK.paint=0;sob.userData.skin=null;delete sob.userData.skin;drawChar();}));}}}
   if(armEdit){H('Position of '+curJ+' (relative to its parent)');['x','y','z'].forEach(a=>S(a,-3,3,.01,()=>J[curJ].position[a],v=>{J[curJ].position[a]=v;if(J[curJ]===rig.hips)rig.base=J[curJ].position.y;markers();}));}
   else{H('Rotate '+curJ);['x','y','z'].forEach(a=>S(a+'°',-180,180,1,()=>D2(J[curJ].rotation[a]),v=>{J[curJ].rotation[a]=R2(v);const m=mir(curJ);if(sym&&m)J[m].rotation[a]=R2(a==='x'?v:-v);}));}
   if(!cus){H('Poses');row(...Object.keys(POSES).map(n=>B(n,()=>{setPose(POSES[n]);drawChar();})),B('Reset',()=>{setPose({});drawChar();}));}
@@ -1147,7 +1154,67 @@ function renameBone(){const o=curJ,n=(window.prompt('Bone name',o)||'').trim().s
  J[n]=J[o];delete J[o];Object.values(J).forEach(g=>{if(g.userData.armParent===o)g.userData.armParent=n;});(rig.keys||[]).forEach(k=>{if(k.j&&k.j[o]){k.j[n]=k.j[o];delete k.j[o];}});
  objs.forEach(x=>{if(x.userData.bind&&x.userData.bind.j===o)x.userData.bind.j=n;});curJ=n;markers();drawChar();}
 function bindObj(o,jn){if(!o||!J[jn])return;rig.root.updateMatrixWorld(true);o.updateMatrixWorld(true);const m=new THREE.Matrix4().copy(J[jn].matrixWorld).invert().multiply(o.matrixWorld);o.userData.bind={j:jn,m:m.toArray()};toast(o.name+' follows '+jn);}
-function syncBinds(){if(!rig)return;let first=true;const tm=new THREE.Matrix4(),om=new THREE.Matrix4();for(const o of objs){const b=o.userData.bind;if(!b)continue;const j=J[b.j];if(!j)continue;if(first){rig.root.updateMatrixWorld(true);first=false;}om.fromArray(b.m);tm.multiplyMatrices(j.matrixWorld,om).decompose(o.position,o.quaternion,o.scale);o.rotation.setFromQuaternion(o.quaternion);}}
+function syncBinds(){if(!rig)return;let first=true;const tm=new THREE.Matrix4(),om=new THREE.Matrix4();for(const o of objs){if(o.userData.skin&&!SK.busy)skinSync(o);const b=o.userData.bind;if(!b)continue;const j=J[b.j];if(!j)continue;if(first){rig.root.updateMatrixWorld(true);first=false;}om.fromArray(b.m);tm.multiplyMatrices(j.matrixWorld,om).decompose(o.position,o.quaternion,o.scale);o.rotation.setFromQuaternion(o.quaternion);}}
+
+/* ===== Smooth skin (December 2026): a mesh follows several joints, up to four per point, with weights you can see and paint ===== */
+const SK={show:false,paint:0,r:.2,k:.5,ov:null,busy:false};
+const skId=o=>o.userData.id||(o.userData.id=(typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():'id-'+Math.random().toString(36).slice(2)));
+const b64=u=>{let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(t);};
+const unb64=t=>{const r=atob(t),u=new Uint8Array(r.length);for(let i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return u;};
+function skTop4(dense,idx,w,i){let a=-1,b=-1,c=-1,d=-1;const top=[0,0,0,0],id=[0,0,0,0];
+ for(let j=0;j<dense.length;j++){const x=dense[j];if(x<=0)continue;let k=3;if(x>top[3]){while(k>0&&x>top[k-1]){top[k]=top[k-1];id[k]=id[k-1];k--;}top[k]=x;id[k]=j;}}
+ let sum=top[0]+top[1]+top[2]+top[3];if(sum<=0){top[0]=1;sum=1;id[0]=0;}let t=0;const q=[0,0,0,0];for(let k=0;k<4;k++){q[k]=Math.round(top[k]/sum*255);t+=q[k];}q[0]+=255-t;
+ for(let k=0;k<4;k++){idx[4*i+k]=id[k];w[4*i+k]=Math.max(0,q[k]);}}
+function skSegs(names){rig.root.updateMatrixWorld(true);const P={};names.forEach(k=>P[k]=J[k].getWorldPosition(new THREE.Vector3()));
+ return names.map(k=>{const ch=J[k].children.map(c=>names.find(n=>J[n]===c)).filter(Boolean);return ch.length?ch.map(c=>[P[k],P[c]]):[[P[k],P[k]]];});}
+function skinBind(o){if(!rig||!o||!o.geometry||!o.geometry.attributes.position)return false;if(o.parent!==scene){toast('Skin works on a mesh in the scene root');return false;}
+ const names=Object.keys(J),segs=skSegs(names),pa=o.geometry.attributes.position,n=pa.count,nJ=names.length;o.updateMatrixWorld(true);
+ const rest=Float32Array.from(pa.array),om=o.matrixWorld.clone(),idx=new Uint8Array(4*n),w=new Uint8Array(4*n),v=new THREE.Vector3(),ab=new THREE.Vector3(),ap=new THREE.Vector3(),d=new Float32Array(nJ);
+ for(let i=0;i<n;i++){v.fromArray(rest,3*i).applyMatrix4(om);
+  for(let j=0;j<nJ;j++){let best=1e9;for(const[A,B]of segs[j]){ab.subVectors(B,A);ap.subVectors(v,A);const l=ab.lengthSq(),t=l>1e-12?Math.max(0,Math.min(1,ap.dot(ab)/l)):0;ap.addScaledVector(ab,-t);best=Math.min(best,ap.lengthSq());}d[j]=1/Math.pow(Math.sqrt(best)+.03,3);}
+  skTop4(d,idx,w,i);}
+ o.userData.bind&&delete o.userData.bind;
+ o.userData.skin={names,idx,w,rest,n,om:om.toArray(),ib:names.map(k=>new THREE.Matrix4().copy(J[k].matrixWorld).invert().toArray()),sig:null,undo:null};
+ skinSync(o,true);toast(o.name+' skinned to '+nJ+' joints (up to 4 per point)');return true;}
+function skinSync(o,force){const sk=o.userData.skin;if(!sk||!rig)return;const pa=o.geometry.attributes.position;if(!pa||pa.count!==sk.n){delete o.userData.skin;skShow(false);return;}
+ if(!force&&o===sel&&(mode==='sculpt'||mode==='edit')){sk.dirty=true;return;}
+ const names=sk.names,nJ=names.length;let sig='';const cur=new Float32Array(nJ*16);
+ rig.root.updateMatrixWorld(true);o.updateMatrix();
+ let same=!force&&sk.sig&&sk.sig.length===cur.length;for(let j=0;j<nJ;j++){const e=J[names[j]]?J[names[j]].matrixWorld.elements:null;if(!e)continue;for(let k=0;k<16;k++){cur[16*j+k]=e[k];if(same&&Math.abs(sk.sig[16*j+k]-e[k])>1e-7)same=false;}}
+ if(same&&sk.omSig===o.matrix.elements.join())return;sk.sig=cur;sk.omSig=o.matrix.elements.join();
+ const inv=o.matrix.clone().invert(),omB=new THREE.Matrix4().fromArray(sk.om),K=names.map((nm,j)=>J[nm]?inv.clone().multiply(J[nm].matrixWorld).multiply(new THREE.Matrix4().fromArray(sk.ib[j])).multiply(omB).elements:null);
+ /* Edits made while sculpting or in edit mode are kept as the new rest shape when the rig is in the pose it was skinned in; otherwise they cannot be placed and are dropped. */
+ if(sk.dirty&&!force){sk.dirty=false;let id=true;K.forEach(e=>{if(!e)return;for(let q=0;q<16;q++)if(Math.abs(e[q]-(q%5===0?1:0))>1e-3)id=false;});if(id)sk.rest=Float32Array.from(pa.array);else toast('Sculpt edits on a posed skinned mesh were dropped. Reset the pose, edit, then pose again.');}
+ const out=pa.array,R=sk.rest,idx=sk.idx,w=sk.w,n=sk.n;
+ for(let i=0;i<n;i++){const x=R[3*i],y=R[3*i+1],z=R[3*i+2];let X=0,Y=0,Z=0;for(let k=0;k<4;k++){const wk=w[4*i+k];if(!wk)continue;const e=K[idx[4*i+k]];if(!e)continue;const f=wk/255;X+=f*(e[0]*x+e[4]*y+e[8]*z+e[12]);Y+=f*(e[1]*x+e[5]*y+e[9]*z+e[13]);Z+=f*(e[2]*x+e[6]*y+e[10]*z+e[14]);}out[3*i]=X;out[3*i+1]=Y;out[3*i+2]=Z;}
+ pa.needsUpdate=true;o.geometry.computeVertexNormals();o.geometry.computeBoundingSphere();o.userData.modSig=null;}
+function skHeat(t){t=Math.max(0,Math.min(1,t));const r=t<.5?0:(t-.5)*2,g=t<.5?t*2:1-(t-.5)*1.2,b=t<.5?1-t*2:0;return[r,g,Math.max(0,b)];}
+function skPaintColors(o){const sk=o.userData.skin;if(!sk||!SK.ov)return;const j=sk.names.indexOf(curJ),ca=SK.ov.geometry.attributes.color;for(let i=0;i<sk.n;i++){let x=0;for(let k=0;k<4;k++)if(sk.idx[4*i+k]===j)x+=sk.w[4*i+k]/255;const c=skHeat(x);ca.array[3*i]=c[0];ca.array[3*i+1]=c[1];ca.array[3*i+2]=c[2];}ca.needsUpdate=true;}
+function skShow(on){SK.show=on;if(SK.ov){SK.ov.parent&&SK.ov.parent.remove(SK.ov);SK.ov.geometry.dispose();SK.ov=null;}
+ const o=sel;if(!on||!o||!o.userData.skin)return;const g=new THREE.BufferGeometry();g.setAttribute('position',o.geometry.attributes.position);if(o.geometry.index)g.setIndex(o.geometry.index);g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(3*o.userData.skin.n),3));
+ const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,transparent:true,opacity:.85,depthWrite:false}));m.raycast=()=>{};m.userData.skinOv=true;o.add(m);SK.ov=m;skPaintColors(o);}
+function skinPaintAt(o,pt,sign){const sk=o.userData.skin,j=sk.names.indexOf(curJ);if(j<0)return;const v=new THREE.Vector3(),pa=o.geometry.attributes.position;o.updateMatrixWorld(true);let hit=0;
+ for(let i=0;i<sk.n;i++){v.fromBufferAttribute(pa,i).applyMatrix4(o.matrixWorld);const d=v.distanceTo(pt);if(d>SK.r)continue;const f=Math.pow(1-d/SK.r,2)*SK.k*.35*sign;
+  const ids=[],ws=[];let wc=0;for(let k=0;k<4;k++){const wv=sk.w[4*i+k]/255;if(wv<=0)continue;if(sk.idx[4*i+k]===j)wc=wv;else{ids.push(sk.idx[4*i+k]);ws.push(wv);}}
+  const nc=Math.max(0,Math.min(1,wc+f));let rest=ws.reduce((a,b)=>a+b,0);if(sign<0&&rest<=0)continue;
+  const dense=new Float32Array(sk.names.length);dense[j]=nc;if(rest>0)ids.forEach((id,q)=>dense[id]=ws[q]/rest*(1-nc));else dense[j]=1;skTop4(dense,sk.idx,sk.w,i);hit++;}
+ if(hit){skinSync(o,true);skPaintColors(o);}}
+function skSmooth(o){const sk=o.userData.skin;if(!sk)return;const nJ=sk.names.length,n=sk.n,g=o.geometry,ix=g.index?g.index.array:null,pos=sk.rest,key=i=>Math.round(pos[3*i]*1e4)+','+Math.round(pos[3*i+1]*1e4)+','+Math.round(pos[3*i+2]*1e4),gid=new Map(),grp=new Int32Array(n);
+ for(let i=0;i<n;i++){const k=key(i);let q=gid.get(k);if(q===undefined){q=gid.size;gid.set(k,q);}grp[i]=q;}
+ const G=gid.size,sum=new Float32Array(G*nJ),cnt=new Float32Array(G),L=ix?ix.length:n;
+ const add=(a,b)=>{for(let k=0;k<4;k++){const wb=sk.w[4*b+k];if(wb)sum[grp[a]*nJ+sk.idx[4*b+k]]+=wb/255;}cnt[grp[a]]++;};
+ for(let i=0;i<n;i++)add(i,i);
+ for(let t=0;t<L;t+=3){const a=ix?ix[t]:t,b=ix?ix[t+1]:t+1,c=ix?ix[t+2]:t+2;add(a,b);add(a,c);add(b,a);add(b,c);add(c,a);add(c,b);}
+ const d=new Float32Array(nJ);for(let i=0;i<n;i++){const q=grp[i];for(let j=0;j<nJ;j++)d[j]=sum[q*nJ+j]/Math.max(1,cnt[q]);skTop4(d,sk.idx,sk.w,i);}
+ skinSync(o,true);skPaintColors(o);}
+function skinDoc(o){const s=o.userData.skin;return{id:skId(o),names:s.names,n:s.n,idx:b64(s.idx),w:b64(s.w),rest:b64(new Uint8Array(s.rest.buffer.slice(0))),om:s.om,ib:s.ib};}
+function skinLoad(o,d){if(!o||!d||o.geometry.attributes.position.count!==d.n)return;const rest=new Float32Array(unb64(d.rest).buffer);o.userData.skin={names:d.names,idx:unb64(d.idx),w:unb64(d.w),rest,n:d.n,om:d.om,ib:d.ib,sig:null,undo:null};skinSync(o,true);}
+window.__pjSkin={bind:skinBind,sync:skinSync,paintAt:skinPaintAt,smooth:skSmooth,show:skShow,build:()=>buildChar(),doc:()=>characterDoc(),apply:c=>applyCharacter(c),J:()=>J,rig:()=>rig,SK,setJ:n=>{curJ=n;}};
+/* Painting captures the pointer before the sculpt and orbit code sees it. */
+{let dn=false;const at=e=>{const o=sel;if(!SK.paint||!o||!o.userData.skin||!rig)return false;return o;};
+ cv.addEventListener('pointerdown',e=>{const o=at(e);if(!o||e.button>0&&e.pointerType==='mouse')return;const h=pickHit(e,[o]);e.stopImmediatePropagation();e.preventDefault();dn=true;cv.setPointerCapture(e.pointerId);const sk=o.userData.skin;sk.undo={idx:sk.idx.slice(),w:sk.w.slice()};if(h)skinPaintAt(o,h.point,SK.paint);},true);
+ cv.addEventListener('pointermove',e=>{if(!dn)return;const o=at(e);if(!o)return;e.stopImmediatePropagation();const h=pickHit(e,[o]);if(h)skinPaintAt(o,h.point,SK.paint);},true);
+ const end=e=>{if(!dn)return;dn=false;e.stopImmediatePropagation();};cv.addEventListener('pointerup',end,true);cv.addEventListener('pointercancel',end,true);}
 {const _u=scene.updateMatrixWorld.bind(scene);scene.updateMatrixWorld=function(f){syncBinds();return _u(f);};}
 function fitRigTo(o){if(!rig||!o)return;const bb=new THREE.Box3().setFromObject(o);if(bb.isEmpty())return;const meas=()=>{const r=new THREE.Box3();rig.root.updateMatrixWorld(true);rig.root.traverse(m=>{if(m.isMesh&&!m.userData.mk&&!m.userData.pjHelper)r.expandByObject(m);});return r;};
  let rb=meas();const h=rb.max.y-rb.min.y;if(!(h>0))return;rig.root.scale.multiplyScalar((bb.max.y-bb.min.y)/h);rb=meas();
@@ -2514,11 +2581,11 @@ function dsDraw(){if(!DOPE.open)return;dsb.innerHTML='';const rows=[{id:'',name:
  const sf=setFrame;setFrame=function(f,p){sf(f,p);dsHead();};const dt2=drawTicks;drawTicks=function(){dt2();dsDraw();};})();
 
 /* Character persistence */
-function characterDoc(){if(!rig)return null;const j={};for(const k in J)j[k]=[J[k].rotation.x,J[k].rotation.y,J[k].rotation.z];return{species:spName,P:Object.assign({},P),hair:Object.assign({},hair),ears:Object.assign({},ears),joints:j,keys:JSON.parse(JSON.stringify(rig.keys||[])),pos:rig.root.position.toArray(),sc:rig.root.scale.toArray(),dy:rig.hips.position.y-rig.base,arm:spName==='Custom'?armList():null,binds:objs.filter(o=>o.userData.bind&&o.userData.id!=null).map(o=>({id:o.userData.id,b:o.userData.bind}))};}
+function characterDoc(){if(!rig)return null;const j={};for(const k in J)j[k]=[J[k].rotation.x,J[k].rotation.y,J[k].rotation.z];return{species:spName,P:Object.assign({},P),hair:Object.assign({},hair),ears:Object.assign({},ears),joints:j,keys:JSON.parse(JSON.stringify(rig.keys||[])),pos:rig.root.position.toArray(),sc:rig.root.scale.toArray(),dy:rig.hips.position.y-rig.base,arm:spName==='Custom'?armList():null,binds:objs.filter(o=>o.userData.bind).map(o=>({id:skId(o),b:o.userData.bind})),skins:objs.filter(o=>o.userData.skin).map(o=>skinDoc(o))};}
 async function applyCharacter(c){if(rig){scene.remove(rig.root);rig.root.traverse(o=>o.geometry&&o.geometry.dispose());rig=null;for(const k in J)delete J[k];}
  if(!c)return;spName=c.species||'Human';Object.assign(P,c.P||{});Object.assign(hair,c.hair||{});if(c.ears)Object.assign(ears,c.ears);
  if(spName==='Custom'&&c.arm)buildArmature(c.arm);else if(spName==='Human')await buildChar();else if(DEFS[spName])loadDef(DEFS[spName]);else return;
- if(!rig)return;for(const k in c.joints||{})if(J[k])J[k].rotation.set(...c.joints[k]);rig.keys=c.keys||[];if(c.pos)rig.root.position.fromArray(c.pos);if(c.sc)rig.root.scale.fromArray(c.sc);if(spName==='Custom'){showBody=false;armEdit=false;}rig.hips.position.y=rig.base+(c.dy||0);(c.binds||[]).forEach(x=>{const o=objs.find(q=>q.userData.id===x.id);if(o&&J[x.b.j])o.userData.bind=x.b;});markers();drawTicks();}
+ if(!rig)return;for(const k in c.joints||{})if(J[k])J[k].rotation.set(...c.joints[k]);rig.keys=c.keys||[];if(c.pos)rig.root.position.fromArray(c.pos);if(c.sc)rig.root.scale.fromArray(c.sc);if(spName==='Custom'){showBody=false;armEdit=false;}rig.hips.position.y=rig.base+(c.dy||0);(c.binds||[]).forEach(x=>{const o=objs.find(q=>q.userData.id===x.id);if(o&&J[x.b.j])o.userData.bind=x.b;});(c.skins||[]).forEach(x=>skinLoad(objs.find(q=>q.userData.id===x.id),x));markers();drawTicks();}
 /* References: a study library kept on this device */
 const RCATS=['Anatomy','Pose','Character','Material','Lighting','Render','Other'],RUI={cat:'All',sel:null,list:[],st:null,fl:0,gy:0,gr:0};
 const RDB={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{const q=indexedDB.open('pj-refs',1);q.onupgradeneeded=()=>q.result.createObjectStore('r',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);}));},
@@ -5994,7 +6061,11 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script src="./pj-hscroll.js"></script>
 <script src="./pj-icons.js"></script>
 <style id="pj-one-way">/* Sculpt, Topology and Model are modes: switch them from the mode button. The tabs and the dock button that did the same job are hidden (they stay in the page, so the mode button can still drive them). */
-#ws button[data-workspace="Sculpt"],#ws button[data-workspace="Retopo"],#ws button[data-pj-dup],html body[data-ws] #shell>#dock>button[data-tool="sculpt"],html body[data-ws] #dock>button[data-tool="sculpt"],html body[data-ws=Sculpt]:not(#x) #dock button[data-tool="sculpt"],html body #shell>#dock>button[data-tool="sculpt"],html body #dock>button[data-tool="sculpt"]{display:none!important}</style>
+#ws button[data-workspace="Sculpt"],#ws button[data-workspace="Retopo"],#ws button[data-pj-dup],html body[data-ws] #shell>#dock>button[data-tool="sculpt"],html body[data-ws] #dock>button[data-tool="sculpt"],html body[data-ws=Sculpt]:not(#x) #dock button[data-tool="sculpt"],html body #shell>#dock>button[data-tool="sculpt"],html body #dock>button[data-tool="sculpt"]{display:none!important}/* Touch targets (December 2026): on a touch screen every control is at least 44 by 44 px. The selector is made heavy on purpose, so the older compact-bar rules cannot shrink it again. */
+@media (pointer:coarse){html:root body :is(button,[role=button],[role=tab],summary,select,.ib,.nv,.pj-has-ic,.pj-stage,.scene-tab):not(#_):not(#__):not(#___){min-height:44px!important;min-width:44px!important}
+ html:root body :is(input[type=checkbox],input[type=radio]):not(#_){min-height:44px;min-width:44px}
+ input[type=range]{min-height:32px}}
+</style>
 <script>(()=>{const m=()=>{const b=[...document.querySelectorAll('#ws button')].filter(x=>x.dataset.workspace==='Model');if(b.length>1)b.slice(1).forEach(x=>x.dataset.pjDup='1');};m();addEventListener('load',()=>setTimeout(m,200));})();</script>
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
 </body>
