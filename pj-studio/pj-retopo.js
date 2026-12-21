@@ -77,9 +77,22 @@
 
   /* ---------- settings kept on this device ---------- */
   const SKEY = 'pjRetopo';
-  const S = { tool: 'draw', size: 60, str: .5, auto: 1500, ring: 12, fresh: true, snap: true };
-  try { const o = JSON.parse(localStorage.getItem(SKEY) || '{}'); if (TOOL[o.tool]) S.tool = o.tool; ['size', 'str', 'auto', 'ring'].forEach(k => { if (Number.isFinite(o[k])) S[k] = o[k]; }); ['fresh', 'snap'].forEach(k => { if (typeof o[k] === 'boolean') S[k] = o[k]; }); } catch (e) { /* defaults */ }
+  const S = { tool: 'draw', size: 60, str: .5, auto: 1500, ring: 12, fresh: true, snap: true, refop: 1 };
+  try { const o = JSON.parse(localStorage.getItem(SKEY) || '{}'); if (TOOL[o.tool]) S.tool = o.tool; ['size', 'str', 'auto', 'ring'].forEach(k => { if (Number.isFinite(o[k])) S[k] = o[k]; }); ['fresh', 'snap'].forEach(k => { if (typeof o[k] === 'boolean') S[k] = o[k]; }); if (Number.isFinite(o.refop)) S.refop = clamp(o.refop, .05, 1); } catch (e) { /* defaults */ }
   S.ring = clamp(Math.round(S.ring), 4, 48); S.size = clamp(S.size, 12, 240); S.str = clamp(S.str, .05, 1); S.auto = clamp(S.auto, 300, 8000);
+  /* Reference see-through: the slider thins the reference mesh's own materials while Topology is on; every original is put back on exit or when the reference changes. */
+  const refMats = new Map();
+  function refTargets() { return active ? (refAll ? candidates() : refs) : []; }
+  function applyRefOp() {
+    const want = new Set();
+    refTargets().forEach(o => (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m && want.add(m)));
+    refMats.forEach((orig, m) => { if (!want.has(m)) { m.transparent = orig.t; m.opacity = orig.o; m.depthWrite = orig.d; m.needsUpdate = true; refMats.delete(m); } });
+    want.forEach(m => {
+      if (!refMats.has(m)) refMats.set(m, { t: m.transparent, o: m.opacity, d: m.depthWrite });
+      const orig = refMats.get(m), a = S.refop;
+      m.transparent = a < 1 || orig.t; m.opacity = orig.o * a; m.depthWrite = a < 1 ? false : orig.d; m.needsUpdate = true;
+    });
+  }
   const saveS = () => { try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) { /* private mode */ } };
 
   /* ---------- state ---------- */
@@ -1587,7 +1600,7 @@
       '<div class="rt-g"><small>Object</small><div class="rt-row">' + btn('newobj', 'plus', 'New object', 'New object (N): finish this mesh and start another. The finished one stays in the scene.') + btn('joinall', 'bridge', 'Join', 'Join this reference\'s retopo objects into one mesh (Ctrl J joins any selected objects)') + '</div><div class="rt-row">' + btn('fresh', 'done', 'Always new', 'On: every Topology session starts a fresh object. Off: carry on with the last one made for this mesh.') + btn('snapon', 'snap', 'Snap to surface', 'On: points land on the reference. Off: points float at the depth of the last point, so you can block shapes out in free space. Edit mode on the result works either way.') + '</div></div>' +
       '<div class="rt-g"><small>Mesh</small><div class="rt-row">' + btn('mirror', 'mirror', 'Mirror X', 'Mirror X (M): copy everything across the middle') + btn('relaxAll', 'relaxAll', 'Relax all', 'Even out every quad, three passes') + btn('snap', 'snap', 'Snap all', 'Put every point back on the surface') + btn('clear', 'clear', 'Delete all', 'Delete the whole retopology mesh (undo brings it back)') + '</div></div>' +
       '<div class="rt-g"><small>Auto quads</small><label><span>Faces <output data-rt-o="auto"></output></span><input type="range" min="300" max="8000" step="100" data-rt-k="auto" data-def="1500" aria-label="Auto quads face count"></label>' + btn('auto', 'auto', 'Build quads', 'Build grid-aligned quads from voxels and lay them on the surface (closed meshes only)') + btn('flow', 'auto', 'Flow quads', 'Build quads whose loops follow the curvature of the surface (closed meshes only)') + '</div>' +
-      '<div class="rt-g"><small>Reference</small><span class="rt-ref"></span><div class="rt-row">' + btn('pick', 'pick', 'Pick', 'Tap the mesh to retopologize') + btn('all', 'all', 'All visible', 'Snap to every visible mesh') + '</div>' + btn('images', 'images', 'Images', 'Reference images: presets, your pictures, a body built from them') + '</div>' +
+      '<div class="rt-g"><small>Reference</small><span class="rt-ref"></span><label><span>See-through <output data-rt-o="refop"></output></span><input type="range" min="0.05" max="1" step="0.05" data-rt-k="refop" data-def="1" aria-label="Reference mesh opacity: lower is more see-through"></label><div class="rt-row">' + btn('pick', 'pick', 'Pick', 'Tap the mesh to retopologize') + btn('all', 'all', 'All visible', 'Snap to every visible mesh') + '</div>' + btn('images', 'images', 'Images', 'Reference images: presets, your pictures, a body built from them') + '</div>' +
       btn('done', 'done', 'Done', 'Finish and go back to Object mode') +
       '<p class="rt-help"></p>' +
       '</div>';
@@ -1608,10 +1621,10 @@
     bar.addEventListener('input', e => {
       const k = e.target.dataset && e.target.dataset.rtK; if (!k) return;
       const v = parseFloat(e.target.value); if (!Number.isFinite(v)) return;
-      if (k === 'size') S.size = clamp(Math.round(v), 12, 240); else if (k === 'str') S.str = clamp(v, .05, 1); else if (k === 'auto') S.auto = clamp(Math.round(v), 300, 8000); else if (k === 'ring') { S.ring = clamp(Math.round(v), 4, 48); resetRing(); paintChain(); }
+      if (k === 'size') S.size = clamp(Math.round(v), 12, 240); else if (k === 'str') S.str = clamp(v, .05, 1); else if (k === 'auto') S.auto = clamp(Math.round(v), 300, 8000); else if (k === 'refop') S.refop = clamp(v, .05, 1); else if (k === 'ring') { S.ring = clamp(Math.round(v), 4, 48); resetRing(); paintChain(); }
       saveS(); paintUI();
     });
-    bar.querySelector('[data-rt-k=size]').value = S.size; bar.querySelector('[data-rt-k=str]').value = S.str; bar.querySelector('[data-rt-k=auto]').value = S.auto; bar.querySelector('[data-rt-k=ring]').value = S.ring;
+    bar.querySelector('[data-rt-k=size]').value = S.size; bar.querySelector('[data-rt-k=str]').value = S.str; bar.querySelector('[data-rt-k=auto]').value = S.auto; bar.querySelector('[data-rt-k=ring]').value = S.ring; bar.querySelector('[data-rt-k=refop]').value = S.refop;
     const shell = $('#shell'); (shell || document.body).append(bar);
     return bar;
   }
@@ -1624,7 +1637,7 @@
     const mb = bar.querySelector('[data-rt-a=mirror]'); mb.setAttribute('aria-pressed', String(M.on));
     bar.querySelector('[data-rt-a=fresh]').setAttribute('aria-pressed', String(S.fresh)); bar.querySelector('[data-rt-a=snapon]').setAttribute('aria-pressed', String(S.snap));
     bar.querySelector('[data-rt-a=newobj]').disabled = !target && !F.length; bar.querySelector('[data-rt-a=joinall]').disabled = C.objs.filter(isRetopoMesh).length < 2;
-    bar.querySelector('[data-rt-o=size]').textContent = S.size + ' px'; bar.querySelector('[data-rt-o=str]').textContent = Math.round(S.str * 100) + '%'; bar.querySelector('[data-rt-o=auto]').textContent = S.auto.toLocaleString(); bar.querySelector('[data-rt-o=ring]').textContent = S.ring;
+    bar.querySelector('[data-rt-o=size]').textContent = S.size + ' px'; bar.querySelector('[data-rt-o=str]').textContent = Math.round(S.str * 100) + '%'; bar.querySelector('[data-rt-o=auto]').textContent = S.auto.toLocaleString(); bar.querySelector('[data-rt-o=ring]').textContent = S.ring; bar.querySelector('[data-rt-o=refop]').textContent = Math.round(S.refop * 100) + '%'; applyRefOp();
     bar.querySelector('[data-rt-a=check]').setAttribute('aria-pressed', String(checkOn)); bar.querySelector('.rt-chk').textContent = chkText(); bar.querySelector('[data-rt-a=newchain]').disabled = !(pendRing || lastRing || bridgeA);
     const ref = bar.querySelector('.rt-ref'); ref.textContent = picking ? 'Tap a mesh…' : refAll ? 'All visible meshes' : refs.length ? refs.map(o => o.name).join(', ') : 'None: tap a mesh';
     bar.querySelector('[data-rt-a=pick]').setAttribute('aria-pressed', String(picking)); bar.querySelector('[data-rt-a=all]').setAttribute('aria-pressed', String(refAll));
@@ -1669,7 +1682,7 @@
     if (G) cancelG(); hoverPend = null; chain = []; picking = false;
     if (OV) { clearHover(); C.scene.remove(OV.grp); }
     B.classList.remove('pj-retopo');
-    unhideAll();
+    unhideAll(); applyRefOp();
     const t = target && C.objs.includes(target) ? target : null;
     if (t && (!C.sel || refs.includes(C.sel) || !C.objs.includes(C.sel))) C.select(t);
     target = null; refs = []; grid = null; gridSig = ''; V = []; F = []; bump();
