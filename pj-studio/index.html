@@ -383,7 +383,7 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
     <button data-command="exportProject">Export project (.pjstudio)</button>
     <button data-command="share">Share project…</button><button data-command="drive">Google Drive <small>Connect after OAuth setup</small></button>
   </section>
-  <section class="menu-pop" id="editMenu" hidden><button data-command="undo">Undo</button><button data-command="redo">Redo</button><button data-command="duplicate">Duplicate selection</button><button data-command="delete">Delete selection</button></section>
+  <section class="menu-pop" id="editMenu" hidden><button data-command="undo">Undo</button><button data-command="redo">Redo</button><button data-command="duplicate">Duplicate selection</button><button data-command="delete">Delete selection</button><button data-command="join">Join selected objects</button><button data-command="separate">Separate faces to new object</button><button data-command="copyfaces">Copy faces to new object</button></section>
   <section class="menu-pop" id="viewMenu" hidden><button data-command="home">Home view</button><button data-command="frame">Frame selection</button><button data-command="pan">Pan mode</button><button data-command="matcap">Cycle MatCap</button><button data-command="lighting">Lighting setup</button></section>
   <section class="menu-pop" id="objectMenu" hidden><button data-command="newobj">New shape with sliders…</button><button data-command="sphere">Add sphere</button><button data-command="cube">Add cube</button><button data-command="jp">Add JP mark</button><button data-command="rename">Rename selection</button></section>
   <section class="menu-pop" id="sculptMenu" hidden><button data-command="sculpt">Enter sculpt mode</button><button data-command="brush">Brush settings</button><button data-command="mirror">Toggle sculpt symmetry</button></section>
@@ -2066,6 +2066,7 @@ const menuCommands={
  undo,redo,home:homeView,frame:frameSel,pan:()=>{panMode=!panMode;const b=document.querySelector('#projectToolbar [data-command="pan"]');if(b)b.setAttribute('aria-pressed',String(panMode));setProjectStatus(panMode?'Pan mode active':'Orbit mode active');$('#hint').textContent=panMode?'Pan mode: drag to move the view. Tap Pan again to orbit.':'Orbit mode: drag to rotate the view.';},exportGlb:exportGLB,exportObj:()=>exportScene('obj'),exportStl:()=>exportScene('stl'),exportPly:()=>exportScene('ply'),exportGltf:()=>exportScene('gltf'),importGlb:()=>$('#glbPicker').click(),
  sphere:()=>add('Sphere',{name:'Sphere'}),cube:()=>add('Cube',{name:'Cube'}),jp:()=>add('JP Mark',{name:'JP Mark',color:'#8F3F43'}),delete:()=>sel&&remove(sel),
  duplicate:()=>{if(sel)duplicateObject(sel);},
+ join:()=>window.__pjEditOps&&window.__pjEditOps.join(),separate:()=>window.__pjEditOps&&window.__pjEditOps.faces(true),copyfaces:()=>window.__pjEditOps&&window.__pjEditOps.faces(false),
  rename:async()=>{if(sel){const n=await dlg('Object name',sel.name);if(n){pushHistory('Rename');sel.name=n;select(sel);}}},
  sculpt:()=>document.querySelector('[data-tool="sculpt"]')?.click(),brush:()=>{$('#brushToggle')?.click();},mirror:()=>{brush.sym=!brush.sym;drawBrush();toast('Sculpt symmetry '+(brush.sym?'on':'off'));},
  matcap:()=>{const a=Object.keys(matcapDefs),i=a.indexOf(activeMatcap);setMatcap(a[(i+1)%a.length]);}
@@ -2839,6 +2840,19 @@ const poke=()=>mesh('Poke faces',(P,T,S,Fs)=>{if(!Fs.length){toast('Select faces
  Fs.forEach(f=>{const q=T[f],id=P.length/3,n=unit(nrm(P,q));for(let k=0;k<3;k++)P.push((P[3*q[0]+k]+P[3*q[1]+k]+P[3*q[2]+k])/3+n[k]*.15);T[f]=[q[0],q[1],id];T.push([q[1],q[2],id],[q[2],q[0],id]);out.add(id);});return out;});
 const dup=()=>mesh('Duplicate',(P,T,S,Fs)=>{if(!Fs.length){toast('Select faces to duplicate');return null;}const nv=new Map(),out=new Set();
  Fs.forEach(f=>{T.push(T[f].map(v=>{if(!nv.has(v)){const id=P.length/3;nv.set(v,id);P.push(P[3*v]+.3,P[3*v+1],P[3*v+2]);out.add(id);}return nv.get(v);}));});return out;});
+/* Box modelling: move (cut) or copy the selected faces into a new object, and join selected objects back into one. */
+function faceToObject(cut){if(!em){toast('Enter edit mode and select faces first');return;}
+ const t=T8(),P0=POS(),r=em.s.reps,S=selW(),take=[],keep=[];t.T.forEach(q=>(full(S,q)?take:keep).push(q));
+ if(!take.length){toast('Select faces first');return;}
+ if(cut&&!keep.length){toast('That is every face: use Copy faces to new object, or leave some behind');return;}
+ const geo=L=>{const pos=new Float32Array(L.length*9);L.forEach((q,i)=>q.forEach((v,k)=>{const c=r[v];pos[9*i+3*k]=P0[3*c];pos[9*i+3*k+1]=P0[3*c+1];pos[9*i+3*k+2]=P0[3*c+2];}));const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.computeVertexNormals();g.computeBoundingSphere();return g;};
+ const src=em.m,ng=geo(take),kg=cut?geo(keep):null;exitEdit();
+ const m=add(src.userData.kind||'Mesh',{geo:ng,name:src.name+(cut?' part':' copy'),p:src.position.toArray(),r:[src.rotation.x,src.rotation.y,src.rotation.z],s:src.scale.toArray()});
+ if(m.material&&m.material.dispose)m.material.dispose();m.material=src.material.clone();
+ if(cut){const old=src.geometry;src.geometry=kg;old.dispose();delete src.userData.sc;src.userData.modSig=null;}
+ select(m);toast((cut?'Separated ':'Copied ')+take.length+' faces into '+m.name);}
+function joinSelected(){if(mode==='edit')exitEdit();const J=window.PJSelect;if(!J){toast('Join did not load');return null;}return J.join();}
+window.__pjEditOps={join:joinSelected,faces:faceToObject};
 const del=()=>mesh('Delete',(P,T,S,Fs)=>{const rm=new Set(Fs.length?Fs:T.map((q,f)=>q.some(v=>S.has(v))?f:-1).filter(f=>f>=0));if(!rm.size){toast('Nothing to delete');return null;}
  const keep=T.filter((q,f)=>!rm.has(f));T.length=0;T.push(...keep);return new Set();});
 const drop=T=>{const keep=T.filter(q=>q[0]!==q[1]&&q[1]!==q[2]&&q[0]!==q[2]);T.length=0;T.push(...keep);};
@@ -2956,11 +2970,11 @@ function build(){
  const g3=grp(a,'How');[['new','New'],['add','Add'],['sub','Sub']].forEach(([k,l])=>btn(g3,'op'+k,l,l+' selection',()=>{op=k;sync();}));
  const g4=grp(a,'Adjust');[['Grow',grow],['Shrink',shrink],['Linked',linked],['Loop',loopSelect],['All',all],['None',none],['Invert',invert]].forEach(([l,f])=>btn(g4,l,l,l,f));
  cnt=mk('span','cnt',a);
- const m1=grp(b,'Build');[['Extrude',extrude],['Inset',inset],['Poke',poke],['Duplicate',dup],['Delete',del]].forEach(([l,f])=>btn(m1,l,l,l,f));
+ const m1=grp(b,'Build');[['Extrude',extrude],['Inset',inset],['Poke',poke],['Duplicate',dup],['Separate',()=>faceToObject(true)],['To object',()=>faceToObject(false)],['Delete',del]].forEach(([l,f])=>btn(m1,l,l,l,f));
  const mc=grp(b,'Cut');btn(mc,'LoopCut','Loop cut','Loop cut: tap an edge of a quad, or cut through the selected edge (Ctrl R)',loopCutTool);btn(mc,'Bevel','Bevel','Bevel the selected edges (Ctrl B)',bevel);
  {const mk2=(lab,mn,mx,st,get,set,fmt,def)=>{const w=mk('label','cutv',mc);w.title=lab;const i=mk('input','',w);i.type='range';i.min=mn;i.max=mx;i.step=st;i.value=get();if(def!=null)i.dataset.def=def;i.setAttribute('aria-label',lab);const o=mk('output','',w);o.textContent=fmt(+i.value);i.oninput=()=>{set(+i.value);o.textContent=fmt(+i.value);};};
   mk2('Loop cuts',1,6,1,()=>LC.cuts,v=>LC.cuts=v,v=>v+(v>1?' cuts':' cut'),1);mk2('Bevel width (share of the shortest selected edge)',.05,.45,.01,()=>BV.w,v=>BV.w=v,v=>'Width '+Math.round(v*100)+'%',.2);}
- const m2=grp(b,'Clean');[['Merge',merge],['Weld',weld],['Flip',flip],['Smooth',smooth],['Flatten',flatten],['Sphere',sphere]].forEach(([l,f])=>btn(m2,l,l,l,f));
+ const m2=grp(b,'Clean');[['Join',joinSelected],['Merge',merge],['Weld',weld],['Flip',flip],['Smooth',smooth],['Flatten',flatten],['Sphere',sphere]].forEach(([l,f])=>btn(m2,l,l,l,f));
  const m3=grp(b,'Edit');btn(m3,'Soft','Soft','Proportional editing',()=>{em.soft=!em.soft;sync();});
  sfs=mk('input','',m3);sfs.type='range';sfs.min=.1;sfs.max=3;sfs.step=.05;sfs.value=1;sfs.dataset.def=1;sfs.title='Falloff radius';sfs.oninput=()=>{if(em)em.rad=+sfs.value;};
  btn(m3,'Undo','Undo','Undo',()=>undo());btn(m3,'Mods','Modifiers','Open modifiers',()=>openSheet('mods'));
@@ -4992,7 +5006,7 @@ body.classic #classicOpts{max-width:calc(100% - 70px);touch-action:pan-x;overflo
  function commandMenus(){
   const specs={
    fileMenu:[{title:'Project',commands:['new','open','save','saveAs']},{title:'Import & Export',commands:['importGlb','exportGlb','exportObj','exportStl','exportPly','exportGltf','exportProject','share','drive']}],
-   editMenu:[{title:'History',commands:['undo','redo']},{title:'Selection',commands:['duplicate','delete']}],
+   editMenu:[{title:'History',commands:['undo','redo']},{title:'Selection',commands:['duplicate','delete']},{title:'Objects',commands:['join','separate','copyfaces']}],
    objectMenu:[{title:'Add Objects',commands:['newobj','sphere','cube','jp']},{title:'Object',commands:['rename']}],
    sculptMenu:[{title:'Sculpt',commands:['sculpt','brush','mirror']}],
    helpMenu:[{title:'Help',commands:['guide','tutorial']}]

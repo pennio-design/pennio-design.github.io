@@ -1,7 +1,7 @@
 /* PJ Studio service worker: the app runs offline once it has been opened.
    Bump VERSION when a file changes, or old copies stay until the cache is cleared.
    Pages and scripts: network first (so a fix arrives at once), cache when offline. Fonts, images and models: cache first. */
-const VERSION = 'pjstudio-v10';
+const VERSION = 'pjstudio-v11';
 const CORE = ['./', './index.html', './manifest.webmanifest', './pj-autoretopo.js', './pj-nerd.js', './pj-learn.js', './pj-box-model.js', './pj-cast-fit.js', './pj-cast-scans.js', './pj-cursor.js', './pj-entities.js', './pj-export.js', './pj-geometry-kernel.js', './pj-guard.js', './pj-hscroll.js', './pj-icons.js', './pj-matcap-gallery.js', './pj-primitives.js', './pj-refimages.js', './pj-refimg-core.js', './pj-retopo.js', './pj-script-presets.js', './pj-script-runner.js', './pj-script-worker.js', './pj-sculpt-plus.js', './pj-select.js', './pj-slider-reset.js', './pj-splash.js', './pj-splitters.js', './pj-transform.js', './pj-stylize.js', './pj-viewport-ao.js', './pj-wiring.js', './vendor/GLTFExporter.js', './vendor/GLTFLoader.js', './vendor/OBJExporter.js', './vendor/OBJLoader.js', './vendor/STLLoader.js', './vendor/PLYLoader.js', './vendor/PLYExporter.js', './vendor/STLExporter.js', './vendor/three.min.js',
   '../fonts/inter-400.woff2', '../fonts/inter-600.woff2', '../fonts/inter-700.woff2'];
 self.addEventListener('install', e => {

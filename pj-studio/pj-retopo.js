@@ -70,14 +70,15 @@
     all: '<path d="M4 8h7v8H4zM13 5h7v14h-7z"/>',
     clear: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
     images: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5.5-5.5 4 4 2.5-2.5 4 4"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
     done: '<path d="M5 12.5l4.5 4.5L19 7"/>'
   };
   const svg = k => '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg>';
 
   /* ---------- settings kept on this device ---------- */
   const SKEY = 'pjRetopo';
-  const S = { tool: 'draw', size: 60, str: .5, auto: 1500, ring: 12 };
-  try { const o = JSON.parse(localStorage.getItem(SKEY) || '{}'); if (TOOL[o.tool]) S.tool = o.tool; ['size', 'str', 'auto', 'ring'].forEach(k => { if (Number.isFinite(o[k])) S[k] = o[k]; }); } catch (e) { /* defaults */ }
+  const S = { tool: 'draw', size: 60, str: .5, auto: 1500, ring: 12, fresh: true, snap: true };
+  try { const o = JSON.parse(localStorage.getItem(SKEY) || '{}'); if (TOOL[o.tool]) S.tool = o.tool; ['size', 'str', 'auto', 'ring'].forEach(k => { if (Number.isFinite(o[k])) S[k] = o[k]; }); ['fresh', 'snap'].forEach(k => { if (typeof o[k] === 'boolean') S[k] = o[k]; }); } catch (e) { /* defaults */ }
   S.ring = clamp(Math.round(S.ring), 4, 48); S.size = clamp(S.size, 12, 240); S.str = clamp(S.str, .05, 1); S.auto = clamp(S.auto, 300, 8000);
   const saveS = () => { try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) { /* private mode */ } };
 
@@ -301,6 +302,14 @@
     C.ray.setFromCamera({ x: (cx - r.left) / r.width * 2 - 1, y: -((cy - r.top) / r.height) * 2 + 1 }, C.cam);
     return C.ray.ray;
   }
+  /* snap off: a point on the plane facing the camera through the last point placed (or the reference centre) */
+  function freeAt(cx, cy) {
+    const last = chain.length ? chain[chain.length - 1] : null;
+    const anchor = last ? (last.i !== undefined ? V[last.i] : last.p) : V.length ? V[V.length - 1] : refC;
+    const ray = setRay(cx, cy), d = camDir(), den = ray.direction.dot(d); if (Math.abs(den) < 1e-6) return null;
+    const t = _p.copy(anchor).sub(ray.origin).dot(d) / den; if (!(t > 0)) return null;
+    return { point: ray.origin.clone().addScaledVector(ray.direction, t), normal: d.clone().negate(), t };
+  }
   function hitAt(cx, cy) {
     const g = ensureGrid(); if (!g) return null;
     const ray = setRay(cx, cy), o = ray.origin, d = ray.direction, h = g.raycast(o.x, o.y, o.z, d.x, d.y, d.z, 1e9);
@@ -490,7 +499,7 @@
     if (!b.faces.length) { if (target) { C.pushHistory(label); dropTarget(); syncedGeo = null; } return; }
     if (!target) {
       const geo = geometryFrom(b, null);
-      const t = C.add('Retopo', { geo, name: baseName() + ' retopo', p: [0, 0, 0], quiet: true, color: 0xc9ced8 });
+      const t = C.add('Retopo', { geo, name: freshName(), p: [0, 0, 0], quiet: true, color: 0xc9ced8 });
       target = lastTarget = t; hideObj(t); syncedGeo = t.geometry; C.drawScene();
     } else {
       target.updateMatrixWorld(true);
@@ -500,6 +509,29 @@
       delete target.userData.sc; target.userData.modSig = null; syncedGeo = geo;
     }
     autosave();
+  }
+  function freshName() {
+    const base = baseName() + ' retopo', n = C.objs.filter(o => o.name === base || o.name.startsWith(base + ' ')).length;
+    return n ? base + ' ' + (n + 1) : base;
+  }
+  /* Finish this object and start another: the finished one stays in the scene as an ordinary mesh. */
+  function newObject(quiet) {
+    if (target && C.objs.includes(target)) { target.layers.enable(0); delete target.userData.aoSkip; hidden.delete(target); }
+    const had = !!target;
+    target = null; lastTarget = null; syncedGeo = null; V = []; F = []; chain = []; resetRing(); bridgeA = null; bump(); rebuild(); paintChain(); paintUI();
+    if (!quiet) C.toast(had ? 'New object: the last one is kept as it is. The next quad starts a fresh mesh.' : 'The next quad starts a fresh mesh.');
+  }
+  /* Join this reference's retopo objects (or every one when All visible is on) into a single mesh. */
+  function joinAll() {
+    const ids = refs.map(o => o.userData && o.userData.id).filter(Boolean);
+    const L = C.objs.filter(o => isRetopoMesh(o) && (refAll || (o.geometry.userData.pjRetopo.refs || []).some(id => ids.includes(id))));
+    if (L.length < 2) { C.toast('Join needs two or more retopo objects. Use New object to start another.'); return; }
+    const J = window.PJSelect; if (!J || !J.join) { C.toast('Join did not load'); return; }
+    L.forEach(o => { o.layers.enable(0); delete o.userData.aoSkip; hidden.delete(o); });
+    target = null; lastTarget = null; syncedGeo = null; V = []; F = []; chain = []; bump();
+    const m = J.join(L, true);
+    if (m) { C.toast('Joined ' + L.length + ' retopo objects into ' + m.name); autosave(); }
+    rebuild(); paintUI();
   }
   function adopt(t) { target = lastTarget = t; hideObj(t); readTarget(t); syncedGeo = t.geometry; }
   function findTargetFor(ref) {
@@ -1313,7 +1345,7 @@
     if (t === 'draw') {
       const di = dotAt(cx, cy, rad); if (di >= 0) return { kind: 'dot', di };
       const vi = pickVertex(cx, cy, rad); if (vi >= 0) return { kind: 'v', vi };
-      const h = hitAt(cx, cy); return h ? { kind: 'surf', hit: h } : null;
+      const h = S.snap ? hitAt(cx, cy) : freeAt(cx, cy); return h ? { kind: 'surf', hit: h } : null;
     }
     if (t === 'extend') {
       const h = hitAt(cx, cy); if (!h) return null;
@@ -1514,6 +1546,7 @@
     const byKey = { q: 'draw', e: 'extend', s: 'strip', c: 'contour', r: 'relax', g: 'tweak', l: 'loop', b: 'bridge', f: 'fill', x: 'delete' };
     if (byKey[lk]) { setTool(byKey[lk]); swallow(); }
     else if (lk === 'm') { toggleMirror(); swallow(); }
+    else if (lk === 'n') { newObject(); swallow(); }
     else if (lk === 'h') { toggleCheck(); swallow(); }
     else if (k === 'Delete' || k === 'Backspace') { if (chain.length) { chain.pop(); paintChain(); paintUI(); } swallow(); }
     else if (k === 'Enter') { if (chain.length >= 3) { closeChain(); swallow(); } }
@@ -1532,7 +1565,7 @@
   function setRefs(list, all) {
     refAll = !!all; refs = refAll ? candidates() : list.filter(meshOK); picking = false; grid = null; gridSig = '';
     if (!ensureGrid()) { paintUI(); C.toast('Nothing to retopologize: add or show a mesh'); return; }
-    if (!target) { const t = refAll ? null : findTargetFor(refs[0]); if (t) { adopt(t); C.toast('Carrying on with ' + t.name); } }
+    if (!target && !S.fresh) { const t = refAll ? null : findTargetFor(refs[0]); if (t) { adopt(t); C.toast('Carrying on with ' + t.name); } }
     rebuild(); paintUI();
     if (!target) C.toast('Topology on ' + (refAll ? 'all visible meshes' : refs[0].name) + '. ' + TOOL[S.tool][3]);
   }
@@ -1551,6 +1584,7 @@
       '<label><span>Strength <output data-rt-o="str"></output></span><input type="range" min="0.05" max="1" step="0.05" data-rt-k="str" data-def="0.5" aria-label="Relax strength"></label></div>' +
       '<div class="rt-g"><small>Contour</small><label><span>Ring points <output data-rt-o="ring"></output></span><input type="range" min="4" max="48" step="1" data-rt-k="ring" data-def="12" aria-label="Points in each contour ring"></label>' + btn('newchain', 'chain', 'New chain', 'Start a new chain of rings (Esc)') + '</div>' +
       '<div class="rt-g"><small>Check</small>' + btn('check', 'check', 'Check', 'Colour poles, triangles, stretched and flipped quads (H)') + '<span class="rt-chk" aria-live="polite"></span></div>' +
+      '<div class="rt-g"><small>Object</small><div class="rt-row">' + btn('newobj', 'plus', 'New object', 'New object (N): finish this mesh and start another. The finished one stays in the scene.') + btn('joinall', 'bridge', 'Join', 'Join this reference\'s retopo objects into one mesh (Ctrl J joins any selected objects)') + '</div><div class="rt-row">' + btn('fresh', 'done', 'Always new', 'On: every Topology session starts a fresh object. Off: carry on with the last one made for this mesh.') + btn('snapon', 'snap', 'Snap to surface', 'On: points land on the reference. Off: points float at the depth of the last point, so you can block shapes out in free space. Edit mode on the result works either way.') + '</div></div>' +
       '<div class="rt-g"><small>Mesh</small><div class="rt-row">' + btn('mirror', 'mirror', 'Mirror X', 'Mirror X (M): copy everything across the middle') + btn('relaxAll', 'relaxAll', 'Relax all', 'Even out every quad, three passes') + btn('snap', 'snap', 'Snap all', 'Put every point back on the surface') + btn('clear', 'clear', 'Delete all', 'Delete the whole retopology mesh (undo brings it back)') + '</div></div>' +
       '<div class="rt-g"><small>Auto quads</small><label><span>Faces <output data-rt-o="auto"></output></span><input type="range" min="300" max="8000" step="100" data-rt-k="auto" data-def="1500" aria-label="Auto quads face count"></label>' + btn('auto', 'auto', 'Build quads', 'Build grid-aligned quads from voxels and lay them on the surface (closed meshes only)') + btn('flow', 'auto', 'Flow quads', 'Build quads whose loops follow the curvature of the surface (closed meshes only)') + '</div>' +
       '<div class="rt-g"><small>Reference</small><span class="rt-ref"></span><div class="rt-row">' + btn('pick', 'pick', 'Pick', 'Tap the mesh to retopologize') + btn('all', 'all', 'All visible', 'Snap to every visible mesh') + '</div>' + btn('images', 'images', 'Images', 'Reference images: presets, your pictures, a body built from them') + '</div>' +
@@ -1563,6 +1597,9 @@
       if (b.dataset.rt) { setTool(b.dataset.rt, matchMedia('(max-width:760px)').matches); return; }
       const a = b.dataset.rtA;
       if (a === 'mirror') toggleMirror(); else if (a === 'relaxAll') relaxAll(); else if (a === 'snap') snapAll(); else if (a === 'clear') clearAll();
+      else if (a === 'newobj') newObject(); else if (a === 'joinall') joinAll();
+      else if (a === 'fresh') { S.fresh = !S.fresh; saveS(); paintUI(); C.toast(S.fresh ? 'Every session now starts a new object' : 'Sessions carry on with the last object for a mesh'); }
+      else if (a === 'snapon') { S.snap = !S.snap; saveS(); chain = []; paintChain(); paintUI(); C.toast(S.snap ? 'Snap on: points land on the surface' : 'Snap off: points float at the depth of the last point'); }
       else if (a === 'newchain') { resetRing(); bridgeA = null; paintChain(); paintUI(); C.toast('New chain: the next ring starts afresh at ' + S.ring + ' points'); }
       else if (a === 'check') toggleCheck();
       else if (a === 'auto') autoQuads(); else if (a === 'flow') flowQuads(); else if (a === 'pick') { picking = true; chain = []; clearHover(); paintUI(); C.toast('Tap the mesh to retopologize'); }
@@ -1585,6 +1622,8 @@
     const c = counts(), txt = c.q || c.t ? c.q.toLocaleString() + (c.q === 1 ? ' quad' : ' quads') + (c.t ? ' · ' + c.t + (c.t === 1 ? ' tri' : ' tris') : '') + ' · ' + c.v.toLocaleString() + (c.v === 1 ? ' point' : ' points') : chain.length ? chain.length + ' of 4 points' : 'No faces yet';
     bar.querySelector('.rt-stat').textContent = txt; bar.querySelector('.rt-stat2').textContent = txt;
     const mb = bar.querySelector('[data-rt-a=mirror]'); mb.setAttribute('aria-pressed', String(M.on));
+    bar.querySelector('[data-rt-a=fresh]').setAttribute('aria-pressed', String(S.fresh)); bar.querySelector('[data-rt-a=snapon]').setAttribute('aria-pressed', String(S.snap));
+    bar.querySelector('[data-rt-a=newobj]').disabled = !target && !F.length; bar.querySelector('[data-rt-a=joinall]').disabled = C.objs.filter(isRetopoMesh).length < 2;
     bar.querySelector('[data-rt-o=size]').textContent = S.size + ' px'; bar.querySelector('[data-rt-o=str]').textContent = Math.round(S.str * 100) + '%'; bar.querySelector('[data-rt-o=auto]').textContent = S.auto.toLocaleString(); bar.querySelector('[data-rt-o=ring]').textContent = S.ring;
     bar.querySelector('[data-rt-a=check]').setAttribute('aria-pressed', String(checkOn)); bar.querySelector('.rt-chk').textContent = chkText(); bar.querySelector('[data-rt-a=newchain]').disabled = !(pendRing || lastRing || bridgeA);
     const ref = bar.querySelector('.rt-ref'); ref.textContent = picking ? 'Tap a mesh…' : refAll ? 'All visible meshes' : refs.length ? refs.map(o => o.name).join(', ') : 'None: tap a mesh';
@@ -1613,9 +1652,9 @@
       if (!refAll && !refs.length) { const c = candidates().filter(o => o !== s); if (c.length === 1) refs = c; }
       adopt(s);
     } else if (s && C.objs.includes(s) && meshOK(s)) {
-      ensureIds(); refs = [s]; const t = findTargetFor(s); if (t) adopt(t);
+      ensureIds(); refs = [s]; const t = S.fresh ? null : findTargetFor(s); if (t) adopt(t);
     } else {
-      const c = candidates(); if (c.length === 1) { ensureIds(); refs = c; const t = findTargetFor(c[0]); if (t) adopt(t); }
+      const c = candidates(); if (c.length === 1) { ensureIds(); refs = c; const t = S.fresh ? null : findTargetFor(c[0]); if (t) adopt(t); }
     }
     ensureGrid(); if (!M.on) M.x = mirrorX();
     rebuild(); paintUI();
