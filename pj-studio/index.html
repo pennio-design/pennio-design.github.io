@@ -9,6 +9,7 @@
 <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABLCAYAAADAroEdAAAABmJLR0QA/wD/AP+gvaeTAAAFKElEQVR4nO2bW2wUVRzGv/+ZbUGBpjvlkhiCl2pAbBdKI5UEMJhotO12MUoT44PR+IJvJt4TiMYXE5/0RWJ8MJFoYwnYblsTFQMYQwjUlu2WWC0KltQLy25pG9iyO+fvC0Y0nZkzu3tmnbq/ZF/2/53znXw758xlzwAV/t+QHyYHV0VWVmd56ZLwzOSOc+eyfniqojWA3nDkCSLsAXD39a+uMdAXsuRLrZeTZ3V6q6ItgF5zw14Cv2FTzjBoW0f69Kguf1WEjk4/M5vWE3ivgyRM4H06vL2iJQADVicAw0W2NR6+Z40Ofy9oCQCMO1RkZITqtfh7QE8AhDkVmZR8VYu/B7QEwEynXEWEORZzC3MRZCP7McC/OouwL5Yam9Hh7wUtAcRSYzNMRgzA7/MKCHEjfeVlHd5e0XohdHDZurrqUNWzTHQ/gDCIzgLyQPulkR4CWKd3hQoVKqhQ8CLYF440MPGy+au8BqAatz5yAj9UA7NefC2Lc4ssvvDw9GjaSzs7Cg4gbkaOA7ivSPcfwbirwNbnAT4swV0d6eRXhZ5V9FwK+8OtAD0jIL7oNxuT8brGnYV0UkwAObuP3yd4Bq0H06G4GTlwqHZjrZe2Wi6E+szIBAOrFdyLmQJ2jIGth6KZ0V9UxEGeAnashTC+7lnZsEpFvBADABj1Ii+6P8Uut4cymu4GwQlFqc67wW2LzbHn3URa1oC4GekG8LibThD2WUzKPwKBawC0ALhdrQVPI1ddH50ZTNkpQqrmOpCS4x2ZxIDXdj1mw4MC4h38/bjdBqqhqvxuAG/aKQK5BsTSyS+vGtZmBo65aZn4Kad6IAMAgM6Lo7OUq3oMwB+OQkZ9X12D7ZES2AAAIDozmGLgbXel2GxbKeWAyoEhjW43DTPdaVcLfABtU0PnAVxx0hCxaVcLfADXKfh0HvgADtVuvA3ATU4aZr5kVwt8ACGyOl1FRON2pUAHMLC0aQWIXnTTScIJu1pgAxgwW2qsausggOWOQqbxWCoxZlcOXAAMUG+48RELV08C2OqqF/yhU72s9wJCULTX3BBT1RMQ7gO3EKC4r4Cnq3PyPSdFeW+GmJoJfK+u/hl43e3pceCmgDLMR7Lpde+6ycp6BGiDadzIGZ2d6LbcpAvuCCDwGYusB1pnhy6q6BdaAF0CN2/ZmU5OqDZYKFMgQSxea88M93ttGOQAfgJwmAR90pY6faTQv8bKHED+fRJit5cWUopsCIsnWtMnpksxgvIGwGKyPTUyWM4hLLRF0DOVAMo9gHJTCaDcAyg3Ws4Ckvk3QXTc1VyQ0qZqnWgJQBA1A9jiprMkrunw90LJp0DP8rXLQNikorVClvOGah9wPAJ6w5HnBObfCmcZoY9iqaHJf38veNHTYCxS8M7WXFxxTm2Y+nAMgAivMmjevT5C5o8B+EcAA2ZktcVwelfoRk7uwJG8olYbJZsCPcubbrGAfgB1Sg0In5fKuxiKXgRPoblqsu7akySttwAobUwCIDmPrmK9S4Hjf2pxMzIB2+1u1A3IEEDbofqr/wWjN5pJKD8N1kkRRwDvKvA/SQkDdi9U+o7vV4IM+iCaSnznt68d/gbANM4i+4Kvni74GcAUgR/9L7wpdiN+BXBZsmhvzySSPvkp40cAP0uW22OZ4W998PKM1gCYeH9eik2xTFJ166zv6HkoSjhKEnui6ZFvtPRfQkoZwPcA+oUU+9umhodL2K9WnANgfoUIS+zrNM2gC1VW/kypXmKqUKFCBT/5E3a/k1D1gsgbAAAAAElFTkSuQmCC">
 <meta name="claude:search" content="A mobile-first 3D scene editor for animation, inspired by Blender. Orbit and zoom with touch, add primitive shapes, move, rotate and scale them, change colors, and set keyframes on a timeline to play back a short animation. Works like a pocket version of Blender's object mode, with Object, Edit, Sculpt and Pose modes, sculpting brushes, 3D move, rotate and scale handles, view snapping, blocking rigs for human, dog and cat, and a character toolkit for proportions, rigging, hair grooming, look development, lighting, posing, walk cycles and still renders.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#1B1C3A"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -479,12 +480,12 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
   <button id="panels" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Panels</button>
 </nav>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/OBJExporter.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/STLExporter.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/PLYExporter.js"></script>
+<script src="./vendor/three.min.js"></script>
+<script src="./vendor/GLTFExporter.js"></script>
+<script src="./vendor/GLTFLoader.js"></script>
+<script src="./vendor/OBJExporter.js"></script>
+<script src="./vendor/STLExporter.js"></script>
+<script src="./vendor/PLYExporter.js"></script>
 <script src="./pj-script-runner.js"></script>
 <!-- figures off until there are production models: src="./pj-cast-fit.js"> -->
 <script src="./pj-box-model.js"></script>
@@ -5780,5 +5781,6 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script src="./pj-export.js"></script>
 <script src="./pj-hscroll.js"></script>
 <script src="./pj-icons.js"></script>
+<script>if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
 </body>
 </html>

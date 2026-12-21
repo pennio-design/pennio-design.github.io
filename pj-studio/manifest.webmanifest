@@ -1,0 +1,15 @@
+{
+  "name": "P&J Studio",
+  "short_name": "PJ Studio",
+  "description": "A 3D modelling and animation studio that runs on your phone.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1B1C3A",
+  "theme_color": "#1B1C3A",
+  "icons": [
+    { "src": "../android-chrome-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../android-chrome-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
