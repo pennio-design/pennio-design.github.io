@@ -1531,7 +1531,12 @@ function buildGizmo(){gz.children.slice().forEach(c=>gz.remove(c));for(let i=0;i
  else{part(new THREE.CylinderGeometry(.05,.05,.9,8),.45);part(tool==='scale'?new THREE.BoxGeometry(.26,.26,.26):new THREE.ConeGeometry(.15,.32,12),1.05);}
  g.rotation.z=i===0?-Math.PI/2:0;g.rotation.x=i===2?Math.PI/2:0;gz.add(g);}
  gz.children.slice().forEach(g=>{const axis=g.children[0].userData.axis,c=new THREE.Mesh(tool==='rotate'?new THREE.TorusGeometry(.9,.2,6,24):new THREE.CylinderGeometry(.22,.22,1.3,6),new THREE.MeshBasicMaterial({visible:false}));c.visible=false;tool==='rotate'?c.rotation.x=Math.PI/2:c.position.y=.65;c.userData.axis=axis;g.add(c);});
- if(tool==='scale'){const center=new THREE.Mesh(new THREE.BoxGeometry(.36,.36,.36),new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,transparent:true,opacity:.45}));center.renderOrder=21;center.userData.axis=3;gz.add(center);}}
+ if(tool==='scale'){const cg=new THREE.Group();cg.name='gzc';
+  const cube=new THREE.Mesh(new THREE.BoxGeometry(.36,.36,.36),new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,transparent:true,opacity:.45}));cube.renderOrder=21;cube.userData.axis=3;cube.name='gzcube';cg.add(cube);
+  /* With two or three axes chosen the handle leaves the centre and sits on a corner of the object's bounding box, drawn as a corner bracket. */
+  const cn=new THREE.Group();cn.name='gzcorner';cn.visible=false;const bm=new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,transparent:true,opacity:.9,side:THREE.DoubleSide});
+  [[.4,.07,.07,-.2,0,0],[.07,.4,.07,0,-.2,0],[.07,.07,.4,0,0,-.2],[.16,.16,.16,0,0,0]].forEach(a=>{const m=new THREE.Mesh(new THREE.BoxGeometry(a[0],a[1],a[2]),bm);m.position.set(a[3],a[4],a[5]);m.renderOrder=21;m.userData.axis=3;cn.add(m);});
+  const hit=new THREE.Mesh(new THREE.BoxGeometry(.6,.6,.6),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(-.12,-.12,-.12);hit.userData.axis=3;cn.add(hit);cg.add(cn);gz.add(cg);}}
 function gzUpdLegacy(){gz.visible=!!sel&&objs.includes(sel)&&sel.visible&&['move','rotate','scale'].includes(tool)&&!sculpting;if(gz.visible){sel.getWorldPosition(gz.position);gz.scale.setScalar(gzSize());}}
 function gStartLegacy(e){vt=null;gAxis=null;if(!gz.visible)return;gz.updateMatrixWorld(true);ray.setFromCamera(nd(e),cam);const h=ray.intersectObjects(gz.children,true)[0];if(!h)return;gAxis=h.object.userData.axis;g0={pos:sel.position.clone(),q:sel.quaternion.clone(),sc:sel.scale.clone(),acc:0};}
 function s2(v){const p=v.clone().project(cam),r=cv.getBoundingClientRect();return[(p.x+1)/2*r.width,(1-p.y)/2*r.height];}
@@ -1611,8 +1616,20 @@ function gzUpd(){let ok=false;
  if(mode==='edit'&&em&&em.sel.size){ok=true;if(!(gAxis!==null&&tool!=='move'))eMed();gz.position.copy(em.med);if(gAxis===null)gz.quaternion.copy(spaceQuat());}
  else if(mode==='pose'&&rig&&J[curJ]){ok=true;J[curJ].getWorldPosition(gz.position);J[curJ].getWorldQuaternion(gz.quaternion);}
  else if(mode==='object'&&sel&&(objs.includes(sel)||(window.PJEnt&&PJEnt.is(sel)))&&sel.visible){ok=true;sel.getWorldPosition(gz.position);if(gAxis===null)gz.quaternion.copy(spaceQuat());}
- gz.visible=ok&&!sculpting&&(mode==='pose'||['move','rotate','scale'].includes(tool));if(gz.visible)gz.scale.setScalar(gzSize());}
-function gStart(e){vt=null;gAxis=null;if(!gz.visible)return;gz.updateMatrixWorld(true);ray.setFromCamera(nd(e),cam);const h=ray.intersectObjects(gz.children,true)[0];if(!h)return;gAxis=h.object.userData.axis;pushHistory(mode==='pose'?'Pose joint':mode==='edit'?'Edit vertices':'Transform object');g0={acc:0};
+ gz.visible=ok&&!sculpting&&(mode==='pose'||['move','rotate','scale'].includes(tool));if(gz.visible){gz.scale.setScalar(gzSize());gzAxes();}}
+function gzChosen(){const T=window.PJTransform;if(mode!=='object'||!T)return[];try{const st=T.state();return st.active?st.axes:[];}catch(e){return[];}}
+function gzAxes(){const ax=gzChosen(),n=ax.length;
+ for(let i=0;i<3;i++){const g=gz.children[i];if(g&&g.name!=='gzc')g.visible=!n||ax.includes('XYZ'[i]);}
+ const cg=gz.getObjectByName('gzc');if(!cg)return;const cube=cg.getObjectByName('gzcube'),cn=cg.getObjectByName('gzcorner'),multi=n>=2&&sel;
+ cube.visible=!multi;cn.visible=!!multi;
+ if(!multi){cg.position.set(0,0,0);return;}
+ gz.updateMatrixWorld(true);cg.quaternion.copy(gz.quaternion).invert();
+ const bb=new THREE.Box3().setFromObject(sel),c=bb.getCenter(new THREE.Vector3());
+ if(gAxis===null||!cn.userData.s)cn.userData.s=[cam.position.x>c.x?1:-1,cam.position.y>c.y?1:-1,cam.position.z>c.z?1:-1];
+ const sg=cn.userData.s;cn.scale.set(sg[0],sg[1],sg[2]);
+ cg.position.copy(gz.worldToLocal(new THREE.Vector3(sg[0]>0?bb.max.x:bb.min.x,sg[1]>0?bb.max.y:bb.min.y,sg[2]>0?bb.max.z:bb.min.z)));}
+function gzHit(){const hs=ray.intersectObjects(gz.children,true);for(const h of hs){const a=h.object.userData.axis;if(a==null)continue;if(a<3){const g=gz.children[a];if(g&&g.visible===false)continue;}else{const p=h.object.parent;if(p&&p.name==='gzcorner'?!p.visible:h.object.name==='gzcube'&&!h.object.visible)continue;}return h;}return null;}
+function gStart(e){vt=null;gAxis=null;if(!gz.visible)return;gz.updateMatrixWorld(true);ray.setFromCamera(nd(e),cam);const h=gzHit();if(!h)return;gAxis=h.object.userData.axis;pushHistory(mode==='pose'?'Pose joint':mode==='edit'?'Edit vertices':'Transform object');g0={acc:0};
  if(mode==='edit'){const pos=em.m.geometry.attributes.position.array;g0.base=pos.slice();g0.med=em.med.clone();g0.w=eW();}
  else{const t=tgt();g0.pos=t.position.clone();g0.q=t.quaternion.clone();g0.sc=t.scale.clone();}}
 var GSP={space:'global'};
@@ -1631,7 +1648,7 @@ function gDrag(dx,dy){const i=gAxis;if(i==null||i>3||(i<3&&!AXV[i]))return;const
  if(mode==='pose'&&!armEdit){t.quaternion.copy(g0.q);t.rotateOnAxis(AXV[i],v);return;}
  if(tl==='move')t.position.copy(g0.pos).addScaledVector(aw,v);
  else if(tl==='rotate'){t.quaternion.copy(g0.q);t.rotateOnWorldAxis(aw,v);}
- else if(uni)t.scale.copy(g0.sc).multiplyScalar(1+v).clampScalar(.05,12);
+ else if(uni){const ca=gzChosen();t.scale.copy(g0.sc);if(ca.length>=2&&ca.length<3)ca.forEach(a=>{const key=a.toLowerCase();t.scale[key]=clamp(g0.sc[key]*(1+v),.05,12);});else t.scale.multiplyScalar(1+v).clampScalar(.05,12);}
  else{let k=i;if(GSP.space!=='local'){let b=-1;[0,1,2].forEach(n=>{const q=Math.abs(AXV[n].clone().applyQuaternion(g0.q).dot(aw));if(q>b){b=q;k=n;}});}
   const key=['x','y','z'][k];t.scale.copy(g0.sc);t.scale[key]=clamp(g0.sc[key]*(1+v),.05,12);}
  if(armEdit&&mode==='pose'){if(t===rig.hips)rig.base=t.position.y;markers();}
