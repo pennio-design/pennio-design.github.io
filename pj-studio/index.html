@@ -660,7 +660,7 @@ function planePt(cx,cy){if(cam.isOrthographicCamera){const r=cv.getBoundingClien
 function zoomAt(cx,cy,f){vt=null;const p0=planePt(cx,cy);orb.r=clamp(orb.r*f,RMIN(),RMAX());updCam();orb.t.add(p0.sub(planePt(cx,cy)));updCam();}
 function inertTick(){if(!spin||ptr.size)return;orb.th-=spin.x;orb.ph=clamp(orb.ph-spin.y,.02,Math.PI-.02);spin.x*=.9;spin.y*=.9;if(Math.abs(spin.x)+Math.abs(spin.y)<4e-4)spin=null;updCam();}
 function dbl(e){const n=Date.now();if(n-lastTap<320&&Math.hypot(e.clientX-lx,e.clientY-ly)<30){lastTap=0;pick(e);frameSel();toast(sel?'Framed '+sel.name:'Framed scene');return true;}lastTap=n;lx=e.clientX;ly=e.clientY;return false;}
-function homeView(){vt={t:new THREE.Vector3(0,1,0),r:ortho?9*13:9,th:.7,ph:1.1,roll:0};toast('Home view');}
+function homeView(){vt={t:new THREE.Vector3(0,1,0),r:9,th:.7,ph:1.1,roll:0};toast('Home view');}
 /* The Ortho button, the 5 key and the Lens popover all drive the one real orthographic camera (the camera engine), so they can never disagree. */
 let vpPreset=null;
 function syncOrthoBtns(){const on=!!cam.isOrthographicCamera;document.querySelectorAll('[data-vportho]').forEach(x=>x.setAttribute('aria-pressed',String(on)));
@@ -1601,7 +1601,7 @@ function snapView(a){const P_=Math.PI,sh=(x,y)=>((y-x+P_)%(2*P_)+2*P_)%(2*P_)-P_
  vt={th,ph,now:true};toast(name+' view');const i={z:0,x:1,y:2}[a],bt=viewBtns()[i];if(bt)bt.textContent=name;}
 function viewBtns(){return ['Front','Right','Top'].map(l=>[...nv.children].find(b=>b.dataset.vb===l));}
 function resetViewBtns(){viewBtns().forEach((b,i)=>b&&(b.textContent=['Front','Right','Top'][i]));}
-function frameSel(){const b=new THREE.Box3(),L=sel&&objs.includes(sel)?[sel]:objs.filter(x=>x.visible).concat(rig?[rig.root]:[]);L.forEach(x=>b.expandByObject(x));if(b.isEmpty()){homeView();return;}const sp=b.getBoundingSphere(new THREE.Sphere());vt={t:sp.center,r:clamp(sp.radius/Math.sin(THREE.MathUtils.degToRad(cam.fov/2))*1.25,RMIN(),RMAX()),th:orb.th,ph:orb.ph};}
+function frameSel(){const b=new THREE.Box3(),L=sel&&objs.includes(sel)?[sel]:objs.filter(x=>x.visible).concat(rig?[rig.root]:[]);L.forEach(x=>b.expandByObject(x));if(b.isEmpty()){homeView();return;}const sp=b.getBoundingSphere(new THREE.Sphere());vt={t:sp.center,r:clamp(sp.radius/Math.sin(THREE.MathUtils.degToRad((window.__PJCameraEngine&&perspectiveCam?perspectiveCam.fov:cam.fov)/2))*1.25,RMIN(),RMAX()),th:orb.th,ph:orb.ph};}
 function viewTick(){cvTick();inertTick();if(!vt)return;const sh=(a,b)=>((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;let d=0;const k=1;
  if(vt.th!==undefined){const x=sh(orb.th,vt.th);orb.th+=x*k;d+=Math.abs(x);}
  if(vt.ph!==undefined){const x=vt.ph-orb.ph;orb.ph+=x*k;d+=Math.abs(x);}
@@ -2368,19 +2368,21 @@ function modsEval(o,render){const g=o.geometry;let m=mWeld(g.attributes.position
  if(smooth){r.setAttribute('position',new THREE.BufferAttribute(m.P,3));r.setIndex(new THREE.BufferAttribute(m.T,1));}
  else{const p=new Float32Array(m.T.length*3);for(let i=0;i<m.T.length;i++){const k=3*m.T[i];p[3*i]=m.P[k];p[3*i+1]=m.P[k+1];p[3*i+2]=m.P[k+2];}r.setAttribute('position',new THREE.BufferAttribute(p,3));}
  r.computeVertexNormals();r.computeBoundingSphere();return r;}
+const MODGHOST=new THREE.MeshBasicMaterial({color:0x6fb6ff,wireframe:true,transparent:true,opacity:.4,depthWrite:false});
 function modsTick(){const now=performance.now();
  objs.forEach(o=>{const ms=o.userData.mods;let c=MM.get(o);
   if(!ms||!ms.some(d=>d.on)){if(c){o.remove(c);c.geometry.dispose();MM.delete(o);o.userData.modSig=null;}if(o.geometry.drawRange.count!==Infinity)o.geometry.setDrawRange(0,Infinity);return;}
   if(!c){c=new THREE.Mesh(new THREE.BufferGeometry(),o.material);c.userData.modMesh=true;c.raycast=()=>{};c.castShadow=o.castShadow;c.receiveShadow=o.receiveShadow;o.add(c);MM.set(o,c);o.userData.modSig=null;
    o.raycast=function(r,h){THREE.Mesh.prototype.raycast.call(this,r,h);const k=MM.get(this);if(k&&mode==='object'){const n=h.length;THREE.Mesh.prototype.raycast.call(k,r,h);for(let i=n;i<h.length;i++)h[i].object=this;}};}
-  if(c.material!==o.material)c.material=o.material;c.castShadow=o.castShadow;c.receiveShadow=o.receiveShadow;
+  const sc2=o===sel&&isSculptTool();if(!sc2&&c.material!==o.material)c.material=o.material;c.castShadow=o.castShadow;c.receiveShadow=o.receiveShadow;
   /* Sculpting works on the base mesh: while a brush is active on this object the modifier result is hidden and the base is shown and pickable (otherwise the base is drawn with an empty range and the brush finds nothing). */
-  if(o===sel&&isSculptTool()){if(c.visible)c.visible=false;if(o.geometry.drawRange.count!==Infinity)o.geometry.setDrawRange(0,Infinity);o.userData.modSig=null;return;}
+  /* The result stays on screen as a see-through wire ghost over the base and follows the strokes (throttled), so you can see what the modifiers will make while you sculpt. */
+  if(sc2){if(c.material!==MODGHOST)c.material=MODGHOST;c.castShadow=false;c.receiveShadow=false;if(o.geometry.drawRange.count!==Infinity)o.geometry.setDrawRange(0,Infinity);}
   if(!c.visible)c.visible=true;
   const g=o.geometry,pa=g.attributes.position,mx=ms.map(d=>{const R=d.t==='mirror'&&d.on?mirMat(o,d):null;if(d.t==='bool'&&d.on){const t=mirTarget(o,d);if(!t)return 'b0';o.updateWorldMatrix(true,false);t.updateWorldMatrix(true,false);const tp=t.geometry.attributes.position;return 'b'+t.uuid+t.geometry.uuid+tp.version+tp.count+t.matrixWorld.elements.map(v=>v.toFixed(3)).join()+o.matrixWorld.elements.map(v=>v.toFixed(3)).join();}return R?R.elements.map(v=>v.toFixed(4)).join():'';}).join('|'),sig=g.uuid+':'+pa.version+':'+pa.count+':'+JSON.stringify(ms)+mx+(o.userData.modShade||'');
   if(sig!==o.userData.modSig){o.userData.modSig=sig;o.userData.modT=now;o.userData.modP=1;}
-  if(o.userData.modP&&(now-o.userData.modT>110||now-(o.userData.modL||0)>260)){o.userData.modP=0;o.userData.modL=now;const ng=modsEval(o,false);c.geometry.dispose();c.geometry=ng;}
-  if(g.drawRange.count!==0)g.setDrawRange(0,0);});
+  if(o.userData.modP&&(sc2?now-(o.userData.modL||0)>(o.geometry.attributes.position.count>8000?900:450):(now-o.userData.modT>110||now-(o.userData.modL||0)>260))){o.userData.modP=0;o.userData.modL=now;const ng=modsEval(o,false);c.geometry.dispose();c.geometry=ng;}
+  if(!sc2&&g.drawRange.count!==0)g.setDrawRange(0,0);});
  const pane=modsPane||(modsPane=$('#mods'));if(sel&&pane&&!pane.hidden){if(modsKey(sel,sel.userData.mods||[])!==modsUi)drawMods();}}
 let modsPane=null;
 function modsForExport(o,c){const r=c.children.filter(k=>k.userData&&k.userData.modMesh);if(!r.length)return;c.geometry=modsEval(o,true);r.forEach(k=>c.remove(k));}
@@ -2819,7 +2821,19 @@ function derive(){const t=T8(),S=selW();em.cs=new Set();
  if(cm==='e')t.E.forEach((e,k)=>{if(S.has(e.a)&&S.has(e.b))em.cs.add(k)});else if(cm==='f')t.T.forEach((q,f)=>{if(full(S,q))em.cs.add(f)});}
 function commit(){if(cm!=='v'){const t=T8(),S=new Set();em.cs.forEach(id=>(cm==='e'?[t.E.get(id).a,t.E.get(id).b]:t.T[id]).forEach(v=>S.add(v)));fromW(S);}eRefresh();info();}
 const cur=()=>cm==='v'?selW():em.cs;
-const put=S=>{if(cm==='v')fromW(S);else em.cs=S;commit();};
+/* With Mirror X/Y/Z on, picking or un-picking something does the same to its mirror twin (vertices, edges and faces). */
+function twins(){const ax=['x','y','z'].filter(k=>ESYM[k]);if(!ax.length||!em)return null;const pr=esymPairs(POS());if(!pr||!pr.length)return null;const t=T8(),r=em.s.reps,tw=r.map(()=>[]);
+ pr.forEach(({m})=>r.forEach((c,i)=>{const p=m.get(c);if(p===undefined||p===c)return;const j=t.w.get(p);if(j!==undefined)tw[i].push(j);}));return tw;}
+function twinIds(tw,id){if(cm==='v')return tw[id];const t=T8();
+ if(cm==='e'){const e=t.E.get(id),o=[];if(!e)return o;tw[e.a].forEach((a,k)=>{const b=tw[e.b][k];if(b===undefined)return;const key=a<b?a+'_'+b:b+'_'+a;if(t.E.has(key))o.push(key);});return o;}
+ if(!t.fk){t.fk=new Map();t.T.forEach((q,f)=>t.fk.set(q.slice().sort((a,b)=>a-b).join('_'),f));}
+ const q=t.T[id],o=[];if(!q)return o;tw[q[0]].forEach((a,k)=>{const b=tw[q[1]][k],c=tw[q[2]][k];if(b===undefined||c===undefined)return;const f=t.fk.get([a,b,c].sort((x,y)=>x-y).join('_'));if(f!==undefined)o.push(f);else{
+  /* the twin side may be cut along the other diagonal: take the triangle that sits nearest the mirrored centre */
+  const P=POS(),r=em.s.reps,cen=v=>[0,1,2].map(d=>(P[3*r[v[0]]+d]+P[3*r[v[1]]+d]+P[3*r[v[2]]+d])/3),w=cen([a,b,c]);let best=-1,bd=1e9,el=0;
+  for(let i=0;i<3;i++){const u=r[[a,b,c][i]],v=r[[a,b,c][(i+1)%3]];el+=Math.hypot(P[3*u]-P[3*v],P[3*u+1]-P[3*v+1],P[3*u+2]-P[3*v+2])/3;}
+  const vs=new Set([a,b,c]);t.T.forEach((qq,ff)=>{if(!qq.some(x=>vs.has(x)))return;const cc=cen(qq),d=Math.hypot(cc[0]-w[0],cc[1]-w[1],cc[2]-w[2]);if(d<bd){bd=d;best=ff;}});
+  if(best>=0&&bd<el*.6)o.push(best);}});return o;}
+const put=S=>{const tw=twins();if(tw){const prev=cur(),R=new Set(S);S.forEach(i=>{if(!prev.has(i))twinIds(tw,i).forEach(j=>R.add(j));});prev.forEach(i=>{if(!S.has(i))twinIds(tw,i).forEach(j=>R.delete(j));});S=R;}if(cm==='v')fromW(S);else em.cs=S;commit();};
 function apply(ids,how){const S=how==='new'?new Set():new Set(cur());ids.forEach(i=>how==='sub'?S.delete(i):how==='tog'?(S.has(i)?S.delete(i):S.add(i)):S.add(i));put(S);}
 function targets(){const t=T8(),P=POS(),m=em.m,v=new THREE.Vector3(),out=[];m.updateMatrixWorld(true);
  const sc=i=>{const c=em.s.reps[i];v.set(P[3*c],P[3*c+1],P[3*c+2]);m.localToWorld(v);return s2(v);};
@@ -2894,7 +2908,7 @@ const K=(P,v)=>Math.round(P[3*v]*1e4)+','+Math.round(P[3*v+1]*1e4)+','+Math.roun
 const nrm=(P,q)=>{const u=[0,1,2].map(k=>P[3*q[1]+k]-P[3*q[0]+k]),v=[0,1,2].map(k=>P[3*q[2]+k]-P[3*q[0]+k]);return[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];};
 const unit=a=>{const l=Math.hypot(...a);return l?a.map(x=>x/l):[0,1,0];};
 function mesh(label,fn,any){if(!em)return;const t=T8(),P0=POS(),P=[];em.s.reps.forEach(c=>P.push(P0[3*c],P0[3*c+1],P0[3*c+2]));
- const T=t.T.map(q=>q.slice()),S=selW(),Fs=[];T.forEach((q,f)=>{if(full(S,q))Fs.push(f);});
+ const T=t.T.map(q=>q.slice()),S=selW(),Fs=[];if(cm==='f'&&em.cs&&em.cs.size)em.cs.forEach(f=>{if(T[f])Fs.push(f);});else T.forEach((q,f)=>{if(full(S,q))Fs.push(f);});
  if(!S.size&&!any){toast('Select something first');return;}
  const r=fn(P,T,S,Fs);if(!r)return;
  pushHistory(label);const m=em.m,pos=new Float32Array(T.length*9);
@@ -2903,7 +2917,12 @@ function mesh(label,fn,any){if(!em)return;const t=T8(),P0=POS(),P=[];em.s.reps.f
  const keys=new Set();r.forEach(v=>keys.add(K(P,v)));
  const old=m.geometry;exitEdit();old.dispose();m.geometry=g;delete m.userData.sc;m.userData.modSig=null;
  if(!enterEdit())return;em.cs=new Set();const np=g.attributes.position.array;em.s.reps.forEach(c=>{if(keys.has(K(np,c)))em.sel.add(c);});derive();commit();toast(label);}
-function region(P,T,Fs,inset){const info=new Map(),N=[0,0,0],bd=new Map();let L=0;
+function region(P,T,Fs,inset){/* each connected patch moves along its own normal, so a left patch and its mirror twin go outward, not cancel */
+ const ek=(a,b)=>a<b?a+'_'+b:b+'_'+a,eo=new Map();Fs.forEach(f=>{const q=T[f];for(let k=0;k<3;k++){const key=ek(q[k],q[(k+1)%3]);(eo.get(key)||eo.set(key,[]).get(key)).push(f);}});
+ const seen=new Set(),isl=[];Fs.forEach(f=>{if(seen.has(f))return;const g=[],st=[f];seen.add(f);while(st.length){const x=st.pop();g.push(x);const q=T[x];for(let k=0;k<3;k++)eo.get(ek(q[k],q[(k+1)%3])).forEach(y=>{if(!seen.has(y)){seen.add(y);st.push(y);}});}isl.push(g);});
+ if(isl.length>1){const out=new Set();isl.forEach(g=>region1(P,T,g,inset).forEach(v=>out.add(v)));return out;}
+ return region1(P,T,Fs,inset);}
+function region1(P,T,Fs,inset){const info=new Map(),N=[0,0,0],bd=new Map();let L=0;
  Fs.forEach(f=>{const q=T[f],c=[0,1,2].map(k=>(P[3*q[0]+k]+P[3*q[1]+k]+P[3*q[2]+k])/3),n=nrm(P,q);for(let k=0;k<3;k++)N[k]+=n[k];
   L+=Math.hypot(P[3*q[0]]-P[3*q[1]],P[3*q[0]+1]-P[3*q[1]+1],P[3*q[0]+2]-P[3*q[1]+2]);
   q.forEach((v,i)=>{let o=info.get(v);if(!o)info.set(v,o={c:[0,0,0],n:0});for(let k=0;k<3;k++)o.c[k]+=c[k];o.n++;
@@ -2922,7 +2941,7 @@ const inset=()=>mesh('Inset',(P,T,S,Fs)=>Fs.length?region(P,T,Fs,true):(toast('S
 const poke=()=>mesh('Poke faces',(P,T,S,Fs)=>{if(!Fs.length){toast('Select faces to poke');return null;}const out=new Set();
  Fs.forEach(f=>{const q=T[f],id=P.length/3,n=unit(nrm(P,q));for(let k=0;k<3;k++)P.push((P[3*q[0]+k]+P[3*q[1]+k]+P[3*q[2]+k])/3+n[k]*.15);T[f]=[q[0],q[1],id];T.push([q[1],q[2],id],[q[2],q[0],id]);out.add(id);});return out;});
 const dup=()=>mesh('Duplicate',(P,T,S,Fs)=>{if(!Fs.length){toast('Select faces to duplicate');return null;}const nv=new Map(),out=new Set();
- Fs.forEach(f=>{T.push(T[f].map(v=>{if(!nv.has(v)){const id=P.length/3;nv.set(v,id);P.push(P[3*v]+.3,P[3*v+1],P[3*v+2]);out.add(id);}return nv.get(v);}));});return out;});
+ Fs.forEach(f=>{T.push(T[f].map(v=>{if(!nv.has(v)){const id=P.length/3;nv.set(v,id);const ax=['x','y','z'].filter(k=>ESYM[k]);if(ax.length){const o=[0,0,0];ax.forEach(k=>{const i='xyz'.indexOf(k),c=P[3*v+i];o[i]=Math.abs(c)>1e-4?Math.sign(c)*.3:0;});P.push(P[3*v]+o[0],P[3*v+1]+o[1],P[3*v+2]+o[2]);}else P.push(P[3*v]+.3,P[3*v+1],P[3*v+2]);out.add(id);}return nv.get(v);}));});return out;});
 /* Box modelling: move (cut) or copy the selected faces into a new object, and join selected objects back into one. */
 function faceToObject(cut){if(!em){toast('Enter edit mode and select faces first');return;}
  const t=T8(),P0=POS(),r=em.s.reps,S=selW(),take=[],keep=[];t.T.forEach(q=>(full(S,q)?take:keep).push(q));
@@ -2935,7 +2954,7 @@ function faceToObject(cut){if(!em){toast('Enter edit mode and select faces first
  if(cut){const old=src.geometry;src.geometry=kg;old.dispose();delete src.userData.sc;src.userData.modSig=null;}
  select(m);toast((cut?'Separated ':'Copied ')+take.length+' faces into '+m.name);}
 function joinSelected(){if(mode==='edit')exitEdit();const J=window.PJSelect;if(!J){toast('Join did not load');return null;}return J.join();}
-window.__pjEditOps={join:joinSelected,faces:faceToObject};
+window.__pjEditOps={join:joinSelected,faces:faceToObject,pick:(ids,how)=>{if(em)apply(ids,how||'add');},extrude:()=>extrude(),dup:()=>dup(),selected:()=>em?[...selW()]:[],cs:()=>em?[...em.cs]:[],mode:m=>{cm=m;},T8:()=>em&&T8()};
 const del=()=>mesh('Delete',(P,T,S,Fs)=>{const rm=new Set(Fs.length?Fs:T.map((q,f)=>q.some(v=>S.has(v))?f:-1).filter(f=>f>=0));if(!rm.size){toast('Nothing to delete');return null;}
  const keep=T.filter((q,f)=>!rm.has(f));T.length=0;T.push(...keep);return new Set();});
 const drop=T=>{const keep=T.filter(q=>q[0]!==q[1]&&q[1]!==q[2]&&q[0]!==q[2]);T.length=0;T.push(...keep);};
