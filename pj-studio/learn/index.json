@@ -1,0 +1,52 @@
+[
+ {
+  "id": "studio",
+  "title": "PJ Studio Crash Course",
+  "tag": "Start here",
+  "minutes": 20,
+  "color": "#7cc4ff",
+  "blurb": "The whole app in 20 minutes: the screen, the modes, saving and getting your work out.",
+  "pages": 9,
+  "pdf": "studio.pdf"
+ },
+ {
+  "id": "modeling",
+  "title": "3D Modeling Crash Course",
+  "tag": "Model",
+  "minutes": 30,
+  "color": "#6cc24a",
+  "blurb": "Blockout, proportion, clean topology. Build forms that sculpt and animate well.",
+  "pages": 9,
+  "pdf": "modeling.pdf"
+ },
+ {
+  "id": "sculpt",
+  "title": "Sculpt and Topology Crash Course",
+  "tag": "Sculpt",
+  "minutes": 30,
+  "color": "#e8b64a",
+  "blurb": "Brushes, symmetry, dynamic topology, then clean it up into quads you can animate.",
+  "pages": 9,
+  "pdf": "sculpt.pdf"
+ },
+ {
+  "id": "animation",
+  "title": "3D Character Animation Crash Course",
+  "tag": "Animate",
+  "minutes": 35,
+  "color": "#ff9f43",
+  "blurb": "Rig a character, pose it, set keys and fix the timing on the curves.",
+  "pages": 9,
+  "pdf": "animation.pdf"
+ },
+ {
+  "id": "film",
+  "title": "3D Filmmaking Crash Course",
+  "tag": "Film",
+  "minutes": 40,
+  "color": "#c792ea",
+  "blurb": "Plan shots, place a camera, light a scene, render stills and a sequence.",
+  "pages": 9,
+  "pdf": "film.pdf"
+ }
+]

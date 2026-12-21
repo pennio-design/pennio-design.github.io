@@ -2656,6 +2656,7 @@ async function renderHQ(o){o=o&&typeof o==='object'?o:{};if(RP.busy)return null;
  out.toBlob(b=>b?renderToBoard(b,out,W,H,n>1?done:0,ss):toast('Render failed: image too large for this device'),'image/png');}
 /* The finished render opens in the Reference Board window, as an item you can download or share. */
 const RENDER_FILES=new Map();
+window.__pjBoardBridge={put:o=>RDB.put(o),show:async()=>{RUI.cat='All';BD.fitted=0;if(!BD.open)bdToggle();await bdRender();}};
 async function renderToBoard(b,cvs,W,H,frames,ss){
  const id='r'+Date.now()+Math.random().toString(36).slice(2,6),title='Render '+W+'\u00d7'+H;let ok=true;
  try{const maxLong=Math.min(2400,Math.max(W,H)),k=maxLong/Math.max(W,H),c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(cvs,0,0,c.width,c.height);
@@ -5817,6 +5818,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script src="./pj-splitters.js"></script>
 <script src="./pj-transform.js"></script>
 <script src="./pj-nerd.js"></script>
+<script src="./pj-learn.js"></script>
 <script src="./pj-splash.js"></script>
 <script src="./pj-select.js"></script>
 <script src="./pj-guard.js"></script>
