@@ -2293,6 +2293,40 @@ function mArray(m,c,off){const k=m.P.length/3,tl=m.T.length,P=new Float32Array(m
 function mSolid(m,t){const n=m.P.length/3,N=mNormals(m),tl=m.T.length,P=new Float32Array(m.P.length*2),T=new Uint32Array(tl*2);P.set(m.P);
  for(let i=0;i<m.P.length;i++)P[m.P.length+i]=m.P[i]-N[i]*t;T.set(m.T);for(let i=0;i<tl;i+=3){T[tl+i]=m.T[i]+n;T[tl+i+1]=m.T[i+2]+n;T[tl+i+2]=m.T[i+1]+n;}return{P,T};}
 function mDisp(m,s,f){const N=mNormals(m),P=Float32Array.from(m.P);for(let i=0;i<P.length;i+=3){const x=P[i]*f,y=P[i+1]*f,z=P[i+2]*f,w=Math.sin(x*3.1+1.7)*Math.sin(y*2.7+.4)*Math.sin(z*3.3+2.2)+.5*Math.sin(x*6.3+y*5.1);P[i]+=N[i]*s*w;P[i+1]+=N[i+1]*s*w;P[i+2]+=N[i+2]*s*w;}return{P,T:m.T};}
+/* Quad subdivision (Catmull-Clark): near-planar triangle pairs are first rejoined into quads (a cube face is two triangles in the buffer), so a cube stays a cube of quads; every face becomes quads, then the result is triangulated for drawing. */
+function mQuads(m){const P=m.P,T=m.T,nt=T.length/3,n=P.length/3,ek=(a,b)=>a<b?a*n+b:b*n+a,E=new Map(),N=[];
+ for(let t=0;t<nt;t++){const a=3*T[3*t],b=3*T[3*t+1],c=3*T[3*t+2],ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=Math.hypot(x,y,z)||1;N.push([x/l,y/l,z/l]);
+  for(let k=0;k<3;k++){const e=ek(T[3*t+k],T[3*t+(k+1)%3]);(E.get(e)||E.set(e,[]).get(e)).push(t);}}
+ const C=[];
+ E.forEach((ts,e)=>{if(ts.length!==2)return;const[a,b]=ts,A=N[a],B=N[b];if(A[0]*B[0]+A[1]*B[1]+A[2]*B[2]<.985)return;
+  const ta=[T[3*a],T[3*a+1],T[3*a+2]],tb=[T[3*b],T[3*b+1],T[3*b+2]],sh=ta.filter(v=>tb.includes(v));if(sh.length!==2)return;
+  const oa=ta.find(v=>!sh.includes(v)),ob=tb.find(v=>!sh.includes(v));  /* quad in winding order: oa, then the shared vertex that follows it in tri a, ob, the other shared vertex */
+  const k=ta.indexOf(oa),s1=ta[(k+1)%3],s2=ta[(k+2)%3],q=[oa,s1,ob,s2];
+  let sc=0;for(let j=0;j<4;j++){const p0=3*q[j],p1=3*q[(j+1)%4],p2=3*q[(j+3)%4],ax=P[p1]-P[p0],ay=P[p1+1]-P[p0+1],az=P[p1+2]-P[p0+2],bx=P[p2]-P[p0],by=P[p2+1]-P[p0+1],bz=P[p2+2]-P[p0+2];const d=(ax*bx+ay*by+az*bz)/((Math.hypot(ax,ay,az)*Math.hypot(bx,by,bz))||1);if(d>.5||d<-.5){sc=-1;break;}sc+=1-Math.abs(d);}
+  if(sc>0)C.push([sc,a,b,q]);});
+ C.sort((x,y)=>y[0]-x[0]);const used=new Uint8Array(nt),F=[];
+ C.forEach(([,a,b,q])=>{if(used[a]||used[b])return;used[a]=used[b]=1;F.push(q);});
+ for(let t=0;t<nt;t++)if(!used[t])F.push([T[3*t],T[3*t+1],T[3*t+2]]);
+ return F;}
+function mCC(m,L,cap){let P=Array.from(m.P),F=mQuads(m);
+ for(let it=0;it<L;it++){const n=P.length/3,nf=F.length;let cnt=0;F.forEach(f=>cnt+=f.length);if(cnt*2>cap)break;
+  const ek=(a,b)=>a<b?a*n+b:b*n+a,fp=new Float64Array(3*nf),E=new Map(),vf=Array.from({length:n},()=>[]),ve=Array.from({length:n},()=>new Set());
+  F.forEach((f,i)=>{let x=0,y=0,z=0;f.forEach(v=>{x+=P[3*v];y+=P[3*v+1];z+=P[3*v+2];vf[v].push(i);});fp[3*i]=x/f.length;fp[3*i+1]=y/f.length;fp[3*i+2]=z/f.length;
+   for(let k=0;k<f.length;k++){const a=f[k],b=f[(k+1)%f.length],key=ek(a,b);let e=E.get(key);if(!e){e={a:Math.min(a,b),b:Math.max(a,b),f:[]};E.set(key,e);}e.f.push(i);ve[a].add(key);ve[b].add(key);}});
+  let idx=n+nf;const NP=new Float64Array((n+nf+E.size)*3);
+  for(let i=0;i<nf;i++){NP[3*(n+i)]=fp[3*i];NP[3*(n+i)+1]=fp[3*i+1];NP[3*(n+i)+2]=fp[3*i+2];}
+  E.forEach(e=>{e.i=idx++;const a=3*e.a,b=3*e.b;for(let d=0;d<3;d++){let v=P[a+d]+P[b+d];if(e.f.length===2)v=(v+fp[3*e.f[0]+d]+fp[3*e.f[1]+d])/4;else v/=2;NP[3*e.i+d]=v;}});
+  for(let v=0;v<n;v++){const p=3*v,k=ve[v].size,bd=[...ve[v]].filter(key=>E.get(key).f.length!==2);
+   if(bd.length){if(bd.length===2){for(let d=0;d<3;d++){let o=0;bd.forEach(key=>{const e=E.get(key),w=e.a===v?e.b:e.a;o+=P[3*w+d];});NP[p+d]=.75*P[p+d]+.125*o;}}else for(let d=0;d<3;d++)NP[p+d]=P[p+d];continue;}
+   if(!k){for(let d=0;d<3;d++)NP[p+d]=P[p+d];continue;}
+   for(let d=0;d<3;d++){let q=0,r=0;vf[v].forEach(fi=>q+=fp[3*fi+d]);q/=vf[v].length;ve[v].forEach(key=>{const e=E.get(key),w=e.a===v?e.b:e.a;r+=(P[p+d]+P[3*w+d])/2;});r/=k;NP[p+d]=(q+2*r+(k-3)*P[p+d])/k;}}
+  const NF=[];F.forEach((f,i)=>{const L2=f.length;for(let k=0;k<L2;k++){const a=f[k],b=f[(k+1)%L2],c=f[(k+L2-1)%L2];NF.push([a,E.get(ek(a,b)).i,n+i,E.get(ek(c,a)).i]);}});
+  P=Array.from(NP);F=NF;}
+ const T=[];F.forEach(f=>{for(let k=1;k<f.length-1;k++)T.push(f[0],f[k],f[k+1]);});return{P:Float32Array.from(P),T:Uint32Array.from(T)};}
+/* Cast: pulls every point toward a sphere about the middle of the shape (Factor 1 = full sphere). */
+function mCast(m,f,r){const P=m.P,n=P.length/3;if(!n)return m;let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9;for(let i=0;i<n;i++){x0=Math.min(x0,P[3*i]);x1=Math.max(x1,P[3*i]);y0=Math.min(y0,P[3*i+1]);y1=Math.max(y1,P[3*i+1]);z0=Math.min(z0,P[3*i+2]);z1=Math.max(z1,P[3*i+2]);}
+ const cx=(x0+x1)/2,cy=(y0+y1)/2,cz=(z0+z1)/2;let R=r;if(!(R>0)){R=0;for(let i=0;i<n;i++)R+=Math.hypot(P[3*i]-cx,P[3*i+1]-cy,P[3*i+2]-cz);R/=n;}
+ const Q=new Float32Array(P.length);for(let i=0;i<n;i++){const dx=P[3*i]-cx,dy=P[3*i+1]-cy,dz=P[3*i+2]-cz,l=Math.hypot(dx,dy,dz);if(l<1e-9){Q[3*i]=P[3*i];Q[3*i+1]=P[3*i+1];Q[3*i+2]=P[3*i+2];continue;}const t=l+(R-l)*f;Q[3*i]=cx+dx/l*t;Q[3*i+1]=cy+dy/l*t;Q[3*i+2]=cz+dz/l*t;}return{P:Q,T:m.T};}
 function mLoop(m){const P=m.P,T=m.T,n=P.length/3,E=new Map(),nb=Array.from({length:n},()=>new Set()),bn=Array.from({length:n},()=>[]);
  const ek=(a,b)=>a<b?a*n+b:b*n+a;
  for(let i=0;i<T.length;i+=3){const a=T[i],b=T[i+1],c=T[i+2];for(const[u,v,w]of[[a,b,c],[b,c,a],[c,a,b]]){const k=ek(u,v);let e=E.get(k);if(!e){e={u:Math.min(u,v),v:Math.max(u,v),o:[]};E.set(k,e);}e.o.push(w);nb[u].add(v);nb[v].add(u);}}
@@ -2317,12 +2351,14 @@ function mirMat(o,d){const t=mirTarget(o,d);if(!t)return null;o.updateWorldMatri
  return new THREE.Matrix4().copy(M).invert().multiply(S).multiply(M);}
 function modsKey(o,ms){return o.uuid+ms.map(d=>d.t+d.on+(d.tg||'')).join()+objs.map(x=>x.uuid+x.name).join();}
 let mirPick=null;
-const MODDEF={sub:{t:'sub',on:1,lv:1,lr:2},mirror:{t:'mirror',on:1,ax:0,tg:'',tn:''},array:{t:'array',on:1,n:3,dx:1.2,dy:0,dz:0},solid:{t:'solid',on:1,th:.1},disp:{t:'disp',on:1,st:.15,sc:2},bool:{t:'bool',on:1,op:'diff',tg:'',tn:''}};
-const MODNAME={sub:'Subdivision Surface',mirror:'Mirror',array:'Array',solid:'Solidify',disp:'Displace',bool:'Boolean'};
+const MODDEF={sub:{t:'sub',on:1,lv:1,lr:2},mirror:{t:'mirror',on:1,ax:0,tg:'',tn:''},array:{t:'array',on:1,n:3,dx:1.2,dy:0,dz:0},solid:{t:'solid',on:1,th:.1},disp:{t:'disp',on:1,st:.15,sc:2},bool:{t:'bool',on:1,op:'diff',tg:'',tn:''},cc:{t:'cc',on:1,lv:2,lr:3},cast:{t:'cast',on:1,f:1,r:0}};
+const MODNAME={sub:'Subdivision Surface',mirror:'Mirror',array:'Array',solid:'Solidify',disp:'Displace',bool:'Boolean',cc:'Subdivision (quads)',cast:'Cast'};
 const MM=new WeakMap();let modsUi='';
 function modsEval(o,render){const g=o.geometry;let m=mWeld(g.attributes.position.array,g.index?g.index.array:null),sub=false;const cap=render?200000:60000;
  for(const d of o.userData.mods){if(!d.on)continue;
   if(d.t==='sub'){sub=true;const L=render?d.lr:d.lv;for(let i=0;i<L&&m.T.length<cap;i++)m=mLoop(m);}
+  else if(d.t==='cc'){sub=true;m=mCC(m,render?d.lr:d.lv,cap);}
+  else if(d.t==='cast')m=mCast(m,d.f,d.r);
   else if(d.t==='mirror')m=mMirror(m,d.ax,mirMat(o,d));
   else if(d.t==='array')m=mArray(m,Math.max(1,Math.round(d.n)),[d.dx,d.dy,d.dz]);
   else if(d.t==='bool')m=mBool(m,o,d,render?40000:8000);
@@ -2368,7 +2404,8 @@ function drawMods(){const p=$('#mods');p.innerHTML='';
    bt('Apply','Apply to the mesh',()=>applyMod(i)),bt('\u2715','Remove modifier',()=>{pushHistory('Remove modifier');ms.splice(i,1);drawMods();}));c.append(h);
   const S=(l,mn,mx,st,k)=>{const f=document.createElement('label');f.className='fld';const sp=document.createElement('span');sp.textContent=l;const r=document.createElement('input');r.type='range';r.min=mn;r.max=mx;r.step=st;r.value=d[k];{const z=(MODDEF[d.t]||{})[k];if(z!=null)r.dataset.def=z;}const out=document.createElement('output');const u=()=>out.textContent=(+r.value).toFixed(st<1?2:0);u();
    r.addEventListener('pointerdown',()=>pushHistory('Edit modifier'));r.oninput=()=>{d[k]=+r.value;u();};f.append(sp,r,out);c.append(f);};
-  if(d.t==='sub'){S('Viewport',0,3,1,'lv');S('Render',0,4,1,'lr');}
+  if(d.t==='sub'||d.t==='cc'){S('Viewport',0,4,1,'lv');S('Render',0,5,1,'lr');}
+  if(d.t==='cast'){S('Factor',-1,1,.01,'f');S('Radius (0 = automatic)',0,4,.01,'r');}
   if(d.t==='mirror'){const g=document.createElement('div');g.className='btns';g.style.marginTop='4px';['X','Y','Z'].forEach((a,j)=>g.append(mkb(a,()=>{pushHistory('Mirror axis');d.ax=j;drawMods();},'pill'+(d.ax===j?' pri':''))));c.append(g);
    const f=document.createElement('label');f.className='fld';const sp=document.createElement('span');sp.textContent='Mirror obj';const se=document.createElement('select');se.setAttribute('aria-label','Mirror object');se.style.cssText='min-width:0;width:100%;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:0 6px';
    const o0=document.createElement('option');o0.value='';o0.textContent='Itself (local origin)';se.append(o0);
