@@ -638,6 +638,8 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(!ptr.
     }else if(!panM&&!orbitM){spin=null;gStart(e);sculptStart(e);}
   }
   closeAdd();});
+/* Right-click (and a touch long-press) never opens the browser menu anywhere over the workspace: the extra views, overlays, the cursor and the gizmo included. Text fields keep their own menu. */
+(document.getElementById('viewArea')||document.getElementById('main')).addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable=true]'))return;e.preventDefault();},true);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);gMoved+=Math.abs(dx)+Math.abs(dy);
   if(pendS&&ptr.size===1){if(moved<5)return;clearTimeout(pendS.t);beginS(pendS.e);}
