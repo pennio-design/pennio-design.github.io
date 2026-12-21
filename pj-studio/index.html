@@ -4989,6 +4989,7 @@ body.classic #classicOpts{max-width:calc(100% - 70px);touch-action:pan-x;overflo
   ['Material','Solid','Random','Wireframe','MatCap','Rendered'].forEach(m=>actionButton(disp,m,()=>{const s=$('#displayMode');if(s){s.value=m;s.dispatchEvent(new Event('change',{bubbles:true}));}}));
   actionButton(disp,'Ambient occlusion: '+(window.PJAO&&window.PJAO.on?'on':'off'),()=>window.PJAO?.toggle());
   actionButton(disp,'MatCap library…',()=>window.PJMatcapGallery?.open());
+  actionButton(disp,'Nerd stats',()=>window.PJNerd?.toggle());
   actionButton(disp,'Ambient occlusion settings…',()=>window.PJWiring?.openAO());
   showRoot(view);
  }
@@ -5792,6 +5793,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script src="./pj-primitives.js"></script>
 <script src="./pj-splitters.js"></script>
 <script src="./pj-transform.js"></script>
+<script src="./pj-nerd.js"></script>
 <script src="./pj-splash.js"></script>
 <script src="./pj-select.js"></script>
 <script src="./pj-guard.js"></script>
