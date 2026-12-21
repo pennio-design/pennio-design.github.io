@@ -619,7 +619,7 @@ let rDrag=null,sculptIntent=false,sculptOrbit=false,orbitM=false,pendS=null,gT=0
 function beginS(ev){pendS=null;if(ptr.size!==1)return;sculptIntent=true;sculptStart(ev);if(!sculpting){sculptIntent=false;orbitM=true;}}
 function isSculptTool(){return tool==='sculpt'&&brush.tab!=='material';}
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(!ptr.size){gT=Date.now();gMax=0;gMoved=0;}ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});gMax=Math.max(gMax,ptr.size);moved=0;downT=Date.now();sculptIntent=false;
-  if(ptr.size>=2){if(pendS){clearTimeout(pendS.t);pendS=null;}orbitM=false;}
+  if(ptr.size>=2){if(pendS){clearTimeout(pendS.t);pendS=null;}orbitM=false;swPick=null;}
   if(ptr.size===2){two=pinch();gAxis=null;vt=null;sculptEnd();sculptIntent=false;}
   else{
     const mouse=e.pointerType==='mouse',pen=e.pointerType==='pen',mods=e.shiftKey||e.altKey;
@@ -627,8 +627,11 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(!ptr.
     orbitM=sculptOrbit||(!mods&&((mouse&&e.button===2)||(pen&&(e.buttons&2))));
     rDrag=null;if(mouse&&e.button===2&&!mods&&mode==='object'&&!isSculptTool()){const r=cv.getBoundingClientRect();ray.setFromCamera({x:((e.clientX-r.left)/r.width)*2-1,y:-((e.clientY-r.top)/r.height)*2+1},cam);const h=ray.intersectObjects(objs.filter(o=>o.visible))[0];
      if(h){const n=cam.getWorldDirection(new THREE.Vector3());rDrag={o:h.object,pl:new THREE.Plane().setFromNormalAndCoplanarPoint(n,h.point),p0:h.point.clone(),s0:h.object.position.clone(),pushed:false};orbitM=false;spin=null;}}
+    swPick=null;
     if(!panM&&!orbitM&&isSculptTool()){
       spin=null;gAxis=null;
+      /* A press that misses the sculpted object but lands on another one selects that one, however long the press or small the slide; a drag turns into an orbit. */
+      if(mode!=='edit'&&mode!=='pose'&&sel&&objs.length>1&&!pickHit(e,[sel])){const o=pickHit(e);if(o&&o.object!==sel){swPick=o.object;closeAdd();return;}}
       if(e.pointerType==='touch'){const ev={clientX:e.clientX,clientY:e.clientY,pointerType:'touch',pressure:e.pressure,pointerId:e.pointerId,button:0,buttons:1,shiftKey:false,altKey:false,ctrlKey:false};pendS={e:ev,t:setTimeout(()=>{if(pendS&&pendS.e===ev)beginS(ev);},70)};}
       else beginS(e);
       /* If stroke did not begin (missed mesh), keep intent so move still tries to dab and never orbits. */
@@ -640,6 +643,7 @@ cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
   if(pendS&&ptr.size===1){if(moved<5)return;clearTimeout(pendS.t);beginS(pendS.e);}
   if(ptr.size===2&&two){const n=pinch(),twist=Math.atan2(Math.sin(n.a-two.a),Math.cos(n.a-two.a));pan(n.cx-two.cx,n.cy-two.cy);zoomAt(n.cx,n.cy,two.d/n.d);n.tw=(two.tw||0)+twist;n.rot=two.rot||Math.abs(n.tw)>.12;if(n.rot){orb.roll=cvWrap((orb.roll||0)+(two.rot?twist:n.tw));spin=null;}two=n;}
   else if(ptr.size===1){
+    if(swPick){if(moved<12)return;swPick=null;orbitM=true;}
     if(gAxis!==null)gDrag(dx,dy,e);
     else if(sculpting)sculptMove(e);
     else if(sculptIntent&&isSculptTool()){ /* stay in brush mode: attempt start/move, never orbit */ if(!sculpting)sculptStart(e); if(sculpting)sculptMove(e); }
@@ -649,7 +653,7 @@ cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
     else if(orbitM||!isSculptTool()){const k=.0085,rc=Math.cos(orb.roll||0),rs_=Math.sin(orb.roll||0),ax=dx*rc+dy*rs_,ay=-dx*rs_+dy*rc; /* the drag is read in the rolled frame of the camera */orb.th-=ax*k;orb.ph=clamp(orb.ph-ay*k,.02,Math.PI-.02);spin={x:ax*k,y:ay*k,t:performance.now()};}
   }
   updCam();});
-function up(e){if(pendS&&ptr.size===1){clearTimeout(pendS.t);beginS(pendS.e);}const was=sculpting||gAxis!==null||sculptIntent||orbitM&&isSculptTool();const scTap=isSculptTool()&&!panM&&ptr.size===1&&moved<8&&Date.now()-downT<450&&e.type==='pointerup';sculptEnd();gAxis=null;sculptIntent=false;if(scTap&&sculptSwitchPick(e)){}else if(!was&&ptr.size===1&&moved<8&&Date.now()-downT<450&&e.type==='pointerup'){dbl(e)||pick(e);}if(spin&&(ptr.size>1||performance.now()-spin.t>90))spin=null;ptr.delete(e.pointerId);two=null;panM=false;orbitM=false;if(rDrag&&rDrag.pushed)scheduleProjectAutosave&&scheduleProjectAutosave();rDrag=null;
+function up(e){if(pendS&&ptr.size===1){clearTimeout(pendS.t);beginS(pendS.e);}const was=sculpting||gAxis!==null||sculptIntent||orbitM&&isSculptTool();const scTap=isSculptTool()&&!panM&&ptr.size===1&&moved<8&&Date.now()-downT<450&&e.type==='pointerup';const sw=swPick;swPick=null;sculptEnd();gAxis=null;sculptIntent=false;if(sw&&moved<12&&e.type==='pointerup'){select(sw);}else if(scTap&&sculptSwitchPick(e)){}else if(!was&&ptr.size===1&&moved<8&&Date.now()-downT<450&&e.type==='pointerup'){dbl(e)||pick(e);}if(spin&&(ptr.size>1||performance.now()-spin.t>90))spin=null;ptr.delete(e.pointerId);two=null;panM=false;orbitM=false;if(rDrag&&rDrag.pushed)scheduleProjectAutosave&&scheduleProjectAutosave();rDrag=null;
   /* two-finger tap undoes, three-finger tap redoes (touch only) */
   if(!ptr.size&&e.type==='pointerup'&&e.pointerType==='touch'&&gMax>=2&&Date.now()-gT<320&&gMoved<30){const n=gMax;gMax=0;(n>=3?redo:undo)();}}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',up);
@@ -671,7 +675,13 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[da
 addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return;const k=e.key;if(e.code==='Numpad0'){cvLook();return;}if(k==='Home')homeView();else if(k==='f'||k==='.'||k==='Decimal')frameSel();else if(k==='1')snapView('z');else if(k==='3')snapView('x');else if(k==='7')snapView('y');else if(k==='5')toggleOrtho(document.querySelector('[data-vportho]')||[...document.querySelectorAll('#nav .nv')].find(b=>b.textContent.trim()==='Ortho'));});
 const ray=new THREE.Raycaster();
 /* sculpt mode: a quick tap on a different shape selects it (a tap on the sculpted shape stays a dab) */
-function sculptSwitchPick(e){if(mode==='edit'||mode==='pose')return false;const r=cv.getBoundingClientRect();ray.setFromCamera({x:((e.clientX-r.left)/r.width)*2-1,y:-((e.clientY-r.top)/r.height)*2+1},cam);const h=ray.intersectObjects(objs.filter(o=>o.visible))[0];if(!h||h.object===sel)return false;select(h.object);return true;}
+/* Nearest visible object under the pointer. An object with modifiers draws its result as a child while its base has an empty draw range, so those are tested through the child. */
+function pickHit(e,list){const r=cv.getBoundingClientRect();ray.setFromCamera({x:((e.clientX-r.left)/r.width)*2-1,y:-((e.clientY-r.top)/r.height)*2+1},cam);const hs=[];
+ (list||objs).forEach(o=>{if(!o.visible)return;const c=typeof MM!=='undefined'&&MM.get(o);if(c&&c.visible&&o.geometry.drawRange.count===0){c.updateMatrixWorld(true);const t=[];THREE.Mesh.prototype.raycast.call(c,ray,t);t.forEach(h=>{h.object=o;hs.push(h);});}else{o.updateMatrixWorld(true);const t=[];THREE.Mesh.prototype.raycast.call(o,ray,t);t.forEach(h=>hs.push(h));}});
+ hs.sort((a,b)=>a.distance-b.distance);return hs[0]||null;}
+let swPick=null;
+window.__pjPick=(x,y,l)=>{const h=pickHit({clientX:x,clientY:y},l);return h&&h.object.name;};
+function sculptSwitchPick(e){if(mode==='edit'||mode==='pose')return false;const r=cv.getBoundingClientRect();ray.setFromCamera({x:((e.clientX-r.left)/r.width)*2-1,y:-((e.clientY-r.top)/r.height)*2+1},cam);const h=pickHit(e);if(!h||h.object===sel)return false;select(h.object);return true;}
 function pick(e){if(modePick(e))return;const r=cv.getBoundingClientRect();ray.setFromCamera({x:((e.clientX-r.left)/r.width)*2-1,y:-((e.clientY-r.top)/r.height)*2+1},cam);
   const h=ray.intersectObjects(objs.filter(o=>o.visible))[0],o=h?h.object:null;if(window.PJEnt&&window.PJEnt.onPick(ray,h,e))return;if(window.PJSelect&&window.PJSelect.onPick(o,e))return;select(o);}
 
