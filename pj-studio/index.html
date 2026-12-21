@@ -635,7 +635,10 @@ function inertTick(){if(!spin||ptr.size)return;orb.th-=spin.x;orb.ph=clamp(orb.p
 function dbl(e){const n=Date.now();if(n-lastTap<320&&Math.hypot(e.clientX-lx,e.clientY-ly)<30){lastTap=0;pick(e);frameSel();toast(sel?'Framed '+sel.name:'Framed scene');return true;}lastTap=n;lx=e.clientX;ly=e.clientY;return false;}
 function homeView(){vt={t:new THREE.Vector3(0,1,0),r:ortho?9*13:9,th:.7,ph:1.1,roll:0};toast('Home view');}
 /* The Ortho button, the 5 key and the Lens popover all drive the one real orthographic camera (the camera engine), so they can never disagree. */
-function syncOrthoBtns(){const on=!!cam.isOrthographicCamera;document.querySelectorAll('[data-vportho]').forEach(x=>x.setAttribute('aria-pressed',String(on)));}
+let vpPreset=null;
+function syncOrthoBtns(){const on=!!cam.isOrthographicCamera;document.querySelectorAll('[data-vportho]').forEach(x=>x.setAttribute('aria-pressed',String(on)));
+ /* Persp means perspective: it can't be lit while Ortho is on */
+ document.querySelectorAll('[data-vpcam="perspective"]').forEach(x=>x.setAttribute('aria-pressed',String(!on&&(vpPreset===null||vpPreset==='perspective'))));}
 function toggleOrtho(b){const want=cam.isOrthographicCamera?'perspective':'orthographic',pb=document.querySelector('#pj-optics-pop [data-projection="'+want+'"]');vt=null;if(pb)pb.click();else if(window.__PJCameraEngine)window.__PJCameraEngine.setProjection(want);syncOrthoBtns();toast(want==='orthographic'?'Orthographic':'Perspective');}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-projection]'))setTimeout(syncOrthoBtns,0);},true);
 addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return;const k=e.key;if(e.code==='Numpad0'){cvLook();return;}if(k==='Home')homeView();else if(k==='f'||k==='.'||k==='Decimal')frameSel();else if(k==='1')snapView('z');else if(k==='3')snapView('x');else if(k==='7')snapView('y');else if(k==='5')toggleOrtho(document.querySelector('[data-vportho]')||[...document.querySelectorAll('#nav .nv')].find(b=>b.textContent.trim()==='Ortho'));});
@@ -3189,7 +3192,7 @@ let vpLayout='single';try{vpLayout=localStorage.getItem('pj-viewport-layout')||'
 function setViewportLayout(mode){if(!['single','right','bottom','quad'].includes(mode))mode='single';vpLayout=mode;const host=main.parentElement;if(host&&host.id==='shell'&&side.parentElement!==host)main.after(side);area.dataset.viewportLayout=mode;if(host)host.dataset.viewportLayout=mode;document.body.classList.toggle('solo',mode==='single');vpbar.querySelectorAll('[data-vplayout]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vplayout===mode)));try{localStorage.setItem('pj-viewport-layout',mode);}catch(e){}requestAnimationFrame(()=>{dispatchEvent(new Event('resize'));paint();});}
 vpbar.querySelectorAll('[data-vplayout]').forEach(b=>b.addEventListener('click',()=>setViewportLayout(b.dataset.vplayout)));
 const cameraPresets={perspective:[.7,1.1],front:[0,Math.PI/2],back:[Math.PI,Math.PI/2],right:[Math.PI/2,Math.PI/2],left:[-Math.PI/2,Math.PI/2],top:[orb.th,.001]};
-function setCameraPreset(name){const v=cameraPresets[name];if(!v)return;vt={th:v[0],ph:v[1],roll:0,now:true};vpbar.querySelectorAll('[data-vpcam]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vpcam===name)));toast(name==='perspective'?'Perspective view':name[0].toUpperCase()+name.slice(1)+' view');}
+function setCameraPreset(name){const v=cameraPresets[name];if(!v)return;vpPreset=name;if(name==='perspective'&&cam.isOrthographicCamera)toggleOrtho();vt={th:v[0],ph:v[1],roll:0,now:true};vpbar.querySelectorAll('[data-vpcam]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vpcam===name)));syncOrthoBtns();toast(name==='perspective'?'Perspective view':name[0].toUpperCase()+name.slice(1)+' view');}
 vpbar.querySelectorAll('[data-vpcam]').forEach(b=>b.addEventListener('click',()=>setCameraPreset(b.dataset.vpcam)));
 setViewportLayout(vpLayout);addEventListener('load',()=>setTimeout(()=>setViewportLayout(vpLayout),650));
 /* One home for views (December 2026): camera presets live only in the viewport bar (Persp, Front, Right, Top, Left, Back, Ortho).
