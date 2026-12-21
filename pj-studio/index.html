@@ -1620,7 +1620,7 @@ function spaceQuat(){const q=new THREE.Quaternion();if(GSP.space==='view')return
 function gDrag(dx,dy){const i=gAxis;if(i==null||i>3||(i<3&&!AXV[i]))return;const uni=i===3,tl=mode==='pose'&&!armEdit?'rotate':armEdit&&mode==='pose'?'move':tool,
  aw=uni?new THREE.Vector3(1,0,0).applyQuaternion(cam.quaternion):AXV[i].clone().applyQuaternion(gz.quaternion),
  w=gz.position,A=s2(w),Bp=s2(w.clone().add(aw)),sx=Bp[0]-A[0],sy=Bp[1]-A[1],l2=sx*sx+sy*sy,deg=l2<25;
- let d;if(uni)d=(dx-dy)*.006;else if(deg)d=(dx-dy)*(tl==='rotate'?.012:tl==='scale'?.006:orb.r*.0022);else d=tl==='rotate'?(-dx*sy+dy*sx)/Math.sqrt(l2)*.012:(dx*sx+dy*sy)/l2*(tl==='scale'?.6:1);
+ let d;if(uni)d=(dx-dy)*.01;else if(deg)d=(dx-dy)*(tl==='rotate'?.012:tl==='scale'?.01:orb.r*.0022);else d=tl==='rotate'?(-dx*sy+dy*sx)/Math.sqrt(l2)*.012:(dx*sx+dy*sy)/l2*(tl==='scale'?1.1:1);
  g0.acc+=d;const st=tl==='move'?.25:tl==='rotate'?Math.PI/12:.1,v=snap?Math.round(g0.acc/st)*st:g0.acc;
  if(mode==='edit'){const m=em.m,pos=m.geometry.attributes.position.array,p=new THREE.Vector3();
   g0.w.forEach(([c,k])=>{p.set(g0.base[3*c],g0.base[3*c+1],g0.base[3*c+2]);m.localToWorld(p);

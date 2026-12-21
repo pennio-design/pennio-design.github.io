@@ -20,7 +20,7 @@
     try { var v = Function('"use strict";return (' + t + ')')(); return isFinite(v) ? v : null; } catch (e) { return null; }
   }
   function snap(m) { return { p: m.position.clone(), q: m.quaternion.clone(), s: m.scale.clone() }; }
-  function restore() { if (target && base) { target.position.copy(base.p); target.quaternion.copy(base.q); target.scale.copy(base.s); } }
+  function restore() { if (target && base && dirty) { target.position.copy(base.p); target.quaternion.copy(base.q); target.scale.copy(base.s); } }
   function chosen() { return Object.keys(axes).filter(function (k) { return axes[k]; }); }
   function put(m, k, v, ax) {
     var i;
@@ -30,6 +30,7 @@
   }
   function preview() {
     var v = parse(val), ax = chosen();
+    if (!dirty && target) base = snap(target); /* gizmo drags since the last snapshot are real edits, keep them */
     restore();
     if (v == null || !ax.length) { dirty = false; return; }
     put(target, kind, v, ax); dirty = true;
@@ -44,6 +45,7 @@
   function apply() {
     var v = parse(val), ax = chosen();
     if (!target || v == null || !ax.length) { C.toast(ax.length ? 'Type a number first' : 'Tap an axis first'); return; }
+    if (!dirty && target) base = snap(target);
     restore();
     C.pushHistory(INFO[kind].name + ' ' + ax.join('') + ' ' + v);
     put(target, kind, v, ax);
