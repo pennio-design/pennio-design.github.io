@@ -5682,7 +5682,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 (()=>{
  const $=s=>document.querySelector(s),B=document.body;
  const MODES=[['object','Object','Select, move, rotate and scale whole shapes','Tab'],['edit','Edit','Vertices, edges, faces and modeling tools','Tab'],['sculpt','Sculpt','Brushes on clay',''],['paint','Vertex Paint','Paint colour onto the mesh vertices',''],['pose','Pose','Rotate the joints of a character rig',''],['retopo','Topology','Draw clean quads over a sculpt','']];
- const wsBtn=n=>[...document.querySelectorAll('#ws button')].find(b=>b.textContent.trim()===n);
+ const wsBtn=n=>[...document.querySelectorAll('#ws button')].find(b=>b.dataset.workspace===n)||[...document.querySelectorAll('#ws button')].find(b=>b.textContent.trim()===n);
  const RAIL=['Sculpt','Paint','Retopo'];
  function cur(){if(B.dataset.ws==='Paint')return'paint';if(B.dataset.ws==='Retopo')return'retopo';const m=window.__pjGetMode?window.__pjGetMode():'object';return m;}
  function setMode(k){if(!window.__pjSetMode)return;const inRail=RAIL.includes(B.dataset.ws);
@@ -5700,7 +5700,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
   sb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><span>Search</span><kbd>F3</kbd>';
   lead.append(mb,sb);nav.prepend(lead);
   const menu=document.createElement('div');menu.id='pjModeMenu';menu.setAttribute('role','menu');menu.hidden=true;document.body.append(menu);
-  MODES.forEach(([k,l,d,kb])=>{if(k==='sculpt'||k==='retopo')return;/* Sculpt and Topology are workspaces: switch with the tabs */const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitemradio');b.dataset.mode=k;b.innerHTML='<span>'+l+' Mode</span><kbd>'+kb+'</kbd><small>'+d+'</small>';b.onclick=()=>{close();setMode(k);};menu.append(b);});
+  MODES.forEach(([k,l,d,kb])=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitemradio');b.dataset.mode=k;b.innerHTML='<span>'+l+' Mode</span><kbd>'+kb+'</kbd><small>'+d+'</small>';b.onclick=()=>{close();setMode(k);};menu.append(b);});
   const close=()=>{menu.hidden=true;mb.setAttribute('aria-expanded','false');};
   mb.onclick=e=>{e.stopPropagation();if(!menu.hidden)return close();const r=mb.getBoundingClientRect();menu.style.left=Math.max(6,Math.min(r.left,innerWidth-236))+'px';menu.style.top=(r.bottom+4)+'px';menu.hidden=false;mb.setAttribute('aria-expanded','true');label();menu.querySelector('[aria-checked=true]')?.focus();};
   addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&e.target!==mb)close();},true);
@@ -5784,6 +5784,9 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script src="./pj-export.js"></script>
 <script src="./pj-hscroll.js"></script>
 <script src="./pj-icons.js"></script>
+<style id="pj-one-way">/* Sculpt, Topology and Model are modes: switch them from the mode button. The tabs and the dock button that did the same job are hidden (they stay in the page, so the mode button can still drive them). */
+#ws button[data-workspace="Sculpt"],#ws button[data-workspace="Retopo"],#ws button[data-pj-dup],html body #shell>#dock>button[data-tool="sculpt"],html body #dock>button[data-tool="sculpt"]{display:none!important}</style>
+<script>(()=>{const m=()=>{const b=[...document.querySelectorAll('#ws button')].filter(x=>x.dataset.workspace==='Model');if(b.length>1)b.slice(1).forEach(x=>x.dataset.pjDup='1');};m();addEventListener('load',()=>setTimeout(m,200));})();</script>
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
 </body>
 </html>
