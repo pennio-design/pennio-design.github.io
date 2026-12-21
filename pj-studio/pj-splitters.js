@@ -9,7 +9,14 @@
   css.textContent =
     'body{--sheetw:min(380px,55vw);--sheeth:52dvh}' +
     '@media (min-aspect-ratio:1/1){body>#sheet{width:var(--sheetw)!important}body:has(#sheet.on) #shell{margin:0 var(--sheetw) 0 0}}' +
-    '@media not all and (min-aspect-ratio:1/1){body>#sheet{height:var(--sheeth)!important;max-height:var(--sheeth)!important}body:has(#sheet.on) #shell{margin-bottom:var(--sheeth)}}' +
+    '@media not all and (min-aspect-ratio:1/1){body{--sheeth:40dvh}' +
+    /* Portrait phone: the panel is a sheet above the tab bar, the viewport keeps the rest of the screen above it.
+       (Before, the shell kept two grid columns with one area, so the viewport collapsed to a 50 px strip.) */
+    'body:not(.wide)>#sheet.on{left:6px!important;right:6px!important;top:auto!important;bottom:56px!important;width:auto!important;height:var(--sheeth)!important;max-height:var(--sheeth)!important}' +
+    'body:has(#sheet.on):not(.wide) #shell{margin-bottom:calc(var(--sheeth) + 60px)!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;grid-template-areas:"view"!important}' +
+    'body:has(#sheet.on):not(.wide) #shell>:not(#viewArea):not(#main){display:none!important}' +
+    /* In-flow panels (Lighting, Camera, Animate...) may not take more than their share: they scroll, the viewport keeps the rest */
+    'html body.pj-light:not(.classic):not(.wide) #shell>#lightPanel:not(.floating-window):not(.pj-docked-max){max-height:24dvh!important;overflow:auto!important}body:not(.wide) #shell>#extra{max-height:16dvh!important;overflow:auto}}' +
     'body.wide #shell{grid-template-columns:60px minmax(0,1fr) var(--rpw,270px)!important}' +
     'body.wide[data-ws=Sculpt] #shell,body.wide[data-ws=Paint] #shell{grid-template-columns:minmax(0,1fr) var(--rpw,270px)!important}' +
     '.pj-split{position:fixed;z-index:70;touch-action:none;display:grid;place-items:center;background:transparent}' +
