@@ -196,6 +196,7 @@
     const br = B(); if (!br) return;
     if (running || br.busy()) { br.toast('A render is already running.'); return; }
     const SO = br.SO(), fps = SO.fps || 24, rg = br.range ? br.range() : [0, 120], a = opt.still ? Math.round(br.getFrame()) : rg[0], b = opt.still ? a : rg[1], n = b - a + 1;
+    if (!opt.still && n < 2) { br.toast('Nothing is animated yet, so there is no video to make. Key poses on the timeline, or use the camera button for a still.'); return; }
     if (!opt.still && n > 24 && (SO.preset || 'Standard') !== 'Draft') { const q = SO.preset || 'Standard'; if (!(await br.confirm('This renders ' + n + ' frames at ' + q + ' quality, which can take a long time. Try Draft first. Continue?'))) return; }
     const preset = SO.preset || 'Standard';
     running = true; br.stopPlay();
