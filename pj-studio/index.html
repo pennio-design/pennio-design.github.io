@@ -657,7 +657,13 @@ $('#close').onclick=closeSheet;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();closeAdd();mm.style.display='none';}});
 document.addEventListener('pointerdown',e=>{if(!sheet.contains(e.target)&&e.target!==$('#panels')&&sheet.classList.contains('on'))closeSheet();if(!addm.contains(e.target)&&e.target!==$('#addb'))closeAdd();if(!mm.contains(e.target)&&e.target!==mb)mm.style.display='none';});
 $('#renderQuick').onclick=()=>shot(q);
-$('#renderAnim').onclick=()=>{if(window.PJExport)window.PJExport.run('mp4');else toast('Animation export is not available');};
+/* The camcorder is the one animation button: it opens a small choice, video or PNG sequence. */
+(()=>{const btn=$('#renderAnim');let pop=null;const close=()=>{if(pop){pop.remove();pop=null;}};
+ btn.onclick=e=>{e.stopPropagation();if(pop){close();return;}if(!window.PJExport){toast('Animation export is not available');return;}
+  pop=document.createElement('div');pop.style.cssText='position:fixed;z-index:70;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px;display:flex;flex-direction:column;gap:4px;box-shadow:0 8px 30px rgba(0,0,0,.4)';
+  [['Video (MP4)','mp4'],['PNG sequence (ZIP)','png']].forEach(([l,k])=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.style.cssText='min-height:44px;padding:0 16px;border-radius:10px;text-align:left';b.onclick=()=>{close();window.PJExport.run(k);};pop.append(b);});
+  document.body.append(pop);const r=btn.getBoundingClientRect();pop.style.left=Math.max(8,Math.min(r.left,innerWidth-pop.offsetWidth-8))+'px';pop.style.top=(r.bottom+6)+'px';};
+ document.addEventListener('pointerdown',e=>{if(pop&&!pop.contains(e.target)&&!btn.contains(e.target))close();},true);})();
 
 /* outliner */
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1600);}
@@ -3773,7 +3779,7 @@ set(bar.querySelector('[data-command=home]'),'M4 11l8-7 8 7M6 10v10h12V10','Home
 set(bar.querySelector('[data-command=frame]'),'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5','Frame selection');
 set(bar.querySelector('[data-command=pan]'),'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3','Pan');
 set(q('#renderQuick'),'M4 8h4l2-3h4l2 3h4v11H4zM12 16a3 3 0 100-6 3 3 0 000 6','Render still image (camera)');
-set(q('#renderAnim'),'M3 7h12v10H3zM15 11l6-4v10l-6-4','Render animation (camcorder)');
+set(q('#renderAnim'),'M3 7h12v10H3zM15 11l6-4v10l-6-4','Render animation (camcorder): video or PNG sequence');
 const play=q('#play'),sync=()=>{const on=play.textContent==='Pause';play.toggleAttribute('data-on',on);play.setAttribute('aria-label',on?'Pause':'Play')};
 new MutationObserver(sync).observe(play,{childList:true});sync();
 q('#key').setAttribute('aria-label','Set key');
