@@ -1568,7 +1568,7 @@ function snapView(a){const P_=Math.PI,sh=(x,y)=>((y-x+P_)%(2*P_)+2*P_)%(2*P_)-P_
 function viewBtns(){return ['Front','Right','Top'].map(l=>[...nv.children].find(b=>b.dataset.vb===l));}
 function resetViewBtns(){viewBtns().forEach((b,i)=>b&&(b.textContent=['Front','Right','Top'][i]));}
 function frameSel(){const b=new THREE.Box3(),L=sel&&objs.includes(sel)?[sel]:objs.filter(x=>x.visible).concat(rig?[rig.root]:[]);L.forEach(x=>b.expandByObject(x));if(b.isEmpty()){homeView();return;}const sp=b.getBoundingSphere(new THREE.Sphere());vt={t:sp.center,r:clamp(sp.radius/Math.sin(THREE.MathUtils.degToRad(cam.fov/2))*1.25,RMIN(),RMAX()),th:orb.th,ph:orb.ph};}
-function viewTick(){cvTick();inertTick();if(!vt)return;const sh=(a,b)=>((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;let d=0;const k=vt.now?1:.4;
+function viewTick(){cvTick();inertTick();if(!vt)return;const sh=(a,b)=>((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;let d=0;const k=1;
  if(vt.th!==undefined){const x=sh(orb.th,vt.th);orb.th+=x*k;d+=Math.abs(x);}
  if(vt.ph!==undefined){const x=vt.ph-orb.ph;orb.ph+=x*k;d+=Math.abs(x);}
  if(vt.roll!==undefined){const x=vt.roll-orb.roll;orb.roll+=x*k;d+=Math.abs(x);}
