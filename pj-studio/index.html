@@ -2321,6 +2321,9 @@ function drawMods(){const p=$('#mods');p.innerHTML='';
   return base(m);};})();
 
 /* scene options */
+/* Frame range for animation export: by default the animated span (first to last key of any object, the rig or the camera path), never a fixed 0 to 120. */
+function animSpan(){let hi=-1,lo=1e9;const t=k=>{if(k&&typeof k.f==='number'){hi=Math.max(hi,k.f);lo=Math.min(lo,k.f);}};try{objs.forEach(o=>o.userData&&o.userData.keys&&o.userData.keys.forEach(t));if(rig&&rig.keys)rig.keys.forEach(t);CAMP.keys.forEach(t);}catch(e){}return hi<0||hi===lo?null:[Math.max(0,Math.floor(lo)),Math.min(120,Math.ceil(hi))];}
+function exportRange(){const sp=animSpan(),a=SO.fa!=null?SO.fa:(sp?sp[0]:Math.round(frame)),b=SO.fb!=null?SO.fb:(sp?sp[1]:Math.round(frame));return [Math.min(a,b),Math.max(a,b),SO.fa==null&&SO.fb==null?(sp?'animation':'current frame'):'custom'];}
 const SO={mb:0,bg:'theme',bgc:'#1c1c24',fog:0,fogd:.04,grid:1,look:'Filmic',expo:1,cmv:0,preset:'Standard',size:'Viewport',fps:24,sharp:0,soft:.35,dof:0,focus:'target',bloom:0,vig:0,grain:0};
 try{Object.assign(SO,JSON.parse(localStorage.getItem('pj-so')||'{}'));}catch(e){}
 /* Cycles control panel: P&J writes a render recipe, Blender applies it */
@@ -2533,8 +2536,9 @@ function drawWorld(){const p=$('#world');p.innerHTML='';
  H('Viewport quality');row(B('Balanced 2\u00d7',!SO.sharp,()=>SO.sharp=0),B('Sharp up to 3\u00d7',SO.sharp,()=>SO.sharp=1));
  H('Animation');row(...[12,24,30,60].map(f=>B(f+' fps',SO.fps===f,()=>SO.fps=f)));
  {const f=document.createElement('div');f.className='fld';f.innerHTML='<span>Frames</span>';const mk=(v,k)=>{const i=document.createElement('input');i.type='number';i.min=0;i.max=120;i.step=1;i.value=v;i.style.width='64px';i.setAttribute('aria-label',k+' frame');i.onchange=()=>{SO[k]=Math.max(0,Math.min(120,Math.round(+i.value||0)));drawWorld();};return i;};
-  const a=document.createElement('span');a.textContent=' to ';f.append(mk(SO.fa==null?0:SO.fa,'fa'),a,mk(SO.fb==null?120:SO.fb,'fb'));p.append(f);
-  const info=document.createElement('div');info.className='empty';const fa=SO.fa==null?0:SO.fa,fb=SO.fb==null?120:SO.fb,nf=Math.max(0,fb-fa)+1;info.textContent=nf+' frames, '+(nf/(SO.fps||24)).toFixed(1)+' s at '+(SO.fps||24)+' fps. Each frame is rendered with the quality chosen below (Draft is the quick one; Standard and Ultra average many passes per frame and are slow).';p.append(info);
+  const a=document.createElement('span');a.textContent=' to ';const rg=exportRange();f.append(mk(rg[0],'fa'),a,mk(rg[1],'fb'));p.append(f);
+  row(B('Animation span',SO.fa==null&&SO.fb==null&&!!animSpan(),()=>{SO.fa=SO.fb=null;}),B('Current frame only',rg[2]==='custom'&&rg[0]===rg[1]&&rg[0]===Math.round(frame),()=>{SO.fa=SO.fb=Math.round(frame);}));
+  const info=document.createElement('div');info.className='empty';const nf=rg[1]-rg[0]+1;info.textContent=(rg[2]==='current frame'?'Nothing is animated yet, so this is one frame (the current one). Key poses on the timeline, or set a range. ':'')+nf+' frame'+(nf>1?'s':'')+', '+(nf/(SO.fps||24)).toFixed(1)+' s at '+(SO.fps||24)+' fps. Each frame is rendered with the quality chosen below (Draft is the quick one; Standard and Ultra average many passes per frame and are slow).';p.append(info);
   {const X=window.PJExport,au=X&&X.audio(),b1=document.createElement('button');b1.className='pill';b1.textContent=au?'Audio: '+au.name+' ('+au.dur.toFixed(1)+' s)':'Add audio to MP4\u2026';
    const fi=document.createElement('input');fi.type='file';fi.accept='audio/*,.wav,.mp3,.m4a,.ogg,.aac';fi.hidden=true;fi.onchange=async()=>{if(fi.files[0]){toast('Reading audio\u2026');try{await X.setAudio(fi.files[0]);}catch(e){toast('Could not read that audio file');}drawWorld();}};b1.onclick=()=>fi.click();
    const items=[b1,fi];if(au){const b2=document.createElement('button');b2.className='pill';b2.textContent='Remove audio';b2.onclick=()=>{X.setAudio(null);drawWorld();};items.push(b2);}row(...items);}
@@ -2671,7 +2675,7 @@ function showShot(b,W,H,ss){const url=URL.createObjectURL(b),d=document.createEl
  const dl=document.createElement('a');dl.className='pill pri';dl.href=url;dl.download=((projectName||'Render')+'-'+W+'x'+H+'.png').replace(/[^\w.-]+/g,'_');dl.textContent='Download PNG';dl.style.cssText='display:inline-flex;align-items:center;text-decoration:none';r.append(dl);
  try{const f=new File([b],'render.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){const s=document.createElement('button');s.className='pill';s.textContent='Share';s.onclick=()=>navigator.share({files:[f]}).catch(()=>{});r.append(s);}}catch(e){}
  const cl=document.createElement('button');cl.className='pill';cl.textContent='Close';cl.onclick=()=>{d.remove();URL.revokeObjectURL(url);};r.append(cl);d.append(img,info,r);main.append(d);}
-window.__pjExportBridge={SO:()=>SO,setFrame:f=>setFrame(f),getFrame:()=>frame,stopPlay:()=>{playing=false;const b=$('#play');if(b)b.textContent='Play';},render:o=>renderHQ(Object.assign({quiet:true,ret:true},o)),RP,rpShow,rpSet,rpHide,toast:m=>toast(m),name:()=>projectName||'PJ-Studio',busy:()=>RP.busy,toBoard:(b,c,W,H)=>renderToBoard(b,c,W,H,0,1),depthRange:()=>sceneDepthRange(),CAMP,campKey,campDel,orb,doc:()=>projectDocument(),CV,cvLook,cvDirector,cvToView,cvToCamera,cvLookAround,cvTick};
+window.__pjExportBridge={range:()=>exportRange(),confirm:m=>dlg(m),SO:()=>SO,setFrame:f=>setFrame(f),getFrame:()=>frame,stopPlay:()=>{playing=false;const b=$('#play');if(b)b.textContent='Play';},render:o=>renderHQ(Object.assign({quiet:true,ret:true},o)),RP,rpShow,rpSet,rpHide,toast:m=>toast(m),name:()=>projectName||'PJ-Studio',busy:()=>RP.busy,toBoard:(b,c,W,H)=>renderToBoard(b,c,W,H,0,1),depthRange:()=>sceneDepthRange(),CAMP,campKey,campDel,orb,doc:()=>projectDocument(),CV,cvLook,cvDirector,cvToView,cvToCamera,cvLookAround,cvTick};
 applySO();
 /* PJ Studio Core Recovery: visible, lit startup with soft shadows and filmic exposure. */
 try{if(!localStorage.getItem('pj-look-v2')){SO.cmv=1;SO.look='Filmic';SO.expo=1;localStorage.setItem('pj-look-v2','1');}}catch(e){}
