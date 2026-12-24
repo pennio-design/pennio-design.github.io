@@ -1,48 +1,12 @@
-/* PJ Studio: Learn menu, course viewer, and workspace stages.
+/* PJ Studio: Learn menu and course viewer.
    Courses are rendered slides (learn/<id>/NN.png) and a PDF each, built by scripts/learn/build.js.
    Viewer: one slide at a time on a canvas you can pan and zoom (drag, wheel or pinch), Prev/Next, keyboard arrows, PDF download,
-   and Pin to Board, which puts every slide on the Reference Board. The window resizes by its corner and goes full screen.
-   Stages: the workspace tabs are grouped into Model, Look, Light and shoot, Animate; only the tabs of the current stage show. */
+   and Pin to Board, which puts every slide on the Reference Board. The window resizes by its corner and goes full screen. */
 (function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var BASE = new URL('./learn/', document.currentScript ? document.currentScript.src : location.href).href;
   var courses = null, cur = null, page = 0, v = { x: 0, y: 0, k: 1 }, win = null;
-
-  /* ---------- stages ---------- */
-  var STAGES = [['Build', ['Model', 'UV Editing']], ['Look', ['Texture', 'Surface', 'Materials', 'Nodes']], ['Light and shoot', ['Lighting', 'Camera', 'Render']], ['Animate', ['Rig', 'Animate', 'Keyframes', 'Graph Editor']]];
-  function stageOf(ws) { for (var i = 0; i < STAGES.length; i++) if (STAGES[i][1].indexOf(ws) >= 0) return STAGES[i][0]; return 'More'; }
-  var staging = false;
-  function stageUp() {
-    var nav = $('#ws'); if (!nav || staging) return; staging = true;
-    try {
-      var btns = $$('button[data-workspace]', nav).filter(function (b) { return !b.classList.contains('pj-stage'); });
-      var names = {}; btns.forEach(function (b) { var s = stageOf(b.dataset.workspace); b.dataset.pjstage = s; if (!b.hasAttribute('data-pj-dup') && !/^(Sculpt|Retopo)$/.test(b.dataset.workspace)) names[s] = 1; });
-      var on = btns.filter(function (b) { return b.classList.contains('on'); })[0];
-      var stage = on ? on.dataset.pjstage : (nav.dataset.pjshow || 'Build');
-      nav.dataset.pjshow = stage;
-      var order = STAGES.map(function (s) { return s[0]; }).concat(['More']).filter(function (n) { return names[n]; });
-      var chips = $$('.pj-stage', nav);
-      if (chips.map(function (c) { return c.dataset.s; }).join() !== order.join()) {
-        chips.forEach(function (c) { c.remove(); });
-        order.slice().reverse().forEach(function (n) {
-          var c = document.createElement('span'); c.setAttribute('role', 'button'); c.tabIndex = 0; c.className = 'pj-stage'; c.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } }); c.dataset.s = n; c.textContent = n;
-          c.onclick = function () { var first = btns.filter(function (b) { return b.dataset.pjstage === n && !b.hasAttribute('data-pj-dup') && b.offsetParent !== null || (b.dataset.pjstage === n && !b.hasAttribute('data-pj-dup') && !/^(Sculpt|Retopo)$/.test(b.dataset.workspace)); })[0]; nav.dataset.pjshow = n; if (first) first.click(); mark(); };
-          nav.insertBefore(c, nav.firstChild);
-        });
-      }
-      var cs = $$('.pj-stage', nav); if (cs.length && nav.firstChild !== cs[0]) cs.slice().reverse().forEach(function (c) { nav.insertBefore(c, nav.firstChild); });
-      mark();
-    } finally { staging = false; }
-    function mark() { $$('.pj-stage', nav).forEach(function (c) { c.classList.toggle('on', c.dataset.s === nav.dataset.pjshow); }); }
-  }
-  function stageStyle() {
-    var st = document.createElement('style');
-    st.textContent = 'html body nav#ws#ws button[data-pjstage]{display:none!important}' + STAGES.concat([['More']]).map(function (s) { return 'html body nav#ws#ws[data-pjshow="' + s[0] + '"] button[data-pjstage="' + s[0] + '"]:not([data-pj-dup]):not([data-workspace="Sculpt"]):not([data-workspace="Retopo"]){display:block!important}'; }).join('') +
-      'html body nav#ws#ws .pj-stage{display:flex!important;align-items:center;flex:none;min-height:34px;padding:0 12px;white-space:nowrap;border-radius:99px;border:0;background:rgba(var(--fg-rgb,255,255,255),.08);color:inherit;font:600 12px system-ui,sans-serif;cursor:pointer}html body nav#ws#ws .pj-stage.on{background:transparent;box-shadow:inset 0 0 0 2px currentColor;font-weight:800}html body nav#ws#ws .pj-stage:nth-last-of-type(1){margin-right:8px}' +
-      '';
-    document.head.appendChild(st);
-  }
 
   /* ---------- courses ---------- */
   function load() { return courses ? Promise.resolve(courses) : fetch(BASE + 'index.json').then(function (r) { return r.json(); }).then(function (j) { courses = j; return j; }); }
@@ -147,11 +111,10 @@
     link('Topology guide', './docs/topology/');
   }
 
-  window.PJLearn = { open: open, close: close, stages: stageUp };
+  window.PJLearn = { open: open, close: close };
   if (window.__pjCmd) window.__pjCmd.learn = function () { open(); };
   function init() {
-    stageStyle(); stageUp(); menu();
-    var nav = $('#ws'); if (nav) new MutationObserver(function () { stageUp(); }).observe(nav, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    menu();
   }
   if (document.readyState === 'complete') init(); else addEventListener('load', init);
 })();

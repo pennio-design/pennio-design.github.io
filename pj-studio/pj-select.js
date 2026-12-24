@@ -75,9 +75,10 @@
     if (o) toggle(o);
     return true;
   }
-  function selectAll() { const L = C.objs.filter(o => o.visible); selectList(L, false); }
+  function selectAll() { const L = C.objs.filter(o => o.visible && !o.userData.locked); selectList(L, false); }
+  function drop(o) { if (set.delete(o)) paintHelpers(); }
   function selectNone() { set.clear(); setActive(null); paintHelpers(); }
-  function invert() { const L = C.objs.filter(o => o.visible && !set.has(o)); selectList(L, false); }
+  function invert() { const L = C.objs.filter(o => o.visible && !o.userData.locked && !set.has(o)); selectList(L, false); }
 
   /* ---------- group transform ---------- */
   let last = null, lastFor = null, live = false, liveT = 0;
@@ -335,7 +336,7 @@
   if (document.readyState === 'complete') setTimeout(start, 300); else addEventListener('load', () => setTimeout(start, 300));
 
   window.PJSelect = Object.freeze({
-    onPick, sync, list, selectList, selectAll, selectNone, invert, toggle, join, fuse, deleteSet, duplicateSet,
+    onPick, sync, drop, list, selectList, selectAll, selectNone, invert, toggle, join, fuse, deleteSet, duplicateSet,
     setMergeMode, get mergeMode() { return mergeMode; },
     setBox: v => { boxOn = !!v; syncButtons(); }, setMulti: v => { multiTap = !!v; syncButtons(); }
   });
