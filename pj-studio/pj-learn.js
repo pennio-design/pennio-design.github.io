@@ -93,6 +93,7 @@
     if (!cur) return; page = Math.max(0, Math.min(cur.pages - 1, i));
     var vw = win.querySelector('.lv'); vw.innerHTML = ''; var im = new Image(); im.alt = cur.title + ', page ' + (page + 1); im.draggable = false; im.onload = fit; im.src = slideURL(cur, page); vw.appendChild(im);
     win.querySelector('[data-n]').textContent = (page + 1) + ' / ' + cur.pages;
+    try { window.dispatchEvent(new CustomEvent('pjlearn', { detail: { course: cur.id, page: page, last: page === cur.pages - 1 } })); } catch (e) { /* the game must never break the viewer */ }
     win.querySelector('[data-p]').disabled = page === 0; win.querySelector('[data-nx]').disabled = page === cur.pages - 1;
   }
   function pick(c) {
@@ -134,8 +135,9 @@
     var h = function (t) { var p = document.createElement('p'); p.dataset.pjLearn = '1'; p.className = 'pj-menu-note'; p.style.cssText = 'margin:8px 12px 2px;font-size:11px;opacity:.6;text-transform:uppercase'; p.textContent = t; sec.appendChild(p); };
     var cmd = function (label, c) { var b = document.createElement('button'); b.type = 'button'; b.dataset.pjLearn = '1'; b.dataset.command = c; b.textContent = label; sec.appendChild(b); };
     h('In the app'); cmd('Manual and tutorials', 'guide'); cmd('Start guided tutorial', 'tutorial');
+    add('Quests and XP', function () { if (window.PJQuest && window.PJQuest.open) window.PJQuest.open(); }, 'learn by doing');
     h('Crash courses');
-    [['studio', 'PJ Studio', '20 min'], ['modeling', '3D Modeling', '30 min'], ['sculpt', 'Sculpt and Topology', '30 min'], ['animation', '3D Character Animation', '35 min'], ['film', '3D Filmmaking', '40 min']].forEach(function (c) { add(c[1] + ' crash course', function () { open(c[0]); }, c[2]); });
+    [['studio', 'P & J Studio', '20 min'], ['modeling', '3D Modeling', '30 min'], ['sculpt', 'Sculpt and Topology', '30 min'], ['animation', '3D Character Animation', '35 min'], ['film', '3D Filmmaking', '40 min']].forEach(function (c) { add(c[1] + ' crash course', function () { open(c[0]); }, c[2]); });
     add('All courses and PDFs…', function () { open(); });
     h('Guides');
     var link = function (label, href) { add(label, function () { window.open(href, '_blank', 'noopener'); }); };

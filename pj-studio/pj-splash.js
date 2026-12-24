@@ -25,11 +25,11 @@
  '@media(max-width:560px){.pjs-body{grid-template-columns:1fr}.pjs-logo b{font-size:26px}.pjs-art{aspect-ratio:16/9}}'+
  '@media(prefers-reduced-motion:reduce){#pjSplash,.pjs-card{transition:none}}';
  document.head.appendChild(css);
- var el=document.createElement('div');el.id='pjSplash';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Welcome to PJ Studio');
+ var el=document.createElement('div');el.id='pjSplash';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Welcome to P & J Studio');
  el.innerHTML='<div class="pjs-card"><div class="pjs-art"><canvas></canvas><div class="pjs-logo"><b>PJ<i>.</i> Studio</b><span>3D sculpt, rig, light, render</span></div></div>'+
  '<div class="pjs-body"><div class="pjs-col"><h4>Start</h4>'+
  '<button class="pjs-btn pri" data-a="new">New scene<small>Enter</small></button>'+
- '<button class="pjs-btn" data-a="open">Open&hellip;<small>.pjstudio file</small></button>'+
+ '<button class="pjs-btn" data-a="open">Open&hellip;<small>.pjs file</small></button>'+
  '<button class="pjs-btn" data-a="village">Meadow village<small>script preset</small></button>'+
  '<button class="pjs-btn" data-a="stylize">Stylized look on<small>low-poly engine</small></button></div>'+
  '<div class="pjs-col"><h4>Recent files</h4><div id="pjsRecent"></div><h4 style="margin-top:12px">Tips</h4><p style="margin:0;font-size:12px;line-height:1.5;color:#aeb4d0">F3 searches every command. Tap the character, a light or the camera to select it like any object.</p></div>'+
