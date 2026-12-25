@@ -119,7 +119,7 @@
     Learn: function () {
       return [
         it('Quests and XP', function () { window.PJQuest.open(); }), it('Show me around', cmd('tutorial')), it('Manual', cmd('guide')), GAP,
-        more('Crash courses', [it('PJ Studio', course('studio'), { k: '20 min' }), it('3D modeling', course('modeling'), { k: '30 min' }), it('Sculpt and retopo', course('sculpt'), { k: '30 min' }), it('Character animation', course('animation'), { k: '35 min' }), it('3D filmmaking', course('film'), { k: '40 min' }), GAP, it('All courses and PDFs…', course())]),
+        it('All lessons', course()), more('Lessons', [it('PJ Studio', course('studio'), { k: '20 min' }), it('3D modeling', course('modeling'), { k: '30 min' }), it('Sculpt and retopo', course('sculpt'), { k: '30 min' }), it('Character animation', course('animation'), { k: '35 min' }), it('3D filmmaking', course('film'), { k: '40 min' })]),
         more('Guides', [it('Workflow guide', page('./docs/guide/')), it('Pipeline manual', page('./docs/manual/')), it('Reference pictures guide', page('./docs/references/')), it('Retopo guide', page('./docs/topology/')), it('Google Drive help', function () { window.PJDrive.help(); })]), GAP,
         it('Welcome screen', function () { window.PJSplash.open(); }), it('Show it when I start', cmd('splash'), { on: function () { try { return localStorage.getItem('pj-splash-off') !== '1'; } catch (e) { return true; } } }), GAP,
         more('About', [it('Our story', page('./story/')), it('Privacy policy', page('./privacy/')), it('Terms of service', page('./terms/'))])

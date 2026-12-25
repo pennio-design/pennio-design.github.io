@@ -1,69 +1,121 @@
-/* PJ Studio: Learn menu and course viewer.
-   Courses are rendered slides (learn/<id>/NN.png) and a PDF each, built by scripts/learn/build.js.
-   Viewer: one slide at a time on a canvas you can pan and zoom (drag, wheel or pinch), Prev/Next, keyboard arrows, PDF download,
-   and Pin to Board, which puts every slide on the Reference Board. The window resizes by its corner and goes full screen. */
+/* PJ Studio: Learn. A home page (carry on, level, courses) and lessons as real text.
+   Words come from scripts/learn/courses.js through learn/index.json, so they fit any screen and follow the theme.
+   The slide pictures and PDFs are still built by scripts/learn/build.js, for Pin to Board and for saving.
+   Place reached, finished courses and ticks are kept on this device only (pj-learn-v1). */
 (function () {
   'use strict';
-  var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var BASE = new URL('./learn/', document.currentScript ? document.currentScript.src : location.href).href;
-  var courses = null, cur = null, page = 0, v = { x: 0, y: 0, k: 1 }, win = null;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var BASE = new URL('./learn/', document.currentScript ? document.currentScript.src : location.href).href, KEY = 'pj-learn-v1';
+  var MODE = { studio: ['model', 'Model'], modeling: ['model', 'Model'], sculpt: ['sculpt', 'Sculpt'], animation: ['animate', 'Animate'], film: ['render', 'Light & Render'] };
+  /* every line here has a source a reader can open; keep the year with the number */
+  var FACTS = [
+    ['19', 'Half of the people in Africa are about 19 or younger. No other region is this young.', 'Pew Research, 2025', 'https://www.pewresearch.org/short-reads/2025/07/09/5-facts-about-how-the-worlds-population-is-expected-to-change-by-2100/'],
+    ['5 million', 'People who work in film and TV across Africa. With more investment it could pass 20 million.', 'UNESCO, 2021', 'https://www.unesco.org/en/articles/new-unesco-publication-highlights-growth-potential-africas-film-industry'],
+    ['Iw\u00e1j\u00fa', 'A series set in a future Lagos, made by Disney Animation with the African company Kugali.', 'Disney+, 2024', 'https://press.disneyplus.com/news/disney-plus-now-streaming-iwaju-world-premiere-in-lagos-nigeria']
+  ];
+  var SELF = 'https://www.unesco.org/creativity/sites/default/files/medias/fichiers/2023/01/379165eng.pdf';
+  var courses = null, cur = null, page = 0, win = null, S = {};
+  try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
+  function mine(c) { var o = S[c.id]; if (!o || typeof o !== 'object') o = S[c.id] = {}; o.at = Math.max(0, Math.min(c.pages - 1, o.at | 0)); o.far = Math.max(0, Math.min(c.pages, o.far | 0)); if (!o.tick || typeof o.tick !== 'object') o.tick = {}; return o; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* full or private: lessons still work */ } }
 
-  /* ---------- courses ---------- */
-  function load() { return courses ? Promise.resolve(courses) : fetch(BASE + 'index.json').then(function (r) { return r.json(); }).then(function (j) { courses = j; return j; }); }
+  function load() { return courses ? Promise.resolve(courses) : fetch(BASE + 'index.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { courses = j; return j; }); }
   function toast(t) { var C = window.__pjCore; if (C && C.toast) C.toast(t); }
   function slideURL(c, i) { return BASE + c.id + '/' + String(i + 1).padStart(2, '0') + '.png'; }
+  function short(c) { return c.title.replace(/ Crash Course$/, ''); }
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function link(t, u) { return '<a href="' + u + '" target="_blank" rel="noopener">' + t + '</a>'; }
+
+  var CSS = '#pjLearn{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1080px,96vw);height:min(760px,92dvh);min-width:300px;min-height:260px;max-width:100vw;max-height:100dvh;z-index:80;background:var(--panel);color:var(--ink);border-radius:22px;box-shadow:0 24px 90px rgba(0,0,0,.5);display:flex;flex-direction:column;overflow:hidden;resize:both;font:400 16px/1.5 Inter,system-ui,sans-serif;letter-spacing:0;outline:0}#pjLearn[hidden]{display:none}#pjLearn.full{inset:0;transform:none;width:100vw;height:100dvh;border-radius:0;resize:none}' +
+    '#pjLearn *{box-sizing:border-box}#pjLearn [hidden]{display:none!important}#pjLearn h2,#pjLearn h3,#pjLearn p{margin:0}#pjLearn{--soft:color-mix(in srgb,var(--ink) 7%,transparent);--soft2:color-mix(in srgb,var(--ink) 13%,transparent)}' +
+    '#pjLearn button,#pjLearn a.bt{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;margin:0;padding:0 18px;border:0;border-radius:22px;background:var(--soft);color:inherit;font:600 14px/1.2 Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:background .12s,transform .12s ease-out}#pjLearn button:active,#pjLearn a.bt:active{transform:scale(.98)}#pjLearn .pri{background:var(--acc);color:var(--accink)}#pjLearn button:disabled{opacity:.35;cursor:default}' +
+    '@media(hover:hover){#pjLearn button:not(.pri):not(:disabled):hover,#pjLearn a.bt:hover{background:var(--soft2)}}#pjLearn :focus-visible{outline:3px solid var(--acc);outline-offset:2px}' +
+    '#pjLearn .lh{flex:none;display:flex;gap:8px;align-items:center;padding:12px 14px}#pjLearn .lh b{flex:1;min-width:0;padding-left:8px;font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '#pjLearn .lb{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:6px 22px 28px}#pjLearn .l-in{max-width:960px;margin:0 auto}' +
+    /* home */
+    '#pjLearn .l-hero{display:grid;grid-template-columns:1.55fr 1fr;gap:14px}#pjLearn .l-hero>div{border-radius:20px;padding:26px}#pjLearn .l-say{background:var(--soft)}#pjLearn .l-say h2{font-size:clamp(28px,4.4vw,44px);line-height:1.04;letter-spacing:-.03em;font-weight:700;max-width:13ch}#pjLearn .l-say p{margin:12px 0 20px;max-width:44ch}#pjLearn .l-hero a:not(.bt),#pjLearn .l-fx a{color:inherit;text-decoration:underline;text-underline-offset:3px}' +
+    '#pjLearn .l-lvl{background:color-mix(in srgb,var(--acc) 16%,var(--panel));display:flex;flex-direction:column;gap:14px}#pjLearn .l-who{display:flex;align-items:center;gap:14px}#pjLearn .l-who strong{display:block;font-size:19px;line-height:1.2}#pjLearn .l-who small,#pjLearn .l-mut{color:var(--mut);font-size:14px}' +
+    '#pjLearn .l-ring{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--acc) calc(var(--p)*1%),var(--soft2) 0)}#pjLearn .l-ring i{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:var(--panel);font:700 20px Inter,system-ui,sans-serif}#pjLearn .l-nx{margin-top:auto}#pjLearn .l-nx b{display:block;color:var(--ink);font-size:16px}#pjLearn .l-row{display:flex;flex-wrap:wrap;gap:8px}' +
+    '#pjLearn .ht{margin:30px 0 12px!important;font-size:20px;font-weight:700;letter-spacing:-.015em}' +
+    '#pjLearn .l-cs{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}#pjLearn .l-cs button{grid-column:span 2;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0;border-radius:20px;overflow:hidden;text-align:left;font-weight:400;line-height:1.4}#pjLearn .l-cs button:nth-child(-n+2){grid-column:span 3}' +
+    '#pjLearn .l-cv{position:relative;display:block;aspect-ratio:16/9;background:var(--c) center/cover}#pjLearn .l-cv em{position:absolute;left:12px;top:12px;padding:5px 12px;border-radius:14px;background:var(--c);color:#10131c;font:600 13px Inter,system-ui,sans-serif}#pjLearn .l-cs button:nth-child(-n+2) .l-cv{aspect-ratio:2/1}' +
+    '#pjLearn .l-ct{display:flex;flex-direction:column;flex:1;gap:4px;padding:16px 18px 18px}#pjLearn .l-ct b{font-size:18px;line-height:1.2;letter-spacing:-.01em}#pjLearn .l-ct span{font-size:14px;color:var(--mut)}#pjLearn .l-pg{display:block;height:6px;margin-top:auto;border-radius:3px;background:var(--soft2);overflow:hidden}#pjLearn .l-pg i{display:block;height:100%;border-radius:3px;background:var(--acc)}#pjLearn .l-ct .l-st{margin-top:10px;font-weight:600;color:var(--ink);font-size:13px}' +
+    '#pjLearn .l-fx{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}#pjLearn .l-fx div{border-radius:20px;background:var(--soft);padding:20px}#pjLearn .l-fx strong{display:block;font-size:30px;line-height:1.1;letter-spacing:-.03em}#pjLearn .l-fx p{margin:8px 0;font-size:15px}#pjLearn .l-fx a{display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:var(--mut)}' +
+    /* lesson */
+    '#pjLearn .l-seg{flex:none;display:flex;gap:4px;padding:0 22px 8px}#pjLearn .l-seg i{flex:1;height:5px;border-radius:3px;background:var(--soft2)}#pjLearn .l-seg i.on{background:var(--acc)}' +
+    '#pjLearn .l-ls{max-width:760px;margin:0 auto;padding:14px 0 10px;outline:0}#pjLearn .l-ls h2{font-size:clamp(27px,4.4vw,42px);line-height:1.08;letter-spacing:-.028em;font-weight:700;margin-bottom:24px;text-wrap:balance}#pjLearn .l-ls .l-sub{font-size:19px;color:var(--mut);margin:-10px 0 20px}#pjLearn .l-ls .l-cv{border-radius:20px;aspect-ratio:21/9;margin-bottom:24px}' +
+    '#pjLearn .l-ls ol,#pjLearn .l-ls ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}#pjLearn .l-ls li{display:flex;gap:16px;align-items:flex-start;border-radius:18px;background:var(--soft);padding:16px 18px;font-size:18px;line-height:1.45}#pjLearn .l-ls li>i{flex:none;display:grid;place-items:center;width:32px;height:32px;margin-top:-2px;border-radius:50%;background:var(--c);color:#10131c;font:700 16px Inter,system-ui,sans-serif}' +
+    '#pjLearn .l-pt{display:grid;grid-template-columns:1fr 1fr;gap:12px}#pjLearn .l-pt div{border-radius:18px;background:var(--soft);padding:20px}#pjLearn .l-pt b{display:block;font-size:19px;letter-spacing:-.01em;margin-bottom:6px}#pjLearn .l-pt span{font-size:16px}#pjLearn .l-try{border-radius:22px;background:color-mix(in srgb,var(--c) 20%,var(--panel));padding:26px;font-size:21px;line-height:1.45;margin-bottom:18px!important}' +
+    '#pjLearn .l-ls label{display:flex;gap:16px;align-items:center;min-height:60px;border-radius:18px;background:var(--soft);padding:14px 18px;font-size:18px;line-height:1.4;cursor:pointer}#pjLearn .l-ls input{-webkit-appearance:none;appearance:none;flex:none;width:28px!important;height:28px!important;min-width:0!important;min-height:0!important;margin:0;padding:0;border:2px solid var(--mut);border-radius:9px;background:none;cursor:pointer}#pjLearn .l-ls input:checked{border-color:var(--acc);background:var(--acc)}#pjLearn .l-ls input:checked:after{content:"";display:block;width:8px;height:14px;margin:2px auto 0;border:solid var(--accink);border-width:0 3px 3px 0;transform:rotate(45deg)}' +
+    '#pjLearn .in2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 20px}#pjLearn .in2 button{justify-content:flex-start;gap:12px;min-height:52px;padding:8px 16px;border-radius:16px;text-align:left;font-size:15px}#pjLearn .in2 i{font-style:normal;color:var(--mut)}#pjLearn .l-end{margin-top:22px;border-radius:20px;background:color-mix(in srgb,var(--acc) 16%,var(--panel));padding:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}#pjLearn .l-end b{flex:1 1 220px;font-size:17px}' +
+    '#pjLearn .lf{flex:none;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}#pjLearn .lf[hidden],#pjLearn .l-seg[hidden]{display:none}#pjLearn .lf button{min-height:50px;min-width:108px;border-radius:25px;font-size:16px}#pjLearn .lf span{color:var(--mut);font-size:14px}' +
+    '@media(prefers-reduced-motion:no-preference){#pjLearn .l-ls,#pjLearn .l-in{animation:pjlIn .2s cubic-bezier(.2,.7,.2,1)}@keyframes pjlIn{from{opacity:0;transform:translateY(8px)}}}@media(prefers-reduced-motion:reduce){#pjLearn *{transition:none!important}}' +
+    '@media(max-width:700px),(max-height:480px){#pjLearn{inset:0;transform:none;width:100vw!important;height:100dvh!important;border-radius:0;resize:none}#pjLearn [data-full]{display:none}#pjLearn .lh{padding:8px 10px}#pjLearn .lf{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}}' +
+    '@media(max-width:700px){#pjLearn .lb{padding:4px 14px 22px}#pjLearn .l-seg{padding:0 16px 8px}#pjLearn .l-hero,#pjLearn .l-fx,#pjLearn .l-pt,#pjLearn .in2{grid-template-columns:1fr}#pjLearn .l-hero>div{padding:20px}#pjLearn .l-cs{grid-template-columns:1fr}#pjLearn .l-cs button,#pjLearn .l-cs button:nth-child(-n+2){grid-column:auto}#pjLearn .l-ls .l-cv{aspect-ratio:2/1}#pjLearn .lf button{flex:1}#pjLearn .lf span{flex:none}}';
+
   function build() {
-    var st = document.createElement('style');
-    st.textContent = '#pjLearn{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1000px,96vw);height:min(640px,86dvh);min-width:300px;min-height:260px;max-width:100vw;max-height:100dvh;z-index:80;background:#0b0f19;color:#eef1f7;border-radius:16px;box-shadow:0 14px 60px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden;resize:both;font:13px system-ui,sans-serif}#pjLearn[hidden]{display:none}#pjLearn.full{inset:0;transform:none;width:100vw;height:100dvh;border-radius:0;resize:none}' +
-      '#pjLearn .lh{display:flex;gap:6px;align-items:center;padding:8px 10px;flex-wrap:wrap}#pjLearn .lh b{flex:1;min-width:120px;font-size:14px}#pjLearn button{min-height:44px;min-width:44px;padding:0 14px;border-radius:99px;border:0;background:rgba(255,255,255,.1);color:inherit;font:inherit;cursor:pointer}#pjLearn button.pri{background:#7cc4ff;color:#0f1420;font-weight:600}' +
-      '#pjLearn .lb{flex:1;min-height:0;display:flex}#pjLearn .ll{width:230px;flex:none;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px}#pjLearn .lc{text-align:left;padding:10px 12px!important;border-radius:14px!important;height:auto;line-height:1.3}#pjLearn .lc.on{outline:2px solid var(--c,#7cc4ff)}#pjLearn .lc small{display:block;opacity:.65}' +
-      '#pjLearn .lv{flex:1;min-width:0;position:relative;overflow:hidden;background:#05070d;touch-action:none;cursor:grab}#pjLearn .lv img{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;max-width:none;border-radius:8px;box-shadow:0 6px 30px rgba(0,0,0,.6)}' +
-      '#pjLearn .lf{display:flex;gap:6px;align-items:center;padding:8px 10px;flex-wrap:wrap}#pjLearn .lf span{flex:1;text-align:center;opacity:.8}#pjLearn .lm{padding:20px;line-height:1.5;opacity:.85}' +
-      '@media(max-width:700px){#pjLearn{height:92dvh}#pjLearn .lb{flex-direction:column}#pjLearn .ll{width:auto;flex-direction:row;overflow-x:auto;flex:none}#pjLearn .lc{min-width:170px}#pjLearn .lc small:last-child{display:none}}';
-    document.head.appendChild(st);
-    win = document.createElement('section'); win.id = 'pjLearn'; win.hidden = true; win.setAttribute('role', 'dialog'); win.setAttribute('aria-label', 'Courses');
-    win.innerHTML = '<div class="lh"><b>Courses</b><button type="button" data-full aria-label="Full screen">⛶</button><button type="button" data-x aria-label="Close">✕</button></div><div class="lb"><div class="ll"></div><div class="lv"><div class="lm">Pick a course.</div></div></div><div class="lf"><button type="button" data-p>‹ Prev</button><span data-n></span><button type="button" data-nx class="pri">Next ›</button><button type="button" data-fit>Fit</button><button type="button" data-pin>Pin to Board</button><a data-pdf download style="text-decoration:none"><button type="button">PDF</button></a></div>';
+    var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+    win = document.createElement('section'); win.id = 'pjLearn'; win.hidden = true; win.tabIndex = -1; win.setAttribute('role', 'dialog'); win.setAttribute('aria-label', 'Learn');
+    win.innerHTML = '<div class="lh"><button type="button" data-home hidden>All lessons</button><b>Learn</b><button type="button" data-full>Full screen</button><button type="button" data-x>Close</button></div><div class="l-seg" hidden aria-hidden="true"></div><div class="lb"></div><div class="lf" hidden><button type="button" data-p>Back</button><span data-n aria-live="polite"></span><button type="button" data-nx class="pri">Next</button></div>';
     document.body.appendChild(win);
-    win.querySelector('[data-x]').onclick = close;
-    win.querySelector('[data-full]').onclick = function () { win.classList.toggle('full'); fit(); };
-    win.querySelector('[data-p]').onclick = function () { go(page - 1); };
-    win.querySelector('[data-nx]').onclick = function () { go(page + 1); };
-    win.querySelector('[data-fit]').onclick = fit;
-    win.querySelector('[data-pin]').onclick = pin;
-    var vw = win.querySelector('.lv'), pts = {}, last = null;
-    vw.addEventListener('pointerdown', function (e) { vw.setPointerCapture(e.pointerId); pts[e.pointerId] = [e.clientX, e.clientY]; last = null; });
-    vw.addEventListener('pointermove', function (e) {
-      if (!pts[e.pointerId]) return; var ids = Object.keys(pts), p = pts[e.pointerId];
-      if (ids.length === 1) { v.x += e.clientX - p[0]; v.y += e.clientY - p[1]; }
-      else if (ids.length === 2) { var o = pts[ids.filter(function (i) { return i != e.pointerId; })[0]], d0 = Math.hypot(p[0] - o[0], p[1] - o[1]), d1 = Math.hypot(e.clientX - o[0], e.clientY - o[1]); if (d0 > 0) zoomAt((e.clientX + o[0]) / 2, (e.clientY + o[1]) / 2, d1 / d0); }
-      pts[e.pointerId] = [e.clientX, e.clientY]; place();
+    win.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return; var d = b.dataset;
+      if ('x' in d) close(); else if ('home' in d) home(); else if ('p' in d) go(page - 1); else if ('nx' in d) { if (page === cur.pages - 1) home(); else go(page + 1); }
+      else if ('full' in d) { win.classList.toggle('full'); b.textContent = win.classList.contains('full') ? 'Smaller' : 'Full screen'; }
+      else if (d.c) pick(d.c, d.at == null ? null : +d.at); else if ('pin' in d) pin();
+      else if ('go' in d) { var m = MODE[cur.id]; close(); if (window.PJModes) PJModes.go(m[0]); toast('Learn keeps your place. Open it again when you are done.'); }
+      else if ('quests' in d) { close(); if (window.PJQuest && PJQuest.open) PJQuest.open(); }
+      else if (d.show) { close(); PJQuest.show(d.show); }
     });
-    function up(e) { delete pts[e.pointerId]; }
-    vw.addEventListener('pointerup', up); vw.addEventListener('pointercancel', up);
-    vw.addEventListener('wheel', function (e) { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * .0015)); }, { passive: false });
-    vw.addEventListener('dblclick', fit);
-    win.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === 'PageDown') { go(page + 1); e.preventDefault(); } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { go(page - 1); e.preventDefault(); } else if (e.key === 'Escape') close(); else if (e.key === '0') fit(); });
-    win.tabIndex = -1;
-    if (window.ResizeObserver) new ResizeObserver(function () { if (!win.hidden && !win._user) fit(); }).observe(vw);
+    win.addEventListener('change', function (e) { if (e.target.dataset.t == null || !cur) return; var t = mine(cur).tick; if (e.target.checked) t[e.target.dataset.t] = 1; else delete t[e.target.dataset.t]; save(); });
+    win.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { if (cur) home(); else close(); e.stopPropagation(); return; }
+      if (cur && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { if (e.key === 'ArrowRight' || e.key === 'PageDown') { go(page + 1); e.preventDefault(); } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { go(page - 1); e.preventDefault(); } }
+      e.stopPropagation(); /* no tool shortcuts while reading */
+    });
   }
-  function zoomAt(cx, cy, f) { var r = win.querySelector('.lv').getBoundingClientRect(), k = Math.min(8, Math.max(.1, v.k * f)); f = k / v.k; var x = cx - r.left, y = cy - r.top; v.x = x - (x - v.x) * f; v.y = y - (y - v.y) * f; v.k = k; place(); }
-  function place() { var im = win.querySelector('.lv img'); if (im) im.style.transform = 'translate(' + v.x + 'px,' + v.y + 'px) scale(' + v.k + ')'; }
-  function fit() {
-    var vw = win.querySelector('.lv'), im = vw.querySelector('img'); if (!im || !im.naturalWidth) return;
-    var W = vw.clientWidth, H = vw.clientHeight, k = Math.min((W - 24) / im.naturalWidth, (H - 24) / im.naturalHeight);
-    v.k = k; v.x = (W - im.naturalWidth * k) / 2; v.y = (H - im.naturalHeight * k) / 2; place();
+  function view(html, inLesson) {
+    var b = $('.lb', win); b.innerHTML = html; b.scrollTop = 0;
+    $('[data-home]', win).hidden = $('.lf', win).hidden = $('.l-seg', win).hidden = !inLesson;
+  }
+  function cover(c, tag) { return '<span class="l-cv" style="--c:' + c.color + ';background-image:url(' + BASE + 'covers/' + c.id + '.webp)">' + (tag ? '<em>' + esc(c.tag) + '</em>' : '') + '</span>'; }
+
+  function home() {
+    cur = null; win.setAttribute('aria-label', 'Learn'); $('.lh b', win).textContent = 'Learn';
+    var last = courses.filter(function (c) { return mine(c).t && mine(c).far < c.pages; }).sort(function (a, b) { return mine(b).t - mine(a).t; })[0];
+    var next = last || courses.filter(function (c) { return mine(c).far < c.pages; })[0] || courses[0];
+    var Q = window.PJQuest && PJQuest.level ? PJQuest : null, L = Q && Q.level(), q = Q && Q.next && Q.next();
+    var h = '<div class="l-in"><div class="l-hero"><div class="l-say"><h2>Learn 3D by making things.</h2><p>Most African animators taught themselves, because there are few places to study (' + link('UNESCO, 2021', SELF) + '). So we put the lessons and the studio in one place, free.</p><button type="button" class="pri" data-c="' + next.id + '">' + (last ? 'Carry on: ' + esc(short(last)) : mine(next).far >= next.pages ? 'Read it again' : 'Start the first lesson') + '</button></div>';
+    if (L) h += '<div class="l-lvl"><div class="l-who"><span class="l-ring" style="--p:' + Math.round(L.pct * 100) + '"><i>' + L.level + '</i></span><div><strong>' + esc(L.rank) + '</strong><small>Level ' + L.level + ', ' + (L.span - L.into) + ' XP to the next</small></div></div>' + (q ? '<div class="l-nx"><small class="l-mut">Next quest</small><b>' + esc(q.n) + '</b><span class="l-mut">' + esc(q.h) + '</span></div>' : '') + '<div class="l-row">' + (q && q.go ? '<button type="button" class="pri" data-show="' + q.id + '">Show me</button>' : '') + '<button type="button" data-quests>All quests</button></div></div>';
+    h += '</div><h3 class="ht">Lessons</h3><div class="l-cs">' + courses.map(function (c) {
+      var m = mine(c), done = m.far >= c.pages;
+      return '<button type="button" data-c="' + c.id + '">' + cover(c, true) + '<span class="l-ct"><b>' + esc(short(c)) + '</b><span>' + esc(c.blurb) + '</span><span class="l-st">' + (done ? 'Finished' : m.far ? m.far + ' of ' + c.pages + ' pages read' : c.minutes + ' minutes, ' + c.pages + ' pages') + '</span><span class="l-pg"><i style="width:' + Math.round(m.far / c.pages * 100) + '%"></i></span></span></button>';
+    }).join('') + '</div><h3 class="ht">Why now, why Africa</h3><div class="l-fx">' + FACTS.map(function (f) { return '<div><strong>' + f[0] + '</strong><p>' + f[1] + '</p>' + link(f[2], f[3]) + '</div>'; }).join('') + '</div><h3 class="ht">More help</h3><div class="l-row"><a class="bt" href="./docs/guide/" target="_blank" rel="noopener">Picture guide to every mode</a><a class="bt" href="./story/#why" target="_blank" rel="noopener">Why we built PJ Studio</a></div></div>';
+    view(h, false);
+  }
+
+  function slide(c, s, i) {
+    var h = '<h2>' + esc(s.h) + '</h2>';
+    if (s.k === 'title') return cover(c) + h.replace(/ Crash Course/, '') + '<p class="l-sub">' + esc(s.s) + '</p><div class="in2">' + c.slides.slice(1).map(function (x, j) { return '<button type="button" data-c="' + c.id + '" data-at="' + (j + 1) + '"><i>' + (j + 1) + '</i>' + esc(x.h) + '</button>'; }).join('') + '</div><div class="l-row"><a class="bt" href="' + BASE + c.pdf + '" download="' + c.pdf + '">Save as PDF</a><button type="button" data-pin>Pin to Board</button></div>';
+    if (s.k === 'steps') return h + '<ol>' + s.items.map(function (t, j) { return '<li><i aria-hidden="true">' + (j + 1) + '</i><span>' + esc(t) + '</span></li>'; }).join('') + '</ol>';
+    if (s.k === 'points') return h + '<div class="l-pt">' + s.items.map(function (p) { return '<div><b>' + esc(p[0]) + '</b><span>' + esc(p[1]) + '</span></div>'; }).join('') + '</div>';
+    if (s.k === 'try') return h + '<p class="l-try">' + esc(s.text) + '</p><button type="button" class="pri" data-go>Try it in ' + esc(MODE[c.id][1]) + ' mode</button>';
+    var t = mine(c).tick, n = courses[courses.indexOf(c) + 1];
+    return h + '<ul>' + s.items.map(function (x, j) { var k = i + '-' + j; return '<li style="padding:0;background:none"><label style="flex:1"><input type="checkbox" data-t="' + k + '"' + (t[k] ? ' checked' : '') + '><span>' + esc(x) + '</span></label></li>'; }).join('') + '</ul>' + (n ? '<div class="l-end"><b>Next lesson: ' + esc(short(n)) + '</b><button type="button" class="pri" data-c="' + n.id + '">Start it</button></div>' : '');
   }
   function go(i) {
     if (!cur) return; page = Math.max(0, Math.min(cur.pages - 1, i));
-    var vw = win.querySelector('.lv'); vw.innerHTML = ''; var im = new Image(); im.alt = cur.title + ', page ' + (page + 1); im.draggable = false; im.onload = fit; im.src = slideURL(cur, page); vw.appendChild(im);
-    win.querySelector('[data-n]').textContent = (page + 1) + ' / ' + cur.pages;
-    try { window.dispatchEvent(new CustomEvent('pjlearn', { detail: { course: cur.id, page: page, last: page === cur.pages - 1 } })); } catch (e) { /* the game must never break the viewer */ }
-    win.querySelector('[data-p]').disabled = page === 0; win.querySelector('[data-nx]').disabled = page === cur.pages - 1;
+    var m = mine(cur), last = page === cur.pages - 1; m.at = page; m.far = Math.max(m.far, page + 1); m.t = Date.now(); save();
+    view('<article class="l-ls" tabindex="-1" style="--c:' + cur.color + '">' + slide(cur, cur.slides[page], page) + '</article>', true);
+    var g = ''; for (var k = 0; k < cur.pages; k++) g += '<i' + (k <= page ? ' class="on"' : '') + '></i>'; $('.l-seg', win).innerHTML = g;
+    $('[data-n]', win).textContent = (page + 1) + ' of ' + cur.pages; $('[data-p]', win).disabled = page === 0; $('[data-nx]', win).textContent = last ? 'Finish' : 'Next';
+    $('.l-ls', win).focus({ preventScroll: true });
+    try { window.dispatchEvent(new CustomEvent('pjlearn', { detail: { course: cur.id, page: page, last: last } })); } catch (e) { /* the game must never break the lesson */ }
   }
-  function pick(c) {
-    cur = c; page = 0; win.querySelector('.lh b').textContent = c.title;
-    $$('.lc', win).forEach(function (b) { b.classList.toggle('on', b.dataset.id === c.id); });
-    var a = win.querySelector('[data-pdf]'); a.href = BASE + c.pdf; a.download = c.pdf; go(0);
+  function pick(id, at) {
+    cur = courses.filter(function (x) { return x.id === id; })[0]; if (!cur) return home();
+    var m = mine(cur); $('.lh b', win).textContent = short(cur); win.setAttribute('aria-label', 'Lesson: ' + short(cur));
+    go(at != null ? at : m.far >= cur.pages ? 0 : m.at);
   }
   function pin() {
     var B = window.__pjBoardBridge; if (!cur) return toast('Pick a course first'); if (!B) return toast('The Board is not available');
@@ -79,12 +131,8 @@
   }
   function open(id) {
     if (!win) build();
-    return load().then(function (list) {
-      var L = win.querySelector('.ll');
-      if (!L.children.length) list.forEach(function (c) { var b = document.createElement('button'); b.type = 'button'; b.className = 'lc'; b.dataset.id = c.id; b.style.setProperty('--c', c.color); b.innerHTML = '<b>' + c.title + '</b><small>' + c.tag + ' · ' + c.minutes + ' min · ' + c.pages + ' pages</small><small>' + c.blurb + '</small>'; b.onclick = function () { pick(c); }; L.appendChild(b); });
-      win.hidden = false; win.focus();
-      var c = list.filter(function (x) { return x.id === id; })[0] || cur || list[0]; pick(c);
-    }).catch(function () { toast('Courses could not load. Check your connection once, then they work offline.'); });
+    return load().then(function () { win.hidden = false; if (id) pick(id); else home(); win.focus({ preventScroll: true }); })
+      .catch(function (e) { console.warn('learn', e); toast('Lessons could not load. Check your connection and try again.'); });
   }
   function close() { if (win) win.hidden = true; }
 

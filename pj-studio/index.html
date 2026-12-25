@@ -2040,7 +2040,7 @@ const SKINS={"PJ classic dark":["#0d0f14","#151821","#f2f4f8","#9ba2b1","#282d39
 let skin='Auto';try{skin=(localStorage.getItem('pj-skin')||'Auto').replace('P&J','PJ')/* name before December 2026 */;}catch(e){}
 if(skin!=='Auto'&&!SKINS[skin])skin='Auto';
 function paintSkin(){const t=root.getAttribute('data-theme'),dark=t?t==='dark':dq.matches,v=SKINS[skin==='Auto'?(dark?'PJ classic dark':'PJ classic light'):skin];
-  KEYS.forEach((k,i)=>root.style.setProperty('--'+k,v[i]));root.style.colorScheme=v[9]?'dark':'light';document.body.classList.toggle('darkskin',!!v[9]);
+  KEYS.forEach((k,i)=>root.style.setProperty('--'+k,v[i]));root.classList.toggle('pj-hc',skin==='High contrast');root.style.colorScheme=v[9]?'dark':'light';document.body.classList.toggle('darkskin',!!v[9]);
   box.material.color.set(v[5]);theme();grid.material.vertexColors=false;grid.material.color.set(v[8]);grid.material.opacity=.7;grid.material.needsUpdate=true;}
 const skinBtn=document.createElement('button');skinBtn.type='button';skinBtn.className='ib';skinBtn.setAttribute('aria-label','Themes');skinBtn.title='Themes';skinBtn.setAttribute('aria-expanded','false');
 skinBtn.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5a8.5 8.5 0 010 17z" fill="currentColor"/></svg>';
@@ -6006,6 +6006,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
  window.PJSearch={open:openSearch,close:closeSearch,items:()=>collect().map(x=>x.g+': '+x.l)};
 })();
 </script>
+<link rel="stylesheet" href="./pj-look.css">
 <script src="./pj-menus.js"></script>
 <script src="./pj-sculpt-plus.js"></script>
 <script src="./pj-viewport-ao.js"></script>
@@ -6052,7 +6053,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script>(()=>{const m=()=>{const b=[...document.querySelectorAll('#ws button')].filter(x=>x.dataset.workspace==='Model');if(b.length>1)b.slice(1).forEach(x=>x.dataset.pjDup='1');};m();addEventListener('load',()=>setTimeout(m,200));})();</script>
 <script id="pj-version-js">
 /* PJ_BUILD must equal VERSION in sw.js. A tab left open for days, or one the browser brings back from its own copy, finds out here that it is old. */
-const PJ_BUILD='pjstudio-v50';
+const PJ_BUILD='pjstudio-v51';
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{}));
 (()=>{let last=0,shown=false;
  async function check(){if(shown||document.hidden||Date.now()-last<6e5)return;last=Date.now();try{const t=await(await fetch('./sw.js?now='+last,{cache:'no-store'})).text(),m=/VERSION = '([^']+)'/.exec(t);if(m&&m[1]!==PJ_BUILD)show();}catch(e){}}

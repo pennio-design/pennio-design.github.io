@@ -21,7 +21,10 @@ ol,ul{list-style:none;padding:0}li{display:flex;gap:28px;align-items:flex-start;
 .try{background:rgba(255,255,255,.07);border-radius:28px;padding:48px 56px;font-size:44px;line-height:1.35;max-width:1250px}
 .foot{position:absolute;right:110px;bottom:70px;font:600 26px Inter;opacity:.55}</style><body>${body}<div class="foot">${esc(c.title)} · ${i+1} / ${n}</div></body>`;
 }
-(async()=>{const b=await chromium.launch();const meta=[];
+const info=c=>({id:c.id,title:c.title,tag:c.tag,minutes:c.minutes,color:c.color,blurb:c.blurb,pages:c.slides.length,pdf:c.id+'.pdf',slides:c.slides});
+const write=()=>fs.writeFileSync(path.join(out,'index.json'),JSON.stringify(courses.map(info)));
+if(process.argv[2]==='words'){write();console.log('words written, pictures left alone');process.exit(0);} /* the app shows the words; pictures are for the Board and the PDFs */
+(async()=>{const b=await chromium.launch();let made=0;
 for(const c of courses){const dir=path.join(out,c.id);fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir,{recursive:true});
  const p=await b.newPage({viewport:{width:1600,height:900}});const pages=[];
  for(let i=0;i<c.slides.length;i++){const h=html(c,c.slides[i],i,c.slides.length);await p.setContent(h,{waitUntil:'load'});await p.evaluate(()=>document.fonts.ready);
@@ -47,5 +50,5 @@ if len(r.pages)>n:
     keep.sort(key=lambda t:-t[1]);ok=sorted(i for i,_ in keep[:n])
     w=PdfWriter();[w.add_page(r.pages[i]) for i in ok];w.write(f)
 `,f,String(c.slides.length)]);}
- meta.push({id:c.id,title:c.title,tag:c.tag,minutes:c.minutes,color:c.color,blurb:c.blurb,pages:c.slides.length,pdf:c.id+'.pdf'});await p.close();}
-fs.writeFileSync(path.join(out,'index.json'),JSON.stringify(meta,null,1));await b.close();console.log('built',meta.length);})();
+ made++;await p.close();}
+write();await b.close();console.log('built',made);})();

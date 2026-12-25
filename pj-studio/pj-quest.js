@@ -53,8 +53,8 @@
     { id: 'mat', t: 'show', n: 'Give it a material', h: 'Set or create a material and change its colour.', xp: 25, l: /^(Set material|New material|Edit material)/ },
     { id: 'light', t: 'show', n: 'Open Lighting', h: 'Light decides what the eye reads first.', xp: 20, e: 'cmd:lighting' },
     { id: 'export', t: 'show', n: 'Export your model', h: 'File, then Export, for a GLB or another format.', xp: 35, e: 'cmd:exportGlb|cmd:exportGltf|cmd:exportObj|cmd:exportStl|cmd:exportPly' },
-    { id: 'course-1', t: 'show', n: 'Read a crash course', h: 'Learn menu, then any crash course. Read to the last slide.', xp: 40, e: 'course-done' },
-    { id: 'course-5', t: 'show', n: 'Read all five courses', h: 'Studio, modeling, sculpt, animation, film.', xp: 80, e: 'course-done', k: 5 }
+    { id: 'course-1', t: 'show', n: 'Finish a lesson', h: 'Open Learn, pick a lesson and read to the last page.', xp: 40, e: 'course-done' },
+    { id: 'course-5', t: 'show', n: 'Finish all five lessons', h: 'Studio, modeling, sculpt, animation, film.', xp: 80, e: 'course-done', k: 5 }
   ];
   var RANKS = ['Newcomer', 'Blockout', 'Modeler', 'Sculptor', 'Rigger', 'Animator', 'Lookdev', 'Lighter', 'Director', 'Studio lead'];
 
@@ -213,15 +213,17 @@
     /* ---- panel ---- */
     function css() {
       var st = doc.createElement('style');
-      st.textContent = '#pjQuestChip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:99px;background:rgba(var(--fg-rgb,255,255,255),.08);color:inherit;font:700 12px system-ui,sans-serif;cursor:pointer;white-space:nowrap}' +
-        '#pjQuestChip i{display:block;width:34px;height:6px;border-radius:9px;background:rgba(var(--fg-rgb,255,255,255),.18);overflow:hidden}#pjQuestChip i b{display:block;height:100%;background:#ffb38a;border-radius:9px}' +
-        '#pjQuest{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,96vw);max-height:88dvh;z-index:80;background:#0b0f19;color:#eef1f7;border-radius:16px;box-shadow:0 14px 60px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden;font:13px system-ui,sans-serif}' +
-        '#pjQuest[hidden]{display:none}#pjQuest .qh{display:flex;align-items:center;gap:8px;padding:10px 12px}#pjQuest .qh b{flex:1;font-size:15px}#pjQuest button{min-height:44px;min-width:44px;padding:0 14px;border-radius:99px;border:0;background:rgba(255,255,255,.1);color:inherit;font:inherit;cursor:pointer}' +
-        '#pjQuest .qs{padding:0 14px 10px}#pjQuest .qr{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}#pjQuest .qr strong{font-size:20px}#pjQuest .bar{height:10px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;margin:8px 0 4px}#pjQuest .bar b{display:block;height:100%;border-radius:9px;background:#ffb38a}' +
-        '#pjQuest .qb{overflow:auto;padding:0 14px 14px;display:flex;flex-direction:column;gap:12px}#pjQuest .qt{background:rgba(255,255,255,.05);border-radius:14px;padding:10px 12px}#pjQuest .qt h3{margin:0 0 6px;font-size:13px;display:flex;gap:8px;align-items:center}#pjQuest .qt h3 span{margin-left:auto;opacity:.7;font-weight:500}' +
-        '#pjQuest .q{display:flex;gap:10px;align-items:flex-start;padding:8px 0}#pjQuest .q+.q{margin-top:2px}#pjQuest .q .k{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.35);display:grid;place-items:center;font-size:13px;line-height:1}#pjQuest .q.d .k{background:var(--c);border-color:var(--c);color:#0b0f19;font-weight:800}' +
-        '#pjQuest .q.d .qn{opacity:.6}#pjQuest .qn{flex:1;min-width:0}#pjQuest .qn b{display:block}#pjQuest .qn small{opacity:.7}#pjQuest .q em{font-style:normal;opacity:.75;font-size:12px;align-self:center}#pjQuest .bd{display:flex;gap:6px;flex-wrap:wrap}#pjQuest .bd span{padding:5px 10px;border-radius:99px;background:rgba(255,179,138,.18)}' +
-        '#pjQuest .qf{display:flex;gap:8px;padding:8px 12px;align-items:center}#pjQuest .qf small{flex:1;opacity:.65}';
+      st.textContent = '#pjQuestChip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:99px;background:color-mix(in srgb,var(--ink) 8%,transparent);color:inherit;font:700 12px system-ui,sans-serif;cursor:pointer;white-space:nowrap}' +
+        '#pjQuestChip i{display:block;width:34px;height:6px;border-radius:9px;background:color-mix(in srgb,var(--ink) 20%,transparent);overflow:hidden}#pjQuestChip i b{display:block;height:100%;background:var(--acc);border-radius:9px}' +
+        '#pjQuest{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(640px,96vw);height:min(760px,90dvh);min-width:300px;min-height:260px;max-width:100vw;max-height:100dvh;resize:both;z-index:80;background:var(--panel);color:var(--ink);border-radius:22px;box-shadow:0 24px 90px rgba(0,0,0,.5);display:flex;flex-direction:column;overflow:hidden;outline:0;font:400 15px/1.45 Inter,system-ui,sans-serif;letter-spacing:0;--soft:color-mix(in srgb,var(--ink) 7%,transparent);--soft2:color-mix(in srgb,var(--ink) 14%,transparent)}' +
+        '#pjQuest[hidden]{display:none}#pjQuest *{box-sizing:border-box}#pjQuest button{display:inline-flex;align-items:center;justify-content:center;flex:none;min-height:44px;min-width:44px;margin:0;padding:0 18px;border:0;border-radius:22px;background:var(--soft);color:inherit;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}#pjQuest button.pri{background:var(--acc);color:var(--accink)}@media(hover:hover){#pjQuest button:not(.pri):hover,#pjQuest summary:hover{background:var(--soft2)}}#pjQuest :focus-visible{outline:3px solid var(--acc);outline-offset:2px}' +
+        '#pjQuest .qh{display:flex;align-items:center;gap:8px;padding:12px 14px}#pjQuest .qh b{flex:1;padding-left:8px;font-size:16px}#pjQuest .qb{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:4px 18px 18px;display:flex;flex-direction:column;gap:12px}#pjQuest .qb>*{flex:none}' +
+        '#pjQuest .qs{display:flex;align-items:center;gap:18px;padding:18px;border-radius:20px;background:color-mix(in srgb,var(--acc) 16%,var(--panel))}#pjQuest .ring{flex:none;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--acc) calc(var(--p)*1%),var(--soft2) 0)}#pjQuest .ring i{display:grid;place-items:center;width:66px;height:66px;border-radius:50%;background:var(--panel);font:700 26px Inter,system-ui,sans-serif}#pjQuest .qs strong{display:block;font-size:22px;line-height:1.2;letter-spacing:-.02em}#pjQuest .qs small{display:block;font-size:14px;color:var(--mut)}' +
+        '#pjQuest .up{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:18px;border-radius:20px;background:var(--soft)}#pjQuest .up div{flex:1 1 220px}#pjQuest .up small{color:var(--mut);font-size:14px}#pjQuest .up b{display:block;font-size:18px}' +
+        '#pjQuest .qt{border-radius:20px;background:var(--soft);overflow:hidden}#pjQuest summary{display:flex;align-items:center;gap:12px;min-height:60px;padding:0 18px;cursor:pointer;list-style:none;font-weight:700;font-size:16px}#pjQuest summary::-webkit-details-marker{display:none}#pjQuest summary u{flex:1 1 60px;max-width:160px;margin-left:auto;height:6px;border-radius:3px;background:var(--soft2);overflow:hidden}#pjQuest summary u i{display:block;height:100%;border-radius:3px;background:var(--c)}#pjQuest summary span{color:var(--mut);font-weight:500;font-size:14px;white-space:nowrap}#pjQuest summary:after{content:"";flex:none;width:9px;height:9px;margin:-4px 4px 0 2px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}#pjQuest details[open]>summary:after{transform:rotate(225deg);margin-top:4px}' +
+        '#pjQuest .q{display:flex;gap:14px;align-items:center;padding:10px 18px}#pjQuest .q:last-child{padding-bottom:18px}#pjQuest .q .k{flex:none;width:26px;height:26px;border-radius:50%;background:var(--soft2);display:grid;place-items:center;font-size:14px;line-height:1}#pjQuest .q.d .k{background:var(--c);color:#10131c;font-weight:800}#pjQuest .q.d .qn b{color:var(--mut)}#pjQuest .qn{flex:1;min-width:0}#pjQuest .qn b{display:block}#pjQuest .qn small{font-size:14px;color:var(--mut)}#pjQuest .q em{font-style:normal;font-weight:600;font-size:13px;color:var(--mut);white-space:nowrap}' +
+        '#pjQuest .bd{display:flex;gap:8px;flex-wrap:wrap;padding:0 18px 18px}#pjQuest .bd span{padding:7px 14px;border-radius:17px;background:color-mix(in srgb,var(--acc) 22%,var(--panel));font-weight:600;font-size:14px}#pjQuest .qf{display:flex;gap:8px;align-items:center;color:var(--mut);font-size:14px}#pjQuest .qf small{flex:1;font-size:14px}' +
+        '@media(max-width:700px),(max-height:480px){#pjQuest{inset:0;transform:none;width:100vw!important;height:100dvh!important;border-radius:0;resize:none}#pjQuest .qh{padding:8px 10px}#pjQuest .qb{padding:4px 14px 16px}#pjQuest .q{flex-wrap:wrap}#pjQuest .q .qn{flex:1 1 55%}#pjQuest .q button{margin-left:40px}}';
       doc.head.appendChild(st);
     }
     function ring() { var li = levelInfo(S.xp); return li; }
@@ -229,25 +231,29 @@
       var li = ring();
       if (chip) { chip.querySelector('span').textContent = 'Lv ' + li.level; chip.querySelector('b').style.width = Math.round(li.pct * 100) + '%'; chip.title = li.rank + ', ' + S.xp + ' XP. Open quests.'; chip.setAttribute('aria-label', 'Quests. Level ' + li.level + ', ' + li.rank + ', ' + S.xp + ' XP'); }
       if (!panel || panel.hidden) return;
-      var P = progress(S), tc = {}; TRACKS.forEach(function (t) { tc[t.id] = t; });
-      $('.qs', panel).innerHTML = '<div class="qr"><strong>Level ' + li.level + '</strong><span>' + li.rank + '</span><span style="margin-left:auto;opacity:.75">' + S.xp + ' XP · ' + (li.next - S.xp) + ' to level ' + (li.level + 1) + '</span></div><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(li.pct * 100) + '"><b style="width:' + Math.round(li.pct * 100) + '%"></b></div>' +
-        '<small style="opacity:.75">' + P.done + ' of ' + P.total + ' quests · ' + S.streak + ' day' + (S.streak === 1 ? '' : 's') + ' in a row' + (S.best > S.streak ? ' (best ' + S.best + ')' : '') + (S.streak > 0 && S.free ? ' · one rest day banked' : '') + '</small>';
-      var body = $('.qb', panel); body.innerHTML = '';
+      var P = progress(S), nx = nextQuest(), body = $('.qb', panel), top = body.scrollTop, was = {};
+      body.querySelectorAll('details').forEach(function (d) { was[d.dataset.t] = d.open; }); body.innerHTML = '';
+      function part(cls, html) { var d = doc.createElement('section'); d.className = cls; d.innerHTML = html; body.appendChild(d); return d; }
+      part('qs', '<span class="ring" style="--p:' + Math.round(li.pct * 100) + '" role="progressbar" aria-label="Progress to the next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(li.pct * 100) + '"><i>' + li.level + '</i></span><div><strong>' + li.rank + '</strong><small>' + S.xp + ' XP, ' + (li.next - S.xp) + ' to level ' + (li.level + 1) + '</small><small>' + P.done + ' of ' + P.total + ' quests. ' + S.streak + ' day' + (S.streak === 1 ? '' : 's') + ' in a row' + (S.best > S.streak ? ', best ' + S.best : '') + (S.streak > 0 && S.free ? '. One rest day saved' : '') + '</small></div>');
+      if (nx) { var u = part('up', '<div><small>Next quest, +' + nx.xp + ' XP</small><b>' + nx.n + '</b><small>' + nx.h + '</small></div>'); if (nx.go) { var ub = doc.createElement('button'); ub.type = 'button'; ub.className = 'pri'; ub.textContent = 'Show me'; ub.onclick = function () { show(nx); }; u.appendChild(ub); } }
       P.tracks.forEach(function (t) {
-        var d = doc.createElement('section'); d.className = 'qt'; d.style.setProperty('--c', t.c);
-        d.innerHTML = '<h3>' + t.n + '<span>' + t.done + ' / ' + t.total + '</span></h3>';
+        var d = doc.createElement('details'); d.className = 'qt'; d.dataset.t = t.id; d.style.setProperty('--c', t.c); d.open = t.id in was ? was[t.id] : !!nx && nx.t === t.id;
+        d.innerHTML = '<summary>' + t.n + '<u><i style="width:' + Math.round(t.done / t.total * 100) + '%"></i></u><span>' + t.done + ' of ' + t.total + '</span></summary>';
         QUESTS.filter(function (q) { return q.t === t.id; }).forEach(function (q) {
           var r = doc.createElement('div'); r.className = 'q' + (S.done[q.id] ? ' d' : '');
-          var cnt = q.k && !S.done[q.id] ? ' (' + Math.min(S.count[q.e] || 0, q.k) + '/' + q.k + ')' : '';
-          r.innerHTML = '<span class="k" aria-hidden="true">' + (S.done[q.id] ? '\u2713' : '') + '</span><div class="qn"><b>' + q.n + cnt + '</b><small>' + q.h + '</small></div><em>' + (S.done[q.id] ? 'done' : '+' + q.xp + ' XP') + '</em>';
-          if (S.done[q.id]) r.setAttribute('aria-label', q.n + ', done'); d.appendChild(r);
+          var cnt = q.k && !S.done[q.id] ? ' (' + Math.min(S.count[q.e] || 0, q.k) + ' of ' + q.k + ')' : '';
+          r.innerHTML = '<span class="k" aria-hidden="true">' + (S.done[q.id] ? '\u2713' : '') + '</span><div class="qn"><b>' + q.n + cnt + '</b><small>' + q.h + '</small></div><em>' + (S.done[q.id] ? 'Done' : '+' + q.xp + ' XP') + '</em>';
           if (q.go && !S.done[q.id]) { var g = doc.createElement('button'); g.type = 'button'; g.textContent = 'Show me'; g.onclick = function () { show(q); }; r.appendChild(g); }
+          d.appendChild(r);
         });
         body.appendChild(d);
       });
-      var bd = Object.keys(S.badges); var bs = doc.createElement('section'); bs.className = 'qt'; bs.innerHTML = '<h3>Badges<span>' + bd.length + '</span></h3>';
-      var row = doc.createElement('div'); row.className = 'bd'; if (!bd.length) row.innerHTML = '<span style="background:none;opacity:.6;padding:0">Finish a quest to earn the first one.</span>'; bd.forEach(function (b) { var s = doc.createElement('span'); s.textContent = BADGE[b] || b; row.appendChild(s); }); bs.appendChild(row); body.appendChild(bs);
+      var bd = Object.keys(S.badges), bs = doc.createElement('details'); bs.className = 'qt'; bs.dataset.t = 'badges'; bs.open = 'badges' in was ? was.badges : bd.length > 0; bs.innerHTML = '<summary>Badges<span style="margin-left:auto">' + bd.length + '</span></summary>';
+      var row = doc.createElement('div'); row.className = 'bd'; if (!bd.length) row.textContent = 'Finish a quest to earn the first one.'; bd.forEach(function (b) { var s = doc.createElement('span'); s.textContent = BADGE[b] || b; row.appendChild(s); }); bs.appendChild(row); body.appendChild(bs);
+      var f = part('qf', '<small>Saved on this device only.</small><button type="button">Reset</button>'); $('button', f).onclick = function () { if (win.confirm('Reset all quest progress on this device?')) { S = fresh(); save(); paint(); } };
+      body.scrollTop = top;
     }
+    function nextQuest() { return QUESTS.filter(function (q) { return !S.done[q.id]; })[0] || null; }
     function show(q) {
       close();
       if (q.go === 'cube') { toast('Add menu, then Mesh, then Cube'); return; }
@@ -255,10 +261,10 @@
     }
     function build() {
       panel = doc.createElement('section'); panel.id = 'pjQuest'; panel.hidden = true; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Quests'); panel.tabIndex = -1;
-      panel.innerHTML = '<div class="qh"><b>Quests</b><button type="button" data-x aria-label="Close quests">\u2715</button></div><div class="qs"></div><div class="qb"></div><div class="qf"><small>Saved on this device only.</small><button type="button" data-reset>Reset</button></div>';
+      panel.innerHTML = '<div class="qh"><b>Quests</b><button type="button" data-l>Lessons</button><button type="button" data-x aria-label="Close quests">Close</button></div><div class="qb"></div>';
       doc.body.appendChild(panel);
       panel.querySelector('[data-x]').onclick = close;
-      panel.querySelector('[data-reset]').onclick = function () { if (win.confirm('Reset all quest progress on this device?')) { S = fresh(); save(); paint(); } };
+panel.querySelector('[data-l]').onclick = function () { close(); if (win.PJLearn) win.PJLearn.open(); };
       panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
     }
     function open() { if (!panel) build(); panel.hidden = false; paint(); panel.focus(); }
@@ -270,7 +276,7 @@
       if (bar && sp) sp.after(chip); else { chip.style.cssText += ';position:fixed;right:8px;bottom:8px;z-index:60'; doc.body.appendChild(chip); }
       paint();
     }
-    function init() { mount(); watchUndo(); hookStrokes(); listen(); win.PJQuest.open = open; win.PJQuest.close = close; win.PJQuest.state = function () { return JSON.parse(JSON.stringify(S)); }; win.PJQuest.arm = function () { armed = true; }; win.PJQuest.feed = feed; win.PJQuest.level = function () { return levelInfo(S.xp); }; }
+    function init() { mount(); watchUndo(); hookStrokes(); listen(); win.PJQuest.open = open; win.PJQuest.next = nextQuest; win.PJQuest.show = function (id) { QUESTS.forEach(function (q) { if (q.id === id) show(q); }); }; win.PJQuest.close = close; win.PJQuest.state = function () { return JSON.parse(JSON.stringify(S)); }; win.PJQuest.arm = function () { armed = true; }; win.PJQuest.feed = feed; win.PJQuest.level = function () { return levelInfo(S.xp); }; }
     var tries = 0; (function wait() { if (doc.body && $('#undo') && win.__pjCore) init(); else if (tries++ < 200) setTimeout(wait, 100); })();
   }
 

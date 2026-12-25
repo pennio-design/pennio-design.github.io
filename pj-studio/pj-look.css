@@ -1,0 +1,31 @@
+/* PJ Studio: the calm look. Loaded last.
+   One idea: surfaces and space separate things, not outlines. A line is kept only where it is needed to see an edge
+   (boxes you type in, the selected thing). Colours come from the theme, so every theme follows. High contrast keeps its lines.
+   Nothing here moves a tool or changes a size a finger needs. */
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(../fonts/inter-400.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(../fonts/inter-600.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:700;font-display:swap;src:url(../fonts/inter-700.woff2) format("woff2")}
+html{--soft:color-mix(in srgb,var(--ink) 7%,transparent);--soft2:color-mix(in srgb,var(--ink) 13%,transparent)}
+html body button,html body select,html body input,html body textarea{font-family:Inter,system-ui,sans-serif}
+
+/* the windows of the workspace: no outline, one radius */
+html:not(.pj-hc) body #shell :is(#dock,#rpanel,#tl,#main,#viewportLookControls,#pjBottomBar,#sheet),
+html:not(.pj-hc) body :is(#dock,#rpanel,#tl,#main,#viewportLookControls,#pjBottomBar){border-color:transparent!important;border-radius:14px!important}
+html:not(.pj-hc) body header.pj-topbar{border-color:transparent!important;box-shadow:none!important}
+html:not(.pj-hc) body .workspace-window:not(#rpanel){border-color:transparent!important;border-radius:16px!important;box-shadow:0 18px 60px rgba(0,0,0,.38)!important}
+
+html:not(.pj-hc) body #rpanel :is(div,header,section,h2,h3,summary,details){border-color:var(--soft2)!important}
+
+/* buttons in the bars: a soft fill, no ring */
+html:not(.pj-hc) body :is(#vhead,header.pj-topbar,#viewportControls,#viewportLookControls,#tl,#rpanel) :is(button,.pill,.ib):not([aria-pressed=true]):not(.pri):not(.on):not(.active){border-color:transparent!important}
+html:not(.pj-hc) body :is(#pjQuickSave,#pjDrive,#key,#dopeBtn,#renderQuick,#pjMore){background:var(--soft)!important}
+
+/* layout and camera groups: one accent for the whole app instead of a blue box beside a green box */
+html:not(.pj-hc) body #shell #pjBottomBar #viewportControls .vp-group,
+html:not(.pj-hc) body #shell #pjBottomBar #viewportControls .vp-group:nth-child(n){--gc:var(--acc);background:var(--soft)!important;border-color:transparent!important;border-radius:12px!important}
+html:not(.pj-hc) body #shell #pjBottomBar #viewportControls button{border-radius:9px!important}
+html:not(.pj-hc) body #shell #pjBottomBar #viewportControls button:not([aria-pressed=true]){background:transparent!important}
+html:not(.pj-hc) body #shell #pjBottomBar #viewportControls button[aria-pressed=true]{color:var(--accink)!important}
+
+@media(hover:hover){html:not(.pj-hc) body :is(#vhead,#viewportControls,#dock,#tl) button:not([aria-pressed=true]):not(.pri):not(.on):not(:disabled):hover{background:var(--soft2)!important}}
+@media(prefers-reduced-motion:no-preference){html body :is(#vhead,#viewportControls,#dock,#tl,header.pj-topbar) button{transition:background-color .12s}}
