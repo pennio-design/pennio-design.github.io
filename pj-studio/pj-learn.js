@@ -108,6 +108,7 @@
     h('Guides');
     var link = function (label, href) { add(label, function () { window.open(href, '_blank', 'noopener'); }); };
     link('Workflow guide', './docs/guide/');
+    link('Our story', './story/');
     link('Privacy policy', './privacy/'); link('Terms of service', './terms/');
     link('Pipeline manual', './docs/manual/');
     link('Reference images guide', './docs/references/');
