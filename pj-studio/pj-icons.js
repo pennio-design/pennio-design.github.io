@@ -2,8 +2,8 @@
 
    Each matching button gets an inline SVG before its label. The label stays
    (wrapped in span.pj-lbl, so textContent is unchanged and code that finds
-   buttons by their text keeps working); where a row is tight on phones the
-   label is hidden and becomes the button's accessible name. Scripts that
+   buttons by their text keeps working) and is never hidden: on phones
+   pj-words.js puts it under the picture. Scripts that
    rewrite a button's text (Play / Stop, the lens readout) wipe the icon; a
    MutationObserver puts it back.
 
@@ -98,7 +98,7 @@
     ['#rbOpen', { '*': 'board' }],
     ['#e8', { vert: 'vert', vertex: 'vert', edge: 'edge', face: 'face', tap: 'tap', box: 'box', lasso: 'lasso', brush: 'brush', new: 'new', add: 'add', sub: 'sub', grow: 'grow', shrink: 'shrink', linked: 'linked', loop: 'loop', all: 'all', none: 'none', invert: 'invert', extrude: 'extrude', inset: 'inset', poke: 'poke', duplicate: 'duplicate', delete: 'delete', 'loop cut': 'loopcut', bevel: 'bevel', merge: 'merge', weld: 'weld', flip: 'flip', smooth: 'smooth', flatten: 'flatten', sphere: 'sphere', soft: 'soft', undo: 'undo', modifiers: 'modifiers' }],
     ['#bopts', { mirror: 'mirror', invert: 'invert', dyntopo: 'dyntopo' }],
-    /* Undo and Redo are always a picture, never the word (the word stays as the accessible name) */
+    /* Undo and Redo: the picture, with the word under it (pj-words.js) */
     ['#brush, #ebar, #bset, #pjRetopoBar, #e8, #dock', { undo: 'undo', redo: 'redo' }],
     /* every remaining worded undo is an icon too, like redo (December 2026) */
     ['#productionDeck, #pjSelActions', { 'undo stroke': 'undo', undo: 'undo', redo: 'redo' }]
@@ -174,12 +174,7 @@
     'button.pj-iconly svg.pj-ic{width:18px;height:18px}',
     '#e8 button.pj-has-ic{flex-direction:column;gap:2px;line-height:1.05}',
     '#e8 svg.pj-ic{width:18px;height:18px}',
-    '#outl svg.pj-ic{width:15px;height:15px}',
-    '@media (max-width:760px){',
-    ' #nav button.pj-has-ic>.pj-lbl,#viewportControls button.pj-has-ic>.pj-lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}',
-    ' #nav button.pj-has-ic,#viewportControls button.pj-has-ic{position:relative;min-width:40px}',
-    ' #nav svg.pj-ic,#viewportControls svg.pj-ic{width:19px;height:19px}',
-    '}'
+    '#outl svg.pj-ic{width:15px;height:15px}'
   ].join('\n');
   document.head.appendChild(st);
   window.PJIcons = { refresh: run, names: () => Object.keys(P) };

@@ -1,4 +1,4 @@
-/* P & J Studio: one mode drop-down.
+/* PJ Studio: one mode drop-down.
    Replaces the four stage chips, the 16 workspace tabs and the old Object Mode menu. Modes follow the production pipeline
    (model, sculpt, retopo, texture, rig, animate, light and render). Each mode owns the old
    workspaces that did the same job; those show as small tools beside the drop-down, on the same row.

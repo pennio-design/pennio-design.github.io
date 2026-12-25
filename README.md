@@ -23,7 +23,7 @@ Static website for PENNIO, published through GitHub Pages on the custom domain
 | `/letscreate/` | `letscreate/index.html` | Let's Create community |
 | `/oju-gbooro/` | `oju-gbooro/index.html` | Ojú Gbooro project |
 | `/studio/` | `studio/index.html` | PENNIO Studio application |
-| `/pj-studio/` | `pj-studio/index.html` | P&J 3D scene editor |
+| `/pj-studio/` | `pj-studio/index.html` | PJ 3D scene editor |
 | `/studio/guide/` | `studio/guide/index.html` | Studio guide |
 
 `404.html` is an error document and should not be indexed. The Reel Studio,

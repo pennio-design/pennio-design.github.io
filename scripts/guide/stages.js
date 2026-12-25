@@ -32,7 +32,7 @@ module.exports = [
   done:['The outline reads well from far away','Both sides match','Remeshed once before small detail'],
   steps:[
   { id:'s1', title:'Pick a brush', body:'Choose <b>Sculpt</b> in the mode menu. The brushes sit beside the view. <b>Draw</b> raises, <b>Clay Strips</b> builds up, <b>Smooth</b> calms, <b>Grab</b> pulls.', tip:'One finger sculpts. Two fingers turn the view.',
-    go:`H.esc();__pjLock(H.obj('Body'),false);H.ball();PJModes.tool('Sculpt')`, after:`H.ball()`, pin:`H.q('#shelf')` },
+    go:`H.esc();__pjLock(H.obj('Body'),false);H.ball();PJModes.tool('Sculpt')`, after:`H.ball()`, pin:`H.q('#shelf button[data-k=Draw]')||H.q('#shelf button')` },
   { id:'s2', title:'Set size and strength', body:'Tap <b>Settings</b>. Radius is how big the brush is. Strength is how hard it pushes. Symmetry copies your work to the other side.', tip:'If the shape looks lumpy, lower the strength before you do anything else.',
     go:`H.q('#brushToggle').click()`, pin:`H.near('Radius')` },
   { id:'s3', title:'Remesh when it stretches', body:'Press <b>Search</b> (F3) and type <b>remesh</b>. It rebuilds the surface with even faces so you can carry on sculpting.', tip:'Remesh softens small detail. Do it early.',
@@ -79,7 +79,7 @@ module.exports = [
     go:`await H.tap('Human skeleton');await H.wait(700);PJModes.tool('Weights');await H.wait(500);if(!H.obj('Body').userData.skin)PJWeights.bind(H.obj('Body'));await H.wait(900);PJWeights.joint('elbowL')`, after:`H.view(.8,3.4,.2,1.45)`, pin:pick('Skin weights') },
   { id:'g3', title:'Tap nine spots on the face', body:'Tap <b>Face shapes</b>. It asks for nine spots, one at a time: the corner of the mouth, the chin, the eyelids, the brows. You only do one side. Then it makes 21 shapes for you.', tip:'Eyes, brows and lips can be separate objects. They are found and moved together.',
     go:`PJModes.tool('Face');await H.wait(300);await H.tap('Make them for me')`, after:`H.face()`, pin:`H.q('#pjFaceBar [data-step=setup]')` },
-  { id:'g4', title:'Act', body:'Tap a face such as Happy, Sad or Wink, or move the sliders yourself. Tap the key button to save the face on the timeline. <b>Shape</b> lets you brush any face shape to improve it.', tip:'Shapes need something to move. Model the lips and eyelids first and every face looks better.',
+  { id:'g4', title:'Act', body:'Tap a face such as Happy, Sad or Wink, or move the sliders yourself. Tap <b>Set key</b> to save the face on the timeline. <b>Shape</b> lets you brush any face shape to improve it.', tip:'Shapes need something to move. Model the lips and eyelids first and every face looks better.',
     go:`await H.tap('Stop');PJFace.build(H.obj('Body'),H.marks);await H.wait(300);PJFace.look('Happy')`, after:`H.face()`, pin:pick('Happy') }]},
 { id:'animate', name:'Animate', role:'Animator', icon:'M5 4l14 8-14 8z', color:'#f2b63d',
   goal:'Make it move, one key at a time.', hand:'Hand off: a shot that plays well at full speed.',
@@ -106,8 +106,8 @@ module.exports = [
     go:`H.esc();C.select(null);H.wide();PJModes.tool('Lighting');await H.tap('Stylized day')`, after:`H.wide()`, pin:pick('Stylized day') },
   { id:'c2', title:'Place the camera', body:'Tap <b>Camera</b>. Move the view until you like it, then tap <b>View to camera</b> so the camera takes that view. <b>Look through camera</b> shows the exact frame.', tip:'24 mm shows a wide place. 85 mm suits a face.',
     go:`PJModes.tool('Camera')`, after:`H.wide()`, pin:pick('Look through camera') },
-  { id:'e1', title:'Make the picture', body:'Tap <b>Render</b>, then <b>Render still</b>. Open the render settings for size and quality.', tip:'The camcorder button makes a video or a set of PNG pictures.',
+  { id:'e1', title:'Make the picture', body:'Tap <b>Render</b>, then <b>Render still</b>. Open the render settings for size and quality.', tip:'<b>Video</b> makes a video or a set of PNG pictures.',
     go:`PJModes.tool('Render')`, after:`H.view(.8,2.2,.35,1.45)`, pin:pick('Render still') },
-  { id:'e2', title:'Save and share', body:'Open <b>File</b>. Save writes a .pjs project file. Import &amp; Export sends the model to other 3D programs.', tip:'Save before a big change. Add a number to the name: Hero_v02.',
+  { id:'e2', title:'Save and share', body:'Open <b>File</b>. Save writes a .pjs project file. Import &amp; Export sends the model to other 3D programs. <b>Drive</b> keeps a copy in your own Google Drive.', tip:'Save before a big change. Add a number to the name: Hero_v02.',
     go:`H.text('File').click()`, pin:pick('File') }]}
 ];

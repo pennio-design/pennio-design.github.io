@@ -1,4 +1,4 @@
-/* P & J Studio: face shapes (blend shapes, shape keys).
+/* PJ Studio: face shapes (blend shapes, shape keys).
    A mesh keeps a neutral shape and a list of shapes, each only the points it moves and how far. What you see is
    neutral + every shape times its slider, and that goes in before the bones, so a smile still works on a turned head.
    Data: o.userData.face = { n, base, shapes:[{name, i, d}], last, val, keys, lead, u, mid }. Arrays are never changed in place

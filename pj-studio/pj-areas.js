@@ -1,4 +1,4 @@
-/* P & J Studio: viewport areas.
+/* PJ Studio: viewport areas.
    One engine places the main view and the Front / Right / Top views inside #viewArea.
    - Every divider can be dragged (mouse, finger, or arrow keys when focused). Double-tap a divider to reset it.
    - A pane is never crushed: each has a minimum size, and when the space cannot hold the layout you chose,

@@ -1,6 +1,6 @@
 {
-  "name": "P & J Studio",
-  "short_name": "P & J Studio",
+  "name": "PJ Studio",
+  "short_name": "PJ Studio",
   "description": "A 3D modelling and animation studio that runs on your phone.",
   "start_url": "./",
   "scope": "./",

@@ -1,11 +1,11 @@
-/* Source of the P & J Studio crash courses. `node build.js` renders learn/<id>/NN.png and learn/<id>.pdf into pj-studio/learn/.
+/* Source of the PJ Studio crash courses. `node build.js` renders learn/<id>/NN.png and learn/<id>.pdf into pj-studio/learn/.
    Slide kinds: title, steps (numbered), points (cards), try (an exercise), done (checklist).
    Only features that exist in the app are named; if a label changes in the app, change it here and rebuild. */
 module.exports = [
-{id:'studio',title:'P & J Studio Crash Course',tag:'Start here',minutes:20,color:'#7cc4ff',
+{id:'studio',title:'PJ Studio Crash Course',tag:'Start here',minutes:20,color:'#7cc4ff',
  blurb:'The whole app in 20 minutes: the screen, the modes, saving and getting your work out.',
  slides:[
- {k:'title',h:'P & J Studio Crash Course',s:'The screen, the modes, saving, exporting. About 20 minutes, with your own scene open.'},
+ {k:'title',h:'PJ Studio Crash Course',s:'The screen, the modes, saving, exporting. About 20 minutes, with your own scene open.'},
  {k:'points',h:'Four areas to know',items:[['Menu bar','File, Edit, View, Object, Learn. Search (F3) finds any command by name.'],['Mode button','One drop-down with seven modes. Pick a mode and the panels change to fit that job.'],['Viewport','The 3D view. Drag to orbit, two fingers to pan and zoom. Home and Fit bring you back.'],['Inspector','Name, position, rotation, size and material of what is selected.']]},
  {k:'steps',h:'Make your first object',items:['Tap Add in the left toolbar and pick Sphere.','Pick Move, then drag an arrow, or type a number in the bar that appears.','Pick Scale and enter 1.5 to enlarge it.','Open Edit and tap Undo, then Redo. Every step is kept.']},
  {k:'points',h:'Six modes, then Light & Render',items:[['Model','Move whole shapes, or change their points and faces.'],['Sculpt','Push and pull a shape like clay.'],['Retopo','Draw a clean, light mesh over a sculpt.'],['UV & Paint','Unwrap it, paint it, give it shine.'],['Rig','Bones, skin weights and face shapes.'],['Animate','Set keys and shape the movement.']]},
@@ -46,7 +46,7 @@ module.exports = [
  {k:'steps',h:'Rig a character',items:['Pick Rig from the mode button and select your character.','Tap Human skeleton. The bones find the arms and legs. To fix one, tap Move bones and drag it.','Open Skin weights and pick the character. The skin now follows the bones.','Bend each joint to test it. Paint the weights only where it looks wrong.']},
  {k:'steps',h:'Pose it',items:['In Rig, open Bones and pose.','Turn a joint. Turning bends it, like a real arm or leg.','Tap IK to pull a hand or foot and let the limb follow.','Use Poses for a ready-made start, or save your own.']},
  {k:'steps',h:'Make the face act',items:['In Rig, open Face shapes and tap Make them for me.','Tap nine spots: mouth, chin, ear, eyelids and brows. One side only.','In Act, tap Happy, Sad or Wink, or move the sliders. Then set a key.','It works best when the lips and eyelids are already modelled.']},
- {k:'steps',h:'Set keys',items:['Pick Animate from the mode button. Drag the frame slider to frame 0.','Pose the character and tap the diamond button to set a key.','Move to frame 12, change the pose, key again.','Press Play. The gaps are filled for you.']},
+ {k:'steps',h:'Set keys',items:['Pick Animate from the mode button. Drag the frame slider to frame 0.','Pose the character and tap Set key, the button with the diamond.','Move to frame 12, change the pose, key again.','Press Play. The gaps are filled for you.']},
  {k:'points',h:'The poses of a walk',items:[['Contact','Heel touches the ground. Legs far apart.'],['Down','The body sinks onto the front leg.'],['Passing','The back leg swings through. Body is highest.'],['Up','Push off. Then the same on the other leg.']]},
  {k:'steps',h:'Fix timing with Dope and Curves',items:['Dope shows every key as a dot on a timeline. Drag dots to change timing.','Curves shows the movement as a line. Steep is fast, flat is still. Bones have curves too.','Ease in and out so movement starts and stops softly.','If it floats, move the contact keys closer together.']},
  {k:'try',h:'Try it now',text:'Make a 24-frame bounce of a ball first. Then a 24-frame walk of the character: contact, down, passing, up, then the other side.'},

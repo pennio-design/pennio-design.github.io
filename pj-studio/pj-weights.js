@@ -1,4 +1,4 @@
-/* P & J Studio: skin weights. How much each bone pulls each point of the skin.
+/* PJ Studio: skin weights. How much each bone pulls each point of the skin.
    Top half: pure maths on { idx, w, nJ } (four bones per point, bytes that always add up to 255). Tested in Node.
    Bottom half: the panel and the brush, on top of the skin engine in index.html (window.__pjSkin).
    A point must always add up to 100%, so taking weight away always hands it to another bone: the other bones on that

@@ -1,4 +1,4 @@
-/* P & J Studio: curve editor.
+/* PJ Studio: curve editor.
    Drag the grip to make it taller. Drag the ruler to scrub, drag empty space to pan, wheel or pinch to zoom, drag a point to change it.
    The curves are drawn through the same ease() the timeline plays, so what you see is what moves.
    Shows the selected object's keys, or the current joint's rotation while posing a rig. Pure maths on top (tested in Node). */

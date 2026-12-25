@@ -48,8 +48,8 @@ svg text{font-family:Inter,sans-serif}
  <div class="t">
   <div class="kick">Studio production manual · Edition 2</div>
   <h1>Stylized 3D Animation Pipeline</h1>
-  <p style="font-size:12pt;color:#d6dbf2;max-width:150mm">From first idea to final frame: roles, hand-offs, naming, review and delivery, taught on one worked example built in P &amp; J Studio.</p>
-  <div class="meta"><span>Worked example: Meadow Village, shot SH010</span><span>Reference tool: P &amp; J Studio</span><span>December 2026</span></div>
+  <p style="font-size:12pt;color:#d6dbf2;max-width:150mm">From first idea to final frame: roles, hand-offs, naming, review and delivery, taught on one worked example built in PJ Studio.</p>
+  <div class="meta"><span>Worked example: Meadow Village, shot SH010</span><span>Reference tool: PJ Studio</span><span>December 2026</span></div>
  </div>
 </section>
 
@@ -73,7 +73,7 @@ svg text{font-family:Inter,sans-serif}
  </table>
  <div class="box warn"><h3>What this manual is, and is not</h3>
   <p>The stage structure (development, pre-production, production, post-production, with the departments named here) is the standard shape of feature-animation work and is widely documented in public sources, listed on the last page. It is <b>not</b> the internal process of any named studio, and no studio-confidential material is used.</p>
-  <p>The examples are real: every picture is a frame rendered by P &amp; J Studio from the Meadow Village scene, and every setting, number and preset quoted from the tool was read from the tool. Where a stage needs something the tool does not do, the manual says so in the &ldquo;Limits&rdquo; boxes instead of implying it does.</p></div>
+  <p>The examples are real: every picture is a frame rendered by PJ Studio from the Meadow Village scene, and every setting, number and preset quoted from the tool was read from the tool. Where a stage needs something the tool does not do, the manual says so in the &ldquo;Limits&rdquo; boxes instead of implying it does.</p></div>
  <div class="box ok"><h3>The worked example</h3>
   <p><b>Meadow Village</b> is a 26-second sample film: a morning in a round-hut village. One scene, six shots, one character. The village is the tool&rsquo;s own <code>arch-village</code> script preset (82 objects). The character is the <code>Wax-print hero</code> preset. Both are lit and rendered with the stylized engine.</p></div>
  <div class="foot"><span>Stylized 3D Animation Pipeline · Edition 2</span><span>2</span></div>
@@ -184,7 +184,7 @@ svg text{font-family:Inter,sans-serif}
  <div class="row c2">
   <div>
    <h2>Frames, seconds and why 24</h2>
-   <p>Cinema animation runs at <b>24 frames per second</b>, and the studio keeps one number for everything: <code>frames = seconds × 24</code>. A 5-second shot is 120 frames. P &amp; J Studio&rsquo;s timeline holds up to 120 frames per scene, so <b>every shot here is five seconds or shorter on purpose</b>; longer moves are split at a cut and each shot is its own scene file.</p>
+   <p>Cinema animation runs at <b>24 frames per second</b>, and the studio keeps one number for everything: <code>frames = seconds × 24</code>. A 5-second shot is 120 frames. PJ Studio&rsquo;s timeline holds up to 120 frames per scene, so <b>every shot here is five seconds or shorter on purpose</b>; longer moves are split at a cut and each shot is its own scene file.</p>
    <p>The tool&rsquo;s frame-rate options are 12, 24, 30 and 60 fps. Pick one at greenlight and never change it mid-production.</p>
    <h2>Boards to animatic</h2>
    <ol><li>Thumbnail the whole film on one sheet. Fix the story before drawing well.</li>
@@ -204,7 +204,7 @@ svg text{font-family:Inter,sans-serif}
    <div class="box"><h3>Sound at this stage</h3><p>Temporary music and ambience only. The final mix happens at picture lock (p. 14). Add the temp track to the preview export so timing is judged with sound.</p></div>
   </div>
  </div>
- <div class="box warn"><h3>Limits in the tool</h3><p>P &amp; J Studio has no storyboard or animatic editor. Use any drawing tool for boards and any editor for the animatic, then enter the shot list as scenes. It <em>does</em> give you the same frame math, a camera per shot with lens, roll and a keyed path, and an audio track in the MP4.</p></div>
+ <div class="box warn"><h3>Limits in the tool</h3><p>PJ Studio has no storyboard or animatic editor. Use any drawing tool for boards and any editor for the animatic, then enter the shot list as scenes. It <em>does</em> give you the same frame math, a camera per shot with lens, roll and a keyed path, and an audio track in the MP4.</p></div>
  <div class="foot"><span>02 · Pre-production</span><span>5</span></div>
 </section>
 
@@ -244,7 +244,7 @@ svg text{font-family:Inter,sans-serif}
  <p class="lead">Build the world from a kit, not from scratch. Ten seeded huts cost one script run; ten hand-modelled huts cost ten approvals. Spend the saved time on the character.</p>
    <div class="fig"><img src="fig/f_clay.jpg" style="max-height:40mm"><div class="cap"><b>Figure 2. Blockout.</b> The same village in the Clay look: shapes, spacing and scale only. This is the frame that layout and story approve; the topology check for the final frame is Figure 1 (p. 6).</div></div>
  <h2>Scripted kit of parts</h2>
- <p>P &amp; J Studio ships more than 25 generator scripts. Each one is real, editable code with capitalised settings at the top; one run is one undo step. Those used or relevant here:</p>
+ <p>PJ Studio ships more than 25 generator scripts. Each one is real, editable code with capitalised settings at the top; one run is one undo step. Those used or relevant here:</p>
  <table><tr><th style="width:36mm">Preset</th><th>What it builds</th><th style="width:34mm">Use in this film</th></tr>
   <tr><td><code>arch-village</code></td><td>Seeded round huts with thatched cones, granary on stilts, central tree, post fence</td><td>The whole set</td></tr>
   <tr><td><code>afr-courtyard</code></td><td>Courtyard house, inward roofs, deep veranda, shallow pool</td><td>Future set (market)</td></tr>
@@ -541,7 +541,7 @@ svg text{font-family:Inter,sans-serif}
  <div class="kick">Appendix</div><h1>Tool map, limits, glossary, reading</h1>
  <div class="row c2"><div>
   <h2>Stage to tool</h2>
-  <table><tr><th>Stage</th><th>In P &amp; J Studio</th></tr>
+  <table><tr><th>Stage</th><th>In PJ Studio</th></tr>
    <tr><td>Modeling</td><td>Model, Sculpt and Retopo modes; script presets (28)</td></tr>
    <tr><td>Character</td><td>Rig mode: bones, skin weights, face shapes, poses, walk starter</td></tr>
    <tr><td>Look dev</td><td>Stylize panel: nine looks, character and environment presets</td></tr>
