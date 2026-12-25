@@ -100,6 +100,7 @@
     var cmd = function (label, c) { var b = document.createElement('button'); b.type = 'button'; b.dataset.pjLearn = '1'; b.dataset.command = c; b.textContent = label; sec.appendChild(b); };
     h('In the app'); cmd('Manual and tutorials', 'guide'); cmd('Start guided tutorial', 'tutorial');
     add('Quests and XP', function () { if (window.PJQuest && window.PJQuest.open) window.PJQuest.open(); }, 'learn by doing');
+    add('Welcome screen', function () { if (window.PJSplash) window.PJSplash.open(); });
     h('Crash courses');
     [['studio', 'P & J Studio', '20 min'], ['modeling', '3D Modeling', '30 min'], ['sculpt', 'Sculpt and Retopo', '30 min'], ['animation', '3D Character Animation', '35 min'], ['film', '3D Filmmaking', '40 min']].forEach(function (c) { add(c[1] + ' crash course', function () { open(c[0]); }, c[2]); });
     add('All courses and PDFs…', function () { open(); });

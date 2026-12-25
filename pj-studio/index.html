@@ -917,7 +917,9 @@ async function saveProject(asNew=false){const doc=projectDocument(),name=(projec
 async function openProjectFile(file){try{const doc=JSON.parse(await file.text());await applyProjectDocument(doc);activeProjectHandle=null;await putLocalProject(doc);await rememberRecent(doc);}catch(e){toast('Could not open project: '+e.message);}}
 async function openProject(){try{if(window.showOpenFilePicker){const [h]=await showOpenFilePicker({multiple:false,types:[{description:'P & J Studio project',accept:{'application/vnd.pjstudio+json':['.pjs','.pjstudio','.json']}}]});activeProjectHandle=h;const file=await h.getFile();await openProjectFile(file);activeProjectHandle=h;setProjectStatus('Opened from device');return;}$('#projectPicker').click();}catch(e){if(e.name!=='AbortError')toast('Open failed: '+e.message);}}
 function dlg(msg,def){return new Promise(res=>{const w=document.createElement('div');w.style.cssText='position:fixed;inset:0;z-index:90;background:rgba(10,10,30,.6);display:flex;align-items:center;justify-content:center;padding:16px';const f=document.createElement('form');f.style.cssText='background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:16px;max-width:340px;width:100%;display:flex;flex-direction:column;gap:12px';const p=document.createElement('div');p.textContent=msg;f.append(p);let i=null;if(def!==undefined){i=document.createElement('input');i.type='text';i.value=def;f.append(i);}const r=document.createElement('div');r.className='btns';r.style.cssText='margin:0;justify-content:flex-end';const done=v=>{w.remove();res(v);};const c=document.createElement('button');c.type='button';c.className='pill';c.textContent='Cancel';c.onclick=()=>done(def===undefined?false:null);const o=document.createElement('button');o.className='pill pri';o.textContent='OK';r.append(c,o);f.append(r);f.onsubmit=e=>{e.preventDefault();done(i?(i.value.trim()||null):true);};w.addEventListener('keydown',e=>{if(e.key==='Escape')c.click();});w.append(f);document.body.append(w);(i||o).focus();if(i)i.select();});}
-async function restoreAutosave(){try{const db=await openProjectDB(),doc=await new Promise((resolve,reject)=>{const q=db.transaction(PROJECT_STORE).objectStore(PROJECT_STORE).get('autosave');q.onsuccess=()=>resolve(q.result?.document||null);q.onerror=()=>reject(q.error);});db.close();if(doc&&await dlg('A local P & J Studio autosave was found. Restore it?')){await applyProjectDocument(doc);setProjectStatus('Recovered local autosave');}}catch(e){console.warn('Autosave recovery unavailable',e);}}
+async function restoreAutosave(){try{const db=await openProjectDB(),doc=await new Promise((resolve,reject)=>{const q=db.transaction(PROJECT_STORE).objectStore(PROJECT_STORE).get('autosave');q.onsuccess=()=>resolve(q.result?.document||null);q.onerror=()=>reject(q.error);});db.close();if(!doc)return;if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));
+ const asked=window.PJSplash&&PJSplash.ask(doc);if(asked&&!await asked){/* they started something else: the old work goes to Recent, never lost */await rememberRecent(Object.assign({},doc,{name:(doc.name||'Untitled').replace(/ unsaved$/,'')+' unsaved'}));return;}
+ if(asked||await dlg('A local P & J Studio autosave was found. Restore it?')){await applyProjectDocument(doc);setProjectStatus('Recovered local autosave');}}catch(e){console.warn('Autosave recovery unavailable',e);}}
 async function shareProject(){const doc=projectDocument(),file=new File([JSON.stringify(doc)],(projectName||'Untitled')+'.pjs',{type:'application/vnd.pjstudio+json'});if(navigator.canShare?.({files:[file]})&&navigator.share){try{await navigator.share({title:projectName,text:'P & J Studio project',files:[file]});toast('Share sheet opened');}catch(e){if(e.name!=='AbortError')toast('Sharing failed');}}else{await outFile(file.name,file);toast('Project exported. Attach it to your preferred cloud drive.');}}
 async function newProject(){if(projectDirty&&!await dlg('Discard unsaved changes and start a new project?'))return;objs.slice().forEach(o=>{scene.remove(o);o.geometry?.dispose();});objs.length=0;sel=null;if(window.PJEnt)PJEnt.load([]);history.undo.forEach(disposeState);history.redo.forEach(disposeState);history.undo=[];history.redo=[];history.ready=false;projectName='Untitled';activeProjectHandle=null;applyCharacter(null);const s=add('Sphere',{name:'Sphere',color:'#'+DEFCOL,p:[0,.6,0],quiet:true});select(s);history.ready=true;projectDirty=false;scheduleProjectAutosave();toast('New project');}
 async function save(){scheduleProjectAutosave();await saveProject(false);}
@@ -1006,7 +1008,7 @@ function lightRig(n){rigName=n;const r=RIGS[n];[[lk,r.k],[lf,r.f],[lr,r.r]].forE
 lightRig('Studio');
 function flags(){Object.values(mats).forEach(m=>m.wireframe=wire);if(rig)rig.root.traverse(o=>{if(o.isMesh&&!o.userData.mk){o.castShadow=shadows;o.receiveShadow=shadows;}});}
 function rigBones(){if(!rig)return;
- rig.root.traverse(o=>{if(o.userData.mk||o.userData.pjHelper||o===rig.guide)return;if(o.isMesh||o.isLine||o.isPoints)o.visible=showBody;});
+ rig.root.traverse(o=>{if(o.userData.mk||o.userData.pjHelper||o===rig.guide)return;if(o.isMesh||o.isLine||o.isPoints)o.visible=showBody&&!(rig.fit&&rig.fit.body&&o!==rig.hair);});
  const js=Object.values(J);
  if(!rig.bones)rig.bones=[];
  rig.bones=rig.bones.filter(l=>l.parent);const jl=new Set(js);
@@ -1030,10 +1032,11 @@ function buildChar(){
   for(const k in J)delete J[k];Object.assign(J,lj);
   for(const k in pose)J[k]&&J[k].rotation.set(...pose[k]);
   scene.add(root);
-  rig={root,hips:J.hips,base:hy,hu,hh,keys,hair:null,guide:null,hd:{rx:.46*hh,ry:.55*hh,rz:.5*hh,cy:.5*hh}};
+  rig={root,fit:null,hips:J.hips,base:hy,hu,hh,keys,hair:null,guide:null,hd:{rx:.46*hh,ry:.55*hh,rz:.5*hh,cy:.5*hh}};
   const u=1.1*hh,pos=[];for(let k=0;k<=8;k++)pos.push(-.9,k*u,0,.9,k*u,0);pos.push(0,0,0,0,8*u,0);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   rig.guide=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x5FD3B0,transparent:true,opacity:.6,depthTest:false}));rig.guide.visible=guide;root.add(rig.guide);
+  if(old&&old.fit){root.scale.copy(old.root.scale);root.position.copy(old.root.position);fitApply(old.fit);}
   buildHair();buildEars();flags();markers();
  },{chunkSize:2}).catch(err=>{console.error('buildChar failed',err);toast('Character build failed: '+err.message);});
 }
@@ -1073,7 +1076,7 @@ function poseApply(j,h){for(const n in J)J[n].rotation.set(0,0,0);for(const n in
 function poseMirror(side){if(!rig||!window.PJPose)return;pushHistory('Mirror pose');const j=poseNow();poseApply(side?PJPose.copySide(j,side):PJPose.mirrorPose(j));toast(side?(side==='L'?'Left copied to right':'Right copied to left'):'Pose mirrored');}
 function poseList(){try{return PJPose.clean(JSON.parse(localStorage.getItem(POSEKEY)||'[]'));}catch(e){return[];}}
 function poseStore(l){try{localStorage.setItem(POSEKEY,JSON.stringify(l));return true;}catch(e){toast('Could not save: storage is full or blocked');return false;}}
-function poseSave(){if(!rig)return;const n=(window.prompt('Name this pose','Pose '+(poseList().length+1))||'').trim();if(!n)return;if(poseStore(PJPose.save(poseList(),n,poseNow(),rig.hips.position.y-rig.base)))toast('Saved '+n);}
+function poseSave(){if(!rig)return;const n=(window.prompt('Name this pose','Pose '+(poseList().length+1))||'').trim();if(!n)return;if(poseStore(PJPose.save(poseList(),n,poseFit(poseNow(),1),rig.hips.position.y-rig.base)))toast('Saved '+n);}
 function ikSolve(end,T){const ch=IKCH[end],a=J[ch[0]],b=J[ch[1]],c=J[end];if(!a||!b||!c)return false;const V=THREE.Vector3,pa=new V(),pb=new V(),pc=new V();
  rig.root.updateMatrixWorld(true);a.getWorldPosition(pa);b.getWorldPosition(pb);c.getWorldPosition(pc);
  const front=/^ankle/.test(end),fw=new V(0,0,front?1:-1).transformDirection(rig.root.matrixWorld);/* rig faces +z: knees bend forward, elbows back */
@@ -1081,13 +1084,21 @@ function ikSolve(end,T){const ch=IKCH[end],a=J[ch[0]],b=J[ch[1]],c=J[end];if(!a|
  const aim=(j,from,to)=>{const q=new THREE.Quaternion().setFromUnitVectors(from.clone().normalize(),to.clone().normalize()),wq=j.getWorldQuaternion(new THREE.Quaternion()),pq=j.parent.getWorldQuaternion(new THREE.Quaternion());j.quaternion.copy(pq.invert().multiply(q.multiply(wq)));j.updateMatrixWorld(true);};
  const nb=new V().fromArray(r.B),nc=new V().fromArray(r.C);
  aim(a,pb.clone().sub(pa),nb.clone().sub(pa));b.getWorldPosition(pb);c.getWorldPosition(pc);aim(b,pc.clone().sub(pb),nc.clone().sub(pb));return true;}
-window.PJPoseUI={draw:()=>drawChar(),mirror:poseMirror,ik:ikSolve,state:()=>({ik:IK.on,saved:poseList().length}),save:(n)=>poseStore(PJPose.save(poseList(),n,poseNow(),rig?rig.hips.position.y-rig.base:0)),apply:n=>{const e=poseList().find(x=>x.n===n);if(e&&rig)poseApply(e.j,e.h);return !!e;}};
+window.PJPoseUI={draw:()=>drawChar(),mirror:poseMirror,ik:ikSolve,state:()=>({ik:IK.on,saved:poseList().length}),save:(n)=>poseStore(PJPose.save(poseList(),n,poseFit(poseNow(),1),rig?rig.hips.position.y-rig.base:0)),apply:n=>{const e=poseList().find(x=>x.n===n);if(e&&rig)poseApply(poseFit(e.j),e.h);return !!e;}};
 function keyPose(){const f=Math.round(frame),j={};for(const n in J)j[n]=[J[n].rotation.x,J[n].rotation.y,J[n].rotation.z];
  rig.keys=rig.keys.filter(k=>k.f!==f).concat({f,j,h:rig.hips.position.y-rig.base}).sort((x,y)=>x.f-y.f);drawTicks();toast('Pose key at frame '+f);}
-function setPose(m){for(const n in J)J[n].rotation.set(0,0,0);for(const n in m)J[n]&&J[n].rotation.set(R2(m[n][0]),R2(m[n][1]),R2(m[n][2]));rig.hips.position.y=rig.base;}
+/* Ready-made poses and saved poses are written for arms that hang straight down. A fitted skeleton rests its arms where the character does,
+   so each arm is turned to match (maths in pj-fit.js). Legs stay as they stand. */
+const armUp=S=>rig&&rig.fit&&rig.fit.body&&window.PJFit&&J['wrist'+S]?[J['elbow'+S].position.toArray(),J['wrist'+S].position.toArray()]:null;
+const eQ=r=>new THREE.Quaternion().setFromEuler(new THREE.Euler(r[0],r[1],r[2])).toArray(),qE=q=>{const e=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().fromArray(q));return[e.x,e.y,e.z];};
+function poseFit(j,plain){const o=Object.assign({},j);['L','R'].forEach(S=>{const u=armUp(S);if(!u||!(o['shoulder'+S]||o['elbow'+S]))return;
+  const s=(o['shoulder'+S]||[0,0,0]).slice(),k=S==='L'?1:-1;if(!plain&&Math.abs(s[2])<.8&&Math.abs(s[0])<.8)s[2]=k*Math.max(k*s[2],R2(rig.fit.clear||0));/* never bring a hanging arm inside the body */
+  const q=PJFit[plain?'armPlain':'armPose'](u[0],u[1],eQ(s),eQ(o['elbow'+S]||[0,0,0]));o['shoulder'+S]=qE(q[0]);o['elbow'+S]=qE(q[1]);});return o;}
+function setPose(m){const j={};for(const n in m)j[n]=m[n].map(R2);const f=poseFit(j);for(const n in J)J[n].rotation.set(0,0,0);for(const n in f)J[n]&&J[n].rotation.set(...f[n]);rig.hips.position.y=rig.base;}
 function bakeWalk(){rig.keys=[];for(let f=0;f<=120;f+=15){const p=Math.PI*f/30,s=Math.sin(p),c=Math.cos(p),j={};
  const m=spName!=='Human'?{shoulderL:[24*s,0,0],shoulderR:[-24*s,0,0],hipR:[24*s,0,0],hipL:[-24*s,0,0],elbowL:[35*Math.max(0,-c),0,0],elbowR:[35*Math.max(0,c),0,0],kneeR:[35*Math.max(0,-c),0,0],kneeL:[35*Math.max(0,c),0,0],tail1:[0,18*s,0],tail2:[0,18*s,0],head:[4*s,0,0]}:{hipL:[-28*s,0,0],hipR:[28*s,0,0],kneeL:[45*Math.max(0,c),0,0],kneeR:[45*Math.max(0,-c),0,0],shoulderL:[22*s,0,8],shoulderR:[-22*s,0,-8],elbowL:[-25,0,0],elbowR:[-25,0,0],spine:[0,8*s,0],chest:[0,-8*s,0],hips:[0,-6*s,0]};
- for(const n in J)j[n]=(m[n]||[0,0,0]).map(R2);rig.keys.push({f,j,h:.03*Math.cos(2*p)});}
+ if(armUp('L')){if(rig.fit.out>35)['L','R'].forEach(S=>{m['shoulder'+S][2]=(S==='L'?1:-1)*12;});else['L','R'].forEach(S=>{m['shoulder'+S][2]=0;});/* arms that already hang keep their own angle */}
+ for(const n in J)j[n]=(m[n]||[0,0,0]).map(R2);if(armUp('L')&&rig.fit.out>35)Object.assign(j,poseFit(j));rig.keys.push({f,j,h:.03*Math.cos(2*p)});}
  setFrame(0);drawTicks();toast('Walk cycle baked. Press Play');}
 const POSES={'T pose':{shoulderL:[0,0,90],shoulderR:[0,0,-90]},'A pose':{shoulderL:[0,0,40],shoulderR:[0,0,-40],elbowL:[-10,0,0],elbowR:[-10,0,0]},Relaxed:{hips:[0,0,4],spine:[0,0,-3],chest:[0,0,-3],head:[0,0,4],shoulderL:[0,0,10],shoulderR:[0,0,-10],elbowL:[-18,0,0],elbowR:[-18,0,0],kneeL:[6,0,0]},Wave:{shoulderR:[0,0,-150],elbowR:[-20,0,0],head:[0,20,6],shoulderL:[0,0,8]}};
 const STYLES={Crop:{len:.18,droop:.1,curl:.05},Bob:{len:.6,droop:.8,curl:.1},Long:{len:1.2,droop:1.1,curl:.15},Curly:{len:.55,droop:.35,curl:.9},Mohawk:{len:.5,droop:.3,curl:.05,mohawk:1}};
@@ -1106,9 +1117,10 @@ function drawChar(){if(sec!=='rig'&&!showBody){showBody=true;markers();}
  const p=$('#char');p.innerHTML='';const sg=document.createElement('div');sg.className='seg';
  [['model','Model'],['rig','Rig'],['groom','Groom'],['look','Look dev'],['render','Render']].forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.className=sec===k?'on':'';b.onclick=()=>{sec=k;if(k!=='rig')showBody=true;drawChar();};sg.appendChild(b);});p.appendChild(sg);
  const H=t=>{const d=document.createElement('div');d.className='grp';d.textContent=t;p.appendChild(d);};
+ const boneToggle=()=>{const on=!armEdit,tb=document.querySelector('[data-tool='+(on?'move':'rotate')+']');if(on)setMode('pose');if(tb)tb.click();setMode('pose',1);boneEdit(on);markers();};
  const B=(l,fn,c)=>{const b=document.createElement('button');b.className='pill '+(c||'');b.textContent=l;b.onclick=fn;return b;};
  const row=(...bs)=>{const d=document.createElement('div');d.className='btns';d.append(...bs);p.appendChild(d);};
- if(sec==='rig'&&!rig){H('Rig');const t=document.createElement('p');t.className='hint';t.style.cssText='font-size:12px;opacity:.8;margin:4px 0 10px';t.textContent='Build your own bones as in Blender: add an armature at the 3D cursor, extrude bones joint to joint, drag the joints into place, then pose and key.';p.appendChild(t);row(B('New armature (at 3D cursor)',newArmature,'pri'));H('Auto-rig a character');const t2=document.createElement('p');t2.style.cssText='font-size:12px;opacity:.8;margin:4px 0 10px';t2.textContent='Ready-made bones for a full figure. Select your character mesh first and the skeleton is scaled and placed to fit it.';p.appendChild(t2);row(...['Human','Dog','Cat'].map(n=>B(n+' skeleton',()=>addSkeleton(n))));return;}
+ if(sec==='rig'&&!rig){H('Rig');const t=document.createElement('p');t.className='hint';t.style.cssText='font-size:12px;opacity:.8;margin:4px 0 10px';t.textContent='Build your own bones as in Blender: add an armature at the 3D cursor, extrude bones joint to joint, drag the joints into place, then pose and key.';p.appendChild(t);row(B('New armature (at 3D cursor)',newArmature,'pri'));H('Auto-rig a character');const t2=document.createElement('p');t2.style.cssText='font-size:12px;opacity:.8;margin:4px 0 10px';t2.textContent='Ready-made bones for a full figure. Select your character first. The Human bones then follow its own arms and legs. Dog and Cat are sized only, so move their joints into place after.';p.appendChild(t2);row(...['Human','Dog','Cat'].map(n=>B(n+' skeleton',()=>addSkeleton(n))));return;}
  const S=(l,mn,mx,st,get,set)=>{const f=document.createElement('label');f.className='fld';const s=document.createElement('span');s.textContent=l;const i=document.createElement('input');i.type='range';i.min=mn;i.max=mx;i.step=st;i.value=get();{const z={Height:1,Head:1,Build:1,Legs:1,Arms:1,'Ear size':1,'Stick out':1,Strands:700,Length:.6,Droop:.8,Curl:.1,Scale:1}[l];if(z!=null)i.dataset.def=z;}const o=document.createElement('output');const u=()=>o.textContent=(+i.value).toFixed(st<1?2:0);u();i.oninput=()=>{set(+i.value);u();};f.append(s,i,o);p.appendChild(f);};
  const T=(l,on,fn)=>B(l,()=>{fn();drawChar();},on?'pri':'');
  const C=(v,fn)=>{const f=document.createElement('div');f.className='fld';f.innerHTML='<span>Color</span>';const i=document.createElement('input');i.type='color';i.value=v;i.oninput=()=>fn(i.value);f.appendChild(i);p.appendChild(f);};
@@ -1121,18 +1133,20 @@ function drawChar(){if(sec!=='rig'&&!showBody){showBody=true;markers();}
  if(sec==='rig'){H('Joints');const d=document.createElement('div');d.className='btns';
   Object.keys(J).forEach(n=>{const l=n.replace(/([LR])$/,' $1').replace(/^(.*) ([LR])$/,'$2 $1');d.appendChild(B(l,()=>{curJ=n;markers();drawChar();},n===curJ?'pri':''));});p.appendChild(d);
   const cus=spName==='Custom';
-  if(cus){H('Armature');row(T('Edit bones',armEdit,()=>{armEdit=!armEdit;const tb=document.querySelector('[data-tool='+(armEdit?'move':'rotate')+']');if(armEdit){setPose({});setMode('pose');}if(tb)tb.click();setMode('pose',1);}),B('Extrude from '+curJ,extrudeBone,'pri'),B('Rename',renameBone),B('Delete bone',deleteBone));
+  if(cus){H('Armature');row(T('Edit bones',armEdit,boneToggle),B('Extrude from '+curJ,extrudeBone,'pri'),B('Rename',renameBone),B('Delete bone',deleteBone));
    const tp=document.createElement('p');tp.style.cssText='font-size:12px;opacity:.8;margin:2px 0 8px';tp.textContent=armEdit?'Edit bones is on: drag the arrows on the joint to move it (its children follow). Tap a joint in the view to select it. Turn it off to pose.':'Posing: drag the rings to rotate. Turn Edit bones on to move joints.';p.appendChild(tp);
    const sob=sel&&objs.includes(sel)?sel:null;H('Bind');if(sob){const b=sob.userData.bind;row(B(b?'Bound to '+b.j+' (rebind to '+curJ+')':'Bind '+sob.name+' to '+curJ,()=>{bindObj(sob,curJ);drawChar();}),...(b?[B('Unbind',()=>{delete sob.userData.bind;drawChar();})]:[]));}else{const q=document.createElement('p');q.style.cssText='font-size:12px;opacity:.8';q.textContent='Select a shape, then bind it to the chosen bone and it follows the bone as a rigid piece, or skin it to the whole rig so it bends. Both are saved with the project.';p.appendChild(q);}
    }
+  if(!cus){H('Fit');const so=sel&&objs.includes(sel)?sel:null;row(T('Move bones',armEdit,boneToggle),...(spName==='Human'?[B(so?'Fit to '+so.name:'Fit again',()=>{const o=so||objs.find(x=>skId(x)===(rig.fit||{}).id);if(!o){toast('Select your character first');return;}fitBones(o);},'pri')]:[]));
+   const q=document.createElement('p');q.className='note';q.textContent=armEdit?'Drag the arrows to put a joint in place. The other side copies it while Mirror posing is on. Your character stays still.':rig.fit&&rig.fit.guess&&rig.fit.guess.length?'Could not read: '+rig.fit.guess.join(', ')+'. Tap Move bones and put those in place.':'Tap Move bones to drag any joint that sits in the wrong place.';p.appendChild(q);}
   H('Skin');row(B('Skin weights',()=>window.PJModes&&PJModes.tool('Weights'),'pri'));{const q=document.createElement('p');q.className='note';q.textContent='Join your character to the bones, then paint how much each bone pulls it.';p.appendChild(q);}
-  if(armEdit){H('Position of '+curJ+' (relative to its parent)');['x','y','z'].forEach(a=>S(a,-3,3,.01,()=>J[curJ].position[a],v=>{J[curJ].position[a]=v;if(J[curJ]===rig.hips)rig.base=J[curJ].position.y;markers();}));}
+  if(armEdit){H('Position of '+curJ+' (relative to its parent)');['x','y','z'].forEach(a=>S(a,-3,3,.01,()=>J[curJ].position[a],v=>{J[curJ].position[a]=v;boneMoved();}));}
   else{H('Rotate '+curJ);['x','y','z'].forEach(a=>S(a+'°',-180,180,1,()=>D2(J[curJ].rotation[a]),v=>{J[curJ].rotation[a]=R2(v);const m=mir(curJ);if(sym&&m)J[m].rotation[a]=R2(a==='x'?v:-v);}));}
   if(!cus){H('Poses');row(...Object.keys(POSES).map(n=>B(n,()=>{setPose(POSES[n]);drawChar();})),B('Reset',()=>{setPose({});drawChar();}));}
   else row(B('Reset pose',()=>{setPose({});drawChar();}));
   H('Mirror and reach');row(B('Mirror pose',()=>{poseMirror();drawChar();}),B('Left to right',()=>{poseMirror('L');drawChar();}),B('Right to left',()=>{poseMirror('R');drawChar();}));
   row(T('IK: drag hands and feet',IK.on,()=>{IK.on=!IK.on;if(IK.on&&!/^(wrist|ankle)/.test(curJ)){curJ='wristL';markers();}if(IK.on)toast('Pick a wrist or ankle, then drag an arrow: the elbow or knee follows');drawChar();}));
-  H('My poses');row(B('Save this pose',()=>{poseSave();drawChar();},'pri'));{const pl=poseList();if(pl.length){const d=document.createElement('div');d.className='btns';pl.forEach(e=>{const w=document.createElement('span');w.style.cssText='display:inline-flex;gap:2px';w.appendChild(B(e.n,()=>{pushHistory('Apply pose');poseApply(e.j,e.h);drawChar();}));w.appendChild(B('\u00d7',()=>{poseStore(PJPose.remove(poseList(),e.n));drawChar();}));d.appendChild(w);});p.appendChild(d);}}
+  H('My poses');row(B('Save this pose',()=>{poseSave();drawChar();},'pri'));{const pl=poseList();if(pl.length){const d=document.createElement('div');d.className='btns';pl.forEach(e=>{const w=document.createElement('span');w.style.cssText='display:inline-flex;gap:2px';w.appendChild(B(e.n,()=>{pushHistory('Apply pose');poseApply(poseFit(e.j),e.h);drawChar();}));w.appendChild(B('\u00d7',()=>{poseStore(PJPose.remove(poseList(),e.n));drawChar();}));d.appendChild(w);});p.appendChild(d);}}
   H('Animate');row(B('Key pose',keyPose,'pri'),...(cus?[]:[B('Walk cycle',bakeWalk)]),B('Clear keys',()=>{rig.keys=[];drawTicks();}));
   row(T('Bones',showSkel,()=>{showSkel=!showSkel;markers();}),T('Show body',showBody,()=>{showBody=!showBody;markers();}),T('Mirror posing',sym,()=>sym=!sym));row(B('Remove rig',removeRig));}
  if(sec==='groom'){H('Hair strands');row(T('Hair',hair.on,()=>{hair.on=!hair.on;buildHair();}));
@@ -1204,6 +1218,13 @@ function renameBone(){const o=curJ,n=(window.prompt('Bone name',o)||'').trim().s
  J[n]=J[o];delete J[o];Object.values(J).forEach(g=>{if(g.userData.armParent===o)g.userData.armParent=n;});(rig.keys||[]).forEach(k=>{if(k.j&&k.j[o]){k.j[n]=k.j[o];delete k.j[o];}});
  objs.forEach(x=>{if(x.userData.bind&&x.userData.bind.j===o)x.userData.bind.j=n;});curJ=n;markers();drawChar();}
 function bindObj(o,jn){if(!o||!J[jn])return;rig.root.updateMatrixWorld(true);o.updateMatrixWorld(true);const m=new THREE.Matrix4().copy(J[jn].matrixWorld).invert().multiply(o.matrixWorld);o.userData.bind={j:jn,m:m.toArray()};toast(o.name+' follows '+jn);}
+/* While bones are being moved the skin must not follow: hold what each point sees, and work out the new link to the bone. Only with the pose at rest. */
+let held=null;
+function holdSkins(){if(!rig){held=null;return;}rig.root.updateMatrixWorld(true);held={skins:[],binds:[]};objs.forEach(o=>{const s=o.userData.skin,b=o.userData.bind;if(s)held.skins.push([o,s,s.names.map((k,i)=>J[k]?new THREE.Matrix4().copy(J[k].matrixWorld).multiply(new THREE.Matrix4().fromArray(s.ib[i])):null)]);if(b&&J[b.j])held.binds.push([o,b,new THREE.Matrix4().copy(J[b.j].matrixWorld).multiply(new THREE.Matrix4().fromArray(b.m))]);});}
+function relinkSkins(){if(!held||!rig)return;for(const k in J){const r=J[k].rotation;if(Math.abs(r.x)+Math.abs(r.y)+Math.abs(r.z)>1e-6)return;}
+ rig.root.updateMatrixWorld(true);const inv=k=>new THREE.Matrix4().copy(J[k].matrixWorld).invert();held.skins.forEach(([o,s,K])=>{if(o.userData.skin!==s)return;K.forEach((m,i)=>{if(m&&J[s.names[i]])s.ib[i]=inv(s.names[i]).multiply(m).toArray();});});held.binds.forEach(([o,b,m])=>{if(o.userData.bind===b&&J[b.j])b.m=inv(b.j).multiply(m).toArray();});}
+function boneEdit(on){armEdit=on;if(on){setPose({});holdSkins();if(!rig.fit)rig.fit={};}else held=null;}
+function boneMoved(){if(!rig)return;const g=J[curJ],m=mir(curJ);if(sym&&spName!=='Custom'&&m&&J[m])J[m].position.set(-g.position.x,g.position.y,g.position.z);if(g===rig.hips)rig.base=g.position.y;relinkSkins();markers();}
 function syncBinds(){if(!rig)return;let first=true;const tm=new THREE.Matrix4(),om=new THREE.Matrix4();for(const o of objs){if(o.userData.skin&&!SK.busy)skinSync(o);const b=o.userData.bind;if(!b)continue;const j=J[b.j];if(!j)continue;if(first){rig.root.updateMatrixWorld(true);first=false;}om.fromArray(b.m);tm.multiplyMatrices(j.matrixWorld,om).decompose(o.position,o.quaternion,o.scale);o.rotation.setFromQuaternion(o.quaternion);}}
 
 /* ===== Smooth skin (December 2026): a mesh follows several joints, up to four per point, with weights you can see and paint ===== */
@@ -1216,16 +1237,20 @@ function skTop4(dense,idx,w,i){let a=-1,b=-1,c=-1,d=-1;const top=[0,0,0,0],id=[0
  let sum=top[0]+top[1]+top[2]+top[3];if(sum<=0){top[0]=1;sum=1;id[0]=0;}let t=0;const q=[0,0,0,0];for(let k=0;k<4;k++){q[k]=Math.round(top[k]/sum*255);t+=q[k];}q[0]+=255-t;
  for(let k=0;k<4;k++){idx[4*i+k]=id[k];w[4*i+k]=Math.max(0,q[k]);}}
 function skSegs(names){rig.root.updateMatrixWorld(true);const P={};names.forEach(k=>P[k]=J[k].getWorldPosition(new THREE.Vector3()));
- return names.map(k=>{const ch=J[k].children.map(c=>names.find(n=>J[n]===c)).filter(Boolean);return ch.length?ch.map(c=>[P[k],P[c]]):[[P[k],P[k]]];});}
+ return names.map(k=>{const ch=J[k].children.map(c=>names.find(n=>J[n]===c)).filter(Boolean);return ch.length?ch.map(c=>[P[k],P[c]]):[[P[k],skTip(k)]];});}
+function skTip(k){const t=rig&&rig.fit&&rig.fit.tips&&rig.fit.tips[k];return J[k].localToWorld(t?new THREE.Vector3().fromArray(t):new THREE.Vector3());}
 function skRestNormals(o,rest){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(rest,3));if(o.geometry.index)g.setIndex(o.geometry.index);g.computeVertexNormals();const n=g.attributes.normal.array;g.dispose();return Float32Array.from(n);}
 function skinBind(o){if(!rig||!o||!o.geometry||!o.geometry.attributes.position)return false;if(o.parent!==scene){toast('Skin works on a mesh in the scene root');return false;}
  const names=Object.keys(J),segs=skSegs(names),pa=o.geometry.attributes.position,n=pa.count,nJ=names.length;o.updateMatrixWorld(true);
  const rest=Float32Array.from(pa.array),om=o.matrixWorld.clone(),idx=new Uint8Array(4*n),w=new Uint8Array(4*n),v=new THREE.Vector3(),ab=new THREE.Vector3(),ap=new THREE.Vector3(),d=new Float32Array(nJ);
+ /* measured through the body when it can be read (pj-fit.js), by straight lines when it cannot */
+ let W=null;if(window.PJFit){const wp=new Float32Array(3*n);for(let i=0;i<n;i++){v.fromArray(rest,3*i).applyMatrix4(om);wp[3*i]=v.x;wp[3*i+1]=v.y;wp[3*i+2]=v.z;}try{W=PJFit.weights(wp,n,o.geometry.index?o.geometry.index.array:null,segs.map(l=>l.map(([a,b])=>[a.toArray(),b.toArray()])));}catch(e){console.warn('weights',e);}}
  for(let i=0;i<n;i++){v.fromArray(rest,3*i).applyMatrix4(om);
+  if(W){for(let j=0;j<nJ;j++)d[j]=W[n*j+i];skTop4(d,idx,w,i);continue;}
   for(let j=0;j<nJ;j++){let best=1e9;for(const[A,B]of segs[j]){ab.subVectors(B,A);ap.subVectors(v,A);const l=ab.lengthSq(),t=l>1e-12?Math.max(0,Math.min(1,ap.dot(ab)/l)):0;ap.addScaledVector(ab,-t);best=Math.min(best,ap.lengthSq());}d[j]=1/Math.pow(Math.sqrt(best)+.03,3);}
   skTop4(d,idx,w,i);}
  o.userData.bind&&delete o.userData.bind;
- o.userData.skin={names,idx,w,rest,restN:skRestNormals(o,rest),n,om:om.toArray(),ib:names.map(k=>new THREE.Matrix4().copy(J[k].matrixWorld).invert().toArray()),sig:null,undo:null};
+ o.userData.skin={names,idx,w,rest,restN:skRestNormals(o,rest),n,om:om.toArray(),ib:names.map(k=>new THREE.Matrix4().copy(J[k].matrixWorld).invert().toArray()),sig:null,undo:null,byBody:!!W};
  skinSync(o,true);toast(o.name+' skinned to '+nJ+' joints (up to 4 per point)');return true;}
 function skinSync(o,force){const sk=o.userData.skin;if(!sk||!rig)return;const pa=o.geometry.attributes.position;if(!pa||pa.count!==sk.n){delete o.userData.skin;skShow(false);return;}
  if(!force&&o===sel&&(mode==='sculpt'||mode==='edit')){sk.dirty=true;return;}
@@ -1263,7 +1288,7 @@ function skSmooth(o){const sk=o.userData.skin;if(!sk)return;const nJ=sk.names.le
  skinSync(o,true);skPaintColors(o);}
 function skinDoc(o){const s=o.userData.skin;return{id:skId(o),names:s.names,n:s.n,idx:b64(s.idx),w:b64(s.w),rest:b64(new Uint8Array(s.rest.buffer.slice(0))),om:s.om,ib:s.ib};}
 function skinLoad(o,d){if(!o||!d||o.geometry.attributes.position.count!==d.n)return;const rest=new Float32Array(unb64(d.rest).buffer);o.userData.skin={names:d.names,idx:unb64(d.idx),w:unb64(d.w),rest,restN:skRestNormals(o,rest),n:d.n,om:d.om,ib:d.ib,sig:null,undo:null};skinSync(o,true);}
-window.__pjSkin={bind:skinBind,sync:skinSync,paintAt:skinPaintAt,smooth:skSmooth,show:skShow,build:()=>buildChar(),doc:()=>characterDoc(),apply:c=>applyCharacter(c),J:()=>J,rig:()=>rig,SK,setJ:n=>{curJ=n;},cur:()=>curJ,colors:o=>skPaintColors(o),mark:()=>markers()};
+window.__pjSkin={bind:skinBind,sync:skinSync,paintAt:skinPaintAt,smooth:skSmooth,show:skShow,build:()=>buildChar(),doc:()=>characterDoc(),apply:c=>applyCharacter(c),J:()=>J,rig:()=>rig,SK,setJ:n=>{curJ=n;},cur:()=>curJ,colors:o=>skPaintColors(o),mark:()=>markers(),tip:k=>(rig&&rig.fit&&rig.fit.tips&&rig.fit.tips[k])||null,fit:o=>fitBones(o),state:()=>rig&&rig.fit};
 /* Painting captures the pointer before the sculpt and orbit code sees it. */
 {let dn=false;const at=e=>{const o=sel;if(!SK.paint||!o||!o.userData.skin||!rig)return false;return o;};
  cv.addEventListener('pointerdown',e=>{const o=at(e);if(!o||e.button>0&&e.pointerType==='mouse')return;const h=pickHit(e,[o]);e.stopImmediatePropagation();e.preventDefault();dn=true;cv.setPointerCapture(e.pointerId);const sk=o.userData.skin;sk.undo={idx:sk.idx.slice(),w:sk.w.slice()};if(h)skinPaintAt(o,h.point,SK.paint);},true);
@@ -1273,10 +1298,24 @@ window.__pjSkin={bind:skinBind,sync:skinSync,paintAt:skinPaintAt,smooth:skSmooth
 function fitRigTo(o){if(!rig||!o)return;const bb=new THREE.Box3().setFromObject(o);if(bb.isEmpty())return;const meas=()=>{const r=new THREE.Box3();rig.root.updateMatrixWorld(true);rig.root.traverse(m=>{if(m.isMesh&&!m.userData.mk&&!m.userData.pjHelper)r.expandByObject(m);});return r;};
  let rb=meas();const h=rb.max.y-rb.min.y;if(!(h>0))return;rig.root.scale.multiplyScalar((bb.max.y-bb.min.y)/h);rb=meas();
  rig.root.position.x+=(bb.min.x+bb.max.x)/2-(rb.min.x+rb.max.x)/2;rig.root.position.z+=(bb.min.z+bb.max.z)/2-(rb.min.z+rb.max.z)/2;rig.root.position.y+=bb.min.y-rb.min.y;rig.root.updateMatrixWorld(true);}
-function addSkeleton(n){showBody=false;spName=n;curJ=n==='Human'?'head':'head';const tgtObj=sel&&objs.includes(sel)?sel:null;const done=()=>{if(!rig)return;if(tgtObj){fitRigTo(tgtObj);toast(n+' skeleton fitted to '+tgtObj.name);}else{const c=cursorPos();rig.root.position.x=c.x;rig.root.position.z=c.z;}select(null);markers();frameSel();drawChar();drawTicks();};
+/* Fit bones (pj-fit.js): read where this character's own arms, legs, neck and spine are, and put the joints there. */
+const plainName=g=>({'arms':'the arms','legs':'the legs','neck':'the neck','hips and knees':'the hips and knees','left arm':'the left arm','right arm':'the right arm'}[g]||g);
+function fitBones(o){if(!rig||!o||spName!=='Human'||!window.PJFit)return false;
+ const again=objs.some(x=>x.userData.skin||x.userData.bind);setPose({});if(again){skinSync(o);holdSkins();}fitRigTo(o);
+ const g=o.geometry,a=g.attributes.position,P3=new Float32Array(3*a.count),v=new THREE.Vector3();o.updateMatrixWorld(true);for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);P3[3*i]=v.x;P3[3*i+1]=v.y;P3[3*i+2]=v.z;}
+ let f=null;try{f=PJFit.human(P3,a.count,g.index?g.index.array:null);}catch(e){console.warn('fit bones',e);}
+ if(!f){held=null;toast('Bones sized to '+o.name+'. Move them into place by hand.');return false;}
+ const s=rig.root.scale.x,W=f.joints,F={body:1,id:skId(o),clear:f.clear,out:f.out,guess:f.guess.map(plainName),tips:{},j:{}};
+ for(const k in J){if(!W[k])continue;const pn=Object.keys(J).find(n=>J[n]===J[k].parent),p=pn?W[pn]:rig.root.position.toArray();F.j[k]=W[k].map((x,i)=>(x-p[i])/s);}
+ for(const k in f.tips)F.tips[k]=f.tips[k].map((x,i)=>(x-W[k][i])/s);
+ fitApply(F);if(again){relinkSkins();held=null;}markers();drawChar();
+ toast(f.away?o.name+' seems to face backwards. Turn it to face the front, then fit again.':F.guess.length?'Bones placed. Could not read '+F.guess.join(', ')+': check there.':'Bones follow '+o.name+"'s arms and legs");return true;}
+function fitApply(F){rig.fit=F;for(const k in F.j||{})if(J[k])J[k].position.fromArray(F.j[k]);rig.base=F.base!=null?F.base:rig.hips.position.y;}
+function fitDoc(){const F=rig&&rig.fit;if(!F||spName==='Custom')return null;const j={};for(const k in J)j[k]=J[k].position.toArray();j[Object.keys(J).find(k=>J[k]===rig.hips)][1]=rig.base;return Object.assign({},F,{j});}
+function addSkeleton(n){showBody=false;spName=n;curJ=n==='Human'?'head':'head';const tgtObj=sel&&objs.includes(sel)?sel:null;const done=()=>{if(!rig)return;if(tgtObj){if(n!=='Human'||!fitBones(tgtObj)){fitRigTo(tgtObj);toast(n+' skeleton sized to '+tgtObj.name+'. Tap Move bones to put each joint in place.');}}else{const c=cursorPos();rig.root.position.x=c.x;rig.root.position.z=c.z;}select(null);markers();frameSel();drawChar();drawTicks();};
  if(n==='Human')Promise.resolve(buildChar()).then(done);else{loadDef(DEFS[n]);done();}}
 function removeRig(){if(!rig)return;objs.forEach(o=>{delete o.userData.bind;});dropRig();showBody=true;armEdit=false;spName='Human';drawChar();drawTicks();}
-function species(n){spName=n;if(rig){rig.keys=[];for(const k in J)J[k].rotation.set(0,0,0);}if(n==='Human')buildChar();else loadDef(DEFS[n]);curJ='head';markers();frameSel();drawChar();drawTicks();}
+function species(n){spName=n;if(rig){rig.keys=[];for(const k in J)J[k].rotation.set(0,0,0);rig.fit=null;}if(n==='Human')buildChar();else loadDef(DEFS[n]);curJ='head';markers();frameSel();drawChar();drawTicks();}
 function blockUI(p,H,B,row,S){H('Blocking rig');S('Scale',.4,2.5,.05,()=>rig.root.scale.x,v=>rig.root.scale.setScalar(v));
  H('Ear style');row(...[['Cone','cone'],['Flop','flop'],['Round','round'],['Tall','tall']].map(([l,c])=>B(l,()=>{if(!QP[spName])return;QP[spName].ec=c;DEFS[spName]=quad(QP[spName]);loadDef(DEFS[spName]);markers();drawChar();},QP[spName]&&QP[spName].ec===c?'pri':'')));
  H('Rig definition (JSON)');const t=document.createElement('textarea');t.value=JSON.stringify(rig.def);t.spellcheck=false;t.style.cssText='width:100%;height:140px;font:12px/1.3 monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px';p.appendChild(t);
@@ -1758,7 +1797,7 @@ const clickTool=t=>document.querySelector('[data-tool='+t+']').click();
 const eb=document.createElement('div');eb.id='ebar';main.appendChild(eb);
 function setMode(m,fromTool){mm.style.display='none';
  /* Edit mode with a rig (and no mesh) selected edits its bones, as in Blender: tap a joint to select it, drag the arrows to move it */
- if(m==='edit'&&rig&&!(sel&&objs.includes(sel))){if(mode==='edit')exitEdit();setPose({});armEdit=true;setMode('pose',1);clickTool('move');mb.textContent='Edit \u25be';toast('Edit mode: bones');return;}
+ if(m==='edit'&&rig&&!(sel&&objs.includes(sel))){if(mode==='edit')exitEdit();setMode('pose',1);clickTool('move');boneEdit(true);mb.textContent='Edit \u25be';toast('Edit mode: bones');return;}
  if(m!=='pose')armEdit=false;if(m===mode&&!fromTool)return;if(mode==='edit')exitEdit();if(m==='edit'&&!enterEdit())return;
  mode=m;mb.textContent=MODES[m]+' \u25be';eb.style.display=m==='edit'?'flex':'none';
  if(!fromTool)clickTool(m==='object'?'select':m==='edit'?'move':m==='sculpt'?'sculpt':'rotate');
@@ -1830,12 +1869,12 @@ function gDrag(dx,dy){const i=gAxis;if(i==null||i>3||(i<3&&!AXV[i]))return;const
  const t=tgt();
  if(ik){if(uni)return;ikSolve(curJ,g0.ik0.clone().addScaledVector(aw,v));return;}
  if(mode==='pose'&&!armEdit){t.quaternion.copy(g0.q);t.rotateOnAxis(AXV[i],v);return;}
- if(tl==='move')t.position.copy(g0.pos).addScaledVector(aw,v);
+ if(tl==='move')t.position.copy(g0.pos).addScaledVector(aw,armEdit&&mode==='pose'&&t.parent?v/(t.parent.getWorldScale(new THREE.Vector3()).x||1):v);
  else if(tl==='rotate'){t.quaternion.copy(g0.q);t.rotateOnWorldAxis(aw,v);}
  else if(uni){const ca=gzChosen();t.scale.copy(g0.sc);if(ca.length>=2&&ca.length<3)ca.forEach(a=>{const key=a.toLowerCase();t.scale[key]=clamp(g0.sc[key]*(1+v),.05,12);});else t.scale.multiplyScalar(1+v).clampScalar(.05,12);}
  else{let k=i;if(GSP.space!=='local'){let b=-1;[0,1,2].forEach(n=>{const q=Math.abs(AXV[n].clone().applyQuaternion(g0.q).dot(aw));if(q>b){b=q;k=n;}});}
   const key=['x','y','z'][k];t.scale.copy(g0.sc);t.scale[key]=clamp(g0.sc[key]*(1+v),.05,12);}
- if(armEdit&&mode==='pose'){if(t===rig.hips)rig.base=t.position.y;markers();}
+ if(armEdit&&mode==='pose')boneMoved();
  syncProps();}
 addEventListener('keydown',e=>{if(e.key==='Tab'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();setMode(mode==='edit'?'object':'edit');}});
 /* loop */
@@ -2646,11 +2685,11 @@ function dsDraw(){if(!DOPE.open)return;dsb.innerHTML='';const rows=[{id:'',name:
  const sf=setFrame;setFrame=function(f,p){sf(f,p);dsHead();};const dt2=drawTicks;drawTicks=function(){dt2();dsDraw();};})();
 
 /* Character persistence */
-function characterDoc(){if(!rig)return null;const j={};for(const k in J)j[k]=[J[k].rotation.x,J[k].rotation.y,J[k].rotation.z];return{species:spName,P:Object.assign({},P),hair:Object.assign({},hair),ears:Object.assign({},ears),joints:j,keys:JSON.parse(JSON.stringify(rig.keys||[])),pos:rig.root.position.toArray(),sc:rig.root.scale.toArray(),dy:rig.hips.position.y-rig.base,arm:spName==='Custom'?armList():null,binds:objs.filter(o=>o.userData.bind).map(o=>({id:skId(o),b:o.userData.bind})),skins:objs.filter(o=>o.userData.skin).map(o=>skinDoc(o))};}
+function characterDoc(){if(!rig)return null;const j={};for(const k in J)j[k]=[J[k].rotation.x,J[k].rotation.y,J[k].rotation.z];return{species:spName,P:Object.assign({},P),hair:Object.assign({},hair),ears:Object.assign({},ears),joints:j,keys:JSON.parse(JSON.stringify(rig.keys||[])),pos:rig.root.position.toArray(),sc:rig.root.scale.toArray(),dy:rig.hips.position.y-rig.base,arm:spName==='Custom'?armList():null,fit:fitDoc(),binds:objs.filter(o=>o.userData.bind).map(o=>({id:skId(o),b:o.userData.bind})),skins:objs.filter(o=>o.userData.skin).map(o=>skinDoc(o))};}
 async function applyCharacter(c){if(rig){scene.remove(rig.root);rig.root.traverse(o=>o.geometry&&o.geometry.dispose());rig=null;for(const k in J)delete J[k];}
  if(!c)return;spName=c.species||'Human';Object.assign(P,c.P||{});Object.assign(hair,c.hair||{});if(c.ears)Object.assign(ears,c.ears);
  if(spName==='Custom'&&c.arm)buildArmature(c.arm);else if(spName==='Human')await buildChar();else if(DEFS[spName])loadDef(DEFS[spName]);else return;
- if(!rig)return;for(const k in c.joints||{})if(J[k])J[k].rotation.set(...c.joints[k]);rig.keys=c.keys||[];if(c.pos)rig.root.position.fromArray(c.pos);if(c.sc)rig.root.scale.fromArray(c.sc);if(spName==='Custom'){showBody=false;armEdit=false;}rig.hips.position.y=rig.base+(c.dy||0);(c.binds||[]).forEach(x=>{const o=objs.find(q=>q.userData.id===x.id);if(o&&J[x.b.j])o.userData.bind=x.b;});(c.skins||[]).forEach(x=>skinLoad(objs.find(q=>q.userData.id===x.id),x));markers();drawTicks();}
+ if(!rig)return;for(const k in c.joints||{})if(J[k])J[k].rotation.set(...c.joints[k]);rig.keys=c.keys||[];if(c.fit){fitApply(c.fit);showBody=showBody&&!c.fit.body;}if(c.pos)rig.root.position.fromArray(c.pos);if(c.sc)rig.root.scale.fromArray(c.sc);if(spName==='Custom'){showBody=false;armEdit=false;}rig.hips.position.y=rig.base+(c.dy||0);(c.binds||[]).forEach(x=>{const o=objs.find(q=>q.userData.id===x.id);if(o&&J[x.b.j])o.userData.bind=x.b;});(c.skins||[]).forEach(x=>skinLoad(objs.find(q=>q.userData.id===x.id),x));markers();drawTicks();}
 /* References: a study library kept on this device */
 const RCATS=['Anatomy','Pose','Character','Material','Lighting','Render','Other'],RUI={cat:'All',sel:null,list:[],st:null,fl:0,gy:0,gr:0};
 const RDB={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{const q=indexedDB.open('pj-refs',1);q.onupgradeneeded=()=>q.result.createObjectStore('r',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);}));},
@@ -6131,6 +6170,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script src="./pj-splash.js"></script>
 <script src="./pj-health.js"></script>
 <script src="./pj-pose.js"></script>
+<script src="./pj-fit.js"></script>
 <script src="./pj-select.js"></script>
 <script src="./pj-guard.js"></script>
 <script src="./pj-export.js"></script>

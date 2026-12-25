@@ -1,0 +1,9 @@
+<!-- Renders the splash character from the real model. node scripts/splash/render.js, with the site on :3000 -->
+<body style="margin:0;background:transparent"><script src="/pj-studio/vendor/three.min.js"></script><script src="/pj-studio/vendor/GLTFLoader.js"></script><script>
+const T=THREE,R=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}),W=900,H=1300;R.setSize(W,H);R.setClearColor(0,0);R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.92;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;document.body.append(R.domElement);
+const s=new T.Scene(),c=new T.PerspectiveCamera(14.5,W/H,.1,30);c.position.set(-1.35,1.2,4.9);c.lookAt(.01,1.0,0);
+s.add(new T.HemisphereLight(0xc9d2ff,0x9a5a4a,.55));
+const key=new T.DirectionalLight(0xffe6cc,1.18);key.position.set(-2.6,3.2,3.4);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-1.2,right:1.2,top:1.8,bottom:-1.2});key.shadow.radius=5;key.shadow.bias=-.0006;key.shadow.normalBias=.012;s.add(key);
+const rim=new T.DirectionalLight(0xffa25e,2.6);rim.position.set(3,2.2,-2.6);s.add(rim);const rim2=new T.DirectionalLight(0xff7fb0,1);rim2.position.set(-3,1.6,-2.6);s.add(rim2);
+new T.GLTFLoader().load('/pj-studio/characters/ajoke/ajoke.glb',g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;if(/Body|Eye|Iris|Pupil|Lid/.test(o.name))Object.assign(o.material,{polygonOffset:true,polygonOffsetFactor:3,polygonOffsetUnits:900});/* skin never shows through the cloth */o.material.metalness=Math.min(o.material.metalness,.35);}});s.add(g.scene);R.render(s,c);window.OK=1;});
+</script></body>
