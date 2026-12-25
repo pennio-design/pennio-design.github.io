@@ -7,7 +7,7 @@ var PJ_GOOGLE_CLIENT = typeof Google_client_ID === 'string' ? Google_client_ID.t
 (function () {
   'use strict';
   var SAVED = 'pj-gcid', STEP = 'pj-gstep', SCOPE = 'https://www.googleapis.com/auth/drive.file', ID = /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/i;
-  var ORIGIN = location.origin, CONSOLE = 'https://console.cloud.google.com', dlg = null, wait = null, cl = null, clFor = '', ready = false, loading = null;
+  var PICKER = '/apis/library/picker.googleapis.com', ORIGIN = location.origin, CONSOLE = 'https://console.cloud.google.com', dlg = null, wait = null, cl = null, clFor = '', ready = false, loading = null;
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function put(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { } }
   function id() { var v = (PJ_GOOGLE_CLIENT || get(SAVED) || '').trim(); return ID.test(v) ? v : ''; }
@@ -31,7 +31,7 @@ var PJ_GOOGLE_CLIENT = typeof Google_client_ID === 'string' ? Google_client_ID.t
   /* ---------- the one-time setup, one screen per step ---------- */
   var STEPS = [
     { t: 'Make a project', open: '/projectcreate', go: 'Open Google Cloud', copy: [['Project name', 'PJ Studio']], li: ['Sign in with the Google account that will own this.', 'Paste the name, then tap <b>Create</b>.', 'Wait for Google to say it is ready. Then come back to this tab.'] },
-    { t: 'Turn on Google Drive', open: '/apis/library/drive.googleapis.com', go: 'Open the Drive page', li: ['Look at the top of the page. It must say <b>PJ Studio</b>. If not, tap the name there and pick it.', 'Tap <b>Enable</b>.'] },
+    { t: 'Turn on Google Drive', open: '/apis/library/drive.googleapis.com', go: 'Open the Drive page', open2: ['Open the Picker page', PICKER], li: ['Look at the top of the page. It must say <b>PJ Studio</b>. If not, tap the name there and pick it.', 'Tap <b>Enable</b>.', 'Do the same on the Picker page. People need it to open a project someone shared with them.'] },
     { t: 'Say who the app is', open: '/auth/overview', go: 'Open the app page', copy: [['App name', 'PJ Studio']], li: ['Tap <b>Get started</b>.', 'Paste the app name and choose your email.', 'For Audience choose <b>External</b>. Internal only works inside one company.', 'Type your email again, agree, then tap <b>Create</b>.'] },
     { t: 'Make the Client ID', open: '/auth/clients/create', go: 'Open the Client page', copy: [['This site', ORIGIN]], li: ['For Application type choose <b>Web application</b>.', 'Under <b>Authorized JavaScript origins</b> tap <b>Add URI</b> and paste this site.', 'Leave <b>redirect URIs</b> empty. PJ Studio does not use them.', 'Tap <b>Create</b>. Copy the <b>Client ID</b>. You do not need the secret.'] },
     { t: 'Paste the Client ID', paste: true, li: [] },
@@ -45,19 +45,22 @@ var PJ_GOOGLE_CLIENT = typeof Google_client_ID === 'string' ? Google_client_ID.t
     client: { q: '“Error 401: invalid_client”', li: ['Google does not know this Client ID. It was copied wrongly, or deleted.', 'Copy it again from Google Cloud and paste it here.'], open: '/auth/clients', step: 4 },
     org: { q: '“org_internal” or “admin policy”', li: ['Your school or work account does not allow this app.', 'Try again with your own Gmail account.'], own: 'If your own Gmail is blocked too, open Audience and change Internal to External.', open: '/auth/audience' },
     inapp: { q: '“disallowed_useragent”', li: ['You are inside another app’s small browser. Google does not allow sign-in there.', 'Copy the address, open <b>Chrome</b> or <b>Safari</b>, and paste it.'], copy: [['Address', location.href.split('#')[0]]] },
-    unverified: { q: '“Google hasn’t verified this app”', li: ['First check that you opened PJ Studio yourself, at <b>' + location.host + '</b>. If a stranger sent you here, tap <b>Back to safety</b>.', 'Tap <b>Advanced</b>. It is small, near the bottom left.', 'Tap <b>Go to PJ Studio (unsafe)</b>.', 'Tap <b>Continue</b>.'], why: 'You should not normally see this page, because PJ Studio only asks for a permission Google calls non-sensitive. “Unsafe” is its word for every app it has not checked. PJ Studio can only see files it makes, not the rest of your Drive. Some accounts only show <b>Continue</b>: tap that.', own: 'This page means a setting is off. Open Audience and tap Publish app. Under Data access, remove any extra permission.', open: '/auth/audience' },
+    unverified: { q: '“Google hasn’t verified this app”', li: ['First check that you opened PJ Studio yourself, at <b>' + location.host + '</b>. If a stranger sent you here, tap <b>Back to safety</b>.', 'Tap <b>Advanced</b>. It is small, near the bottom left.', 'Tap <b>Go to PJ Studio (unsafe)</b>.', 'Tap <b>Continue</b>.'], why: 'You should not normally see this page, because PJ Studio only asks for a permission Google calls non-sensitive. “Unsafe” is its word for every app it has not checked. PJ Studio can only see files it makes and files you pick, not the rest of your Drive. Some accounts only show <b>Continue</b>: tap that.', own: 'This page means a setting is off. Open Audience and tap Publish app. Under Data access, remove any extra permission.', open: '/auth/audience' },
+    picker: { q: '“API developer key is invalid”, or an empty box', li: ['Google’s file list is not turned on for this app yet.', 'The owner has to turn on <b>Google Picker</b>.', 'Until then, ask for the .pjs file itself and use File, <b>Open</b>.'], own: 'Open the page below, check that the top says PJ Studio, and tap Enable. Wait a few minutes.', open: PICKER },
     popup: { q: 'The Google window did not open', li: ['Your browser stopped it.', 'Look for a small “pop-up blocked” note near the address bar and choose <b>Allow</b>.', 'On iPhone: Settings, Safari, turn off <b>Block Pop-ups</b>.', 'Then tap Try again.'] }
   };
   /* problems the app can see for itself */
   var SEEN = {
     offline: { t: 'Could not reach Google', li: ['Check your data or Wi-Fi.', 'If you use an ad blocker, turn it off for this site.', 'Your work is still saved on this device.'] },
-    denied: { t: 'You did not give permission', li: ['Nothing was saved to Drive.', 'Tap Try again, then <b>Continue</b> or <b>Allow</b>. PJ Studio only sees the files it makes.'] },
+    denied: { t: 'You did not give permission', li: ['Nothing was saved to Drive.', 'Tap Try again, then <b>Continue</b> or <b>Allow</b>. PJ Studio only sees the files it makes and the files you pick.'] },
     scope: { t: 'One box was left empty', li: ['Google asked if PJ Studio may keep files in your Drive.', 'Tap Try again and tick that box. Then tap <b>Continue</b>.'] },
     api: { t: 'Google Drive is not turned on', li: ['The owner still has to turn on Drive for this app.', 'Open the page below, check the project name at the top, and tap <b>Enable</b>.', 'Wait a few minutes, then try again.'], open: '/apis/library/drive.googleapis.com' },
     full: { t: 'Your Google Drive is full', li: ['Delete some files, then empty the Bin in Google Drive.', 'Or use File, Save to keep the project on this device.'] }
   };
 
-  var CSS = '#pjDrive{box-sizing:border-box;width:min(480px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - 20px);margin:auto;padding:0;border:0;border-radius:20px;background:#191b26;color:#eceefa;font:400 15px/1.5 Inter,system-ui,sans-serif;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.55)}#pjDrive[open]{display:flex;flex-direction:column}#pjDrive::backdrop{background:rgba(8,9,16,.8)}#pjDrive *{box-sizing:border-box}' +
+  var CSS = '#pjPickBar{position:fixed;z-index:100002;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 8px 6px 16px;background:#191b26;color:#fff;font:600 15px/1.3 Inter,system-ui,sans-serif}#pjPickBar b{flex:1}#pjPickBar button{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#ff7a45;color:#220d04;font:600 15px Inter,system-ui,sans-serif}' +
+    '.picker-dialog-bg{z-index:100000!important}.picker-dialog{z-index:100001!important}@media(max-width:620px),(max-height:480px){.picker-dialog{top:56px!important;left:0!important;width:100%!important;height:calc(100dvh - 56px)!important;box-sizing:border-box}.picker-dialog-content{width:100%!important;height:100%!important}}' +
+    '#pjDrive{box-sizing:border-box;width:min(480px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - 20px);margin:auto;padding:0;border:0;border-radius:20px;background:#191b26;color:#eceefa;font:400 15px/1.5 Inter,system-ui,sans-serif;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.55)}#pjDrive[open]{display:flex;flex-direction:column}#pjDrive::backdrop{background:rgba(8,9,16,.8)}#pjDrive *{box-sizing:border-box}' +
     '#pjDrive header{display:flex;align-items:center;gap:10px;padding:12px 12px 4px 20px;position:static;background:none;border:0;min-height:0}#pjDrive h2{flex:1;margin:0;font:700 21px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.02em;color:#fff}' +
     '#pjDrive .in{padding:4px 20px 16px;overflow:auto}#pjDrive p{margin:6px 0 12px;color:#c9cde2}#pjDrive b{color:#fff;font-weight:600}#pjDrive ol,#pjDrive ul{margin:8px 0 14px;padding-left:24px}#pjDrive li{margin:7px 0;padding-left:4px;color:#dcdff0}' +
     '#pjDrive button,#pjDrive a.b{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin:0 0 8px;padding:8px 16px;border:0;border-radius:12px;background:#272a3a;color:#eceefa;font:600 15px/1.25 Inter,system-ui,sans-serif;text-align:center;text-decoration:none;cursor:pointer}' +
@@ -90,7 +93,7 @@ var PJ_GOOGLE_CLIENT = typeof Google_client_ID === 'string' ? Google_client_ID.t
     if (!id()) return view('Google Drive is not set up yet', ['The owner of this app has to connect it to Google once. After that, anyone signs in with one tap.', btn('Save on this device instead', device, 'pri'), btn('I am the owner: set it up', function () { step(+get(STEP) || 0); })]);
     if (inApp()) return trouble('inapp');
     var go = btn(ready ? 'Continue with Google' : 'Getting ready…', ask, 'pri'); go.disabled = !ready;
-    view('Save to your Google Drive', ['Google opens a small window. Pick your account, then tap <b>Continue</b>.', list(['PJ Studio only sees the files it makes.', 'It cannot read your other files, photos or email.'], 'ul'), go, btn('Google showed an error', help), el('<p class="legal"><a href="./privacy/" target="_blank" rel="noopener">Privacy policy</a><a href="./terms/" target="_blank" rel="noopener">Terms</a></p>'), PJ_GOOGLE_CLIENT ? null : btn('Setup', function () { step(4); })]);
+    view(wait && wait.why === 'open' ? 'Sign in to open it' : wait && wait.why === 'other' ? 'Choose another account' : 'Save to your Google Drive', ['Google opens a small window. Pick your account, then tap <b>Continue</b>.', list(['PJ Studio only sees the files it makes and the files you pick.', 'It cannot read your other files, photos or email.'], 'ul'), go, btn('Google showed an error', help), el('<p class="legal"><a href="./privacy/" target="_blank" rel="noopener">Privacy policy</a><a href="./terms/" target="_blank" rel="noopener">Terms</a></p>'), PJ_GOOGLE_CLIENT ? null : btn('Setup', function () { step(4); })]);
     /* loaded before the tap: a window opened later than the tap gets blocked */
     if (!ready) load().then(function () { go.disabled = false; go.textContent = 'Continue with Google'; }, function () { if (go.isConnected) seen('offline'); });
   }
@@ -104,7 +107,7 @@ var PJ_GOOGLE_CLIENT = typeof Google_client_ID === 'string' ? Google_client_ID.t
         if (w) { close(); w.ok(t); } else done();
       },
       error_callback: function (e) { if (e && e.type === 'popup_failed_to_open') trouble('popup'); else help(true); } }); }
-    cl.requestAccessToken({ prompt: '' });
+    cl.requestAccessToken({ prompt: wait && wait.why === 'other' ? 'select_account' : '' });
   }
   function done() {
     var L = location.href.split('#')[0].split('?')[0] + '#google=' + id();
@@ -113,7 +116,7 @@ var PJ_GOOGLE_CLIENT = typeof Google_client_ID === 'string' ? Google_client_ID.t
   function step(i) {
     i = Math.max(0, Math.min(STEPS.length - 1, i)); put(STEP, i); var s = STEPS[i], parts = [], last = i === STEPS.length - 1, next = btn(last ? 'Try it now' : 'Done, next', function () { if (last) home(); else step(i + 1); }, s.open ? '' : 'pri');
     var bar = el('<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + STEPS.length + '" aria-valuenow="' + (i + 1) + '" aria-label="Setup progress"><i></i></div>'); bar.firstChild.style.width = (i + 1) / STEPS.length * 100 + '%';
-    parts.push(bar, el('<p>Step ' + (i + 1) + ' of ' + STEPS.length + (i ? '' : '. It is free, and you do it once.') + '</p>')); if (s.open) parts.push(link(s.go, s.open, 'pri')); if (s.li.length) parts.push(list(s.li, 'ol')); else parts.push('It ends with <b>.apps.googleusercontent.com</b>'); (s.copy || []).forEach(function (c) { parts.push(copyBox(c)); });
+    parts.push(bar, el('<p>Step ' + (i + 1) + ' of ' + STEPS.length + (i ? '' : '. It is free, and you do it once.') + '</p>')); if (s.open) parts.push(link(s.go, s.open, 'pri')); if (s.open2) parts.push(link(s.open2[0], s.open2[1], 'pri')); if (s.li.length) parts.push(list(s.li, 'ol')); else parts.push('It ends with <b>.apps.googleusercontent.com</b>'); (s.copy || []).forEach(function (c) { parts.push(copyBox(c)); });
     if (s.paste) {
       var lab = el('<label><small>Client ID</small><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"></label>'), inp = lab.querySelector('input'), m = el('<p class="msg" role="status"></p>'); inp.value = get(SAVED) || '';
       var test = function () { var bad = check(inp.value); m.textContent = bad || 'That is a Client ID. Saved on this device.'; m.className = 'msg ' + (bad ? inp.value ? 'bad' : '' : 'good'); next.disabled = !!bad; if (!bad) put(SAVED, inp.value.trim()); };
@@ -123,20 +126,71 @@ var PJ_GOOGLE_CLIENT = typeof Google_client_ID === 'string' ? Google_client_ID.t
     view(s.t, parts);
   }
   function help(closed) {
-    view(closed === true ? 'Google’s window closed' : 'What did Google say?', [closed === true ? 'If you closed it yourself, just try again. If it showed an error, tap what it said:' : 'Tap the words you saw on Google’s page.'].concat(Object.keys(HELP).map(function (k) { return btn(HELP[k].q, function () { trouble(k); }, 'q'); }), [btn('Try again', home, 'pri')]));
+    view(closed === true ? 'Google’s window closed' : 'What did Google say?', [closed === true ? 'If you closed it yourself, just try again. If it showed an error, tap what it said:' : 'Tap the words you saw on Google’s page.'].concat(Object.keys(HELP).map(function (k) { return btn(HELP[k].q, function () { trouble(k); }, 'q'); }), [btn('Try again', again, 'pri')]));
   }
+  function again() { if (wait && wait.again) wait.again(); else home(); }
   function trouble(k) { var h = HELP[k]; show(h.q.replace(/[“”]/g, ''), h, true); }
   function seen(k) { show(SEEN[k].t, SEEN[k]); }
   function show(t, h, back) {
     var own = !PJ_GOOGLE_CLIENT && id() || h.own; view(t, [list(h.li, 'ol')].concat((h.copy || []).map(copyBox), [h.why ? el('<p class="note">' + h.why + '</p>') : null, h.own ? '<b>Are you the owner?</b> ' + h.own : null, h.step != null && !PJ_GOOGLE_CLIENT ? btn('Paste it again', function () { step(h.step); }) : null, h.open && own ? link('Open it in Google Cloud', h.open) : null,
-      row(btn('Back', back ? help : home), btn('Try again', home, 'pri'))]));
+      row(btn('Back', back ? help : home), btn('Try again', again, 'pri'))]));
   }
   function shared(v) {
     view('Use this Google setup?', ['The link you opened has a Google setup inside it.', 'Say yes only if you know who sent it. You still choose your own Google account, and it will not see your password.', btn('Yes, use it', function () { put(SAVED, v); home(); }, 'pri'), btn('No', close)]);
   }
 
+  /* ---------- sharing ---------- */
+  function hide() { if (dlg && dlg.open) dlg.close(); }
+  /* a screen that ends in an answer; closing it counts as 'cancelled' */
+  function hold(draw) { if (wait) { wait.no(new Error('cancelled')); wait = null; } return new Promise(function (ok, no) { var me = wait = { ok: ok, no: no }; draw(function (v) { if (wait !== me) return; wait = null; hide(); ok(v); }, me); }); }
+  function invite() {
+    return hold(function (done) { view('Someone shared a project with you', ['It opens here, in PJ Studio.', 'The work you have open now is safe. To get it back, tap Learn, <b>Welcome screen</b>. It is under Recent.', btn('Open it', function () { done(true); }, 'pri'), btn('Not now', function () { done(false); })]); }).catch(function () { return false; });
+  }
+  function loadPicker() {
+    if (window.google && google.picker) return Promise.resolve();
+    return new Promise(function (ok, no) { var fail = function () { no(new Error('offline')); }, go = function () { gapi.load('picker', { callback: ok, onerror: fail }); }; if (window.gapi) return go(); var s = document.createElement('script'); s.src = 'https://apis.google.com/js/api.js'; s.onload = go; s.onerror = function () { s.remove(); fail(); }; document.head.append(s); });
+  }
+  /* Google's own file list. PJ Studio gets the one file the person picks and nothing else. */
+  function picker(fid, token, end) {
+    var P = google.picker, v = new P.DocsView(), box, over = false, bar = el('<div id="pjPickBar"><b>Tap the project, then Select</b></div>');
+    function stop(r) { if (over) return; over = true; try { box.setVisible(false); if (box.dispose) box.dispose(); } catch (e) { } bar.remove(); end(r); }
+    if (fid && v.setFileIds) v.setFileIds(fid); else if (v.setOwnedByMe) v.setOwnedByMe(false);
+    if (v.setMode && P.DocsViewMode) v.setMode(P.DocsViewMode.LIST);
+    box = new P.PickerBuilder().setAppId(id().split('-')[0]).setOAuthToken(token).setOrigin(ORIGIN).addView(v).setCallback(function (r) {
+      if (r.action === P.Action.PICKED) stop(r.docs && r.docs[0] && r.docs[0].id); else if (r.action === P.Action.CANCEL || r.action === 'error') stop(null); }).build();
+    bar.append(btn('Go back', function () { stop(null); })); document.body.append(bar); box.setVisible(true);
+  }
+  /* gives { id } once the person has picked, or { other: true } to sign in as someone else */
+  function find(fid, token, tried) {
+    return hold(function (done, me) {
+      function open() { hide(); picker(fid, token, function (got) { if (wait !== me) return; if (got) done({ id: got }); else none(); }); }
+      function intro() {
+        var go = btn('Getting ready…', open, 'pri'); go.disabled = true;
+        view('Point at the file', ['PJ Studio cannot look around in your Drive. So Google asks you to point at the project, one time.', list(['Tap the button. Google shows a list.', fid ? 'Tap the project in it.' : 'Find the project. Its name ends with <b>.pjs</b>', 'Tap <b>Select</b>.'], 'ol'), go, btn('Google showed an error', function () { trouble('picker'); })]);
+        loadPicker().then(function () { go.disabled = false; go.textContent = 'Show me the list'; }, function () { if (go.isConnected) seen('offline'); });
+      }
+      function none() {
+        view('The project did not open', [list(['Was the list empty? You may be signed in with the wrong email. Use the one the project was sent to.', 'Ask the person to open the project, tap File, <b>Share via Google Drive</b>, and add your email.', 'Or ask for the .pjs file itself, and use File, <b>Open</b>.'], 'ul'), btn('Try again', intro, 'pri'), btn('Use another account', function () { done({ other: true }); }), btn('Google showed an error', function () { trouble('picker'); })]);
+      }
+      me.again = intro; if (tried) none(); else intro();
+    });
+  }
+  function share() {
+    return hold(function (done) {
+      var lab = el('<label><small>Their email</small><input type="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name@gmail.com"></label>'), inp = lab.querySelector('input'), m = el('<p class="msg bad" role="status"></p>');
+      function send(edit) { var e = inp.value.trim(); if (!/^\S+@\S+\.\S+$/.test(e)) { m.textContent = 'Type their email first.'; inp.focus(); return; } done({ email: e, edit: edit }); }
+      view('Share this project', [lab, m, btn('They can change it', function () { send(true); }, 'pri'), btn('They can only look', function () { send(false); }), el('<p class="note">“Only look” gives them a copy. Your project stays the same.</p>'), btn('Make a link anyone can open', function () { done({ email: '', edit: false }); })]);
+    });
+  }
+  function shareDone(url, s, name) {
+    var b = navigator.share ? btn('Send the link', function () { navigator.share({ title: name || 'PJ Studio project', text: 'Open my PJ Studio project', url: url }).catch(function () { }); }, 'pri') : null;
+    var p = el('<p></p>'); p.textContent = s.email ? 'Google is sending an email to ' + s.email + '. You can send this link too. It only works for that email.' : 'Anyone with this link can open a copy. They cannot change yours.';
+    view('Shared', [p, copyBox(['Link', url]), b, btn('Done', close)]);
+  }
+
   window.PJDrive = { ready: function () { return !!id(); }, check: check, home: home, help: function () { help(); }, setup: function () { if (PJ_GOOGLE_CLIENT) home(); else step(id() ? 4 : +get(STEP) || 0); }, trouble: trouble, seen: seen,
-    signIn: function () { if (wait) { wait.no(new Error('cancelled')); wait = null; } return new Promise(function (ok, no) { wait = { ok: ok, no: no }; home(); }); },
+    signIn: function (why) { if (wait) { wait.no(new Error('cancelled')); wait = null; } return new Promise(function (ok, no) { wait = { ok: ok, no: no, why: why || '' }; home(); }); },
+    invite: invite, find: find, share: share, shareDone: shareDone,
     /* an error from Drive itself: true when a help screen took over */
     explain: function (e) { var m = e.message || ''; if (/has not been used in project|is disabled|accessNotConfigured/i.test(m)) seen('api'); else if (/quota/i.test(m) && /storage|exceeded/i.test(m)) seen('full'); else if (/insufficient.*scope/i.test(m)) seen('scope'); else if (e instanceof TypeError) seen('offline'); else return false; return true; } };
   var m = /[#&]google=([^&]+)/.exec(location.hash);

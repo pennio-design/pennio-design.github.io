@@ -5,7 +5,7 @@
   'use strict';
   var NAME = 'PJ Studio', KEY = 'pj-splash-off', el = null, asked = null, again = false, css = null;
   var touch = window.matchMedia && matchMedia('(pointer:coarse)').matches;
-  function skip() { try { if (localStorage.getItem(KEY) === '1' || sessionStorage.getItem('pj-splash-seen')) return true; } catch (e) { } return /[?&](test|nosplash)=1/.test(location.search); }
+  function skip() { try { if (localStorage.getItem(KEY) === '1' || sessionStorage.getItem('pj-splash-seen')) return true; } catch (e) { } return /[?&](test|nosplash)=1|[?&]drive=[\w-]{10}/.test(location.search); /* a shared project opens straight away */ }
   /* a phone browser set to "Desktop site" pretends to be about 980 wide, and everything comes out tiny */
   function faked() { var w = innerWidth, h = innerHeight, s = Math.min(screen.width, screen.height); return (touch || navigator.maxTouchPoints > 0) && w >= 900 && (h / w > 1.6 || (s < 600 && w > 1.9 * Math.max(s, w > h ? screen.width : s))); }
 
