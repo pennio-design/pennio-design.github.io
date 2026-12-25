@@ -21,16 +21,17 @@ function helpers(){
   keys:()=>{const o=H.obj('Ball');C.select(o);[[0,.2],[12,.9],[24,.2],[36,.7],[48,.2]].forEach(([f,y])=>{__pjGraph.setFrame(f);o.position.y=y;document.querySelector('#key').click()});__pjGraph.setFrame(18)},
   marks:{corner:[.044,1.281,.099],mouth:[0,1.277,.112],chin:[0,1.238,.095],ear:[.1,1.31,-.02],lidTop:[.046,1.367,.083],lidLow:[.046,1.349,.083],eyeOut:[.064,1.357,.076],browIn:[.028,1.392,.09],browOut:[.083,1.383,.055]}};
 }
+const cast=async()=>{document.getElementById('pjSplash')?.remove();const T=C.THREE,first=C.objs[0];
+  const g=await(await fetch('/pj-studio/characters/ajoke/ajoke.glb')).arrayBuffer();
+  await new Promise((ok,no)=>new T.GLTFLoader().parse(g,'',G=>{G.scene.updateMatrixWorld(true);G.scene.traverse(c=>{if(c.isMesh)C.add('Import',{geo:c.geometry.clone().applyMatrix4(c.matrixWorld),name:c.name,p:[0,0,0],quiet:true,color:'#'+c.material.color.getHexString()})});ok()},no));
+  first.name='Ball';first.scale.setScalar(.22);first.position.set(.75,.22,.1);first.material=first.material.clone();first.updateMatrixWorld(true);H.wide()};
 async function open(b){
  const p=await(await b.newContext({viewport:{width:1280,height:800},serviceWorkers:'block'})).newPage();p.on('pageerror',e=>{if(!/createRadial/.test(e.message))console.log('page error',e.message)});
  await p.goto(base+'?test=1');await p.waitForTimeout(3000);await p.evaluate(helpers);
- await p.evaluate(async()=>{document.getElementById('pjSplash')?.remove();const T=C.THREE,first=C.objs[0];
-  const g=await(await fetch('/pj-studio/characters/ajoke/ajoke.glb')).arrayBuffer();
-  await new Promise((ok,no)=>new T.GLTFLoader().parse(g,'',G=>{G.scene.updateMatrixWorld(true);G.scene.traverse(c=>{if(c.isMesh)C.add('Import',{geo:c.geometry.clone().applyMatrix4(c.matrixWorld),name:c.name,p:[0,0,0],quiet:true,color:'#'+c.material.color.getHexString()})});ok()},no));
-  first.name='Ball';first.scale.setScalar(.22);first.position.set(.75,.22,.1);first.material=first.material.clone();first.updateMatrixWorld(true);H.wide()});
+ await p.evaluate(cast);
  return p;
 }
-(async()=>{
+if(require.main===module)(async()=>{
  const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),only=process.argv.slice(2);let bad=0;
  if(process.env.SHOTS!=='0')await Promise.all([0,1,2].map(async k=>{ /* three pages side by side */
   const L=S.filter(s=>!only.length||only.includes(s.id)).filter((s,i)=>i%3===k);
@@ -52,3 +53,4 @@ async function open(b){
  await p.pdf({path:path.join(root,'pj-studio/docs/PJ-Studio-Workflow-Guide.pdf'),format:'A4',printBackground:true,margin:{top:'12mm',bottom:'12mm',left:'14mm',right:'14mm'}});
  await b.close();console.log(D.length+' stages, '+D.reduce((a,s)=>a+s.steps.length,0)+' steps, '+bad+' problems');process.exit(bad?1:0);
 })();
+module.exports={helpers,open,cast};

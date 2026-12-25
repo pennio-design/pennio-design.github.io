@@ -51,6 +51,9 @@
     '#pjLearn .lf{flex:none;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}#pjLearn .lf[hidden],#pjLearn .l-seg[hidden]{display:none}#pjLearn .lf button{min-height:50px;min-width:108px;border-radius:25px;font-size:16px}#pjLearn .lf span{color:var(--mut);font-size:14px}' +
     '@media(prefers-reduced-motion:no-preference){#pjLearn .l-ls,#pjLearn .l-in{animation:pjlIn .2s cubic-bezier(.2,.7,.2,1)}@keyframes pjlIn{from{opacity:0;transform:translateY(8px)}}}@media(prefers-reduced-motion:reduce){#pjLearn *{transition:none!important}}' +
     '@media(max-width:700px),(max-height:480px){#pjLearn{inset:0;transform:none;width:100vw!important;height:100dvh!important;border-radius:0;resize:none}#pjLearn [data-full]{display:none}#pjLearn .lh{padding:8px 10px}#pjLearn .lf{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}}' +
+    '#pjLearn .l-ls:has(.l-two){max-width:1040px}#pjLearn .l-two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}#pjLearn .l-two li{font-size:16px;padding:14px 16px;gap:14px;transition:background .15s}#pjLearn .l-two li.go{cursor:pointer}#pjLearn .l-two li.on{background:color-mix(in srgb,var(--c) 24%,var(--panel))}' +
+    '#pjLearn .l-clip{position:sticky;top:0;margin:0;border-radius:18px;overflow:hidden;background:#101728}#pjLearn .l-clip video{display:block;width:100%;height:auto;aspect-ratio:8/5}#pjLearn .l-clip button{position:absolute;right:10px;bottom:10px;background:rgba(10,14,28,.82);color:#fff}' +
+    '@media(max-width:860px){#pjLearn .l-two{grid-template-columns:1fr}#pjLearn .l-clip{position:relative}}' +
     '@media(max-width:700px){#pjLearn .lb{padding:4px 14px 22px}#pjLearn .l-seg{padding:0 16px 8px}#pjLearn .l-hero,#pjLearn .l-fx,#pjLearn .l-pt,#pjLearn .in2{grid-template-columns:1fr}#pjLearn .l-hero>div{padding:20px}#pjLearn .l-cs{grid-template-columns:1fr}#pjLearn .l-cs button,#pjLearn .l-cs button:nth-child(-n+2){grid-column:auto}#pjLearn .l-ls .l-cv{aspect-ratio:2/1}#pjLearn .lf button{flex:1}#pjLearn .lf span{flex:none}}';
 
   function build() {
@@ -81,6 +84,7 @@
   function cover(c, tag) { return '<span class="l-cv" style="--c:' + c.color + ';background-image:url(' + BASE + 'covers/' + c.id + '.webp)">' + (tag ? '<em>' + esc(c.tag) + '</em>' : '') + '</span>'; }
 
   function home() {
+    stopFilm();
     cur = null; win.setAttribute('aria-label', 'Learn'); $('.lh b', win).textContent = 'Learn';
     var last = courses.filter(function (c) { return mine(c).t && mine(c).far < c.pages; }).sort(function (a, b) { return mine(b).t - mine(a).t; })[0];
     var next = last || courses.filter(function (c) { return mine(c).far < c.pages; })[0] || courses[0];
@@ -94,10 +98,43 @@
     view(h, false);
   }
 
+  /* A short recording of the real app on each "how to" page. It is fetched only when its page is open, and whole: that way the
+     offline copy keeps it, and phones that ask for pieces of a video still play it. It does not start by itself when the person
+     asked for less motion or less data: then it shows a still, and Play says how much it weighs. */
+  var film = null;
+  function quiet() { var n = navigator.connection || {}; return n.saveData || /(^|-)2g|3g/.test(n.effectiveType || '') || matchMedia('(prefers-reduced-motion:reduce)').matches; }
+  function clipBox(c, s, i) {
+    var f = BASE + 'clips/' + c.id + '-' + (i + 1);
+    return '<figure class="l-clip" data-f="' + f + '"><video muted loop playsinline preload="none" width="720" height="450" poster="' + f + '.webp" aria-label="Short recording of the app, no sound: ' + esc(s.h) + '"></video><button type="button" data-play>Play</button></figure>';
+  }
+  function stopFilm() { if (!film) return; var f = film; film = null; f.dead = true; f.v.pause(); if (f.url) { f.v.removeAttribute('src'); f.v.load(); URL.revokeObjectURL(f.url); } }
+  function startFilm(s) {
+    stopFilm(); var box = $('.l-clip', win); if (!box || !s.clip) return;
+    var v = $('video', box), b = $('button', box), li = [].slice.call(win.querySelectorAll('.l-two li')), f = film = { v: v, want: false }, mb = Math.max(.1, s.clip.kb / 1024).toFixed(1);
+    v.muted = true;
+    function word(t) { b.textContent = t; }
+    function ready() { word(f.url ? 'Play' : 'Play, ' + mb + ' MB'); }
+    function run() { var p = v.play(); if (p) p.catch(function () { if (!f.dead) ready(); }); }
+    f.play = function () {
+      f.want = true; if (f.url) return run(); if (f.busy) return; f.busy = true; word('Loading');
+      fetch(box.dataset.f + '.mp4').then(function (r) { if (!r.ok) throw Error(r.status); return r.blob(); }).then(function (d) {
+        f.busy = false; if (f.dead) return; f.url = URL.createObjectURL(new Blob([d], { type: 'video/mp4' })); v.src = f.url; if (f.want) run(); else ready();
+      }).catch(function () { f.busy = false; if (!f.dead) word('No clip offline. Try again'); });
+    };
+    f.pause = function () { f.want = false; v.pause(); };
+    b.onclick = function () { if (f.want && !v.paused) f.pause(); else f.play(); };
+    v.onplaying = function () { word('Pause'); }; v.onpause = function () { if (!f.dead) ready(); };
+    /* the step being shown lights up; tapping a step jumps the clip there */
+    var last = -1; v.ontimeupdate = function () { var n = -1; s.clip.at.forEach(function (t, j) { if (t != null && v.currentTime >= t - .05) n = j; }); if (n === last) return; last = n; li.forEach(function (e, j) { e.classList.toggle('on', j === n); }); };
+    li.forEach(function (e, j) { var t = s.clip.at[j]; if (t == null) return; e.classList.add('go'); e.onclick = function () { if (String(getSelection())) return; var go = function () { v.currentTime = t; f.play(); }; if (f.url) go(); else { v.addEventListener('loadedmetadata', go, { once: true }); f.play(); } }; });
+    if (quiet()) ready(); else f.play();
+  }
+  document.addEventListener('visibilitychange', function () { if (!film || !film.url) return; if (document.hidden) film.v.pause(); else if (film.want) film.play(); });
+
   function slide(c, s, i) {
     var h = '<h2>' + esc(s.h) + '</h2>';
     if (s.k === 'title') return cover(c) + h.replace(/ Crash Course/, '') + '<p class="l-sub">' + esc(s.s) + '</p><div class="in2">' + c.slides.slice(1).map(function (x, j) { return '<button type="button" data-c="' + c.id + '" data-at="' + (j + 1) + '"><i>' + (j + 1) + '</i>' + esc(x.h) + '</button>'; }).join('') + '</div><div class="l-row"><a class="bt" href="' + BASE + c.pdf + '" download="' + c.pdf + '">Save as PDF</a><button type="button" data-pin>Pin to Board</button></div>';
-    if (s.k === 'steps') return h + '<ol>' + s.items.map(function (t, j) { return '<li><i aria-hidden="true">' + (j + 1) + '</i><span>' + esc(t) + '</span></li>'; }).join('') + '</ol>';
+    if (s.k === 'steps') return h + (s.clip ? '<div class="l-two">' + clipBox(c, s, i) : '') + '<ol>' + s.items.map(function (t, j) { return '<li data-s="' + j + '"><i aria-hidden="true">' + (j + 1) + '</i><span>' + esc(t) + '</span></li>'; }).join('') + '</ol>' + (s.clip ? '</div>' : '');
     if (s.k === 'points') return h + '<div class="l-pt">' + s.items.map(function (p) { return '<div><b>' + esc(p[0]) + '</b><span>' + esc(p[1]) + '</span></div>'; }).join('') + '</div>';
     if (s.k === 'try') return h + '<p class="l-try">' + esc(s.text) + '</p><button type="button" class="pri" data-go>Try it in ' + esc(MODE[c.id][1]) + ' mode</button>';
     var t = mine(c).tick, n = courses[courses.indexOf(c) + 1];
@@ -107,6 +144,7 @@
     if (!cur) return; page = Math.max(0, Math.min(cur.pages - 1, i));
     var m = mine(cur), last = page === cur.pages - 1; m.at = page; m.far = Math.max(m.far, page + 1); m.t = Date.now(); save();
     view('<article class="l-ls" tabindex="-1" style="--c:' + cur.color + '">' + slide(cur, cur.slides[page], page) + '</article>', true);
+    startFilm(cur.slides[page]);
     var g = ''; for (var k = 0; k < cur.pages; k++) g += '<i' + (k <= page ? ' class="on"' : '') + '></i>'; $('.l-seg', win).innerHTML = g;
     $('[data-n]', win).textContent = (page + 1) + ' of ' + cur.pages; $('[data-p]', win).disabled = page === 0; $('[data-nx]', win).textContent = last ? 'Finish' : 'Next';
     $('.l-ls', win).focus({ preventScroll: true });
@@ -134,7 +172,7 @@
     return load().then(function () { win.hidden = false; if (id) pick(id); else home(); win.focus({ preventScroll: true }); })
       .catch(function (e) { console.warn('learn', e); toast('Lessons could not load. Check your connection and try again.'); });
   }
-  function close() { if (win) win.hidden = true; }
+  function close() { stopFilm(); if (win) win.hidden = true; }
 
   window.PJLearn = { open: open, close: close };
   if (window.__pjCmd) window.__pjCmd.learn = function () { open(); };

@@ -1,4 +1,4 @@
-/* PJ Studio: Nerd monitor. View > Display > Nerd stats. A live, visual read-out of what the scene costs:
+/* PJ Studio: Nerd monitor. View > Panels > Nerd monitor. A live, visual read-out of what the scene costs:
    frame rate, triangles and vertices (scene and selection), geometry memory, JS heap where the browser reports it,
    draw calls, textures. Report downloads as JSON, or one row per object as CSV.
    Budgets are rough comfort levels (phone 150k triangles, desktop 600k): my assumption, not a measured limit; edit BUDGET to suit a device. */

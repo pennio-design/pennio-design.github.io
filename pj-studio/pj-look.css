@@ -6,6 +6,8 @@
 @font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(../fonts/inter-600.woff2) format("woff2")}
 @font-face{font-family:Inter;font-weight:700;font-display:swap;src:url(../fonts/inter-700.woff2) format("woff2")}
 html{--soft:color-mix(in srgb,var(--ink) 7%,transparent);--soft2:color-mix(in srgb,var(--ink) 13%,transparent)}
+/* these two followed the device's light or dark setting, not the chosen theme: a menu name went white on white under the mouse */
+html:root{--surface-2:color-mix(in srgb,var(--ink) 9%,var(--panel))!important;--elevated:color-mix(in srgb,var(--ink) 5%,var(--panel))!important}
 html body button,html body select,html body input,html body textarea{font-family:Inter,system-ui,sans-serif}
 
 /* the windows of the workspace: no outline, one radius */
