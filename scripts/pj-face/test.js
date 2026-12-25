@@ -1,0 +1,21 @@
+// node scripts/pj-face/test.js : a synthetic head (ellipsoid + two eyeballs), checked against how a face really moves
+const F=require('../../pj-studio/pj-face.js');let n=0;const ok=(c,m)=>{n++;if(!c){console.error('FAIL',m);process.exitCode=1;}},near=(a,b,t)=>Math.abs(a-b)<=t;
+const P=[],N=[],ix=[];const ball=(cx,cy,cz,rx,ry,rz,u,v)=>{const s=P.length/3;for(let j=0;j<=v;j++)for(let i=0;i<=u;i++){const a=i/u*2*Math.PI,b=j/v*Math.PI,x=Math.sin(b)*Math.sin(a),y=Math.cos(b),z=Math.sin(b)*Math.cos(a);P.push(cx+rx*x,cy+ry*y,cz+rz*z);const l=Math.hypot(x/rx,y/ry,z/rz);N.push(x/rx/l,y/ry/l,z/rz/l);}for(let j=0;j<v;j++)for(let i=0;i<u;i++){const a=s+j*(u+1)+i,b=a+u+1;ix.push(a,b,a+1,b,b+1,a+1);}return s;};
+ball(0,0,0,.75,1,.85,240,160);const nh=P.length/3;const eR=.13,ez=.6;const e1=ball(.3,.12,ez,eR,eR,eR,16,12);ball(-.3,.12,ez,eR,eR,eR,16,12);const nT=P.length/3;
+const S=(x,y)=>[x,y,.85*Math.sqrt(1-x*x/.5625-y*y)];
+const m={corner:S(.22,-.42),mouth:S(0,-.43),chin:S(0,-.78),ear:[.72,-.05,.05],lidTop:S(.3,.19),lidLow:S(.3,.05),eyeOut:S(.44,.12),browIn:S(.12,.36),browOut:S(.46,.38)};
+const pc=F.pieces(Float32Array.from(P),nT,ix);ok(pc.list.length===3,'head and two eyeballs are three pieces: '+pc.list.length);
+const t0=Date.now(),D=F.build(Float32Array.from(P),Float32Array.from(N),nT,pc,m,0),ms=Date.now()-t0;ok(Object.keys(D).length===21,'21 shapes: '+Object.keys(D).length);
+const at=p=>{let b=0,d=9;for(let i=0;i<nh;i++){const q=Math.hypot(P[3*i]-p[0],P[3*i+1]-p[1],P[3*i+2]-p[2]);if(q<d){d=q;b=i;}}return b;},mv=(s,i)=>[D[s][3*i],D[s][3*i+1],D[s][3*i+2]],len=v=>Math.hypot(...v);
+let c=mv('Smile L',at(m.corner));ok(c[1]>.05&&c[0]>.03&&c[2]<0,'smile pulls the corner up, out and back');ok(len(mv('Smile L',at([-.22,-.42,m.corner[2]])))<1e-6,'left smile leaves the right corner alone');
+c=mv('Open mouth',at(m.chin));ok(c[1]<-.08&&c[2]<0,'the chin swings down and back: '+c.map(x=>x.toFixed(3)));ok(len(mv('Open mouth',at(S(0,-.25))))<.01,'the top lip and nose stay');ok(len(mv('Open mouth',at(S(0,.5))))===0,'the forehead stays');
+{const i=at(m.chin),h=m.ear,r=(y,z)=>Math.hypot(y-h[1],z-h[2]),q=mv('Open mouth',i);ok(near(r(P[3*i+1],P[3*i+2]),r(P[3*i+1]+q[1],P[3*i+2]+q[2]),1e-4),'the jaw turns on its hinge, it does not stretch');}
+{const i=at(m.lidTop),q=mv('Blink L',i),y=P[3*i+1]+q[1],z=P[3*i+2]+q[2],R=(a,b)=>Math.hypot(a-.12,b-ez);ok(y<.075&&y>.02,'blink brings the top lid to the lower one: '+y.toFixed(3));{const a=R(P[3*i+1],P[3*i+2]),b=R(y,z);ok(b>=a&&b<a*1.1,'the lid rolls over the ball and never cuts into it');}}
+let eye=0;Object.keys(D).forEach(k=>{for(let i=nh;i<nT;i++)eye+=len(mv(k,i));});ok(eye===0,'eyeballs never move');
+let back=0;Object.keys(D).forEach(k=>{for(let i=0;i<nh;i++)if(P[3*i+2]<-.1)back+=len(mv(k,i));});ok(back<1e-6,'the back of the head never moves');
+['Smile','Frown','Blink','Brow up','Brow down','Inner brow up','Wide eye','Puff cheek'].forEach(s=>{let e=0;for(let j=0;j<=160;j+=4)for(let i=0;i<=240;i+=3){const a=j*241+i,b=j*241+(240-i),l=mv(s+' L',a),r=mv(s+' R',b);e=Math.max(e,Math.abs(l[0]+r[0]),Math.abs(l[1]-r[1]),Math.abs(l[2]-r[2]));}ok(e<1e-5,s+' is the same on both sides: '+e);});
+ok(mv('Brow up L',at(S(.3,.37)))[1]>.05,'brow goes up');ok(mv('Brow down L',at(m.browIn))[1]<-.03&&mv('Brow down L',at(m.browIn))[0]<0,'angry brow comes down and in');ok(mv('Kiss',at(m.corner))[0]<-.04,'kiss draws the corners in');
+{const d=D['Smile L'],s=F.pack(d);s.name='Smile L';const b=Float32Array.from(P),o=F.mix(b,[s],{'Smile L':.5}),i=at(m.corner);ok(near(o[3*i+1],P[3*i+1]+.5*d[3*i+1],1e-6),'half a slider is half the move');ok(s.i.length<nh*.25,'only moved points are stored: '+s.i.length+' of '+nh);const back2=F.flip(b,nh,0,.03,d.subarray(0,3*nh));let e=0;for(let i=0;i<nh;i++)e=Math.max(e,Math.abs(back2[3*i+1]-D['Smile R'][3*i+1]));ok(e<.012,'copying across matches the built right side: '+e.toFixed(4));}
+{const k=[{f:0,v:{A:0}},{f:10,v:{A:1},i:'C'},{f:20,v:{A:0,B:1}}],E=(i,t)=>i==='C'?(t<1?0:1):t;ok(near(F.at(k,5,E).A,.5,1e-9)&&F.at(k,15,E).A===1&&F.at(k,99,E).B===1&&F.at(k,-3,E).A===0,'keys');}
+const no=F.build(Float32Array.from(P),Float32Array.from(N),nT,pc,{lidTop:m.lidTop,lidLow:m.lidLow,eyeOut:m.eyeOut},0);ok(Object.keys(no).join()==='Blink L,Blink R,Wide eye L,Wide eye R','only the groups that were tapped');
+console.log(n+' checks, '+nT+' points built in '+ms+' ms');

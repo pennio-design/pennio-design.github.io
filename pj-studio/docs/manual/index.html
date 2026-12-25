@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Production Pipeline Manual: Stylized 3D Animation</title>
+<style>
+@font-face{font-family:Inter;font-weight:400;src:url(../../../fonts/inter-400.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:500;src:url(../../../fonts/inter-500.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:600;src:url(../../../fonts/inter-600.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:700;src:url(../../../fonts/inter-700.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:800;src:url(../../../fonts/inter-800.woff2) format("woff2")}
+@page{size:A4;margin:0}
+:root{--ink:#14172b;--mut:#5d6580;--line:#dfe2ec;--bg:#f6f7fb;--acc:#ff6a3d;--jade:#1fa889;--blue:#3b6fe0;--gold:#f2b63d}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;color:var(--ink);font-size:8.6pt;line-height:1.42;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:210mm;height:297mm;position:relative;overflow:hidden;page-break-after:always;padding:12mm 15mm 15mm;background:#fff}
+.page:last-child{page-break-after:auto}
+.foot{position:absolute;left:15mm;right:15mm;bottom:6mm;display:flex;justify-content:space-between;font-size:7.4pt;color:var(--mut);border-top:.3mm solid var(--line);padding-top:2mm}
+.kick{font-size:7.6pt;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:2mm}
+h1{font-size:21pt;line-height:1.1;font-weight:800;letter-spacing:-.02em;margin-bottom:3mm}
+h2{font-size:10.6pt;font-weight:700;margin:3.5mm 0 1.5mm}
+h3{font-size:9.8pt;font-weight:700;margin:3mm 0 1mm}
+p{margin-bottom:2.2mm}.lead{font-size:9.6pt;color:#2a3050;margin-bottom:3mm}
+ul,ol{margin:0 0 2.5mm 5mm}li{margin-bottom:1mm}
+table{width:100%;border-collapse:collapse;font-size:7.6pt;margin:1.5mm 0 2.5mm}
+th{background:var(--ink);color:#fff;text-align:left;font-weight:600;padding:1.6mm 2mm}
+td{padding:1mm 2mm;border-bottom:.25mm solid var(--line);vertical-align:top}
+tr:nth-child(even) td{background:var(--bg)}
+code,.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:8.2pt;background:var(--bg);padding:.2mm 1mm;border-radius:1mm}
+.fig{margin:2mm 0 3mm}.fig img{width:100%;display:block;max-height:50mm;object-fit:cover;border-radius:2.2mm;border:.25mm solid var(--line)}
+.fig .cap{font-size:7.6pt;color:var(--mut);margin-top:1.2mm}.fig .cap b{color:var(--ink)}
+.row{display:grid;gap:3mm}.c2{grid-template-columns:1fr 1fr}.c3{grid-template-columns:repeat(3,1fr)}.c4{grid-template-columns:repeat(4,1fr)}.c5{grid-template-columns:repeat(5,1fr)}
+.box{background:var(--bg);border-radius:3mm;padding:3.4mm 4mm;margin:2.5mm 0}
+.box.warn{background:#fff3ee;border-left:1.2mm solid var(--acc)}.box.ok{background:#ecf8f4;border-left:1.2mm solid var(--jade)}
+.box h3{margin-top:0}
+.sw{display:flex;flex-direction:column;gap:1mm;font-size:7.2pt}.sw i{display:block;height:11mm;border-radius:2mm;border:.25mm solid rgba(0,0,0,.12)}
+.tag{display:inline-block;font-size:7pt;font-weight:700;padding:.3mm 1.8mm;border-radius:5mm;background:var(--ink);color:#fff;margin-right:1mm}
+.cover{background:#0e1124;color:#fff;padding:0}
+.cover .img{position:absolute;inset:0 0 88mm 0;overflow:hidden}.cover .img img{width:100%;height:100%;object-fit:cover}
+.cover .img:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,17,36,0) 55%,#0e1124)}
+.cover .t{position:absolute;left:16mm;right:16mm;bottom:16mm}
+.cover h1{font-size:34pt;color:#fff}.cover .kick{color:var(--gold)}
+.cover .meta{display:flex;gap:6mm;font-size:8pt;color:#b9c0dd;margin-top:6mm}
+.toc td:first-child{width:11mm;font-weight:700;color:var(--acc)}
+svg text{font-family:Inter,sans-serif}
+</style></head><body>
+
+<!-- ============ 1 COVER ============ -->
+<section class="page cover">
+ <div class="img"><img src="fig/hero.jpg" alt="Hero frame from the worked example"></div>
+ <div class="t">
+  <div class="kick">Studio production manual · Edition 2</div>
+  <h1>Stylized 3D Animation Pipeline</h1>
+  <p style="font-size:12pt;color:#d6dbf2;max-width:150mm">From first idea to final frame: roles, hand-offs, naming, review and delivery, taught on one worked example built in PJ Studio.</p>
+  <div class="meta"><span>Worked example: Meadow Village, shot SH010</span><span>Reference tool: PJ Studio</span><span>December 2026</span></div>
+ </div>
+</section>
+
+<!-- ============ 2 CONTENTS / SCOPE ============ -->
+<section class="page">
+ <div class="kick">Before you start</div><h1>How to use this manual</h1>
+ <p class="lead">It is a working manual, not a brochure. Every stage lists who owns it, what goes in, what comes out, what &ldquo;done&rdquo; means, and a real example made in the tool.</p>
+ <table class="toc"><tr><th></th><th>Section</th><th style="width:16mm">Page</th></tr>
+  <tr><td>01</td><td>Pipeline at a glance: phases, departments, deliverables</td><td>3</td></tr>
+  <tr><td>02</td><td>Development and pre-production: brief, script, boards, animatic, shot list</td><td>4</td></tr>
+  <tr><td>03</td><td>Art direction: the style bible, palette, shape language, representation</td><td>6</td></tr>
+  <tr><td>04</td><td>Asset production: modeling, character, look development</td><td>7</td></tr>
+  <tr><td>05</td><td>Layout and camera</td><td>10</td></tr>
+  <tr><td>06</td><td>Animation</td><td>11</td></tr>
+  <tr><td>07</td><td>Lighting</td><td>12</td></tr>
+  <tr><td>08</td><td>Rendering and passes</td><td>13</td></tr>
+  <tr><td>09</td><td>Compositing and delivery</td><td>14</td></tr>
+  <tr><td>10</td><td>Production management: status, naming, versions, reviews, QC</td><td>15</td></tr>
+  <tr><td>11</td><td>Worked example: one shot through every stage</td><td>16</td></tr>
+  <tr><td>A</td><td>Tool map and known limits, glossary, checklists, reading</td><td>17</td></tr>
+ </table>
+ <div class="box warn"><h3>What this manual is, and is not</h3>
+  <p>The stage structure (development, pre-production, production, post-production, with the departments named here) is the standard shape of feature-animation work and is widely documented in public sources, listed on the last page. It is <b>not</b> the internal process of any named studio, and no studio-confidential material is used.</p>
+  <p>The examples are real: every picture is a frame rendered by PJ Studio from the Meadow Village scene, and every setting, number and preset quoted from the tool was read from the tool. Where a stage needs something the tool does not do, the manual says so in the &ldquo;Limits&rdquo; boxes instead of implying it does.</p></div>
+ <div class="box ok"><h3>The worked example</h3>
+  <p><b>Meadow Village</b> is a 26-second sample film: a morning in a round-hut village. One scene, six shots, one character. The village is the tool&rsquo;s own <code>arch-village</code> script preset (82 objects). The character is the <code>Wax-print hero</code> preset. Both are lit and rendered with the stylized engine.</p></div>
+ <div class="foot"><span>Stylized 3D Animation Pipeline · Edition 2</span><span>2</span></div>
+</section>
+
+<!-- ============ 3 PIPELINE AT A GLANCE ============ -->
+<section class="page">
+ <div class="kick">01 · Overview</div><h1>The pipeline at a glance</h1>
+ <p class="lead">Four phases, eleven departments. Work moves left to right, but every arrow also has a return path: a department can send work back with notes, and that loop is where most of the schedule goes.</p>
+ <svg viewBox="0 0 178 92" width="100%" style="margin:1mm 0 3mm">
+  <defs><marker id="ar" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L6,3L0,6z" fill="#5d6580"/></marker></defs>
+  <g font-size="3.1" font-weight="700" fill="#fff">
+   <rect x="0" y="0" width="42" height="7" rx="2" fill="#3b6fe0"/><text x="3" y="4.7">DEVELOPMENT</text>
+   <rect x="45" y="0" width="42" height="7" rx="2" fill="#7a5cd6"/><text x="48" y="4.7">PRE-PRODUCTION</text>
+   <rect x="90" y="0" width="43" height="7" rx="2" fill="#ff6a3d"/><text x="93" y="4.7">PRODUCTION</text>
+   <rect x="136" y="0" width="42" height="7" rx="2" fill="#1fa889"/><text x="139" y="4.7">POST-PRODUCTION</text></g>
+  <g font-size="2.9" fill="#14172b">
+   <g id="n"><rect x="0" y="10" width="42" height="9" rx="1.6" fill="#eef2fd" stroke="#3b6fe0" stroke-width=".3"/><text x="2" y="15.5">Brief and treatment</text></g>
+   <rect x="0" y="22" width="42" height="9" rx="1.6" fill="#eef2fd" stroke="#3b6fe0" stroke-width=".3"/><text x="2" y="27.5">Script and budget</text>
+   <rect x="45" y="10" width="42" height="9" rx="1.6" fill="#f2effc" stroke="#7a5cd6" stroke-width=".3"/><text x="47" y="15.5">Story: boards, animatic</text>
+   <rect x="45" y="22" width="42" height="9" rx="1.6" fill="#f2effc" stroke="#7a5cd6" stroke-width=".3"/><text x="47" y="27.5">Art direction: style bible</text>
+   <rect x="45" y="34" width="42" height="9" rx="1.6" fill="#f2effc" stroke="#7a5cd6" stroke-width=".3"/><text x="47" y="39.5">Assets: model, rig, look</text>
+   <rect x="90" y="10" width="43" height="9" rx="1.6" fill="#fff1ec" stroke="#ff6a3d" stroke-width=".3"/><text x="92" y="15.5">Layout and camera</text>
+   <rect x="90" y="22" width="43" height="9" rx="1.6" fill="#fff1ec" stroke="#ff6a3d" stroke-width=".3"/><text x="92" y="27.5">Animation</text>
+   <rect x="90" y="34" width="43" height="9" rx="1.6" fill="#fff1ec" stroke="#ff6a3d" stroke-width=".3"/><text x="92" y="39.5">Lighting</text>
+   <rect x="90" y="46" width="43" height="9" rx="1.6" fill="#fff1ec" stroke="#ff6a3d" stroke-width=".3"/><text x="92" y="51.5">Rendering and passes</text>
+   <rect x="136" y="10" width="42" height="9" rx="1.6" fill="#ecf8f4" stroke="#1fa889" stroke-width=".3"/><text x="138" y="15.5">Compositing</text>
+   <rect x="136" y="22" width="42" height="9" rx="1.6" fill="#ecf8f4" stroke="#1fa889" stroke-width=".3"/><text x="138" y="27.5">Sound and edit</text>
+   <rect x="136" y="34" width="42" height="9" rx="1.6" fill="#ecf8f4" stroke="#1fa889" stroke-width=".3"/><text x="138" y="39.5">Delivery and QC</text></g>
+  <g stroke="#5d6580" stroke-width=".35" fill="none" marker-end="url(#ar)"><path d="M21 19.5V21.6"/><path d="M42.5 26.5H44.5"/><path d="M66 31.5V33.6"/><path d="M87.5 38.5H89.5"/><path d="M111 43.5V45.6"/><path d="M133.5 50.5H135"/><path d="M135 50.5V18H135.2"/></g>
+  <g stroke="#ff6a3d" stroke-width=".35" stroke-dasharray="1 .8" fill="none" marker-end="url(#ar)"><path d="M90 52H68Q64 52 64 48V44"/><path d="M110 56V60H20Q12 60 12 55"/></g>
+  <text x="2" y="66" font-size="2.7" fill="#5d6580">Dashed orange: the return path. Notes go back to the department that can fix them, never forward.</text>
+  <g font-size="2.7" fill="#14172b"><rect x="0" y="70" width="178" height="21" rx="2" fill="#f6f7fb"/>
+   <text x="3" y="75" font-weight="700">Gate reviews (a phase does not start until the previous gate is signed)</text>
+   <text x="3" y="80">G1  Greenlight: brief, budget, runtime and format agreed.</text>
+   <text x="3" y="84.5">G2  Locked animatic: story, timing, shot list frozen. Changes after this cost schedule.</text>
+   <text x="90" y="80">G3  Assets approved: model, rig test, look sheet signed.</text>
+   <text x="90" y="84.5">G4  Picture lock: animation and lighting approved, then final render and delivery.</text></g>
+ </svg>
+ <h2>Deliverables by department</h2>
+ <table><tr><th style="width:27mm">Department</th><th>Receives</th><th>Hands off</th><th style="width:38mm">Done means</th></tr>
+  <tr><td>Development</td><td>An idea, a client, a budget</td><td>One-page brief, treatment</td><td>Runtime, format and audience written down</td></tr>
+  <tr><td>Story</td><td>Script</td><td>Boards, animatic with temp sound</td><td>Timing locked to the frame</td></tr>
+  <tr><td>Art direction</td><td>Treatment, boards</td><td>Style bible: palette, shapes, materials</td><td>A stranger could model in the style</td></tr>
+  <tr><td>Assets</td><td>Style bible, design sheets</td><td>Named, budgeted models, rigs, looks</td><td>Passes the asset checklist (p. 15)</td></tr>
+  <tr><td>Layout</td><td>Locked animatic, assets</td><td>Shot files: camera, staging, frame range</td><td>Camera matches the board</td></tr>
+  <tr><td>Animation</td><td>Layout shot</td><td>Posed and timed shot</td><td>Approved in dailies</td></tr>
+  <tr><td>Lighting</td><td>Approved animation</td><td>Lit shot, light rig preset recorded</td><td>Reads at phone size</td></tr>
+  <tr><td>Rendering</td><td>Lit shot</td><td>Frames and passes</td><td>No missing or black frames</td></tr>
+  <tr><td>Compositing and sound</td><td>Frames, passes, stems</td><td>Graded picture, mixed sound</td><td>Picture lock signed</td></tr>
+  <tr><td>Delivery and QC</td><td>Locked film</td><td>Master file, proxies, stills</td><td>QC checklist signed (p. 15)</td></tr>
+ </table>
+ <div class="foot"><span>01 · Pipeline at a glance</span><span>3</span></div>
+</section>
+
+<!-- ============ 4 DEVELOPMENT ============ -->
+<section class="page">
+ <div class="kick">02 · Development</div><h1>Brief and treatment</h1>
+ <p class="lead">Nothing is modeled until one page answers: who is it for, how long is it, what does it look like, and what will it cost to make. Write the page first. It is the cheapest document in the pipeline and the one most often skipped.</p>
+ <div class="row c2">
+  <div>
+   <h2>Brief: Meadow Village (filled in)</h2>
+   <table>
+    <tr><td style="width:27mm"><b>Logline</b></td><td>On the morning of the market, a young weaver crosses her village carrying the cloth she made for it.</td></tr>
+    <tr><td><b>Audience</b></td><td>Families; also a portfolio piece for a studio reel.</td></tr>
+    <tr><td><b>Runtime</b></td><td>26 s (624 frames at 24 fps), six shots.</td></tr>
+    <tr><td><b>Format</b></td><td>1920 × 1080, 24 fps, H.264, stereo audio.</td></tr>
+    <tr><td><b>Look</b></td><td>Stylized low-poly: flat planes, banded light, paper grain, saturated palette.</td></tr>
+    <tr><td><b>Cast</b></td><td>One character, one village. No dialogue; music and ambience only.</td></tr>
+    <tr><td><b>Risks</b></td><td>Character face and hair reading as generic; mitigated by the representation rules on p. 6.</td></tr>
+    <tr><td><b>Out of scope</b></td><td>Crowds, water simulation, lip sync.</td></tr>
+   </table>
+  </div>
+  <div>
+   <h2>The three questions that decide cost</h2>
+   <ol><li><b>How many seconds of finished picture?</b> Cost scales with frames, so 26 s is 624 frames, not &ldquo;a short film&rdquo;.</li>
+    <li><b>How many unique things?</b> Count characters, sets and hero props. Each is a model, a rig or a look, and each needs approval.</li>
+    <li><b>How many revision rounds?</b> Fix this number at greenlight. Two is a normal ceiling per stage; a third costs extra.</li></ol>
+   <div class="box"><h3>Budget rule of thumb</h3>
+    <p>Spend roughly in proportion to where the work happens, then protect the earliest stages. A frame changed in the animatic costs minutes; the same change after lighting costs days.</p>
+    <table style="margin:0"><tr><th>Stage change</th><th>Relative cost</th></tr><tr><td>Animatic</td><td>1×</td></tr><tr><td>Layout</td><td>~5×</td></tr><tr><td>Animation</td><td>~20×</td></tr><tr><td>Lighting and render</td><td>~50×</td></tr></table>
+    <p style="margin:1.5mm 0 0;font-size:7.6pt;color:var(--mut)">Illustrative multiples used for planning, not measured figures.</p></div>
+  </div>
+ </div>
+ <h2>Treatment (excerpt)</h2>
+ <p>The film is one continuous morning. We open wide on the village in cool daylight, then settle on the weaver as she walks between huts, her wax-print wrapper the only pattern in a field of flat colour. The camera stays at human height. Nothing in the picture moves faster than a walk. The village is quiet and busy at once: smoke, laundry, a granary on stilts, the great tree at the centre that everything is arranged around.</p>
+ <div class="row c3">
+  <div class="fig"><img src="fig/f_light_day.jpg"><div class="cap"><b>Reference frame 1.</b> Wide: the village arranged round the tree.</div></div>
+  <div class="fig"><img src="fig/f_char0.jpg"><div class="cap"><b>Reference frame 2.</b> The weaver: pattern against flat colour.</div></div>
+  <div class="fig"><img src="fig/f_light_dusk.jpg"><div class="cap"><b>Reference frame 3.</b> The same village, evening mood (alternate grade).</div></div>
+ </div>
+ <div class="foot"><span>02 · Development</span><span>4</span></div>
+</section>
+
+<!-- ============ 5 PRE-PRODUCTION ============ -->
+<section class="page">
+ <div class="kick">02 · Pre-production</div><h1>Boards, animatic and the shot list</h1>
+ <p class="lead">The animatic is the film at its cheapest: stills in time with temporary sound. When it plays well, lock it. The shot list that comes out of it is the contract every later department works to.</p>
+ <h2>Shot list: Meadow Village (locked at G2)</h2>
+ <table><tr><th style="width:15mm">Shot</th><th>Action</th><th style="width:16mm">Lens</th><th style="width:15mm">Secs</th><th style="width:16mm">Frames</th><th style="width:20mm">Frame range</th></tr>
+  <tr><td>SH010</td><td>Wide establishing: village, great tree, slow push-in</td><td>24 mm</td><td>4.0</td><td>96</td><td>1 to 96</td></tr>
+  <tr><td>SH020</td><td>Weaver enters frame, walks past the first hut</td><td>35 mm</td><td>5.0</td><td>120</td><td>97 to 216</td></tr>
+  <tr><td>SH030</td><td>Close-up: wax-print cloth, hands</td><td>85 mm</td><td>3.0</td><td>72</td><td>217 to 288</td></tr>
+  <tr><td>SH040</td><td>Track alongside her under the tree</td><td>50 mm</td><td>5.0</td><td>120</td><td>289 to 408</td></tr>
+  <tr><td>SH050</td><td>Low angle: granary on stilts, the market begins</td><td>24 mm</td><td>4.0</td><td>96</td><td>409 to 504</td></tr>
+  <tr><td>SH060</td><td>Wide: she exits; title card</td><td>35 mm</td><td>5.0</td><td>120</td><td>505 to 624</td></tr>
+  <tr><td colspan="3"><b>Total</b></td><td><b>26.0</b></td><td><b>624</b></td><td></td></tr></table>
+ <div class="row c2">
+  <div>
+   <h2>Frames, seconds and why 24</h2>
+   <p>Cinema animation runs at <b>24 frames per second</b>, and the studio keeps one number for everything: <code>frames = seconds × 24</code>. A 5-second shot is 120 frames. PJ Studio&rsquo;s timeline holds up to 120 frames per scene, so <b>every shot here is five seconds or shorter on purpose</b>; longer moves are split at a cut and each shot is its own scene file.</p>
+   <p>The tool&rsquo;s frame-rate options are 12, 24, 30 and 60 fps. Pick one at greenlight and never change it mid-production.</p>
+   <h2>Boards to animatic</h2>
+   <ol><li>Thumbnail the whole film on one sheet. Fix the story before drawing well.</li>
+    <li>Draw one board per camera move or action change.</li>
+    <li>Cut the boards to the beat of a temp track at the target frame rate.</li>
+    <li>Watch it with someone who has not read the script. Where they get lost, fix the boards.</li>
+    <li>Lock. Export the shot list above and the timings in frames.</li></ol>
+  </div>
+  <div>
+   <h2>Camera language the boards must state</h2>
+   <table><tr><th>Choice</th><th>Writes down</th></tr>
+    <tr><td>Size</td><td>Wide, medium, close-up</td></tr>
+    <tr><td>Angle</td><td>Eye level, low, high</td></tr>
+    <tr><td>Move</td><td>Static, push-in, track, pan</td></tr>
+    <tr><td>Lens</td><td>Focal length in mm (see p. 10)</td></tr>
+    <tr><td>Screen direction</td><td>Which way the character faces; do not flip between cuts</td></tr></table>
+   <div class="box"><h3>Sound at this stage</h3><p>Temporary music and ambience only. The final mix happens at picture lock (p. 14). Add the temp track to the preview export so timing is judged with sound.</p></div>
+  </div>
+ </div>
+ <div class="box warn"><h3>Limits in the tool</h3><p>PJ Studio has no storyboard or animatic editor. Use any drawing tool for boards and any editor for the animatic, then enter the shot list as scenes. It <em>does</em> give you the same frame math, a camera per shot with lens, roll and a keyed path, and an audio track in the MP4.</p></div>
+ <div class="foot"><span>02 · Pre-production</span><span>5</span></div>
+</section>
+
+<!-- ============ 6 ART DIRECTION ============ -->
+<section class="page">
+ <div class="kick">03 · Art direction</div><h1>The style bible</h1>
+ <p class="lead">A style bible is the rule set that lets ten artists make one film. It answers four things: colour, shape, material and light. If a decision is not in the bible, an artist has to ask. The aim is that they rarely need to.</p>
+ <h2>1. Colour: the Meadow Village palette</h2>
+ <p>Each role has one colour per time of day. Hex values are the exact values stored in the tool&rsquo;s environment presets.</p>
+ <div class="row" style="grid-template-columns:repeat(7,1fr)">
+  <div class="sw"><i style="background:#bfe3f5"></i><b>Sky</b>#BFE3F5</div><div class="sw"><i style="background:#7fb56a"></i><b>Ground</b>#7FB56A</div>
+  <div class="sw"><i style="background:#3f8f4e"></i><b>Foliage</b>#3F8F4E</div><div class="sw"><i style="background:#e9d9b8"></i><b>Walls</b>#E9D9B8</div>
+  <div class="sw"><i style="background:#c4623a"></i><b>Roofs</b>#C4623A</div><div class="sw"><i style="background:#4aa3d8"></i><b>Water</b>#4AA3D8</div>
+  <div class="sw"><i style="background:#d8c7a4"></i><b>Props</b>#D8C7A4</div></div>
+ <p style="margin-top:2mm">Rule: <b>the character is the only pattern.</b> The world stays in flat or gently banded colour so the wax-print cloth (#D9541E, gold #F2C14E, ink #1D2A3A) is always the first thing the eye finds.</p>
+ <h2>2. Shape: what &ldquo;low-poly&rdquo; means here</h2>
+ <div class="row c2"><div>
+  <ul><li>Large planes, few of them. A hut wall is a faceted cylinder, a roof is a cone, a tree crown is a flat-shaded sphere.</li>
+   <li>Straight silhouettes read at thumbnail size; test every asset at 128 px wide.</li>
+   <li>No bevel smaller than a visible facet. Detail comes from colour and pattern, not from geometry.</li></ul></div>
+  <div><ul><li>Edge flow follows the form. On characters, an edge ring at every joint.</li>
+   <li>One design language per object class: the same hut, varied by seeded scale and rotation.</li>
+   <li>The tool&rsquo;s <code>arch-village</code> preset is the reference: 82 objects, about 6,200 triangles in all.</li></ul></div></div>
+ <div class="fig"><img src="fig/f_wire.jpg"><div class="cap"><b>Figure 1.</b> The village in wireframe. Facets are the design, not a compromise: this is what the style rules are protecting.</div></div>
+ <h2>3. Representing people: rules for this film</h2>
+ <div class="box ok">
+  <ul style="margin-bottom:0"><li><b>Skin.</b> Use the full deep-brown range, never one flat tint. The presets use #3B2219, #5A3825, #6B4128 and #7A4B2F. Never lighten a character to make the colour read: change the light.</li>
+   <li><b>Hair.</b> Hair is a shape in its own right: Afro, close crop and twin puffs are modelled as solid forms, not scribbled strands.</li>
+   <li><b>Clothing.</b> Pattern comes from the procedural wax-print shader, not from a stock image, so it can be recoloured without redrawing.</li>
+   <li><b>Review.</b> Before G3, show designs to at least one reviewer from the community depicted. Treat their notes as blocking.</li></ul></div>
+ <div class="foot"><span>03 · Art direction</span><span>6</span></div>
+</section>
+
+<!-- ============ 7 MODELING ============ -->
+<section class="page">
+ <div class="kick">04 · Assets · Modeling</div><h1>Modeling: kit of parts, budgets, names</h1>
+ <p class="lead">Build the world from a kit, not from scratch. Ten seeded huts cost one script run; ten hand-modelled huts cost ten approvals. Spend the saved time on the character.</p>
+   <div class="fig"><img src="fig/f_clay.jpg" style="max-height:40mm"><div class="cap"><b>Figure 2. Blockout.</b> The same village in the Clay look: shapes, spacing and scale only. This is the frame that layout and story approve; the topology check for the final frame is Figure 1 (p. 6).</div></div>
+ <h2>Scripted kit of parts</h2>
+ <p>PJ Studio ships more than 25 generator scripts. Each one is real, editable code with capitalised settings at the top; one run is one undo step. Those used or relevant here:</p>
+ <table><tr><th style="width:36mm">Preset</th><th>What it builds</th><th style="width:34mm">Use in this film</th></tr>
+  <tr><td><code>arch-village</code></td><td>Seeded round huts with thatched cones, granary on stilts, central tree, post fence</td><td>The whole set</td></tr>
+  <tr><td><code>afr-courtyard</code></td><td>Courtyard house, inward roofs, deep veranda, shallow pool</td><td>Future set (market)</td></tr>
+  <tr><td><code>env-market</code></td><td>Seeded stalls with canopies or umbrellas, counters, crates, produce</td><td>SH050 market</td></tr>
+  <tr><td><code>prop-pots</code>, <code>prop-drum</code></td><td>Lathe-turned clay vessels; hourglass talking drum</td><td>Hero props</td></tr>
+  <tr><td><code>film-dolly</code>, <code>film-lights</code></td><td>Dolly track and a three-point light kit that print their positions</td><td>Layout and lighting</td></tr>
+  <tr><td><code>lookdev</code></td><td>Stage, plinths and shader balls</td><td>Look review (p. 9)</td></tr></table>
+ <h2>Budgets and checks (measured on the example)</h2>
+ <table><tr><th>Item</th><th>Measured</th><th>Rule used here</th></tr>
+  <tr><td>Village set</td><td>82 objects, about 6,200 triangles</td><td>Set stays under 10,000 triangles so a phone can preview it</td></tr>
+  <tr><td>Character rig</td><td>32 meshes, 15,236 triangles (smooth)</td><td>Hero character under 20,000; flag anything above</td></tr>
+  <tr><td>Scale</td><td>Hut walls are 1.9 m high; the character is scaled to 80% of that</td><td>All assets in metres, Y up, +Z facing</td></tr></table>
+ <h2>Naming</h2>
+ <table><tr><th>Type</th><th>Pattern</th><th>Example</th></tr>
+  <tr><td>Asset</td><td><code>category_name_variant</code></td><td><code>set_hut_01</code>, <code>chr_weaver_hero</code></td></tr>
+  <tr><td>Instance</td><td>Asset name plus a two-digit number</td><td><code>Hut wall 03</code></td></tr>
+  <tr><td>Role (used by presets)</td><td>Keywords in the name pick the colour role</td><td><code>Tree crown</code> → foliage, <code>Thatch</code> → roof</td></tr></table>
+ <div class="box warn"><h3>Why names matter to the look system</h3><p>The environment presets pick each object&rsquo;s role from its name first, then its shape. A hut called <code>Cube 3</code> becomes a generic prop and will not take the wall colour. Name before you style.</p></div>
+ <div class="foot"><span>04 · Assets · Modeling</span><span>7</span></div>
+</section>
+
+<!-- ============ 8 CHARACTER ============ -->
+<section class="page">
+ <div class="kick">04 · Assets · Character</div><h1>Character: design, rig, variants</h1>
+ <p class="lead">A character has three jobs: read at a glance, move well, and stay on-model in every shot. One preset per variant keeps all three in a single recorded decision.</p>
+ <div class="row c4">
+  <div class="fig"><img src="fig/f_char0.jpg"><div class="cap"><b>Wax-print hero</b><br>Skin #5A3825, Afro, wax-print wrapper</div></div>
+  <div class="fig"><img src="fig/f_char1.jpg"><div class="cap"><b>Toon hero</b><br>Skin #7A4B2F, close crop, flat blue</div></div>
+  <div class="fig"><img src="fig/f_char2.jpg"><div class="cap"><b>Twin puffs</b><br>Skin #6B4128, puffs, blue wax print</div></div>
+  <div class="fig"><img src="fig/f_char3.jpg"><div class="cap"><b>Elder, gouache</b><br>Skin #3B2219, grey crop, painted cloth</div></div></div>
+ <p style="margin-top:-1mm;font-size:8pt;color:var(--mut)"><b>Figure 4.</b> The four character presets, same camera, same light, same village. Presets change role looks and hair; they do not change the rig, so every variant moves identically.</p>
+ <h2>Role-based looks</h2>
+ <p>Each preset gives every part a <b>role</b> (skin, cloth, accent, eye) and a look and colour per role. Because roles are stored on the mesh the first time a preset runs, any preset can be applied over any other without the parts getting mixed up.</p>
+ <table><tr><th style="width:28mm">Preset</th><th>Skin</th><th>Cloth</th><th>Accent</th><th>Hair</th></tr>
+  <tr><td>Wax-print hero</td><td>Stylized skin #5A3825</td><td>Wax print #D9541E</td><td>Faceted toon #1D2A3A</td><td>Afro #14100E</td></tr>
+  <tr><td>Toon hero</td><td>Faceted toon #7A4B2F</td><td>Faceted toon #2F6FD6</td><td>Faceted toon #27304A</td><td>Crop #14100E</td></tr>
+  <tr><td>Twin puffs</td><td>Stylized skin #6B4128</td><td>Wax print #2A6FB5</td><td>Faceted toon #F2C14E</td><td>Twin puffs #1A120D</td></tr>
+  <tr><td>Elder, gouache</td><td>Stylized skin #3B2219</td><td>Gouache #2F7A6A</td><td>Gouache #3A2A3A</td><td>Crop #D9D6D0</td></tr></table>
+ <div class="row c2">
+  <div><h2>Rig test: the gate before G3</h2>
+   <ol><li>Neutral pose (T or A pose) at 0 degrees on every joint.</li>
+    <li>Extreme poses for each limb: no mesh tearing or inside-out faces.</li>
+    <li>A baked walk cycle plays without popping at the loop point.</li>
+    <li>Look is applied after the rig test, never before, so problems are seen in plain colour.</li></ol>
+   <p>The Character tab&rsquo;s proportion sliders (height, head, build, legs, arms) are how a family of characters is made from one rig.</p></div>
+  <div class="box warn"><h3>Limits: be honest in review</h3>
+   <p><b>Face.</b> Eyes, nose and mouth come from the tool&rsquo;s shared body kernel. Presets change colour and hair, not facial structure. Your own model can have face shapes (Rig mode): smile, blink, brows. Model the lips and eyelids first.</p>
+   <p><b>Proportions.</b> The default torso is a stylised egg, not an anatomical model. Adjust Build before approving a design.</p>
+   <p><b>Rebuild.</b> Changing a proportion slider rebuilds the rig and drops the look. Re-apply the preset afterwards.</p></div></div>
+ <div class="foot"><span>04 · Assets · Character</span><span>8</span></div>
+</section>
+
+<!-- ============ 9 LOOK DEV ============ -->
+<section class="page">
+ <div class="kick">04 · Assets · Look development</div><h1>Look development: procedural PBR shaders</h1>
+ <p class="lead">Look development decides how a surface answers light. Here it is done with procedural shaders, with no image textures at all, so any colour can change without repainting and nothing needs unwrapping.</p>
+ <div class="fig"><img src="fig/f_looks.jpg"><div class="cap"><b>Figure 5. Look sheet.</b> The stylized looks on identical spheres, same light, same ground. A look sheet is the first thing art direction signs.</div></div>
+ <h2>What every stylized look does</h2>
+ <ol><li><b>Facet tone.</b> Each flat plane gets a small, stable tone shift, which is what makes low-poly read as crafted instead of flat.</li>
+  <li><b>Banded light.</b> The light falling on the surface is cut into 2 to 4 steps. Only the light is banded, never the colour, so the palette stays true.</li>
+  <li><b>Grain.</b> A fine world-space noise, as on printed paper.</li>
+  <li><b>Tinted shadow.</b> The darkest band shifts toward a cool or warm colour instead of going grey.</li>
+  <li><b>Rim.</b> An optional edge light that separates a character from the background.</li></ol>
+ <table><tr><th style="width:27mm">Look</th><th style="width:15mm">Rough</th><th style="width:14mm">Bands</th><th style="width:15mm">Grain</th><th style="width:15mm">Facet</th><th>Intended for</th></tr>
+  <tr><td>Low-poly clay</td><td>0.90</td><td>none</td><td>0.04</td><td>0.10</td><td>Blockouts, clay renders, review</td></tr>
+  <tr><td>Faceted toon</td><td>0.80</td><td>3</td><td>0.02</td><td>0.06</td><td>Buildings, props, flat-colour characters</td></tr>
+  <tr><td>Gouache</td><td>0.85</td><td>4, soft</td><td>0.09</td><td>none</td><td>Painterly characters and cloth</td></tr>
+  <tr><td>Paper cut</td><td>1.00</td><td>2, hard</td><td>0.12</td><td>0.04</td><td>Layered, graphic scenes</td></tr>
+  <tr><td>Foliage</td><td>0.90</td><td>3</td><td>0.05</td><td>0.14</td><td>Trees and bushes; darker at the base</td></tr>
+  <tr><td>Ground patches</td><td>1.00</td><td>2, soft</td><td>0.10</td><td>none</td><td>Large terrain with tonal patches</td></tr>
+  <tr><td>Crystal</td><td>0.12</td><td>none</td><td>none</td><td>0.14</td><td>Gems, glass-like props; strong rim</td></tr>
+  <tr><td>Wax print</td><td>0.85</td><td>3, soft</td><td>0.05</td><td>none</td><td>Patterned cloth; two recolourable motif colours</td></tr>
+  <tr><td>Stylized skin</td><td>0.65</td><td>4, soft</td><td>0.03</td><td>none</td><td>Skin; warm shadow tint, soft rim</td></tr></table>
+ <div class="row c2">
+  <div><h2>Global controls</h2>
+   <p>Three sliders in the World panel retune every stylized material at once, with no recompile: <b>Light bands</b> (−1 to +3 steps), <b>Amount</b> (0 to 1.5, scales grain, facet tone and rim) and <b>Softness</b> (band edge width).</p>
+   <p>Turn the <b>Stylized engine</b> on first. It removes the filmic tone curve and caps ambient occlusion so the palette is not desaturated or crushed.</p></div>
+  <div class="box"><h3>Acceptance: look sign-off</h3>
+   <ul style="margin-bottom:0"><li>Reads at 128 px wide.</li><li>Colour on screen matches the style-bible hex under the day light.</li><li>No band edge crosses a face of the character.</li><li>Dark skin keeps visible form in the night light (p. 12).</li></ul></div></div>
+ <div class="box warn"><h3>Limits</h3><p>The looks are shaders on physically based materials: they take lights, shadows and ambient occlusion but are not an image-based toon renderer and have no outlines. For ink outlines, add them in compositing.</p></div>
+ <div class="foot"><span>04 · Assets · Look development</span><span>9</span></div>
+</section>
+
+<!-- ============ 10 LAYOUT ============ -->
+<section class="page">
+ <div class="kick">05 · Layout and camera</div><h1>Layout: where the camera goes</h1>
+ <p class="lead">Layout turns the animatic into real shots: a camera, a lens, a frame range and the positions of everything in frame. After layout, the picture composition is decided; animation works inside it.</p>
+ <div class="row c3">
+  <div class="fig"><img src="fig/f_lens_wide.jpg"><div class="cap"><b>Wide: 75° vertical field of view (about 16 mm).</b> Camera close; depth exaggerated.</div></div>
+  <div class="fig"><img src="fig/f_lens_mid.jpg"><div class="cap"><b>Mid: 40° (about 33 mm).</b> Natural; the workhorse.</div></div>
+  <div class="fig"><img src="fig/f_lens_tele.jpg"><div class="cap"><b>Long: 16° (about 85 mm).</b> Camera far; depth flattened, background pulled close.</div></div></div>
+ <p style="margin-top:-1mm;font-size:8pt;color:var(--mut)"><b>Figure 6.</b> One set and one character; only lens and camera distance change. The weaver stays the same size in frame, the world behind her does not. That is what a lens choice does.</p>
+ <h2>Lens cheat sheet</h2>
+ <p>Focal lengths follow the tool&rsquo;s lens field, which uses a 36 × 24 mm sensor. The horizontal view below is for the 36 mm width.</p>
+ <table><tr><th style="width:22mm">Focal length</th><th style="width:26mm">Horizontal view</th><th>Feel</th><th style="width:34mm">Meadow Village use</th></tr>
+  <tr><td>24 mm</td><td>about 74°</td><td>Establishing, space, scale</td><td>SH010, SH050</td></tr>
+  <tr><td>35 mm</td><td>about 54°</td><td>Natural human view</td><td>SH020, SH060</td></tr>
+  <tr><td>50 mm</td><td>about 40°</td><td>Neutral, close to the eye</td><td>SH040</td></tr>
+  <tr><td>85 mm</td><td>about 24°</td><td>Compressed, intimate</td><td>SH030</td></tr></table>
+ <h2>The shot camera</h2>
+ <p>Each shot owns one camera, separate from the free viewing camera, so artists can orbit freely without losing the framing. The tool&rsquo;s camera panel provides:</p>
+ <div class="row c2"><ul>
+  <li><b>Look through camera:</b> the viewport shows the shot.</li><li><b>Camera to view / View to camera:</b> copy the viewing angle into the shot camera, or the reverse.</li><li><b>Lock camera to view:</b> the camera follows every orbit.</li></ul>
+  <ul><li><b>Lock view to camera:</b> navigation cannot move the shot.</li><li><b>Director:</b> look around from a fixed eye, like panning a tripod.</li><li><b>Roll:</b> two-finger twist tilts the horizon; &ldquo;Level horizon&rdquo; resets it.</li></ul></div>
+ <h2>Camera moves are keyed, not animated by hand</h2>
+ <p>Place the camera, pick a frame, key it. Two keys give an eased move; the lens (field of view) and roll are keyed as well, so a push-in, a roll or a dolly zoom is two keys. For SH010: key frame 1 at 24 mm, 12 m from the tree; key frame 96 at 24 mm, 8 m from it. Scrub to check, then export.</p>
+ <div class="box"><h3>Layout checklist</h3>
+  <div class="row c2"><ul style="margin-bottom:0"><li>Shot name, frame range and lens in the file name.</li><li>Camera matches the board for size, angle and screen direction.</li><li>Character stays inside the 90% safe frame.</li></ul>
+  <ul style="margin-bottom:0"><li>Horizon level unless the board says otherwise.</li><li>Camera path scrubs without jumps at every key.</li><li>Nothing clips through the near plane.</li></ul></div></div>
+ <div class="foot"><span>05 · Layout and camera</span><span>10</span></div>
+</section>
+
+<!-- ============ 11 ANIMATION ============ -->
+<section class="page">
+ <div class="kick">06 · Animation</div><h1>Animation: poses first, timing second</h1>
+ <p class="lead">Animation is the stage where the film is acted. The method that holds up under review is the same everywhere: block the story poses, then the extremes, then the in-betweens, then polish. Never polish a shot whose poses have not been approved.</p>
+ <svg viewBox="0 0 178 44" width="100%" style="margin:1mm 0 3mm">
+  <g font-size="3" font-weight="700" fill="#fff">
+   <rect x="0" y="2" width="41" height="14" rx="2" fill="#3b6fe0"/><text x="3" y="8.5">1 KEY POSES</text><text x="3" y="13" font-weight="500" font-size="2.5">Fewest poses that tell it</text>
+   <rect x="45" y="2" width="41" height="14" rx="2" fill="#7a5cd6"/><text x="48" y="8.5">2 EXTREMES</text><text x="48" y="13" font-weight="500" font-size="2.5">Highs and lows of motion</text>
+   <rect x="90" y="2" width="41" height="14" rx="2" fill="#ff6a3d"/><text x="93" y="8.5">3 BREAKDOWNS</text><text x="93" y="13" font-weight="500" font-size="2.5">Arcs, overlap, weight</text>
+   <rect x="135" y="2" width="43" height="14" rx="2" fill="#1fa889"/><text x="138" y="8.5">4 POLISH</text><text x="138" y="13" font-weight="500" font-size="2.5">Spacing, ease, cleanup</text></g>
+  <g font-size="2.7" fill="#14172b"><text x="0" y="23">Review:</text><text x="14" y="23">key poses (frame numbers only)</text><text x="63" y="23">timing in the viewport</text><text x="110" y="23">motion trails, loop points</text><text x="155" y="23">final</text>
+   <rect x="0" y="27" width="178" height="14" rx="2" fill="#f6f7fb"/><text x="3" y="32.5">Each arrow is a note-and-return loop. The animator never moves to the next step while a pose in the previous step is open.</text><text x="3" y="37.5">Rule of two: a stage gets two review rounds; the third is the same price as a new shot.</text></g>
+ </svg>
+ <div class="row c2"><div>
+  <h2>Timing in frames</h2>
+  <table><tr><th>Action (at 24 fps)</th><th>Frames</th></tr>
+   <tr><td>Blink</td><td>4 to 6</td></tr><tr><td>Head turn</td><td>8 to 12</td></tr><tr><td>One walking step (a stride is two)</td><td>12</td></tr>
+   <tr><td>Full walk cycle (left plus right)</td><td>24</td></tr><tr><td>Arm swing, relaxed</td><td>24 to 30</td></tr><tr><td>Hold on a key pose to read it</td><td>12 minimum</td></tr></table>
+  <p>The tool can bake a walk cycle: keys every 15 frames across the 120-frame timeline, interpolated. Treat it as a starting layer to refine, not a finished walk. A <b>Key pose</b> is one tap at the current frame.</p></div>
+  <div><h2>The twelve principles, in review language</h2>
+   <p style="margin-bottom:1mm">From <i>The Illusion of Life</i> (Thomas and Johnston, 1981). Use them as the vocabulary of notes.</p>
+   <table><tr><td>Squash and stretch</td><td>Weight and softness</td></tr><tr><td>Anticipation</td><td>Prepare the action</td></tr><tr><td>Staging</td><td>One clear idea per frame</td></tr><tr><td>Straight ahead / pose to pose</td><td>Two methods</td></tr><tr><td>Follow-through, overlap</td><td>Parts stop at different times</td></tr><tr><td>Slow in and out</td><td>Ease into and out of poses</td></tr><tr><td>Arcs</td><td>Natural paths curve</td></tr><tr><td>Secondary action</td><td>Supports the main one</td></tr><tr><td>Timing</td><td>Speed sets mood</td></tr><tr><td>Exaggeration</td><td>Push the idea</td></tr><tr><td>Solid drawing</td><td>Volume and balance</td></tr><tr><td>Appeal</td><td>Reads and is liked</td></tr></table></div></div>
+ <h2>Example: SH020, the weaver walks in (120 frames)</h2>
+ <table><tr><th style="width:14mm">Frame</th><th>Key pose</th><th>Note for review</th></tr>
+  <tr><td>97</td><td>Off screen left; first foot on the frame edge</td><td>Enter on a contact pose, never mid-stride</td></tr>
+  <tr><td>121</td><td>Passing pose, weight over the front foot</td><td>Hips lowest here; head follows one frame late</td></tr>
+  <tr><td>169</td><td>Mid-frame, head turns toward the tree (frames 169 to 181)</td><td>12 frames, eased; eyes lead the head by 2 frames</td></tr>
+  <tr><td>216</td><td>Exit contact pose, 1 m past the hut</td><td>Hold the last pose 12 frames for the cut</td></tr></table>
+ <div class="box warn"><h3>Limits</h3><p>The rig has a joint skeleton, key poses and a walk-cycle starter. Curves plots objects and single joints. The Dope sheet has Onion (poses before and after) and Path. Curves edit one object or joint at a time, and there are no motion layers, so plan polish time accordingly.</p></div>
+ <div class="foot"><span>06 · Animation</span><span>11</span></div>
+</section>
+
+<!-- ============ 12 LIGHTING ============ -->
+<section class="page">
+ <div class="kick">07 · Lighting</div><h1>Lighting: one key, one fill, one rim</h1>
+ <p class="lead">Lighting decides what the audience looks at and how the scene feels. Set the key light for the story, the fill for how dark the shadows are allowed to be, and the rim to separate the character from the ground behind.</p>
+ <div class="row c3">
+  <div class="fig"><img src="fig/f_light_day.jpg"><div class="cap"><b>Stylized day.</b> Warm key high and to the side. SH010, SH050.</div></div>
+  <div class="fig"><img src="fig/f_light_dusk.jpg"><div class="cap"><b>Stylized dusk.</b> Low orange key, violet fill, pink rim. SH030 to SH040.</div></div>
+  <div class="fig"><img src="fig/f_light_night.jpg"><div class="cap"><b>Stylized night.</b> Blue moon key, strong pink rim. Not used in the film; shown for range.</div></div>
+ </div>
+ <h2>The three presets, as set in the tool</h2>
+ <table><tr><th>Preset</th><th>Key (colour, intensity, azimuth, elevation)</th><th>Fill</th><th>Rim</th><th>Ambient</th></tr>
+  <tr><td>Stylized day</td><td>#fff3dc, 0.95, 40&deg;, 48&deg;</td><td>#cfe0ff, 0.22, &minus;60&deg;, 20&deg;</td><td>#ffffff, 0.25, 190&deg;, 30&deg;</td><td>0.32</td></tr>
+  <tr><td>Stylized dusk</td><td>#ff9d6e, 1.0, 70&deg;, 18&deg;</td><td>#8f86d8, 0.28, &minus;60&deg;, 18&deg;</td><td>#ff8fb1, 0.45, 205&deg;, 28&deg;</td><td>0.30</td></tr>
+  <tr><td>Stylized night</td><td>#7f9bff, 0.7, 40&deg;, 35&deg;</td><td>#2b3a67, 0.25, &minus;50&deg;, 15&deg;</td><td>#ff6f91, 0.6, 190&deg;, 30&deg;</td><td>0.22</td></tr></table>
+ <div class="row c2"><div>
+  <h2>Three-point lighting in one paragraph</h2>
+  <p><b>Key:</b> the main source; it sets direction and the longest shadow. <b>Fill:</b> a weak, cool light from the opposite side so shadows keep colour. <b>Rim:</b> a light from behind that draws an edge around the character. Warm key against cool fill is the simplest way to make a stylized image feel lit rather than flat.</p>
+  <h2>Rules that save re-renders</h2>
+  <ul><li>Build the colour script first: one lit frame per sequence, approved before shots are lit.</li><li>Keep key intensity under 1.0 and read the total, not each light: stacked lights add, and brights clip.</li><li>Light for the story point. If the viewer should look at the weaver, her face is the brightest value in frame.</li><li>Keep the shadow direction the same across a sequence.</li></ul></div>
+  <div><h2>Light bands in the stylized engine</h2>
+  <p>Three global sliders in the Stylize panel shape every banded look at once: <b>Light bands</b> offsets where the steps fall, <b>Amount</b> blends between smooth and stepped lighting, <b>Softness</b> sets how hard the band edge is. A hard edge reads as cel shading; a soft edge reads as gouache.</p>
+  <div class="box"><h3>Time-of-day check</h3><p>Dusk is the most forgiving look for a low-poly scene: long shadows show every facet. Day needs a stronger fill or the shadow side of a hut goes muddy. Night needs the rim light to carry the character.</p></div></div></div>
+ <div class="foot"><span>07 · Lighting</span><span>12</span></div>
+</section>
+
+<!-- ============ 13 RENDERING ============ -->
+<section class="page">
+ <div class="kick">08 · Rendering and passes</div><h1>Rendering and passes</h1>
+ <p class="lead">Render at the lowest quality that answers the review question. Use Draft for blocking and timing, Standard for look approval and Ultra only for final frames.</p>
+ <table><tr><th>Preset</th><th>Long edge</th><th>Samples</th><th>Shadow map</th><th>Use</th></tr>
+  <tr><td>Draft</td><td>1280 px</td><td>1</td><td>1024</td><td>Layout, animation and lighting reviews</td></tr>
+  <tr><td>Standard</td><td>2048 px</td><td>32</td><td>2048 (radius 2)</td><td>Look approval, client stills</td></tr>
+  <tr><td>Ultra</td><td>3840 px</td><td>96</td><td>4096 (radius 3)</td><td>Final frames, large prints</td></tr></table>
+ <p>Frame sizes available: 1080 square, 1080p, 1080&times;1920 portrait, 4K, Cinema 2.39:1 (2048&times;858), 4K cinema and 4K portrait. The film is 1080p; a Draft render with the 1080p size outputs 1920&times;1080.</p>
+ <div class="fig"><img src="fig/f_passes.jpg"><div class="cap"><b>Beauty pass</b> of the same frame as the passes below (SH010 framing, Draft).</div></div>
+ <div class="row c3">
+  <div class="fig"><img src="fig/pass_depth.jpg"><div class="cap"><b>Depth.</b> Near is dark, far is light; sky is white. Stretched from the file&rsquo;s near and far range for print.</div></div>
+  <div class="fig"><img src="fig/pass_ao.jpg"><div class="cap"><b>Ambient occlusion.</b> Dark in contact corners. Contrast-boosted for print; the raw file is almost white.</div></div>
+  <div class="fig"><img src="fig/pass_normal.jpg"><div class="cap"><b>Normal.</b> Surface direction as colour. Used for relighting and edge effects in compositing.</div></div>
+ </div>
+ <h2>What each pass is for</h2>
+ <table><tr><th>Pass</th><th>File suffix</th><th>Compositing use</th></tr>
+  <tr><td>Beauty</td><td><code>_beauty.png</code></td><td>The finished image</td></tr>
+  <tr><td>Alpha</td><td><code>_alpha.png</code></td><td>Transparent background for layering on a plate</td></tr>
+  <tr><td>Matte</td><td><code>_matte.png</code></td><td>Selection masks for colour grading by object</td></tr>
+  <tr><td>Depth</td><td><code>_depth_z&lt;near&gt;-&lt;far&gt;m.png</code></td><td>Fog, depth of field; the file name carries the metre range, 16-bit</td></tr>
+  <tr><td>AO</td><td><code>_ao.png</code></td><td>Multiply under beauty to deepen contact shadows</td></tr>
+  <tr><td>Normal</td><td><code>_normal.png</code></td><td>Relight and edge detection</td></tr></table>
+ <div class="box warn"><h3>Pitfalls</h3><p>Passes are only written when enabled in the render settings; a still with passes downloads as one zip. HDR EXR output exists for the beauty and depth data, but depth in PNG is the one to use for DoF in a browser-based compositor. Motion blur costs render time in proportion to its samples: leave it off for review renders.</p></div>
+ <div class="foot"><span>08 · Rendering and passes</span><span>13</span></div>
+</section>
+
+<!-- ============ 14 COMPOSITING ============ -->
+<section class="page">
+ <div class="kick">09 · Compositing and delivery</div><h1>Compositing and delivery</h1>
+ <p class="lead">Compositing assembles the passes into the final picture; delivery turns the frames into files the client can play. Keep the two separate so a grade change never needs a re-render.</p>
+ <div class="row c2"><div>
+  <h2>Compositing order</h2>
+  <ol><li>Beauty is the base.</li><li>Multiply AO at 30 to 60% so corners hold weight without going black.</li><li>Use depth for atmosphere: lift the far huts toward the sky colour.</li><li>Grade per object using matte masks.</li><li>Add one finishing step at most (grain or vignette), applied to the whole frame.</li><li>Check the result against the colour script frame, not against the previous shot.</li></ol>
+  <div class="box"><h3>Stylized colour note</h3><p>The stylized engine renders with no filmic tone mapping and sRGB output, and its shaders decode hex colours themselves. Never apply a second tone curve to its passes: the look would double-brighten. Grade in small steps.</p></div></div>
+  <div><h2>Delivery formats</h2>
+  <table><tr><th>Need</th><th>Output</th></tr>
+   <tr><td>Review cut</td><td>MP4 (H.264) from the timeline, Draft, with audio if available</td></tr>
+   <tr><td>Final master</td><td>PNG sequence, 1080p or 4K, one file per frame</td></tr>
+   <tr><td>Social</td><td>1080&times;1920 portrait MP4, 24 or 30 fps</td></tr>
+   <tr><td>Compositing handoff</td><td>PNG sequence plus pass zip</td></tr></table>
+  <p>MP4 audio is encoded as AAC where the browser supports it; where it does not, the audio is delivered as a separate WAV and joined in an editor. Frame rate options are 12, 24, 30 and 60. The timeline is 0 to 120 frames per scene.</p></div></div>
+ <h2>Naming</h2>
+ <p><code>MV_SH010_lgt_v003.0001.png</code>: project, shot, department, version, frame. Three digits for the version, four for the frame. Never overwrite a delivered version; increase the number.</p>
+ <div class="box ok"><h3>Delivery checklist</h3>
+  <div class="row c2"><ul style="margin-bottom:0"><li>Frame count matches the shot list.</li><li>No black or repeated frames (scrub the first and last 10).</li><li>Colour matches the approved lit frame.</li><li>Audio length equals picture length.</li></ul>
+  <ul style="margin-bottom:0"><li>File names follow the convention.</li><li>Pass zip included only if requested.</li><li>Play the file once in a different player before sending.</li><li>Version number noted in the delivery log.</li></ul></div></div>
+ <div class="box warn"><h3>Honest limit</h3><p>The tool has no node-based compositor. The order above is done in an external editor or compositor (any that reads PNG sequences). The tool provides the passes and the movie, not the grade.</p></div>
+ <div class="foot"><span>09 · Compositing and delivery</span><span>14</span></div>
+</section>
+
+<!-- ============ 15 MANAGEMENT ============ -->
+<section class="page">
+ <div class="kick">10 · Production management</div><h1>Production management</h1>
+ <p class="lead">Pipelines fail at hand-offs, not at tools. Every shot has one status, one owner and one next step, and anyone can find the current version in under ten seconds.</p>
+ <svg viewBox="0 0 178 30" width="100%" style="margin:1mm 0 3mm"><g font-size="3" font-weight="700" fill="#fff" text-anchor="middle">
+  <rect x="0" y="4" width="26" height="9" rx="2" fill="#8a91ab"/><text x="13" y="9.8">WAITING</text>
+  <rect x="30" y="4" width="26" height="9" rx="2" fill="#3b6fe0"/><text x="43" y="9.8">IN PROGRESS</text>
+  <rect x="60" y="4" width="26" height="9" rx="2" fill="#7a5cd6"/><text x="73" y="9.8">PENDING REVIEW</text>
+  <rect x="90" y="4" width="26" height="9" rx="2" fill="#ff6a3d"/><text x="103" y="9.8">NOTES</text>
+  <rect x="120" y="4" width="26" height="9" rx="2" fill="#1fa889"/><text x="133" y="9.8">APPROVED</text>
+  <rect x="150" y="4" width="28" height="9" rx="2" fill="#14172b"/><text x="164" y="9.8">FINAL</text></g>
+  <g font-size="2.6" fill="#5d6580"><text x="0" y="20">Notes loop back to In progress. Only the director moves a stage to Approved.</text><text x="0" y="25">Final means delivered and locked: no changes without a new version number.</text></g></svg>
+ <div class="row c2"><div>
+  <h2>Folders and versions</h2>
+  <pre style="font-family:ui-monospace,Menlo,monospace;font-size:7.8pt;background:var(--bg);padding:3mm;border-radius:2mm;line-height:1.45">MeadowVillage/
+  01_dev/        brief, treatment
+  02_preprod/    boards, animatic, shot list
+  03_assets/     chr_weaver/ env_village/
+  04_shots/      SH010/ lay/ anim/ lgt/ ren/
+  05_comp/       SH010/
+  06_delivery/   v001/ v002/
+  99_archive/</pre>
+  <p>Versions only go up. If a shot goes back for notes, the next export is the next number, not an overwrite. Save a custom stylized preset for any look that gets approved.</p>
+  <h2>Dailies and notes</h2>
+  <p>Review short, review often. Each shot is shown twice: once at speed, once scrubbed. Notes are written by one person, one line each, in this form:</p>
+  <p class="mono" style="display:block;padding:2mm">SH020 &middot; f121 &middot; Hips lower at the passing pose. Head follows one frame later.</p></div>
+ <div><h2>Asset sign-off checklist</h2>
+  <ul><li>Named by the convention; no &ldquo;Cube.004&rdquo;.</li><li>Scale correct: hut wall 1.9 m, character at about 80% of it.</li><li>Triangle budget measured and under the sequence cap.</li><li>Look and role assigned; matches the style bible.</li><li>Saved as a preset or script so another artist can rebuild it.</li></ul>
+  <h2>Shot QC checklist</h2>
+  <ul><li>Frame range and fps match the shot list.</li><li>Camera lens and moves match the board.</li><li>Character stays in safe frame; no foot sliding.</li><li>No flicker in shadows between frames.</li><li>Lit frame matches the colour script.</li><li>Passes present when requested.</li></ul></div></div>
+ <h2>Risks to name early</h2>
+ <table><tr><th>Risk</th><th>Early sign</th><th>Response</th></tr>
+  <tr><td>Polish before approval</td><td>Spacing tweaks on a shot with unapproved poses</td><td>Block polish until key poses are signed</td></tr>
+  <tr><td>Triangle creep</td><td>Viewport slows when the character enters</td><td>Measure budget at each asset sign-off</td></tr>
+  <tr><td>Version confusion</td><td>Two files named &ldquo;final&rdquo;</td><td>Version numbers only; one delivery folder</td></tr>
+  <tr><td>Look drift between shots</td><td>Dusk shots do not match</td><td>Use the saved lighting preset, not hand-set values</td></tr></table>
+ <div class="foot"><span>10 · Production management</span><span>15</span></div>
+</section>
+
+<!-- ============ 16 WORKED EXAMPLE ============ -->
+<section class="page">
+ <div class="kick">11 · Worked example</div><h1>One shot through every stage: SH010</h1>
+ <p class="lead">SH010 is the opening wide: 96 frames (4 seconds at 24 fps) pushing in on the village at morning. Here it is at each stage, from the same scene.</p>
+ <div class="row c4">
+  <div class="fig"><img src="fig/f_clay.jpg" style="max-height:40mm"><div class="cap"><b>1 Model.</b> Clay look, shapes and scale only.</div></div>
+  <div class="fig"><img src="fig/f_wire.jpg"><div class="cap"><b>2 Check.</b> Wireframe: facets are the style.</div></div>
+  <div class="fig"><img src="fig/f_looks.jpg"><div class="cap"><b>3 Look dev.</b> Procedural looks tried on spheres.</div></div>
+  <div class="fig"><img src="fig/hero.jpg"><div class="cap"><b>4 Final.</b> Lit, rendered at Standard.</div></div>
+ </div>
+ <table><tr><th style="width:26mm">Stage</th><th>What was done</th><th style="width:30mm">Owner</th><th style="width:22mm">Output</th></tr>
+  <tr><td>Brief</td><td>26 s film, six shots, one character</td><td>Producer</td><td>Brief</td></tr>
+  <tr><td>Board</td><td>Wide, push-in, village at morning</td><td>Story</td><td>Board</td></tr>
+  <tr><td>Model</td><td>Ran <code>arch-village</code>: 82 objects, about 6,200 triangles</td><td>Modeling</td><td>Scene</td></tr>
+  <tr><td>Character</td><td>Rig built, scaled to 80% of wall height, placed at 1.6, 0, 7.5</td><td>Character</td><td>Rig</td></tr>
+  <tr><td>Look dev</td><td>Meadow day environment, Wax-print hero character</td><td>Look dev</td><td>Presets</td></tr>
+  <tr><td>Layout</td><td>Camera keys: frame 1 at 12 m, frame 96 at 8 m, 24 mm lens</td><td>Layout</td><td>Camera</td></tr>
+  <tr><td>Lighting</td><td>Stylized day preset</td><td>Lighting</td><td>Light rig</td></tr>
+  <tr><td>Render</td><td>Draft for review, Standard for approval, 96 frames</td><td>Lighting</td><td>PNG seq.</td></tr>
+  <tr><td>Delivery</td><td>MP4 from timeline, named <code>MV_SH010_lgt_v001</code></td><td>Producer</td><td>MP4</td></tr></table>
+ <h2>Schedule for the six-shot film (one artist, working days)</h2>
+ <svg viewBox="0 0 178 46" width="100%"><g font-size="2.6" fill="#14172b">
+  <text x="0" y="5">Stage</text><g fill="#5d6580"><text x="40" y="5">D1</text><text x="62" y="5">D2</text><text x="84" y="5">D3</text><text x="106" y="5">D4</text><text x="128" y="5">D5</text><text x="150" y="5">D6</text></g>
+  <text x="0" y="12">Brief, boards, shot list</text><rect x="40" y="9" width="22" height="4" rx="1" fill="#3b6fe0"/>
+  <text x="0" y="19">Model, character, look dev</text><rect x="51" y="16" width="44" height="4" rx="1" fill="#7a5cd6"/>
+  <text x="0" y="26">Layout and animation</text><rect x="84" y="23" width="44" height="4" rx="1" fill="#ff6a3d"/>
+  <text x="0" y="33">Lighting and test renders</text><rect x="117" y="30" width="33" height="4" rx="1" fill="#1fa889"/>
+  <text x="0" y="40">Final render, comp, delivery</text><rect x="145" y="37" width="33" height="4" rx="1" fill="#14172b"/></g></svg>
+ <p style="font-size:8pt;color:var(--mut)">The schedule is a planning example for one person, not a measured result. Replace the day counts with your own after the first shot.</p>
+ <div class="foot"><span>11 · Worked example</span><span>16</span></div>
+</section>
+
+<!-- ============ 17 APPENDIX ============ -->
+<section class="page">
+ <div class="kick">Appendix</div><h1>Tool map, limits, glossary, reading</h1>
+ <div class="row c2"><div>
+  <h2>Stage to tool</h2>
+  <table><tr><th>Stage</th><th>In PJ Studio</th></tr>
+   <tr><td>Modeling</td><td>Model, Sculpt and Retopo modes; script presets (28)</td></tr>
+   <tr><td>Character</td><td>Rig mode: bones, skin weights, face shapes, poses, walk starter</td></tr>
+   <tr><td>Look dev</td><td>Stylize panel: nine looks, character and environment presets</td></tr>
+   <tr><td>Layout</td><td>Shot camera, camera paths, lens and roll keys</td></tr>
+   <tr><td>Animation</td><td>Animate mode: timeline, key poses, Dope sheet, Curves (objects and joints)</td></tr>
+   <tr><td>Lighting</td><td>Light presets, three global band sliders</td></tr>
+   <tr><td>Render</td><td>Still, PNG sequence, MP4, passes, motion blur</td></tr></table>
+  <div class="box warn"><h3>Known limits</h3><ul style="margin-bottom:0"><li>Face features come from the shared body kernel; presets cannot reshape eyes, nose or mouth.</li><li>The torso is a stylised egg.</li><li>Curves edit one object or joint at a time; no motion layers.</li><li>Ambient occlusion is a main-view post pass; secondary panes show none.</li><li>Not tested on Safari, Firefox or phones for this manual.</li><li>No node compositor; grade externally.</li></ul></div></div>
+  <div><h2>Glossary</h2>
+  <table><tr><td>Animatic</td><td>Boards cut to time with sound</td></tr><tr><td>AO</td><td>Ambient occlusion, contact shadowing</td></tr><tr><td>Blocking</td><td>First rough poses and timing</td></tr><tr><td>Colour script</td><td>One frame per sequence showing colour mood</td></tr><tr><td>Dailies</td><td>Short regular review of work in progress</td></tr><tr><td>Key pose</td><td>A pose that carries the story</td></tr><tr><td>Layout</td><td>Camera, staging and framing of a shot</td></tr><tr><td>Matte</td><td>Mask for selecting an object</td></tr><tr><td>Pass</td><td>One layer of data from a render</td></tr><tr><td>Rim light</td><td>Back light that outlines a subject</td></tr><tr><td>Style bible</td><td>Rules for shape, colour and finish</td></tr><tr><td>Triangle budget</td><td>Cap on polygons for speed</td></tr></table></div></div>
+ <h2>Reading</h2>
+ <ul><li>Frank Thomas and Ollie Johnston, <i>The Illusion of Life: Disney Animation</i> (1981).</li><li>Richard Williams, <i>The Animator&rsquo;s Survival Kit</i> (2001).</li><li>Ed Catmull, <i>Creativity, Inc.</i> (2014), on review culture and production process.</li></ul>
+ <div class="box"><h3>Edition note</h3><p>This manual describes a generic feature-animation workflow, scaled to one artist and one browser-based tool. It is not the internal process of any studio, and no studio-confidential material was used.</p></div>
+ <div class="foot"><span>Appendix</span><span>17</span></div>
+</section>
+</body></html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PJ Studio: modelling from references</title>
+<meta name="robots" content="noindex">
+<style>
+@font-face{font-family:Inter;font-weight:400;src:url(../../../fonts/inter-400.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:600;src:url(../../../fonts/inter-600.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:800;src:url(../../../fonts/inter-800.woff2) format("woff2")}
+:root{--bg:#0e1124;--card:#1b2040;--line:#2a3160;--ink:#eef0fb;--mut:#a3aad0;--acc:#ff6a3d}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;font-size:16px}
+.w{max-width:860px;margin:0 auto;padding:28px 20px 80px}
+.k{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.08;letter-spacing:-.03em;font-weight:800;margin:8px 0 12px}
+h2{font-size:26px;letter-spacing:-.02em;margin:46px 0 10px}h3{font-size:17px;margin:22px 0 6px}
+p,li{color:#d7dbf3}p{margin:8px 0}ul,ol{margin:8px 0 8px 22px}li{margin:5px 0}
+.lead{font-size:18px;color:var(--mut)}
+.card{background:var(--card);border-radius:16px;padding:16px 18px;margin:14px 0}
+.card.warn{background:#3a2420}.card b{color:#fff}
+.pre{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:14px 0}
+.pre a{display:block;text-decoration:none;color:inherit;background:var(--card);border-radius:16px;padding:14px}
+.pre img{width:100%;border-radius:10px;display:block;margin-bottom:8px}
+kbd{background:#2a3160;border-radius:6px;padding:1px 7px;font-size:13px}
+table{border-collapse:collapse;width:100%;margin:10px 0}td,th{text-align:left;padding:9px 12px;background:var(--card);border-bottom:6px solid var(--bg);font-size:14.5px;vertical-align:top}th{color:var(--mut);font-weight:600}
+</style></head><body><div class="w">
+<div class="k">PJ Studio</div>
+<h1>Modelling from references</h1>
+<p class="lead">AI can draw the turnaround. It cannot lay down clean, all-quad topology that deforms well. That part is yours. This guide shows how to set a reference up and five ways to build from it.</p>
+
+<h2>1. The presets</h2>
+<p>Choose <b>Retopo</b> in the mode menu. In the <b>Start</b> step, tap <b>Picture guides</b>. Each preset loads a turnaround sheet already cut into front, back and side, with its own height set, so the three views share one scale.</p>
+<div class="pre">
+<a href="../../refs/ada-turnaround.jpg"><img src="../../refs/ada-turnaround.jpg" alt="Ada turnaround"><b>Ada, 1.66 m</b><p>Woman, stylized, relaxed stance. Good for shoulders, hips and a long neck.</p></a>
+<a href="../../refs/bola-turnaround.jpg"><img src="../../refs/bola-turnaround.jpg" alt="Bola turnaround"><b>Bola, 1.68 m</b><p>Fuller figure. Practise soft volumes and how loops follow them.</p></a>
+<a href="../../refs/tunde-turnaround.jpg"><img src="../../refs/tunde-turnaround.jpg" alt="Tunde turnaround"><b>Tunde, 1.775 m</b><p>Tall male figure. Broad shoulders, clear arm and leg masses.</p></a>
+</div>
+<p>You can also add your own pictures (<b>Add images</b>) or pull from your Board. Each picture is one view: choose Front, Right, Back, Left or 3/4, and its height.</p>
+<div class="card warn"><b>Know the limits.</b> These sheets are AI-assisted drawings. The views agree roughly, not exactly: hands, feet and faces can differ by a few centimetres between front and side. Treat the references as a guide for masses and proportions, and use your own anatomy knowledge where two views disagree. The extra expression heads on the sheets are not used.</div>
+
+<h2>2. Setting a reference properly</h2>
+<ol>
+<li><b>Height first.</b> Type the figure's real height. Everything scales from it.</li>
+<li><b>Top and floor lines.</b> Open a view's editor (the pencil). Drag the top line to the crown and the floor line to the soles. The middle line marks the centre of the body. Front, back and side must use the same top and floor, or the views will not line up.</li>
+<li><b>Look.</b> The <b>F / R / B</b> buttons snap to an orthographic front, right or back view that fits the figure. Orthographic matters: perspective makes a reference lie about proportions.</li>
+<li><b>Show.</b> <b>Behind</b> keeps the picture under your mesh, <b>Over</b> draws it on top. Photo, Shape (a flat silhouette) or Outline suit different stages. Fade hides a plane as you turn away from it.</li>
+<li><b>Match.</b> The match chips show how much of each silhouette your mesh covers, with red and blue marking where it is too wide or too narrow.</li>
+</ol>
+
+<h2>3. Five ways to build from a reference</h2>
+<h3>A. Silhouette first (box modelling)</h3>
+<p>Start from a cube at the torso. Using the front view, scale it to the shoulder and hip widths. Switch to the side view and fix the depth. Extrude limbs as boxes. Only then add loops. Check both views after every change: a shape that fits the front can be wrong in the side.</p>
+<h3>B. Masses, then forms</h3>
+<p>Block the head, ribcage, pelvis, upper and lower limbs, hands and feet as separate simple shapes. Match each to the silhouette. Join them once the proportions are right. Anatomy to check: shoulder joint near the top of the upper arm, elbow level with the waist, wrist near the hip line, knee about half way down the leg, ankle bone sits behind the line of the shin.</p>
+<h3>C. Ring by ring (Retopo)</h3>
+<p>In the <b>Build</b> step choose <b>Ring</b>. Drag a line across a limb or the torso. The ring is the cut your line makes through the reference, all the way round. A stroke within 8 degrees of level cuts exactly level at the height you drew it. Draw the next ring and it joins the first with quads. Place rings where the form changes: under the chest, at the waist, hips, mid-thigh, knee. Use <b>Ring points</b> for density: 8 for a thin limb, 12 to 16 for a torso. Press Esc to start a new limb.</p>
+<h3>D. Half the body</h3>
+<p>Turn on <b>Same on both sides</b> first. Ring then makes half rings that end exactly on the centre line, and the other side follows. You model one side only.</p>
+<h3>E. Hull, then retopo</h3>
+<p>In the pictures panel choose <b>Build body</b>. PJ Studio builds a rough body from your outlines (a visual hull: it keeps only what every view agrees on). It is a guess between views, with no face and soft hands, so use it as a surface to retopologise over, not as the result. Then work over it with Ring, Strip and Fill.</p>
+
+<h2>4. Joining and closing</h2>
+<table>
+<tr><th>Tool</th><th>Use it to</th><th>Needs</th></tr>
+<tr><td><b>Join</b> <kbd>B</kbd></td><td>Join two borders, for example upper arm to shoulder.</td><td>Same number of points on both. If not, you are told the counts. Add a loop on one side or delete a row.</td></tr>
+<tr><td><b>Fill</b> <kbd>F</kbd></td><td>Close a hole, such as a limb end, with a grid of near-square quads.</td><td>A closed loop with an even number of points, at least 4.</td></tr>
+<tr><td><b>Add loop</b> <kbd>L</kbd></td><td>Add an edge ring across quads.</td><td>Quads only.</td></tr>
+</table>
+<p>Fill always puts four 3-poles at the corners of its grid. Turn the patch so they land where the form is quiet.</p>
+
+<h2>5. Check your flow</h2>
+<p>Go to the <b>Check</b> step (<kbd>H</kbd>). Each problem has a count, a colour, a short reason and a <b>Show me</b> button. Aim for nearly all four-sided faces. Points where three, five or more edges meet should sit where nothing bends. One on a flat cheek will show when you sculpt or bend the face.</p>
+
+<p>Next: <a href="../topology/" style="color:var(--acc)">the Retopo guide</a>.</p>
+
+<h2>6. A practice routine</h2>
+<ol>
+<li>Pick a preset. Set the height and lines. Look from the front, right and back.</li>
+<li>Block it in boxes. Match the silhouette in both views (aim for the match chips to be mostly green).</li>
+<li>Retopo one limb with Ring, 8 points per ring.</li>
+<li>Close the end with Fill. Check for poles.</li>
+<li>Repeat for the body with Same on both sides on. Connect them with Join.</li>
+<li>Do the same sheet again with a different method. Compare edge flow.</li>
+</ol>
+<div class="card"><b>Your own references.</b> Files you add stay on your device. The three preset sheets ship with the site, so they are public with it.</div>
+</div></body></html>

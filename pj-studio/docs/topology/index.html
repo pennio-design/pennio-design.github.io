@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PJ Studio: Retopo guide</title>
+<meta name="robots" content="noindex">
+<style>
+@font-face{font-family:Inter;font-weight:400;src:url(../../../fonts/inter-400.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:600;src:url(../../../fonts/inter-600.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:800;src:url(../../../fonts/inter-800.woff2) format("woff2")}
+:root{--bg:#0e1124;--card:#1b2040;--line:#2a3160;--ink:#eef0fb;--mut:#a3aad0;--acc:#ff6a3d}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;font-size:16px}
+.w{max-width:860px;margin:0 auto;padding:28px 20px 80px}
+.k{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.08;letter-spacing:-.03em;font-weight:800;margin:8px 0 12px}
+h2{font-size:26px;letter-spacing:-.02em;margin:46px 0 10px}h3{font-size:17px;margin:22px 0 6px}
+p,li{color:#d7dbf3}p{margin:8px 0}ul,ol{margin:8px 0 8px 22px}li{margin:5px 0}
+.lead{font-size:18px;color:var(--mut)}
+.card{background:var(--card);border-radius:16px;padding:16px 18px;margin:14px 0}
+.card.warn{background:#3a2420}.card b{color:#fff}
+.pre{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:14px 0}
+.pre a{display:block;text-decoration:none;color:inherit;background:var(--card);border-radius:16px;padding:14px}
+.pre img{width:100%;border-radius:10px;display:block;margin-bottom:8px}
+kbd{background:#2a3160;border-radius:6px;padding:1px 7px;font-size:13px}
+table{border-collapse:collapse;width:100%;margin:10px 0}td,th{text-align:left;padding:9px 12px;background:var(--card);border-bottom:6px solid var(--bg);font-size:14.5px;vertical-align:top}th{color:var(--mut);font-weight:600}
+</style></head><body><div class="w">
+<div class="k">PJ Studio</div>
+<h1>Retopo: a clean mesh over a rough one</h1>
+<p class="lead">A sculpt has thousands of messy triangles. It looks good but it is heavy and it bends badly. Retopo means drawing a new, light mesh on top of it, made of neat four-sided faces (quads). This guide shows the four steps, what each tool does, and how to plan a character.</p>
+
+<h2>1. Where it is</h2>
+<ul>
+<li>Tap the <b>mode button</b> at the top of the view and choose <b>Retopo</b>.</li>
+<li>The panel has four steps: <b>Start</b>, <b>Build</b>, <b>Fix</b>, <b>Check</b>. You can go back and forth. Keys <kbd>1</kbd> to <kbd>4</kbd> do the same.</li>
+<li>Your sculpt is never changed. The new mesh is a separate object.</li>
+</ul>
+
+<h2>2. The four steps</h2>
+<h3>Start</h3>
+<p>Pick the shape to trace over. Choose how many faces you want: Light, Medium or Rich. Then choose one:</p>
+<ul>
+<li><b>Make a first version</b> builds a mesh whose rows follow the shape.</li>
+<li><b>Blocky version</b> builds an even grid. Good for hard, square things.</li>
+<li><b>Draw by hand</b> gives you full control. Turn on <b>Same on both sides</b> first and you only do half.</li>
+</ul>
+<div class="card warn"><b>What the app cannot do.</b> A first version does not know where a mouth, an elbow or a knee is. Expect to redraw those parts yourself.</div>
+
+<h3>Build</h3>
+<table>
+<tr><th>Tool</th><th>Key</th><th>What it does</th></tr>
+<tr><td>Ring</td><td><kbd>C</kbd></td><td>Draw a line across an arm, leg or body. You get a ring all the way round. Draw the next one and they join. Press <kbd>Esc</kbd> to start a new limb.</td></tr>
+<tr><td>Strip</td><td><kbd>S</kbd></td><td>Draw a line and a row of faces follows it. End where you began to close the loop. Good round eyes and mouths.</td></tr>
+<tr><td>Grow</td><td><kbd>E</kbd></td><td>Pull a new face out of an open edge.</td></tr>
+<tr><td>Draw</td><td><kbd>Q</kbd></td><td>Tap four points to make one face. Tap an old point to share it.</td></tr>
+<tr><td>Join</td><td><kbd>B</kbd></td><td>Connect two open edges, such as an arm and a shoulder. Both need the same number of points. If they do not match, you are told both numbers.</td></tr>
+<tr><td>Fill</td><td><kbd>F</kbd></td><td>Close a hole with neat faces. The hole needs an even number of points.</td></tr>
+</table>
+
+<h3>Fix</h3>
+<table>
+<tr><th>Tool</th><th>Key</th><th>What it does</th></tr>
+<tr><td>Move</td><td><kbd>G</kbd></td><td>Slide points along the surface.</td></tr>
+<tr><td>Smooth</td><td><kbd>R</kbd></td><td>Rub over faces to even them out. They stay on the surface.</td></tr>
+<tr><td>Add loop</td><td><kbd>L</kbd></td><td>Tap an edge to add a new row.</td></tr>
+<tr><td>Delete</td><td><kbd>X</kbd></td><td>Remove a face or a point.</td></tr>
+</table>
+<p><b>Smooth all</b> evens out the whole mesh. <b>Stick all</b> puts every point back on the sculpt.</p>
+
+<h3>Check</h3>
+<p>Problems show in colour with a count. <b>Show me</b> takes you to each one.</p>
+<table>
+<tr><th>Problem</th><th>What it means</th><th>One-tap fix</th></tr>
+<tr><td>Facing inward</td><td>Faces are back to front. They look black or missing.</td><td>Turn round</td></tr>
+<tr><td>Stretched</td><td>Long or squeezed faces. Paint and bends look wrong there.</td><td>Even out</td></tr>
+<tr><td>Useless points</td><td>A point with only two edges. It dents the surface.</td><td>Clean up</td></tr>
+<tr><td>Crowded points</td><td>Six or more edges meet. Keep them off elbows, knees and the face.</td><td>By hand</td></tr>
+<tr><td>Not four-sided</td><td>Fine where nobody looks. Avoid them where the body bends.</td><td>By hand</td></tr>
+<tr><td>Open edges</td><td>A gap, or a place you have not finished.</td><td>By hand</td></tr>
+</table>
+<p>If a one-tap fix would make the mesh worse, it puts it back as it was. You will not always reach zero. Fix joints and the face first.</p>
+
+<h2>3. How the rows should run</h2>
+<ul>
+<li><b>Rings go round limbs.</b> Put three close together at every elbow and knee, so the bend has room to fold.</li>
+<li><b>Rings go round the eyes and the mouth.</b> You need these for face shapes. A smile or a blink moves along them.</li>
+<li><b>Hide the odd corners.</b> Some points will have three or five edges. Put them where nothing bends: the back of the shoulder, the side of the head.</li>
+<li><b>Keep the squares even.</b> Smooth after every few strokes.</li>
+</ul>
+
+<h2>4. A plan for one character</h2>
+<ol>
+<li><b>Set up.</b> Start, then <b>Picture guides</b>, and choose a character sheet. Turn on <b>Same on both sides</b>.</li>
+<li><b>Body first.</b> Ring from the hips up to the neck. One ring at the waist, two at the chest.</li>
+<li><b>Arms and legs.</b> Press <kbd>Esc</kbd> to start each new limb. Three rings at each joint.</li>
+<li><b>Join</b> the limbs to the body. <b>Fill</b> the hands and soles. <b>Smooth all</b>.</li>
+<li><b>Head last.</b> Strip loops round the eyes and mouth, then Grow to cover the rest.</li>
+<li><b>Check</b>, fix the red ones, then <b>Stick all</b>.</li>
+<li><b>Next:</b> UV &amp; Paint, then Rig for bones, skin weights and face shapes.</li>
+</ol>
+<div class="card"><b>Anatomy first.</b> A stylized figure can have long arms or a big head, but joints still sit where the body bends: the elbow level with the waist, the knee near the middle of the leg, the shoulder at the top of the upper arm. If a picture breaks that, follow the body, not the picture.</div>
+
+<h2>5. The character sheets</h2>
+<p>Nine more sheets sit beside Ada, Bola and Tunde. Each has front, right and back cut out. The <b>heights are assumptions</b>, not measurements from the sheets, so type your own if you know it. The 3D sheets (Kemi, Dayo, Mama Nkechi, Tobi) show soft shading and are the easiest to read. The flat sheets suit tracing a clean outline.</p>
+<table>
+<tr><th>Preset</th><th>Height</th><th>Good for</th></tr>
+<tr><td>Dayo (courier)</td><td>1.78 m</td><td>Bare legs and arms: knee, ankle and shoulder loops</td></tr>
+<tr><td>Kemi (artist)</td><td>1.68 m</td><td>Torso and head with braids. Trousers hide the legs</td></tr>
+<tr><td>Mama Nkechi (elder)</td><td>1.60 m</td><td>Broad build, cloth over the body</td></tr>
+<tr><td>Tobi (student)</td><td>1.50 m</td><td>A teenager, with cap and backpack</td></tr>
+<tr><td>Zainab (skater)</td><td>1.55 m</td><td>Patterned trousers. Ignore the skateboard</td></tr>
+<tr><td>Ngozi (fruit seller)</td><td>1.76 m with basket</td><td>Outline includes the basket on her head</td></tr>
+<tr><td>Baba Eko (chief)</td><td>1.70 m</td><td>Robes: model the body underneath</td></tr>
+<tr><td>Ade (fisherman)</td><td>1.72 m</td><td>Rolled trousers, lower legs</td></tr>
+<tr><td>Amaka (girl)</td><td>1.40 m</td><td>A child's proportions</td></tr>
+</table>
+<p>More on setting references up: <a href="../references/" style="color:var(--acc)">Modelling from references</a>.</p>
+</div></body></html>
