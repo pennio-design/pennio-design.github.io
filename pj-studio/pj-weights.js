@@ -101,7 +101,7 @@
   function keep(o, label, a, w) { var s = S(o), a2 = s.idx.slice(), w2 = s.w.slice(); s.idx.set(a); s.w.set(w); C.pushHistory(label); s.idx.set(a2); s.w.set(w2); if (typeof window.scheduleProjectAutosave === 'function') window.scheduleProjectAutosave(); }
 
   /* ---------- actions ---------- */
-  function bind(o) { if (!o || !K.rig()) return; straighten(); C.pushHistory('Join skin to bones'); if (K.bind(o)) { tidy(o); C.select(o); enterMesh(); C.toast(o.name + ' now follows the bones. Test a bend, then fix what looks wrong.'); } }
+  function bind(o) { if (!o || !K.rig()) return; straighten(); C.pushHistory('Join skin to bones'); if (K.bind(o)) { tidy(o); C.select(o); if (active) enterMesh(); C.toast(o.name + ' now follows the bones. Test a bend, then fix what looks wrong.'); } }
   function smoothAll() { var o = skin(); if (!o) return; step(o, 'Smooth weights', function (s) { var L = links(o), list = []; for (var i = 0; i < s.n; i++) list.push([i, .6]); return W.smooth(s, list, L, lockArr(o)); }); C.toast('Smoothed'); }
   function mirror(keepL) {
     var o = skin(); if (!o) return; var s = S(o), P = restWorld(o), names = s.names, j0 = joints0(o), pair = names.map(function (n, i) { var m = window.PJPose && PJPose.mirrorName(n), k = m ? names.indexOf(m) : -1; return k < 0 ? i : k; });

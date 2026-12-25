@@ -10,7 +10,7 @@
     { id: 'sculpt', label: 'Sculpt', hint: 'Push and pull like clay', tools: [['Sculpt', 'Sculpt']] },
     { id: 'retopo', label: 'Retopo', hint: 'Rebuild a clean mesh over a sculpt', tools: [['Retopo', 'Retopo']] },
     { id: 'paint', label: 'UV & Paint', hint: 'Unwrap, paint and give it a surface', tools: [['UV Editing', 'Unwrap'], ['Texture', 'Paint'], ['Paint', 'Colour points'], ['Surface', 'Surface'], ['Materials', 'Materials'], ['Nodes', 'Shader nodes']] },
-    { id: 'rig', label: 'Rig', hint: 'Bones, weights and poses', tools: [['Rig', 'Bones and pose'], ['Weights', 'Skin weights']] },
+    { id: 'rig', label: 'Rig', hint: 'Bones, weights and poses', tools: [['Rig', 'Bones and pose'], ['Weights', 'Skin weights'], ['Face', 'Face shapes']] },
     { id: 'animate', label: 'Animate', hint: 'Keys and curves', tools: [['Animate', 'Animate'], ['Keyframes', 'Keys'], ['Graph Editor', 'Curves']] },
     { id: 'render', label: 'Light & Render', hint: 'Lights, camera, final picture', tools: [['Lighting', 'Lights'], ['Camera', 'Camera'], ['Render', 'Render']] }
   ];
