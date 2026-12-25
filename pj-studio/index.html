@@ -6044,6 +6044,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script src="./pj-hscroll.js"></script>
 <script src="./pj-icons.js"></script>
 <script src="./pj-words.js"></script>
+<script src="./pj-record.js"></script>
 <style id="pj-one-way">/* Sculpt, Topology and Model are modes: switch them from the mode button. The tabs and the dock button that did the same job are hidden (they stay in the page, so the mode button can still drive them). */
 #ws button[data-workspace="Sculpt"],#ws button[data-workspace="Retopo"],#ws button[data-pj-dup],html body[data-ws] #shell>#dock>button[data-tool="sculpt"],html body[data-ws] #dock>button[data-tool="sculpt"],html body[data-ws=Sculpt]:not(#x) #dock button[data-tool="sculpt"],html body #shell>#dock>button[data-tool="sculpt"],html body #dock>button[data-tool="sculpt"]{display:none!important}/* Touch targets (December 2026): on a touch screen every control is at least 44 by 44 px. The selector is made heavy on purpose, so the older compact-bar rules cannot shrink it again. */
 @media (pointer:coarse){html:root body :is(button,[role=button],[role=tab],summary,select,.ib,.nv,.pj-has-ic,.pj-stage,.scene-tab):not(#_):not(#__):not(#___){min-height:44px!important;min-width:44px!important}
@@ -6053,7 +6054,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script>(()=>{const m=()=>{const b=[...document.querySelectorAll('#ws button')].filter(x=>x.dataset.workspace==='Model');if(b.length>1)b.slice(1).forEach(x=>x.dataset.pjDup='1');};m();addEventListener('load',()=>setTimeout(m,200));})();</script>
 <script id="pj-version-js">
 /* PJ_BUILD must equal VERSION in sw.js. A tab left open for days, or one the browser brings back from its own copy, finds out here that it is old. */
-const PJ_BUILD='pjstudio-v51';
+const PJ_BUILD='pjstudio-v52';
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{}));
 (()=>{let last=0,shown=false;
  async function check(){if(shown||document.hidden||Date.now()-last<6e5)return;last=Date.now();try{const t=await(await fetch('./sw.js?now='+last,{cache:'no-store'})).text(),m=/VERSION = '([^']+)'/.exec(t);if(m&&m[1]!==PJ_BUILD)show();}catch(e){}}

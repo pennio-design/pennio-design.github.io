@@ -80,6 +80,7 @@
           it('3D cursor', function () { window.PJCursor.toggleShow(); }, { on: function () { return !!window.PJCursor && window.PJCursor.visible; } }), it('Ghosts of nearby frames', function () { window.__pjOnion('onion'); }, { on: function () { return window.__pjOnionState().onion; } }), it('Path of movement', function () { window.__pjOnion('path'); }, { on: function () { return window.__pjOnionState().path; } }), it('Reference pictures', tap('[data-vpref]'), { on: pressed('[data-vpref]') })]), GAP,
         more('Panels', [it('Scene list', sheet('scene')), it('Properties', sheet('props')), it('Model', sheet('model')), it('Modifiers', sheet('mods')), it('Character', sheet('char')), it('Materials', sheet('materials')), it('Shader nodes', sheet('nodes')), it('Scene options', sheet('world')), it('Pipeline', sheet('pipe')), it('Scripting', sheet('script')), GAP,
           it('Lights', function () { window.__pjSetLight(true); }), it('Keys (dope sheet)', tap('#dopeBtn'), { on: function () { return !!$('#dope.on'); } }), it('Board', tap('#rbOpen')), it('Nerd monitor', function () { window.PJNerd.toggle(); })]),
+        it('Recording view', function () { window.PJRecord.toggle(); }, { on: function () { return !!window.PJRecord && window.PJRecord.on; } }),
         it('Classic layout', function () { window.__pjClassic(); }, { on: function () { return document.body.classList.contains('classic'); } })
       ];
     },

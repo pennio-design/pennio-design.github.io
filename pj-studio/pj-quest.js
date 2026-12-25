@@ -157,6 +157,8 @@
       var lines = [], up = null;
       res.forEach(function (r) { if (r.quest) lines.push(r.quest.n + ' +' + r.gained + ' XP'); r.badges.forEach(function (b) { lines.push('Badge: ' + (BADGE[b] || b)); }); if (r.levelUp) up = r.levelUp; });
       if (live) live.textContent = lines.join('. ') + (up ? '. Level ' + up.level + ', ' + up.rank + '.' : '');
+      /* while a lesson is being filmed the progress counts, but nothing pops up over the picture */
+      if (win.PJRecord && win.PJRecord.on) return;
       if (lines.length) toast('Quest done: ' + lines[0] + (lines.length > 1 ? ' (+' + (lines.length - 1) + ' more)' : ''));
       if (up) banner(up);
     }
