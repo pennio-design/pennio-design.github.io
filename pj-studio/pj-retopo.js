@@ -37,17 +37,20 @@
 
   /* ---------- tools ---------- */
   const TOOLS = [
-    ['draw', 'Draw', 'Q', 'Tap four points on the surface to make a quad. Tap a point to reuse it; tap the first of three to close a triangle. Drag a point to move it, drop it on another to merge.'],
-    ['extend', 'Extend', 'E', 'Tap or drag beside an open edge to grow a quad from it. New corners join points close by.'],
-    ['strip', 'Strip', 'S', 'Draw a stroke across the surface to lay a row of quads along it. Size sets their width. End where you began to close a loop.'],
-    ['contour', 'Contour', 'C', 'Draw a stroke across a limb or the torso. The ring is the cut your line makes through the reference, all the way round. Draw the next ring to join it. With Mirror X, you get half rings.'],
-    ['relax', 'Relax', 'R', 'Brush over the quads to even them out. They stay on the surface.'],
-    ['tweak', 'Tweak', 'G', 'Drag to slide points along the surface. Size sets how far the pull reaches.'],
-    ['loop', 'Loop cut', 'L', 'Tap an edge to cut a new loop across its ring of quads.'],
-    ['bridge', 'Bridge', 'B', 'Tap an open (orange) border, then the border it should join. Both need the same number of points.'],
-    ['fill', 'Fill', 'F', 'Tap the open edges round a hole to close it with a grid of quads. The hole needs an even number of points.'],
-    ['delete', 'Delete', 'X', 'Tap a quad or a point to delete it.']
+    ['contour', 'Ring', 'C', 'Drag a line across an arm, leg or body. You get a full ring around it. Drag the next line and the two rings join. Put three rings close together at every elbow and knee, so it bends well.'],
+    ['strip', 'Strip', 'S', 'Drag along the surface to lay a row of faces. End where you began to close it, good for eyes and mouths.'],
+    ['extend', 'Grow', 'E', 'Tap beside an open orange edge to add one more face to it.'],
+    ['draw', 'Draw', 'Q', 'Tap four points on the surface to make one face. Tap an old point to share it.'],
+    ['bridge', 'Join', 'B', 'Tap one orange edge, then the edge it should meet. Both need the same number of points.'],
+    ['fill', 'Fill', 'F', 'Tap the edge of a hole to close it. The hole needs an even number of points.'],
+    ['tweak', 'Move', 'G', 'Drag points along the surface. Size sets how many move together.'],
+    ['relax', 'Smooth', 'R', 'Rub over messy faces to even them out. They stay on the surface.'],
+    ['loop', 'Add loop', 'L', 'Tap an edge to cut a new line of faces all the way round.'],
+    ['delete', 'Delete', 'X', 'Tap a face or a point to remove it.']
   ];
+  const STEP_TOOLS = { build: ['contour', 'strip', 'extend', 'draw', 'bridge', 'fill'], fix: ['tweak', 'relax', 'loop', 'delete'] };
+  const STEPS = [['start', 'Start'], ['build', 'Build'], ['fix', 'Fix'], ['check', 'Check']];
+  let step = 'start';
   const TOOL = Object.fromEntries(TOOLS.map(t => [t[0], t]));
   const ICON = {
     draw: '<path d="M6 6h12v12H6z"/><circle cx="6" cy="6" r="2" fill="currentColor"/><circle cx="18" cy="6" r="2" fill="currentColor"/><circle cx="18" cy="18" r="2" fill="currentColor"/><circle cx="6" cy="18" r="2" fill="currentColor"/>',
@@ -77,8 +80,8 @@
 
   /* ---------- settings kept on this device ---------- */
   const SKEY = 'pjRetopo';
-  const S = { tool: 'draw', size: 60, str: .5, auto: 1500, ring: 12, fresh: true, snap: true, refop: 1 };
-  try { const o = JSON.parse(localStorage.getItem(SKEY) || '{}'); if (TOOL[o.tool]) S.tool = o.tool; ['size', 'str', 'auto', 'ring'].forEach(k => { if (Number.isFinite(o[k])) S[k] = o[k]; }); ['fresh', 'snap'].forEach(k => { if (typeof o[k] === 'boolean') S[k] = o[k]; }); if (Number.isFinite(o.refop)) S.refop = clamp(o.refop, .05, 1); } catch (e) { /* defaults */ }
+  const S = { tool: 'draw', size: 60, str: .5, auto: 1500, ring: 12, fresh: true, snap: true, refop: 1, hide: true };
+  try { const o = JSON.parse(localStorage.getItem(SKEY) || '{}'); if (TOOL[o.tool]) S.tool = o.tool; ['size', 'str', 'auto', 'ring'].forEach(k => { if (Number.isFinite(o[k])) S[k] = o[k]; }); ['fresh', 'snap', 'hide'].forEach(k => { if (typeof o[k] === 'boolean') S[k] = o[k]; }); if (Number.isFinite(o.refop)) S.refop = clamp(o.refop, .05, 1); } catch (e) { /* defaults */ }
   S.ring = clamp(Math.round(S.ring), 4, 48); S.size = clamp(S.size, 12, 240); S.str = clamp(S.str, .05, 1); S.auto = clamp(S.auto, 300, 8000);
   /* Reference see-through: the slider thins the reference mesh's own materials while Topology is on; every original is put back on exit or when the reference changes. */
   const refMats = new Map();
@@ -532,18 +535,18 @@
     if (target && C.objs.includes(target)) { target.layers.enable(0); delete target.userData.aoSkip; hidden.delete(target); }
     const had = !!target;
     target = null; lastTarget = null; syncedGeo = null; V = []; F = []; chain = []; resetRing(); bridgeA = null; bump(); rebuild(); paintChain(); paintUI();
-    if (!quiet) C.toast(had ? 'New object: the last one is kept as it is. The next quad starts a fresh mesh.' : 'The next quad starts a fresh mesh.');
+    if (!quiet) C.toast(had ? 'New piece: the last one is kept. Your next face starts a fresh one.' : 'Your next face starts a fresh piece.');
   }
   /* Join this reference's retopo objects (or every one when All visible is on) into a single mesh. */
   function joinAll() {
     const ids = refs.map(o => o.userData && o.userData.id).filter(Boolean);
     const L = C.objs.filter(o => isRetopoMesh(o) && (refAll || (o.geometry.userData.pjRetopo.refs || []).some(id => ids.includes(id))));
-    if (L.length < 2) { C.toast('Join needs two or more retopo objects. Use New object to start another.'); return; }
+    if (L.length < 2) { C.toast('You need two or more pieces to join. Use New piece to start another.'); return; }
     const J = window.PJSelect; if (!J || !J.join) { C.toast('Join did not load'); return; }
     L.forEach(o => { o.layers.enable(0); delete o.userData.aoSkip; hidden.delete(o); });
     target = null; lastTarget = null; syncedGeo = null; V = []; F = []; chain = []; bump();
     const m = J.join(L, true);
-    if (m) { C.toast('Joined ' + L.length + ' retopo objects into ' + m.name); autosave(); }
+    if (m) { C.toast('Joined ' + L.length + ' pieces into ' + m.name); autosave(); }
     rebuild(); paintUI();
   }
   function adopt(t) { target = lastTarget = t; hideObj(t); readTarget(t); syncedGeo = t.geometry; }
@@ -829,7 +832,7 @@
       const ia = q.sa >= 0 ? q.sa : addV(q.a2), ib = q.sb >= 0 ? q.sb : addV(q.b2);
       why = addFace(q.ed.ab ? [q.ed.b, q.ed.a, ia, ib] : [q.ed.a, q.ed.b, ib, ia]); return why === null;
     });
-    if (!ok) C.toast(why || 'That quad could not be made');
+    if (!ok) C.toast(why || 'That face could not be made');
   }
   function buildStrip(samples) {
     if (samples.length < 2) { C.toast('Draw a longer stroke across the surface'); return; }
@@ -890,7 +893,7 @@
   }
   function loopCut(key) {
     const ring = ringOf(key);
-    if (!ring) { C.toast('That edge is not on a quad. Loop cuts run across quads.'); return; }
+    if (!ring) { C.toast('That edge is not on a four-sided face, so a loop cannot run through it.'); return; }
     commit('Topology: loop cut', () => {
       const mid = new Map(), midOf = (a, b) => {
         const k = ek(a, b); let i = mid.get(k);
@@ -1098,7 +1101,7 @@
   const borderSeg = c => { const s = []; for (let i = 0; i < c.v.length - (c.closed ? 0 : 1); i++) { const a = V[c.v[i]], b = V[c.v[(i + 1) % c.v.length]]; s.push(a.x, a.y, a.z, b.x, b.y, b.z); } return s; };
   function bridgeTap(key) {
     const c = borderChain(key); if (!c) return;
-    if (c.complex) { C.toast('That border touches itself or another border. Delete the quads where they meet, then try again.'); return; }
+    if (c.complex) { C.toast('That edge touches itself or another edge. Delete the faces where they meet, then try again.'); return; }
     if (!bridgeA) { bridgeA = c; paintChain(); C.toast('Border 1: ' + c.v.length + ' points. Now tap the border it should join.'); return; }
     const A = bridgeA;
     if (A.v.some(i => c.v.includes(i))) { C.toast('That is the same border. Tap a different one.'); return; }
@@ -1132,10 +1135,10 @@
   }
   function fillTap(key) {
     const c = borderChain(key); if (!c) return;
-    if (c.complex) { C.toast('That border touches itself or another border. Delete the quads where they meet, then try again.'); return; }
+    if (c.complex) { C.toast('That edge touches itself or another edge. Delete the faces where they meet, then try again.'); return; }
     if (!c.closed) { C.toast('That border is not a closed hole. Fill needs a loop of open edges all the way round.'); return; }
     const N = c.v.length;
-    if (N < 4) { C.toast('A ' + N + '-point hole cannot be all quads. Loop cut one edge to make it 4, then Fill.'); return; }
+    if (N < 4) { C.toast('A ' + N + '-point hole cannot be filled neatly. Use Add loop on one edge to make it 4, then Fill.'); return; }
     if (N % 2) { C.toast('This hole has ' + N + ' points. Quads need an even number: add a point with Loop cut or remove one, then Fill.'); return; }
     const pts = c.v.map(i => V[i]), pl = bestGrid(pts), { a, b, k } = pl;
     const L = i => c.v[(k + i) % N], pt = i => V[L(i)];
@@ -1157,7 +1160,7 @@
       for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) { why = addFace([G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1]]); if (why) return false; }
       return true;
     });
-    if (ok) C.toast('Filled the ' + N + '-point hole with ' + a * b + ' quads (' + a + ' by ' + b + ')'); else C.toast(why || 'That hole could not be filled');
+    if (ok) C.toast('Filled the ' + N + '-point hole with ' + a * b + ' faces (' + a + ' by ' + b + ')'); else C.toast(why || 'That hole could not be filled');
   }
 
   /* Check: poles, triangles, stretched and flipped quads, on the baked mesh (both halves) */
@@ -1167,12 +1170,13 @@
     const E = new Map(), nbs = Array.from({ length: nv }, () => new Set());
     faces.forEach(f => f.forEach((a, k) => { const c = f[(k + 1) % f.length], key = ek(a, c); E.set(key, (E.get(key) || 0) + 1); nbs[a].add(c); nbs[c].add(a); }));
     const bnd = new Uint8Array(nv); E.forEach((c, key) => { if (c === 1) { const a = Math.floor(key / 2097152); bnd[a] = 1; bnd[key - a * 2097152] = 1; } });
-    const st = { faces: faces.length, quads: 0, tris: 0, ngons: 0, stretched: 0, flipped: 0, p3: 0, p5: 0, p6: 0, p2: 0, open: 0 };
+    const at = { p6: [], p2: [], tri: [], str: [], flp: [], open: [] }, mid = f => { let x = 0, y = 0, z = 0; f.forEach(i => { x += P[3 * i]; y += P[3 * i + 1]; z += P[3 * i + 2]; }); return [x / f.length, y / f.length, z / f.length]; }, pt = i => [P[3 * i], P[3 * i + 1], P[3 * i + 2]];
+    const st = { at, strV: new Set(), faces: faces.length, quads: 0, tris: 0, ngons: 0, stretched: 0, flipped: 0, p3: 0, p5: 0, p6: 0, p2: 0, open: 0 };
     const col = new Float32Array(Math.max(1, b.nA) * 3), vp = (i, c) => { col[3 * i] = c[0]; col[3 * i + 1] = c[1]; col[3 * i + 2] = c[2]; };
     for (let i = 0; i < nv; i++) {
       let c = CHK.plain;
       if (bnd[i]) st.open++;
-      else { const v = nbs[i].size; if (v === 3) { st.p3++; c = CHK.p3; } else if (v === 5) { st.p5++; c = CHK.p5; } else if (v >= 6) { st.p6++; c = CHK.p6; } else if (v < 3) { st.p2++; c = CHK.p2; } }
+      else { const v = nbs[i].size; if (v === 3) { st.p3++; c = CHK.p3; } else if (v === 5) { st.p5++; c = CHK.p5; } else if (v >= 6) { st.p6++; at.p6.push(pt(i)); c = CHK.p6; } else if (v < 3) { st.p2++; at.p2.push(pt(i)); c = CHK.p2; } }
       if (i < b.nA) vp(i, c);
     }
     const tri = [], str = [], flp = [], push = (arr, f) => { for (let q = 1; q + 1 < f.length; q++) [f[0], f[q], f[q + 1]].forEach(i => arr.push(P[3 * i], P[3 * i + 1], P[3 * i + 2])); };
@@ -1188,14 +1192,16 @@
     }
     const flip = chkFlip && chkFlip.sig === sig ? chkFlip.set : null;
     faces.forEach((f, fi) => {
-      if (f.length === 3) { st.tris++; push(tri, f); } else if (f.length > 4) { st.ngons++; push(tri, f); } else {
+      if (f.length === 3) { st.tris++; at.tri.push(mid(f)); push(tri, f); } else if (f.length > 4) { st.ngons++; at.tri.push(mid(f)); push(tri, f); } else {
         st.quads++;
         const pts = f.map(i => pv.set(P[3 * i], P[3 * i + 1], P[3 * i + 2]).clone()), el = pts.map((p, k) => p.distanceTo(pts[(k + 1) % 4]));
         let worst = 0; for (let k = 0; k < 4; k++) { const u = pts[(k + 3) % 4].clone().sub(pts[k]).normalize(), w = pts[(k + 1) % 4].clone().sub(pts[k]).normalize(); worst = Math.max(worst, Math.abs(Math.acos(clamp(u.dot(w), -1, 1)) * 180 / Math.PI - 90)); }
-        if (Math.max(...el) > 3 * Math.min(...el) + 1e-12 || worst > 38) { st.stretched++; push(str, f); }
+        if (Math.max(...el) > 3 * Math.min(...el) + 1e-12 || worst > 38) { st.stretched++; at.str.push(mid(f)); f.forEach(i => { if (i < b.nA) st.strV.add(i); }); push(str, f); }
       }
-      if (flip && flip.has(fi)) { st.flipped++; push(flp, f); }
+      if (flip && flip.has(fi)) { st.flipped++; at.flp.push(mid(f)); push(flp, f); }
     });
+    /* each separate open border is one gap */
+    { const up = new Map(), root = i => { while (up.get(i) !== i) i = up.get(i); return i; }; E.forEach((c, key) => { if (c !== 1) return; const x = Math.floor(key / 2097152), y = key - x * 2097152; [x, y].forEach(i => { if (!up.has(i)) up.set(i, i); }); up.set(root(x), root(y)); }); const seenR = new Set(); up.forEach((v, i) => { const r = root(i); if (!seenR.has(r)) { seenR.add(r); at.open.push(pt(i)); } }); st.gaps = at.open.length; }
     st.flipKnown = !!flip; st.pctQuads = st.faces ? Math.round(1000 * st.quads / st.faces) / 10 : 0; st.poles = st.p3 + st.p5 + st.p6 + st.p2;
     if (OV) { OV.verts.set(flat(V), col.subarray(0, V.length * 3)); OV.ct.set(tri); OV.cs.set(str); OV.cf.set(flp); }
     chkInfo = st; return st;
@@ -1209,15 +1215,99 @@
     checkOn = on === undefined ? !checkOn : !!on;
     if (!checkOn && OV) { OV.verts.set(flat(V), PCOL.vert); }
     paintCheck(); paintUI();
-    if (checkOn && !F.length) C.toast('Check shows poles, triangles, stretched and flipped quads. Draw some faces first.');
   }
-  const chkText = () => {
-    const s = chkInfo; if (!checkOn) return ''; if (!s || !s.faces) return 'Nothing to check yet';
-    const bits = [s.pctQuads + '% quads', s.poles + ' pole' + (s.poles === 1 ? '' : 's') + ' (3: ' + s.p3 + ', 5: ' + s.p5 + (s.p6 ? ', 6+: ' + s.p6 : '') + (s.p2 ? ', 2: ' + s.p2 : '') + ')'];
-    if (s.tris) bits.push(s.tris + ' tri' + (s.tris === 1 ? '' : 's')); if (s.ngons) bits.push(s.ngons + ' n-gon' + (s.ngons === 1 ? '' : 's'));
-    bits.push(s.stretched + ' stretched'); bits.push(s.flipKnown ? s.flipped + ' flipped' : 'flip check…');
-    return bits.join(' · ');
-  };
+  /* ---------- check: a list you can act on ---------- */
+  const FIND = [
+    ['flp', 'Facing inward', 'These faces are back to front and may look black or missing.', 'Turn round', () => fixFlips()],
+    ['str', 'Stretched', 'Long or squeezed faces. Paint and bends look wrong on them.', 'Even out', () => fixStretch()],
+    ['p2', 'Useless points', 'A point with only two edges does no work and dents the surface.', 'Clean up', () => fixLoose()],
+    ['p6', 'Crowded points', 'Six or more edges meet here, so it can pinch. Keep them off elbows, knees and the face.', null],
+    ['tri', 'Not four-sided', 'Fine in hidden places. Avoid them where the body bends.', null],
+    ['open', 'Open edges', 'A gap or a place that is not finished. Fine for a neck that ends in a collar.', null]
+  ];
+  const seenAt = {};
+  function lookAt(p) {
+    const v = new V3(p[0], p[1], p[2]), n = surfaceNormal(v), o = C.orb;
+    o.t.copy(v); o.r = Math.max(refR * .9, .05);
+    if (n && n.lengthSq() > .1) { o.th = Math.atan2(n.x, n.z); o.ph = clamp(Math.acos(clamp(n.y, -1, 1)), .15, Math.PI - .15); }
+    C.updCam(); OV.hp.set(flat([v]), PCOL.pick);
+  }
+  function showNext(id) { const L = chkInfo && chkInfo.at[id]; if (!L || !L.length) return; seenAt[id] = ((seenAt[id] === undefined ? -1 : seenAt[id]) + 1) % L.length; lookAt(L[seenAt[id]]); paintUI(); }
+  function fixFlips() {
+    runCheck(true); const bad = chkFlip ? [...chkFlip.set].filter(i => i < F.length) : []; if (!bad.length) return 0;
+    commit('Topology: turn faces round', () => { bad.forEach(i => { F[i].reverse(); }); return true; });
+    runCheck(true); paintUI(); C.toast(bad.length + (bad.length === 1 ? ' face' : ' faces') + ' turned round'); return bad.length;
+  }
+  /* a point with two edges sits between two faces that share both of them: those two faces become one */
+  function fixLoose() {
+    const s0 = runCheck(true), n0 = s0.p2, f0 = F.length; if (!n0) return 0;
+    const ok = commit('Topology: remove useless points', () => {
+      for (let pass = 0; pass < 200; pass++) {
+        const use = V.map(() => []); F.forEach((f, i) => f.forEach(v => use[v].push(i))); let done = false;
+        for (let v = 0; v < V.length && !done; v++) {
+          const at = f => { const k = f.indexOf(v), n = f.length; return Array.from({ length: n - 1 }, (_, q) => f[(k + 1 + q) % n]); };
+          if (use[v].length === 2) {
+            const [i, j] = use[v], a = at(F[i]), b = at(F[j]); if (i === j || a[0] !== b[b.length - 1] || a[a.length - 1] !== b[0]) continue;
+            const m = a.concat(b.slice(1, -1)); if (m.length < 3 || new Set(m).size !== m.length) continue;
+            F[i] = m; F.splice(j, 1); done = true;
+          } else if (use[v].length === 1 && M.on && onSeam(V[v]) && F[use[v][0]].length === 4) {
+            const f = at(F[use[v][0]]); if (!onSeam(V[f[0]]) || !onSeam(V[f[2]])) continue;
+            F[use[v][0]] = f; done = true; /* on the middle line the point goes and the face keeps its other three */
+          }
+        }
+        if (!done) break;
+      }
+      compact(); bump(); const s1 = runCheck(true);
+      return s1.p2 < n0 && s1.gaps <= s0.gaps && s1.flipped <= s0.flipped && f0 - F.length <= n0; /* never trade one fault for a worse one */
+    });
+    if (!ok) { runCheck(true); paintUI(); C.toast('Could not clean these safely. Delete or redraw them in Fix.'); return 0; }
+    const left = runCheck(true).p2; paintUI(); C.toast(left ? (n0 - left) + ' cleaned up, ' + left + ' left. Delete those in Fix.' : 'Cleaned up'); return n0 - left;
+  }
+  function fixStretch() {
+    const n0 = runCheck(false).stretched; if (!n0) return 0; let best = n0;
+    commit('Topology: even out stretched faces', () => {
+      let keep = snapshot();
+      for (let it = 0; it < 14 && best; it++) { const st = runCheck(false), T = topo(), L = new Set(st.strV); st.strV.forEach(i => T.nb[i].forEach(j => L.add(j))); if (!L.size) break; relaxVerts([...L], null, .55); bump(); const n = runCheck(false).stretched; if (n < best) { best = n; keep = snapshot(); } }
+      restore(keep); return best < n0;
+    });
+    runCheck(true); paintUI();
+    C.toast(best < n0 ? (n0 - best) + ' evened out' + (best ? ', ' + best + ' left. Use Smooth or Add loop on those.' : '') : 'Smoothing alone will not fix these. Try Add loop, or redraw them.'); return n0 - best;
+  }
+  function verdict(st) {
+    if (!st || !st.faces) return ['', 'Nothing to check yet. Go back to Start or Build.'];
+    if (st.flipped || st.p2) return ['bad', 'Fix the red ones first'];
+    if (st.pctQuads < 90 || st.stretched > Math.max(2, st.faces * .05)) return ['warn', 'Usable, but could be cleaner'];
+    return ['good', 'Clean mesh. Ready for paint and bones.'];
+  }
+  function paintList() {
+    const box = bar.querySelector('.rt-list'); if (step !== 'check') { box.textContent = ''; return; }
+    const st = chkInfo, v = verdict(st); box.textContent = '';
+    const h = document.createElement('div'); h.className = 'rt-v ' + v[0]; h.textContent = v[1]; box.append(h);
+    if (!st || !st.faces) return;
+    const q = document.createElement('small'); q.className = 'rt-q'; q.textContent = Math.round(st.pctQuads) + '% four-sided'; box.append(q);
+    FIND.forEach(([id, name, why, fix, run]) => {
+      const n = st.at[id].length; if (!n) return;
+      const r = document.createElement('div'); r.className = 'rt-f' + (id === 'flp' || id === 'p2' ? ' bad' : ''); r.dataset.f = id;
+      const t = document.createElement('div'), w = document.createElement('small'), g = document.createElement('div'); t.className = 'rt-ft'; t.textContent = name; const c = document.createElement('b'); c.textContent = n; t.prepend(c); w.textContent = why; g.className = 'rt-row';
+      const sb = document.createElement('button'); sb.type = 'button'; sb.textContent = seenAt[id] === undefined || n === 1 ? 'Show me' : 'Next (' + (seenAt[id] + 1) + ' of ' + n + ')'; sb.onclick = e => { e.stopPropagation(); showNext(id); }; g.append(sb);
+      if (fix) { const fb = document.createElement('button'); fb.type = 'button'; fb.textContent = fix; fb.onclick = e => { e.stopPropagation(); run(); }; g.append(fb); }
+      r.append(t, w, g); box.append(r);
+    });
+  }
+  function setStep(k, quiet) {
+    if (!STEPS.some(x => x[0] === k)) return; step = k; chain = []; if (G) cancelG(); clearHover(); FIND.forEach(f => delete seenAt[f[0]]);
+    if (STEP_TOOLS[k] && !STEP_TOOLS[k].includes(S.tool)) S.tool = k === 'build' ? 'contour' : 'tweak';
+    if ((k === 'check') !== checkOn) toggleCheck(k === 'check'); saveS(); paintUI(); const box = bar && bar.querySelector('.rt-body'); if (box) box.scrollTop = box.scrollLeft = 0;
+    const hint = $('#hint'); if (hint && active && STEP_TOOLS[k]) hint.textContent = TOOL[S.tool][3];
+    if (!quiet) dispatchEvent(new Event('resize'));
+  }
+  function finish(next) {
+    const rs = refs.slice(), t = target; exit();
+    setTimeout(() => {
+      if (t && S.hide && rs.length && rs[0] !== t) { C.pushHistory('Topology: hide the sculpt'); rs.forEach(o => { o.visible = false; }); C.select(t); C.drawScene(); C.toast(rs[0].name + ' is hidden, not deleted. Show it again in the Outliner.'); }
+      if (next && window.PJModes) PJModes.go(next);
+    }, 0);
+  }
   function deleteFace(fi) { commit('Topology: delete face', () => { F.splice(fi, 1); compact(); return true; }); }
   function deleteVertex(vi) { commit('Topology: delete point', () => { F = F.filter(f => !f.includes(vi)); compact(); return true; }); }
   function relaxVerts(list, wts, str) {
@@ -1259,12 +1349,12 @@
     chain = [];
     if (!F.length) { paintChain(); paintUI(); return; }
     commit('Topology: delete all', () => { V = []; F = []; return true; });
-    C.toast('Deleted the retopology mesh (undo brings it back)');
+    C.toast('Deleted the new mesh (undo brings it back)');
   }
   function toggleMirror() {
     if (!F.length) {
       M.on = !M.on; if (M.on) M.x = mirrorX(); bump(); rebuild(); paintUI();
-      C.toast(M.on ? 'Mirror X on: everything you draw is copied across the middle' : 'Mirror X off'); return;
+      C.toast(M.on ? 'Same on both sides: on. The other side copies what you draw.' : 'Same on both sides: off'); return;
     }
     if (M.on) {
       commit('Topology: apply mirror', () => { const b = bake(); V = []; for (let i = 0; i < b.P.length; i += 3) V.push(new V3(b.P[i], b.P[i + 1], b.P[i + 2])); F = b.faces; M.on = false; return true; });
@@ -1272,7 +1362,7 @@
     } else {
       const mx = mirrorX(), tol = refR * .012, left = V.some(v => v.x < mx - tol), right = V.some(v => v.x > mx + tol);
       commit('Topology: mirror on', () => { M.on = true; M.x = mx; V.forEach(v => { if (Math.abs(v.x - mx) <= tol) v.x = mx; }); return true; });
-      C.toast(left && right ? 'Mirror X on. You have points on both sides, so the copy overlaps: delete one side first.' : 'Mirror X on: the other side follows what you draw');
+      C.toast(left && right ? 'You already have faces on both sides, so the copy overlaps. Delete one side first.' : 'Same on both sides: on. The other side copies what you draw.');
     }
   }
   function mirrorX() { const g = ensureGrid(); if (!g) return 0; const x = g.center.x; return Math.abs(x) < g.R * .02 ? 0 : x; }
@@ -1291,17 +1381,17 @@
   }
   function autoQuads() {
     const SP = window.PJSculptPlus;
-    if (!SP || !SP.voxelRemesh) { C.toast('Auto quads needs the sculpt tools, which did not load'); return; }
+    if (!SP || !SP.voxelRemesh) { C.toast('This needs the sculpt tools, which did not load'); return; }
     const g = ensureGrid(); if (!g) { C.toast('Pick a mesh first'); return; }
     const oe = openEdges(g.T);
-    if (oe.open > Math.max(4, oe.edges * .005)) { C.toast('Auto quads needs a closed mesh. This one has ' + oe.open + ' open edges: draw by hand, or close the holes first.'); return; }
+    if (oe.open > Math.max(4, oe.edges * .005)) { C.toast('This shape has holes in it (' + oe.open + ' open edges). Close them first with Check mesh in Model, or draw by hand.'); return; }
     let area = 0; for (let t = 0; t < g.n; t++) { const b = 9 * t; _a.set(g.T[b + 3] - g.T[b], g.T[b + 4] - g.T[b + 1], g.T[b + 5] - g.T[b + 2]); _b.set(g.T[b + 6] - g.T[b], g.T[b + 7] - g.T[b + 1], g.T[b + 8] - g.T[b + 2]); area += _a.cross(_b).length() / 2; }
     const want = S.auto, h = Math.sqrt(1.5 * area / want), ext = g.R * 2 / Math.sqrt(3), res = clamp(Math.round(ext / h), 12, 150);
-    C.toast('Building quads…');
+    C.toast('Building…');
     setTimeout(() => {
       const t0 = performance.now(); let geo = null;
       try { geo = SP.voxelRemesh(g.T, res); } catch (err) { console.warn('pj-retopo auto quads', err); }
-      if (!geo) { C.toast('Auto quads failed on this mesh. Try fewer quads, or draw by hand.'); return; }
+      if (!geo) { C.toast('That did not work on this shape. Try fewer faces, or draw by hand.'); return; }
       const P = geo.attributes.position, I = geo.index.array, nv = [], nf = [];
       for (let i = 0; i < P.count; i++) nv.push(new V3().fromBufferAttribute(P, i));
       for (let i = 0; i + 5 < I.length; i += 6) { const q = quadOf([I[i], I[i + 1], I[i + 2]], [I[i + 3], I[i + 4], I[i + 5]]); if (new Set(q).size >= 3) nf.push(q.filter((v, k) => q.indexOf(v) === k)); }
@@ -1314,22 +1404,23 @@
         for (let it = 0; it < 3; it++) relaxVerts(all, null, .5);
         return F.length > 0;
       });
-      C.toast('Auto quads: ' + F.length.toLocaleString() + ' faces in ' + Math.round(performance.now() - t0) + ' ms. Grid-aligned, so relax or redraw where the flow matters.' + (wasMirror ? ' Mirror is off.' : ''));
+      if (F.length) setStep('check');
+      C.toast('First version ready: ' + F.length.toLocaleString() + ' faces.' + (wasMirror ? ' Both sides are now separate.' : ''));
     }, 40);
   }
 
   /* Flow quads: pj-autoretopo.js (curvature-sized remesh, cross field, quad pairing). Follows the surface better than the voxel pass. */
   function flowQuads() {
     const AR = window.PJAutoRetopo;
-    if (!AR || !AR.build) { C.toast('Flow quads did not load'); return; }
+    if (!AR || !AR.build) { C.toast('The automatic tool did not load'); return; }
     const g = ensureGrid(); if (!g) { C.toast('Pick a mesh first'); return; }
     const oe = openEdges(g.T);
-    if (oe.open > Math.max(4, oe.edges * .005)) { C.toast('Flow quads needs a closed mesh. This one has ' + oe.open + ' open edges: close the holes first, or draw by hand.'); return; }
-    C.toast('Building flow quads…');
+    if (oe.open > Math.max(4, oe.edges * .005)) { C.toast('This shape has holes in it (' + oe.open + ' open edges). Close them first with Check mesh in Model, or draw by hand.'); return; }
+    C.toast('Building… big sculpts take a few seconds');
     setTimeout(() => {
       let res = null;
       try { res = AR.build(g.T, { faces: S.auto, mirror: mirrorX() }); } catch (err) { console.warn('pj-retopo flow quads', err); }
-      if (!res || res.error || !res.P || !res.F || !res.F.length) { C.toast('Flow quads failed on this mesh' + (res && res.error ? ' (' + res.error + ')' : '') + '. Try Build quads, or draw by hand.'); return; }
+      if (!res || res.error || !res.P || !res.F || !res.F.length) { C.toast('That did not work on this shape' + (res && res.error ? ' (' + res.error + ')' : '') + '. Try the blocky version, or draw by hand.'); return; }
       const nv = []; for (let i = 0; i < res.P.length; i += 3) nv.push(new V3(res.P[i], res.P[i + 1], res.P[i + 2]));
       const nf = res.F.map(q => q.slice()), half = res.mirror !== null && res.mirror !== undefined;
       commit('Topology: flow quads', () => {
@@ -1338,7 +1429,8 @@
         return F.length > 0;
       });
       const q = res.stats || {};
-      C.toast('Flow quads: ' + F.length.toLocaleString() + ' faces' + (half ? ' (one side, mirrored)' : '') + ' in ' + (q.ms || 0) + ' ms. Loops follow the surface, but eyes and mouths still need hand work.');
+      if (F.length) setStep('check');
+      C.toast('First version ready: ' + (F.length * (half ? 2 : 1)).toLocaleString() + ' faces. Eyes and mouths still need your hand.');
     }, 40);
   }
 
@@ -1354,6 +1446,7 @@
       const h = C.ray.intersectObjects(candidates(), false)[0];
       return h ? { kind: 'ref', obj: h.object } : null;
     }
+    if (step === 'start' || step === 'check') return null;
     const t = S.tool, cx = e.clientX, cy = e.clientY, rad = r2px(e);
     if (t === 'draw') {
       const di = dotAt(cx, cy, rad); if (di >= 0) return { kind: 'dot', di };
@@ -1484,8 +1577,8 @@
     const pk = g.pk, t = S.tool;
     if (pk.kind === 'ref') { setRefs([pk.obj], false); return; }
     if (t === 'draw') drawTap(pk);
-    else if (t === 'extend') { if (pk.kind === 'ext') commitExtend(pk.q); else C.toast(F.length ? 'Tap beside an open (orange) edge to grow a quad from it' : 'Extend grows quads from open edges. Make a first quad with Draw or Strip.'); }
-    else if (t === 'strip') C.toast('Draw a stroke across the surface to lay a strip of quads');
+    else if (t === 'extend') { if (pk.kind === 'ext') commitExtend(pk.q); else C.toast(F.length ? 'Tap beside an orange edge to grow a face from it' : 'Extend grows faces from open edges. Make a first quad with Draw or Strip.'); }
+    else if (t === 'strip') C.toast('Draw a stroke across the surface to lay a strip of faces');
     else if (t === 'relax') { const bv = brushVerts(pk.hit.point, brushWorld(pk.hit.point) / 2); if (bv.list.length) { relaxVerts(bv.list, bv.wts, S.str * .6); finishLive('Topology: relax'); } }
     else if (t === 'contour') C.toast('Draw a stroke across the form. The ring is the cut your line makes through the reference.');
     else if (t === 'bridge' && pk.kind === 'open') bridgeTap(pk.key);
@@ -1501,6 +1594,7 @@
     OV.hl.set(seg, COL.hover); OV.hf.mat.color.copy(lin(0xffd166)); OV.hf.set(tri);
   }
   function hover(e) {
+    if (step === 'start' || step === 'check') return;
     clearHover();
     if (picking || !ensureGrid()) return;
     const t = S.tool, cx = e.clientX, cy = e.clientY;
@@ -1560,7 +1654,8 @@
     if (byKey[lk]) { setTool(byKey[lk]); swallow(); }
     else if (lk === 'm') { toggleMirror(); swallow(); }
     else if (lk === 'n') { newObject(); swallow(); }
-    else if (lk === 'h') { toggleCheck(); swallow(); }
+    else if (lk === 'h') { setStep(step === 'check' ? 'fix' : 'check'); swallow(); }
+    else if (/^[1-4]$/.test(k)) { setStep(STEPS[+k - 1][0]); swallow(); }
     else if (k === 'Delete' || k === 'Backspace') { if (chain.length) { chain.pop(); paintChain(); paintUI(); } swallow(); }
     else if (k === 'Enter') { if (chain.length >= 3) { closeChain(); swallow(); } }
     else if (k === 'Escape') { if (G) cancelG(); else if (pendRing || lastRing || bridgeA) { resetRing(); bridgeA = null; paintChain(); paintUI(); } else if (chain.length) { chain = []; paintChain(); paintUI(); } else if (picking) { picking = false; paintUI(); } }
@@ -1569,7 +1664,7 @@
 
   /* ---------- panel ---------- */
   function setTool(t, say) {
-    if (!TOOL[t]) return; S.tool = t; saveS(); chain = t === 'draw' ? chain : []; picking = false; if (t !== 'bridge') bridgeA = null;
+    if (!TOOL[t]) return; S.tool = t; saveS(); if (active) { const k = STEP_TOOLS.build.includes(t) ? 'build' : 'fix'; if (step !== k) setStep(k); } chain = t === 'draw' ? chain : []; picking = false; if (t !== 'bridge') bridgeA = null;
     clearHover(); paintUI();
     const hint = $('#hint'); if (hint && active) hint.textContent = TOOL[t][3];
     if (say) C.toast(TOOL[t][1] + ': ' + TOOL[t][3]);
@@ -1577,46 +1672,49 @@
   function setSize(v) { S.size = clamp(Math.round(v), 12, 240); saveS(); if (bar) { const i = bar.querySelector('[data-rt-k=size]'); if (i) i.value = S.size; } paintUI(); }
   function setRefs(list, all) {
     refAll = !!all; refs = refAll ? candidates() : list.filter(meshOK); picking = false; grid = null; gridSig = '';
-    if (!ensureGrid()) { paintUI(); C.toast('Nothing to retopologize: add or show a mesh'); return; }
+    if (!ensureGrid()) { paintUI(); C.toast('Nothing to trace. Add or show a shape first.'); return; }
     if (!target && !S.fresh) { const t = refAll ? null : findTargetFor(refs[0]); if (t) { adopt(t); C.toast('Carrying on with ' + t.name); } }
     rebuild(); paintUI();
-    if (!target) C.toast('Topology on ' + (refAll ? 'all visible meshes' : refs[0].name) + '. ' + TOOL[S.tool][3]);
+    if (!target) C.toast('Tracing over ' + (refAll ? 'every shape you can see' : refs[0].name));
   }
   function buildUI() {
     if (bar) return bar;
-    bar = document.createElement('section'); bar.id = 'pjRetopoBar'; bar.setAttribute('aria-label', 'Topology');
-    const tools = TOOLS.map(([k, l, key]) => '<button type="button" data-rt="' + k + '" aria-pressed="false" title="' + l + ' (' + key + ')">' + svg(k) + '<span>' + l + '</span></button>').join('');
-    const btn = (a, icon, label, title) => '<button type="button" data-rt-a="' + a + '" title="' + (title || label) + '">' + svg(icon) + '<span>' + label + '</span></button>';
+    bar = document.createElement('section'); bar.id = 'pjRetopoBar'; bar.setAttribute('aria-label', 'Retopo');
+    const btn = (a, icon, label, title, cls) => '<button type="button"' + (cls ? ' class="' + cls + '"' : '') + ' data-rt-a="' + a + '" title="' + (title || label) + '">' + (icon ? svg(icon) : '') + '<span>' + label + '</span></button>';
+    const range = (k, label, min, max, st, def, aria, tools) => '<label' + (tools ? ' data-for="' + tools + '"' : '') + '><span>' + label + ' <output data-rt-o="' + k + '"></output></span><input type="range" min="' + min + '" max="' + max + '" step="' + st + '" data-rt-k="' + k + '" data-def="' + def + '" aria-label="' + aria + '"></label>';
+    const tools = k => '<div class="rt-tools" role="toolbar">' + STEP_TOOLS[k].map(t => '<button type="button" data-rt="' + t + '" aria-pressed="false" title="' + TOOL[t][1] + ' (' + TOOL[t][2] + ')">' + svg(t) + '<span>' + TOOL[t][1] + '</span></button>').join('') + '</div>';
     bar.innerHTML =
-      '<div class="rt-head"><b>Topology</b><span class="rt-stat" aria-live="polite"></span></div>' +
-      '<div class="rt-tools" role="toolbar" aria-label="Topology tools">' + tools + '</div>' +
-      '<div class="rt-opts">' +
-      '<span class="rt-chip rt-stat2"></span>' +
-      '<div class="rt-g" data-n="Brush"><small>Brush</small>' +
-      '<label><span>Size <output data-rt-o="size"></output></span><input type="range" min="12" max="240" step="1" data-rt-k="size" data-def="60" aria-label="Brush and strip size in pixels"></label>' +
-      '<label><span>Strength <output data-rt-o="str"></output></span><input type="range" min="0.05" max="1" step="0.05" data-rt-k="str" data-def="0.5" aria-label="Relax strength"></label></div>' +
-      '<div class="rt-g"><small>Contour</small><label><span>Ring points <output data-rt-o="ring"></output></span><input type="range" min="4" max="48" step="1" data-rt-k="ring" data-def="12" aria-label="Points in each contour ring"></label>' + btn('newchain', 'chain', 'New chain', 'Start a new chain of rings (Esc)') + '</div>' +
-      '<div class="rt-g"><small>Check</small>' + btn('check', 'check', 'Check', 'Colour poles, triangles, stretched and flipped quads (H)') + '<span class="rt-chk" aria-live="polite"></span></div>' +
-      '<div class="rt-g"><small>Object</small><div class="rt-row">' + btn('newobj', 'plus', 'New object', 'New object (N): finish this mesh and start another. The finished one stays in the scene.') + btn('joinall', 'bridge', 'Join', 'Join this reference\'s retopo objects into one mesh (Ctrl J joins any selected objects)') + '</div><div class="rt-row">' + btn('fresh', 'done', 'Always new', 'On: every Topology session starts a fresh object. Off: carry on with the last one made for this mesh.') + btn('snapon', 'snap', 'Snap to surface', 'On: points land on the reference. Off: points float at the depth of the last point, so you can block shapes out in free space. Edit mode on the result works either way.') + '</div></div>' +
-      '<div class="rt-g"><small>Mesh</small><div class="rt-row">' + btn('mirror', 'mirror', 'Mirror X', 'Mirror X (M): copy everything across the middle') + btn('relaxAll', 'relaxAll', 'Relax all', 'Even out every quad, three passes') + btn('snap', 'snap', 'Snap all', 'Put every point back on the surface') + btn('clear', 'clear', 'Delete all', 'Delete the whole retopology mesh (undo brings it back)') + '</div></div>' +
-      '<div class="rt-g"><small>Auto quads</small><label><span>Faces <output data-rt-o="auto"></output></span><input type="range" min="300" max="8000" step="100" data-rt-k="auto" data-def="1500" aria-label="Auto quads face count"></label>' + btn('auto', 'auto', 'Build quads', 'Build grid-aligned quads from voxels and lay them on the surface (closed meshes only)') + btn('flow', 'auto', 'Flow quads', 'Build quads whose loops follow the curvature of the surface (closed meshes only)') + '</div>' +
-      '<div class="rt-g"><small>Reference</small><span class="rt-ref"></span><label><span>See-through <output data-rt-o="refop"></output></span><input type="range" min="0.05" max="1" step="0.05" data-rt-k="refop" data-def="1" aria-label="Reference mesh opacity: lower is more see-through"></label><div class="rt-row">' + btn('pick', 'pick', 'Pick', 'Tap the mesh to retopologize') + btn('all', 'all', 'All visible', 'Snap to every visible mesh') + '</div>' + btn('images', 'images', 'Images', 'Reference images: presets, your pictures, a body built from them') + '</div>' +
-      btn('done', 'done', 'Done', 'Finish and go back to Object mode') +
-      '<p class="rt-help"></p>' +
+      '<div class="rt-steps" role="tablist" aria-label="Retopo steps">' + STEPS.map((x, i) => '<button type="button" role="tab" data-step="' + x[0] + '"><b>' + (i + 1) + '</b><span>' + x[1] + '</span></button>').join('') + '</div>' +
+      '<div class="rt-stat" aria-live="polite"></div>' +
+      '<div class="rt-body">' +
+      '<div class="rt-pane" data-p="start">' +
+        '<div class="rt-g"><small>Trace over</small><span class="rt-ref"></span><div class="rt-row">' + btn('pick', 'pick', 'Pick', 'Tap the shape you want to trace over') + btn('all', 'all', 'All', 'Trace over every shape you can see') + '</div>' + range('refop', 'See-through', .05, 1, .05, 1, 'How see-through the sculpt is') + '</div>' +
+        '<div class="rt-g"><small>Let us start it</small>' + range('auto', 'Faces', 300, 8000, 100, 1500, 'How many faces to aim for') + '<div class="rt-row rt-size">' + btn('n800', '', 'Light', 'About 800 faces: background characters, weak phones') + btn('n2500', '', 'Medium', 'About 2,500 faces: a main character in a phone game') + btn('n6000', '', 'Rich', 'About 6,000 faces: close-ups and film') + '</div>' + btn('flow', 'auto', 'Make a first version', 'Faces follow the shape. Needs a closed mesh.', 'rt-done') + btn('auto', 'auto', 'Blocky version', 'Simple even grid. Needs a closed mesh.') + '</div>' +
+        '<div class="rt-g"><small>Or do it yourself</small>' + btn('mirror', 'mirror', 'Same on both sides', 'Draw one side, the other side copies it (M)') + btn('hand', 'draw', 'Draw by hand', 'Go to Build') + btn('images', 'images', 'Picture guides', 'Reference pictures to trace') + '</div>' +
+        '<div class="rt-g"><small>Object</small>' + btn('newobj', 'plus', 'New piece', 'Keep this one and start another (N)') + btn('joinall', 'bridge', 'Join pieces', 'Make all pieces for this shape into one mesh') + btn('fresh', 'done', 'Always start fresh', 'On: each visit starts a new piece. Off: carry on with the last one.') + '</div>' +
+      '</div>' +
+      '<div class="rt-pane" data-p="build">' + tools('build') + '</div>' +
+      '<div class="rt-pane" data-p="fix">' + tools('fix') + '</div>' +
+      '<div class="rt-pane" data-p="check"><div class="rt-list" aria-live="polite"></div>' +
+        '<div class="rt-g"><small>Finish</small>' + btn('hide', 'done', 'Hide the sculpt after', 'Hides it, never deletes it') + btn('done', 'done', 'Finish', 'Go back to Model mode') + btn('next', 'auto', 'Next: UV & Paint', 'Finish and start painting it', 'rt-done') + '</div></div>' +
+      '<p class="rt-help" data-p2="build fix"></p>' +
+      '<div class="rt-g rt-tune" data-p2="build fix"><small>Settings</small>' + range('size', 'Size', 12, 240, 1, 60, 'Brush and strip size in pixels', 'strip relax tweak') + range('str', 'Strength', .05, 1, .05, .5, 'Smooth strength', 'relax') + range('ring', 'Points per ring', 4, 48, 1, 12, 'Points in each ring', 'contour') + '<span data-for="contour bridge">' + btn('newchain', 'chain', 'Start a new chain', 'The next ring will not join the last one (Esc)') + '</span>' + btn('snapon', 'snap', 'Stick to surface', 'On: points land on the sculpt. Off: they float, so you can block out free shapes.') + '</div>' +
+      '<div class="rt-g" data-p2="fix"><small>Whole mesh</small><div class="rt-row">' + btn('relaxAll', 'relaxAll', 'Smooth all', 'Even out every face') + btn('snap', 'snap', 'Stick all', 'Put every point back on the sculpt') + '</div>' + btn('clear', 'clear', 'Delete all', 'Delete the whole new mesh. Undo brings it back.') + '</div>' +
       '</div>';
-    bar.querySelector('[data-rt-a=done]').classList.add('rt-done');
     bar.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.step) { setStep(b.dataset.step); return; }
       if (b.dataset.rt) { setTool(b.dataset.rt, matchMedia('(max-width:760px)').matches); return; }
       const a = b.dataset.rtA;
-      if (a === 'mirror') toggleMirror(); else if (a === 'relaxAll') relaxAll(); else if (a === 'snap') snapAll(); else if (a === 'clear') clearAll();
+      if (/^n\d+$/.test(a)) { S.auto = +a.slice(1); bar.querySelector('[data-rt-k=auto]').value = S.auto; saveS(); paintUI(); }
+      else if (a === 'hand') setStep('build'); else if (a === 'hide') { S.hide = !S.hide; saveS(); paintUI(); } else if (a === 'next') finish('paint');
+      else if (a === 'mirror') toggleMirror(); else if (a === 'relaxAll') relaxAll(); else if (a === 'snap') snapAll(); else if (a === 'clear') clearAll();
       else if (a === 'newobj') newObject(); else if (a === 'joinall') joinAll();
       else if (a === 'fresh') { S.fresh = !S.fresh; saveS(); paintUI(); C.toast(S.fresh ? 'Every session now starts a new object' : 'Sessions carry on with the last object for a mesh'); }
       else if (a === 'snapon') { S.snap = !S.snap; saveS(); chain = []; paintChain(); paintUI(); C.toast(S.snap ? 'Snap on: points land on the surface' : 'Snap off: points float at the depth of the last point'); }
       else if (a === 'newchain') { resetRing(); bridgeA = null; paintChain(); paintUI(); C.toast('New chain: the next ring starts afresh at ' + S.ring + ' points'); }
-      else if (a === 'check') toggleCheck();
-      else if (a === 'auto') autoQuads(); else if (a === 'flow') flowQuads(); else if (a === 'pick') { picking = true; chain = []; clearHover(); paintUI(); C.toast('Tap the mesh to retopologize'); }
-      else if (a === 'all') setRefs([], true); else if (a === 'images') { if (window.PJRefImages) window.PJRefImages.toggle(); else C.toast('Reference images did not load'); } else if (a === 'done') exit();
+      else if (a === 'auto') autoQuads(); else if (a === 'flow') flowQuads(); else if (a === 'pick') { picking = true; chain = []; clearHover(); paintUI(); C.toast('Tap the shape to trace over'); }
+      else if (a === 'all') setRefs([], true); else if (a === 'images') { if (window.PJRefImages) window.PJRefImages.toggle(); else C.toast('Reference images did not load'); } else if (a === 'done') finish();
     });
     bar.addEventListener('input', e => {
       const k = e.target.dataset && e.target.dataset.rtK; if (!k) return;
@@ -1632,18 +1730,22 @@
   function paintUI() {
     if (!bar) return;
     bar.querySelectorAll('[data-rt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rt === S.tool)));
-    const c = counts(), txt = c.q || c.t ? c.q.toLocaleString() + (c.q === 1 ? ' quad' : ' quads') + (c.t ? ' · ' + c.t + (c.t === 1 ? ' tri' : ' tris') : '') + ' · ' + c.v.toLocaleString() + (c.v === 1 ? ' point' : ' points') : chain.length ? chain.length + ' of 4 points' : 'No faces yet';
-    bar.querySelector('.rt-stat').textContent = txt; bar.querySelector('.rt-stat2').textContent = txt;
+    const c = counts(), txt = c.q || c.t ? (c.q + c.t).toLocaleString() + (c.q + c.t === 1 ? ' face' : ' faces') + (M.on ? ', both sides match' : '') : chain.length ? chain.length + ' of 4 points' : 'No faces yet';
+    bar.querySelector('.rt-stat').textContent = txt; bar.dataset.at = step;
+    bar.querySelectorAll('[data-step]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.step === step)));
+    bar.querySelectorAll('[data-p]').forEach(p => { p.hidden = p.dataset.p !== step; }); bar.querySelectorAll('[data-p2]').forEach(p => { p.hidden = !p.dataset.p2.split(' ').includes(step); });
+    bar.querySelectorAll('[data-for]').forEach(p => { p.hidden = !p.dataset.for.split(' ').includes(S.tool); });
+    ['800', '2500', '6000'].forEach(n => bar.querySelector('[data-rt-a=n' + n + ']').setAttribute('aria-pressed', String(S.auto === +n))); bar.querySelector('[data-rt-a=hide]').setAttribute('aria-pressed', String(S.hide)); bar.querySelector('[data-rt-a=next]').disabled = !F.length; bar.querySelector('[data-rt-a=flow]').disabled = !refs.length && !refAll; paintList();
     const mb = bar.querySelector('[data-rt-a=mirror]'); mb.setAttribute('aria-pressed', String(M.on));
     bar.querySelector('[data-rt-a=fresh]').setAttribute('aria-pressed', String(S.fresh)); bar.querySelector('[data-rt-a=snapon]').setAttribute('aria-pressed', String(S.snap));
     bar.querySelector('[data-rt-a=newobj]').disabled = !target && !F.length; bar.querySelector('[data-rt-a=joinall]').disabled = C.objs.filter(isRetopoMesh).length < 2;
     bar.querySelector('[data-rt-o=size]').textContent = S.size + ' px'; bar.querySelector('[data-rt-o=str]').textContent = Math.round(S.str * 100) + '%'; bar.querySelector('[data-rt-o=auto]').textContent = S.auto.toLocaleString(); bar.querySelector('[data-rt-o=ring]').textContent = S.ring; bar.querySelector('[data-rt-o=refop]').textContent = Math.round(S.refop * 100) + '%'; applyRefOp();
-    bar.querySelector('[data-rt-a=check]').setAttribute('aria-pressed', String(checkOn)); bar.querySelector('.rt-chk').textContent = chkText(); bar.querySelector('[data-rt-a=newchain]').disabled = !(pendRing || lastRing || bridgeA);
-    const ref = bar.querySelector('.rt-ref'); ref.textContent = picking ? 'Tap a mesh…' : refAll ? 'All visible meshes' : refs.length ? refs.map(o => o.name).join(', ') : 'None: tap a mesh';
+    bar.querySelector('[data-rt-a=newchain]').disabled = !(pendRing || lastRing || bridgeA);
+    const ref = bar.querySelector('.rt-ref'); ref.textContent = picking ? 'Tap a shape…' : refAll ? 'Every shape you can see' : refs.length ? refs.map(o => o.name).join(', ') : 'Nothing yet: tap Pick';
     bar.querySelector('[data-rt-a=pick]').setAttribute('aria-pressed', String(picking)); bar.querySelector('[data-rt-a=all]').setAttribute('aria-pressed', String(refAll));
     bar.querySelector('[data-rt-a=auto]').disabled = !window.PJSculptPlus || !refs.length;
     ['relaxAll', 'snap', 'clear'].forEach(a => { bar.querySelector('[data-rt-a=' + a + ']').disabled = !F.length && !(a === 'clear' && chain.length); });
-    bar.querySelector('.rt-help').textContent = picking || !refs.length ? 'Tap the mesh you want to retopologize, or use All visible.' : TOOL[S.tool][3] + (M.on ? ' Mirror X is on: edit on the side you drew, the other side follows.' : '');
+    bar.querySelector('.rt-help').textContent = picking || !refs.length ? 'Go to Start and pick the shape to trace over.' : TOOL[S.tool][3] + (M.on ? ' Draw on one side only; the other side copies it.' : '');
   }
 
   /* ---------- enter / leave ---------- */
@@ -1670,9 +1772,9 @@
       const c = candidates(); if (c.length === 1) { ensureIds(); refs = c; const t = S.fresh ? null : findTargetFor(c[0]); if (t) adopt(t); }
     }
     ensureGrid(); if (!M.on) M.x = mirrorX();
-    rebuild(); paintUI();
-    const hint = $('#hint'); if (hint) hint.textContent = refs.length ? TOOL[S.tool][3] : 'Tap the mesh you want to retopologize';
-    C.toast(refs.length ? 'Topology' + (target ? ': carrying on with ' + target.name : ' on ' + (refAll ? 'all visible meshes' : refs[0].name)) : 'Topology: tap the mesh to work on');
+    rebuild(); step = ''; setStep(F.length ? 'build' : 'start', true);
+    const hint = $('#hint'); if (hint) hint.textContent = refs.length ? TOOL[S.tool][3] : 'Tap the shape to trace over';
+    C.toast(refs.length ? target ? 'Carrying on with ' + target.name : 'Tracing over ' + (refAll ? 'every shape you can see' : refs[0].name) : 'Tap Pick, then tap the shape to trace over');
     dispatchEvent(new Event('resize'));
     requestAnimationFrame(tick);
   }
@@ -1681,6 +1783,7 @@
     active = false;
     if (G) cancelG(); hoverPend = null; chain = []; picking = false;
     if (OV) { clearHover(); C.scene.remove(OV.grp); }
+    checkOn = false; chkInfo = null; clearTimeout(chkT);
     B.classList.remove('pj-retopo');
     unhideAll(); applyRefOp();
     const t = target && C.objs.includes(target) ? target : null;
@@ -1705,54 +1808,37 @@
     const st = document.createElement('style'); st.id = 'pj-retopo-css';
     st.textContent = [
       '#shell>#pjRetopoBar{display:none}',
-      'body.pj-retopo{--pj-rail-w:188px}',
+      'body.pj-retopo{--pj-rail-w:216px}',
       'html body.pj-retopo #shell>#bench,html body.pj-retopo #shell>#brush:not(.floating-window),html body.pj-retopo #extra>#bopts,html body.pj-retopo #shell>#e8,html body.pj-retopo.pj-rail:not(.classic) #shell>#dock{display:none!important}',
-      'html body.pj-retopo.pj-rail:not(.classic) #shell>#pjRetopoBar{grid-area:rail;display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;padding:6px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-size:11px;touch-action:pan-y}',
-      '#pjRetopoBar .rt-head{display:flex;flex-direction:column;gap:2px;padding:2px 2px 0}',
-      '#pjRetopoBar .rt-head b{font-size:12px}',
-      '#pjRetopoBar .rt-stat,#pjRetopoBar .rt-chip{color:var(--mut);font-variant-numeric:tabular-nums}',
-      '#pjRetopoBar .rt-chip{display:none}',
-      '#pjRetopoBar .rt-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}',
-      '#pjRetopoBar button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:36px;padding:0 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:11px;font-weight:600;line-height:1.1;cursor:pointer}',
-      '#pjRetopoBar button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-      '#pjRetopoBar .rt-tools button{flex-direction:column;gap:2px;min-height:48px;padding:3px 2px;font-size:10px}',
-      '#pjRetopoBar .rt-tools button:last-child:nth-child(odd){grid-column:1/-1}',
-      '#pjRetopoBar button[aria-pressed=true],#pjRetopoBar .rt-done{background:var(--acc);color:var(--accink);border-color:transparent}',
-      '#pjRetopoBar button:disabled{opacity:.45;cursor:default}',
-      '#pjRetopoBar svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}',
-      '#pjRetopoBar .rt-row svg,#pjRetopoBar .rt-opts>button svg,#pjRetopoBar .rt-g>button svg{width:16px;height:16px}',
-      '#pjRetopoBar .rt-opts{display:flex;flex-direction:column;gap:6px;min-width:0}',
-      '#pjRetopoBar .rt-g{display:flex;flex-direction:column;gap:4px;min-width:0;padding:6px;border-radius:10px;background:color-mix(in srgb,var(--ink) 5%,transparent)}',
-      '#pjRetopoBar .rt-g>small{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}',
-      '#pjRetopoBar label{display:flex;flex-direction:column;gap:1px;min-width:0}',
-      '#pjRetopoBar label>span{display:flex;justify-content:space-between;gap:4px;color:var(--mut)}',
-      '#pjRetopoBar output{color:var(--ink);font-variant-numeric:tabular-nums}',
-      '#pjRetopoBar input[type=range]{width:100%;min-width:0;height:24px;margin:0;accent-color:var(--acc)}',
-      '#pjRetopoBar .rt-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}',
-      '#pjRetopoBar .rt-ref{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:600}',
-      '#pjRetopoBar .rt-chk{font-size:10px;line-height:1.35;color:var(--mut);font-variant-numeric:tabular-nums}',
-      '#pjRetopoBar .rt-chk:empty{display:none}',
-      '#pjRetopoBar .rt-help{margin:0;padding:0 2px;color:var(--mut);line-height:1.35}',
-      '@media (orientation:landscape) and (max-height:540px){body.pj-retopo{--pj-rail-w:168px}#pjRetopoBar .rt-tools button{flex-direction:row;gap:4px;min-height:38px;font-size:10px}#pjRetopoBar .rt-tools svg{width:16px;height:16px}#pjRetopoBar .rt-head,#pjRetopoBar .rt-help{display:none}#pjRetopoBar .rt-chip{display:block}#pjRetopoBar button{min-height:34px}}',
+      'html body.pj-retopo.pj-rail:not(.classic) #shell>#pjRetopoBar{grid-area:rail;display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;padding:6px;overflow:hidden;border-radius:12px;background:var(--panel);color:var(--ink);font-size:12px}',
+      '#pjRetopoBar [hidden]{display:none!important}',
+      '#pjRetopoBar button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:40px;padding:0 8px;border:0;border-radius:10px;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink);font:600 12px system-ui,sans-serif;line-height:1.15;cursor:pointer}',
+      '#pjRetopoBar button[aria-pressed=true],#pjRetopoBar button[aria-selected=true],#pjRetopoBar .rt-done{background:var(--acc);color:var(--accink)}',
+      '#pjRetopoBar button:disabled{opacity:.45;cursor:default}#pjRetopoBar button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}',
+      '#pjRetopoBar svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}',
+      '#pjRetopoBar .rt-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;flex:none}#pjRetopoBar .rt-steps button{flex-direction:column;gap:1px;min-height:48px;padding:2px}#pjRetopoBar .rt-steps b{font-size:10px;opacity:.7}',
+      '#pjRetopoBar .rt-stat{flex:none;padding:0 4px;color:var(--mut);font-variant-numeric:tabular-nums}',
+      '#pjRetopoBar .rt-body{display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-y}#pjRetopoBar .rt-body>*{flex:none}',
+      '#pjRetopoBar .rt-pane,#pjRetopoBar .rt-list{display:flex;flex-direction:column;gap:8px;min-width:0}',
+      '#pjRetopoBar .rt-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}#pjRetopoBar .rt-tools button{flex-direction:column;gap:3px;min-height:54px;padding:4px 2px;font-size:11px}#pjRetopoBar .rt-tools svg{width:22px;height:22px}#pjRetopoBar [data-p=fix] .rt-tools{grid-template-columns:repeat(2,minmax(0,1fr))}',
+      '#pjRetopoBar .rt-g{display:flex;flex-direction:column;gap:6px;min-width:0;padding:8px;border-radius:12px;background:color-mix(in srgb,var(--ink) 5%,transparent)}#pjRetopoBar .rt-g>small{font-size:12px;font-weight:700;color:var(--mut)}#pjRetopoBar .rt-g>span button{width:100%}',
+      '#pjRetopoBar label{display:flex;flex-direction:column;gap:1px;min-width:0}#pjRetopoBar label>span{display:flex;justify-content:space-between;gap:4px;color:var(--mut)}#pjRetopoBar output{color:var(--ink);font-variant-numeric:tabular-nums}#pjRetopoBar input[type=range]{width:100%;min-width:0;height:28px;margin:0;accent-color:var(--acc)}',
+      '#pjRetopoBar .rt-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}#pjRetopoBar .rt-size button{padding:0 2px}',
+      '#pjRetopoBar .rt-ref{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}',
+      '#pjRetopoBar .rt-help{margin:0;padding:0 4px;color:var(--mut);line-height:1.4}',
+      '#pjRetopoBar .rt-v{padding:9px 10px;border-radius:12px;font-weight:700;line-height:1.3;background:color-mix(in srgb,var(--ink) 8%,transparent)}#pjRetopoBar .rt-v.good{background:#1f7a4d;color:#fff}#pjRetopoBar .rt-v.warn{background:#ffd166;color:#241a00}#pjRetopoBar .rt-v.bad{background:#b3323a;color:#fff}#pjRetopoBar .rt-q{padding:0 4px;color:var(--mut)}',
+      '#pjRetopoBar .rt-f{display:flex;flex-direction:column;gap:5px;padding:8px;border-radius:12px;background:color-mix(in srgb,var(--ink) 5%,transparent)}#pjRetopoBar .rt-ft{display:flex;gap:7px;align-items:center;font-weight:700}#pjRetopoBar .rt-ft b{min-width:24px;padding:2px 6px;border-radius:99px;text-align:center;background:color-mix(in srgb,var(--ink) 16%,transparent);font-variant-numeric:tabular-nums}#pjRetopoBar .rt-f.bad .rt-ft b{background:#b3323a;color:#fff}#pjRetopoBar .rt-f small{color:var(--mut);line-height:1.35}',
+      '@media (pointer:coarse){#pjRetopoBar button{min-height:44px}}',
+      '@media (orientation:landscape) and (max-height:540px){#pjRetopoBar .rt-steps button{min-height:44px}#pjRetopoBar .rt-stat{display:none}}',
+      /* small screens: nothing here needs the timeline, the display row or the split-view row, and drawing needs the space */
+      '@media (max-width:760px),(max-height:540px){html body.pj-retopo #shell#shell>#tl#tl,html body.pj-retopo #pjBottomBar#pjBottomBar,html body.pj-retopo #shell#shell>#vhead>:not(#nav):not(:has(#nav)){display:none!important}}',
+      /* phones held upright: the panel lies under the view, so the view keeps the full width */
       '@media (max-width:760px) and (orientation:portrait),(max-width:760px) and (min-height:541px){',
-      ' body.pj-retopo{--pj-rail-w:56px}',
-      ' html body.pj-retopo.pj-rail:not(.classic) #shell>#pjRetopoBar{display:contents}',
-      ' html body.pj-retopo.pj-rail:not(.classic) #pjRetopoBar>.rt-head{display:none}',
-      ' html body.pj-retopo.pj-rail:not(.classic) #pjRetopoBar>.rt-tools{grid-area:rail;grid-template-columns:minmax(0,1fr);align-content:start;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--panel);touch-action:pan-y}',
-      ' #pjRetopoBar .rt-tools button{min-height:44px;flex-direction:column}',
-      ' #pjRetopoBar .rt-tools button:last-child:nth-child(odd){grid-column:auto}',
-      ' #pjRetopoBar .rt-tools button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}',
-      ' #pjRetopoBar .rt-tools svg{width:20px;height:20px}',
-      ' html body.pj-retopo.pj-rail:not(.classic) #pjRetopoBar>.rt-opts{grid-area:bset;flex-direction:row;align-items:stretch;gap:6px;min-width:0;overflow-x:auto;overflow-y:hidden;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-size:11px;scrollbar-width:thin;touch-action:pan-x;overscroll-behavior:contain}',
-      ' #pjRetopoBar .rt-chip{display:flex;align-items:center;flex:none;max-width:120px;padding:0 4px;white-space:normal;line-height:1.2}',
-      ' #pjRetopoBar .rt-g{flex-direction:row;align-items:center;flex:none;padding:3px 6px}',
-      ' #pjRetopoBar .rt-g>small{writing-mode:vertical-rl;transform:rotate(180deg);font-size:9px}',
-      ' #pjRetopoBar .rt-g label{width:104px;flex:none}',
-      ' #pjRetopoBar .rt-row{display:flex;gap:4px}',
-      ' #pjRetopoBar .rt-ref{max-width:90px}',
-      ' #pjRetopoBar .rt-chk{width:150px;flex:none}',
-      ' #pjRetopoBar button{min-height:40px;flex:none;white-space:nowrap}',
-      ' #pjRetopoBar .rt-help{display:none}',
+      ' body.pj-retopo{--pj-rail-w:0px}html body.pj-retopo.pj-rail:not(.classic) #shell#shell{column-gap:0!important}',
+      ' html body.pj-retopo.pj-rail:not(.classic) #shell>#pjRetopoBar{grid-area:bset;gap:6px}',
+      ' #pjRetopoBar .rt-steps button{min-height:44px;flex-direction:row;gap:6px}#pjRetopoBar .rt-stat{display:none}',
+      ' #pjRetopoBar .rt-body{max-height:min(236px,29dvh)}#pjRetopoBar:is([data-at=build],[data-at=fix]) .rt-body{max-height:112px}',
+      ' #pjRetopoBar .rt-tools,#pjRetopoBar [data-p=fix] .rt-tools{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}#pjRetopoBar .rt-tools button{min-height:52px}',
       '}'
     ].join('\n');
     document.head.appendChild(st);
@@ -1761,13 +1847,13 @@
   /* ---------- API ---------- */
   function commands() {
     const go = f => () => { enter(); setTimeout(f, 0); };
-    return TOOLS.map(([k, l]) => ['Topology: ' + l, go(() => setTool(k))]).concat([
-      ['Topology: Mirror X', go(toggleMirror)], ['Topology: Auto quads', go(autoQuads)], ['Topology: Flow quads', go(flowQuads)], ['Topology: Relax all', go(relaxAll)],
-      ['Topology: Snap all to surface', go(snapAll)], ['Topology: Check poles and flow', go(() => toggleCheck())], ['Topology: New contour chain', go(() => { resetRing(); bridgeA = null; paintChain(); paintUI(); })], ['Topology: Done', exit]
+    return TOOLS.map(([k, l]) => ['Retopo: ' + l, go(() => setTool(k))]).concat([
+      ['Retopo: Same on both sides', go(toggleMirror)], ['Retopo: Blocky first version', go(autoQuads)], ['Retopo: Make a first version', go(flowQuads)], ['Retopo: Smooth all', go(relaxAll)],
+      ['Retopo: Stick all to the surface', go(snapAll)], ['Retopo: Check the mesh', go(() => setStep('check'))], ['Retopo: Start a new ring chain', go(() => { resetRing(); bridgeA = null; paintChain(); paintUI(); })], ['Retopo: Finish', exit]
     ]);
   }
   window.PJRetopo = Object.freeze({
-    enter, exit, commands, setTool, useRef: o => { if (active && o) setRefs([o], false); }, toggleMirror, autoQuads, flowQuads, relaxAll, snapAll,
+    enter, exit, commands, setTool, useRef: o => { if (active && o) setRefs([o], false); }, toggleMirror, autoQuads, flowQuads, relaxAll, snapAll, setStep, step: () => step, fixFlips, fixStretch, fixLoose, showNext, finish,
     isActive: () => active,
     state: () => { const c = counts(); return { active, tool: S.tool, size: S.size, mirror: M.on, mirrorX: M.x, verts: V.length, faces: F.length, quads: c.q, tris: c.t, bakedVerts: c.v, chain: chain.length, picking, target: target ? target.name : null, refs: refs.map(o => o.name), refAll, open: [...topo().E.values()].filter(e => e.open).length, avgEdge }; },
     faces: () => F.map(f => f.slice()), verts: () => V.map(v => v.toArray()),

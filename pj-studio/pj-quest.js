@@ -35,7 +35,7 @@
     { id: 'sc-smooth', t: 'sculpt', n: 'Smooth it out', h: 'Mesh smooth, or the Smooth brush.', xp: 30, l: /^Smooth mesh/ },
     { id: 'sc-mask', t: 'sculpt', n: 'Mask an area', h: 'Masked points stay put while you sculpt around them.', xp: 35, l: /^Mask: / },
     { id: 'sc-remesh', t: 'sculpt', n: 'Remesh or reduce', h: 'Voxel remesh makes the triangles even. Reduce uses fewer of them.', xp: 40, l: /^(Voxel remesh|Reduce mesh|Dyntopo)/ },
-    { id: 'retopo', t: 'sculpt', n: 'Open Topology', h: 'Open Retopo mode. Draw neat four-sided faces over your sculpt.', xp: 30, m: 'retopo' },
+    { id: 'retopo', t: 'sculpt', n: 'Open Retopo', h: 'Open Retopo mode. Draw neat four-sided faces over your sculpt.', xp: 30, m: 'retopo' },
 
     { id: 'rig-on', t: 'rig', n: 'Have a rig in the scene', h: 'Open Rig mode, then add a skeleton.', xp: 30, s: 'rig' },
     { id: 'pose-on', t: 'rig', n: 'Enter Pose mode', h: 'Rig mode lets you turn the joints once there is a skeleton.', xp: 20, m: 'pose', go: 'pose' },
