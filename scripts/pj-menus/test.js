@@ -1,4 +1,4 @@
-/* Menu bar tests. Serve the repo on :3000 first.  node scripts/pj-menus/test.js [items|mouse|sizes|update] [shots folder] */
+/* Menu bar tests. Serve the repo on :3000 first.  node scripts/pj-menus/test.js [items|mouse|sizes|sizes1|sizes2|update] [shots folder] */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const part = process.argv[2] || 'all', shots = process.argv[3], URL0 = 'http://localhost:3000/pj-studio/?test=1';
 let bad = 0; const ok = (c, m, x) => { console.log((c ? 'ok   ' : 'FAIL ') + m + (c || x == null ? '' : '  ' + JSON.stringify(x))); if (!c) bad++; };
@@ -67,12 +67,17 @@ async function mouse(b) {
   await p.evaluate(() => PJModes.go('sculpt')); await p.waitForTimeout(700); ok(await p.evaluate(() => document.querySelector('[data-pjm=Object]').textContent) === 'Sculpt', 'and Sculpt while sculpting');
   await p.evaluate(() => PJModes.go('model')); await p.waitForTimeout(700); ok(await p.evaluate(() => document.querySelector('[data-pjm=Object]').textContent) === 'Object', 'and Object again');
   await p.keyboard.press('F3'); await p.waitForTimeout(400); await p.keyboard.type('stairs'); await p.waitForTimeout(300); ok(await p.evaluate(() => /Stairs/.test(document.body.innerText)), 'search finds menu entries');
+  const lost = await p.evaluate(async () => { const i = document.querySelector('#pjSearch input'), out = [];
+    for (const w of ['remesh', 'voxel', 'filter inflate', 'clear mask', 'invert mask', 'ambient occlusion', 'onion', 'outliner', 'wireframe', 'orthographic', 'frame selected', 'duplicate', 'join', 'separate', 'copy faces', 'rename', 'quad', 'deselect', 'flip normals', 'remove doubles', 'dope', 'export glb', 'stl', 'import', 'drive', 'preferences', '3d cursor', 'spot light', 'box select', 'lighting', 'matcap', 'splash', 'welcome', 'symmetry', 'python', 'save as', 'undo']) { i.value = w; i.dispatchEvent(new Event('input', { bubbles: true })); if (/No match/.test(document.querySelector('#pjSearchList').textContent)) out.push(w); } return out; });
+  ok(!lost.length, 'search knows the usual 3D words', lost);
+  ok(/Rebuild the clay/.test(await p.evaluate(() => { const i = document.querySelector('#pjSearch input'); i.value = 'remesh'; i.dispatchEvent(new Event('input', { bubbles: true })); return document.querySelector('#pjSearchList li').textContent; })), 'remesh finds Rebuild the clay first');
   ok(!p.errs.length, 'no page errors', p.errs);
 }
 
 /* every menu and submenu on every screen, in both themes: on screen, nothing cut, big enough to tap */
-async function sizes(b) {
-  for (const [w, h, touch] of [[1366, 600, 0], [1024, 768, 1], [800, 380, 1], [390, 844, 1], [340, 640, 1]]) {
+async function sizes(b, half) {
+  const L = [[1366, 600, 0], [1024, 768, 1], [800, 380, 1], [820, 1590, 1], [600, 1100, 1], [390, 844, 1], [360, 740, 1], [340, 640, 1]];
+  for (const [w, h, touch] of L.filter((x, i) => half == null || i % 2 === half)) {
     const p = await newPage(b, { viewport: { width: w, height: h }, hasTouch: !!touch, isMobile: !!touch, colorScheme: w % 4 ? 'light' : 'dark' });
     const r = await p.evaluate(async touch => { const out = [], names = [...document.querySelectorAll('#menuBar>[data-pjm]')];
       const chk = l => document.querySelectorAll('.pjm').forEach(m => { const r = m.getBoundingClientRect(); if (r.left < 0 || r.right > innerWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1) out.push(l + ' off screen'); if (m.scrollWidth > m.clientWidth + 1) out.push(l + ' too wide'); m.querySelectorAll('.pjm-i').forEach(b => { if (touch && b.offsetHeight < 44) out.push(l + ' small ' + b._d.l); if (b.scrollWidth > b.clientWidth + 1) out.push(l + ' cut ' + b._d.l); }); });
@@ -82,6 +87,13 @@ async function sizes(b) {
     if (touch) { /* a real tap on the first and last name */ for (const n of ['File', 'Learn']) { const box = await p.evaluate(n => { const b = document.querySelector('[data-pjm=' + n + ']'); b.scrollIntoView({ inline: 'nearest', block: 'nearest' }); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width, r.height]; }, n); await p.touchscreen.tap(box[0], box[1]); await p.waitForTimeout(250); ok((await names(p)).join() === n, w + ' tap opens ' + n, [await names(p), box]);
       if (n === 'File' && w < 640) { const e = await p.evaluate(() => { const b = [...document.querySelectorAll('.pjm-i')].find(x => x._d.l === 'Export'), r = b.getBoundingClientRect(); return [r.left + 60, r.top + r.height / 2]; }); await p.touchscreen.tap(...e); await p.waitForTimeout(200); ok(await p.evaluate(() => !!document.querySelector('.pjm-in')), w + ' submenu opens underneath'); if (shots) await p.screenshot({ path: shots + '/menu-' + w + '.png' }); }
       await p.touchscreen.tap(box[0], box[1]); await p.waitForTimeout(200); ok(!(await names(p)).length, w + ' tap again closes ' + n, await names(p)); } }
+    /* the bars: tools in one row at the bottom when the screen is tall, nothing hanging out of the header, every tool in view in every mode */
+    const bars = await p.evaluate(async () => { const out = [], R = q => { const e = typeof q === 'string' ? document.querySelector(q) : q; return e && e.offsetWidth ? e.getBoundingClientRect() : null; }, h = document.querySelector('header.pj-topbar');
+      for (const e of h.children) { const r = R(e), H = h.getBoundingClientRect(); if (r && (r.bottom > H.bottom + 1 || r.right > innerWidth + 1)) out.push('header: ' + (e.id || e.textContent.trim())); }
+      const d = R('#dock'); if (innerHeight > innerWidth && (d.height > 70 || d.bottom < innerHeight - 20)) out.push('tools bar ' + d.height);
+      const L = [...document.querySelectorAll('#viewportLookControls>*')].map(R).filter(Boolean); L.forEach((a, i) => L.slice(i + 1).forEach(b => { if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) out.push('display row overlaps'); }));
+      for (const m of ['model', 'paint', 'render']) { PJModes.go(m); await new Promise(r => setTimeout(r, 900)); const k = R('#dock'); if (k) document.querySelectorAll('#dock>button').forEach(b => { const r = R(b); if (r && (r.right > k.right + 1 || (innerWidth > 560 && innerHeight > 541 && r.bottom > k.bottom + 1) || r.width > 200 || r.height > 90)) out.push(m + ' tool ' + b.textContent.trim()); }); } return out; });
+    ok(!bars.length, w + 'x' + h + ' bars fit', bars);
     ok(!p.errs.length, w + ' no page errors', p.errs); await p.context().close();
   }
 }
@@ -104,4 +116,4 @@ async function update(b) {
   ok(kept === objs, 'and the work, just changed, was saved first', [kept, objs]);
   await p.goto(base + 'story'); ok(/story\/$/.test(p.url()) && !!await p.$('h1'), 'an address without its last slash still opens', p.url()); ok(!errs.length, 'no page errors', errs); s.close();
 }
-(async () => { const b = await launch(); for (const [n, f] of Object.entries({ items, mouse, sizes, update })) if (part === 'all' || part === n) { console.log('== ' + n); try { await f(b); } catch (e) { ok(false, n + ' stopped: ' + e.message.split('\n')[0]); } } await b.close(); console.log(bad ? bad + ' FAILED' : 'all passed'); process.exit(bad ? 1 : 0); })();
+(async () => { const b = await launch(); for (const [n, f] of Object.entries({ items, mouse, sizes, update, sizes1: b => sizes(b, 0), sizes2: b => sizes(b, 1) })) if (part === n || (part === 'all' && !/\d/.test(n))) { console.log('== ' + n); try { await f(b); } catch (e) { ok(false, n + ' stopped: ' + e.message.split('\n')[0]); } } await b.close(); console.log(bad ? bad + ' FAILED' : 'all passed'); process.exit(bad ? 1 : 0); })();

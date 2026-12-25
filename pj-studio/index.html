@@ -314,7 +314,11 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
   #shell>#main{padding-bottom:0!important}
   body[data-ws="Layout"] #shell>#dock,body[data-ws="Model"] #shell>#dock,body[data-ws="Rig"] #shell>#dock,body[data-ws="Animate"] #shell>#dock{display:flex!important}
 }
-@media(min-width:761px){
+/* a column only where the tools stand at the side (wider than tall); on a tall screen they are one row at the bottom */
+@media(min-width:761px) and (max-aspect-ratio:1/1){
+  #shell>#dock{display:flex!important;overflow-x:auto!important;overflow-y:hidden!important}
+}
+@media(min-width:761px) and (min-aspect-ratio:1/1){
   #shell>#dock{display:flex!important;flex-direction:column!important;align-items:stretch;overflow-y:auto!important;overflow-x:hidden!important}
   #shell>#dock button{display:flex!important;min-width:48px!important;min-height:44px!important;width:100%!important}
 }
@@ -4832,6 +4836,7 @@ body>header #pjQuickSave:active,body>header #pjCloudSync:active{background:var(-
 .view header{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .view header select{min-width:0;width:auto;max-width:130px;min-height:27px;font-size:10px;padding-left:7px}
 #matcapBar{display:none!important}
+@media(max-width:819px){#viewportLookControls .look-hint{display:none}}
 @media(max-width:520px){#viewportLookControls{gap:6px;padding:5px}#viewportLookControls .look-field{flex:1 1 130px}#viewportLookControls select{width:100%;max-width:none;min-width:0}#viewportLookControls .look-hint{display:none}}
 </style>
 <script id="pj-viewport-appearance-v3-js">
@@ -5605,7 +5610,7 @@ body>header.pj-topbar>#sceneActions button{min-height:40px!important;padding:0 1
 body>header.pj-topbar>#sceneActions button:hover{background:var(--bg)!important}
 
 /* The File / Edit / View menu bar is always on screen (the hamburger is gone since v20).
-   1024px and up: one row. 820 to 1023: two rows (tools and menus / scenes and workspaces).
+   1024px and up: one row. 600 to 1023: two rows (tools / menus and scenes).
    Portrait phones: three rows (tools / menus and scenes / workspaces). Short landscape: one slim row. */
 body>header.pj-topbar>#menuBar{display:flex!important}
 @media (max-width:1023px){
@@ -5613,19 +5618,10 @@ body>header.pj-topbar>#menuBar{display:flex!important}
  body>header.pj-topbar>#sub{max-width:200px}
 }
 @media (pointer:coarse){body>header.pj-topbar>#menuBar>button{min-height:44px!important;height:44px}}
-@media (min-width:820px) and (max-width:1023px) and (min-height:541px){
- body>header.pj-topbar{--pj-top-h:96px;flex-wrap:wrap!important;align-content:stretch;row-gap:0}
- body>header.pj-topbar::after{content:"";order:7;flex:0 0 100%;height:0}
- body>header.pj-topbar>*{align-self:center}
- body>header.pj-topbar>#menuBar{order:3;height:48px;margin-right:auto}
- body>header.pj-topbar>#projectScenes,body>header.pj-topbar>#sceneMore{order:8}
- body>header.pj-topbar>#projectScenes{height:44px}
- body>header.pj-topbar>#ws{order:9;flex:1 1 0!important;height:44px;min-width:0}
-}
 /* filename bar stays visible at every width (it was hidden below 1280px) */
 
 /* phones in portrait: three fixed rows (tools / menus and scenes / workspaces) */
-@media (max-width:819px) and (min-height:541px){
+@media (max-width:1023px) and (min-height:541px){
  body>header.pj-topbar{--pj-top-h:138px;flex-wrap:wrap!important;align-content:stretch;row-gap:0;padding:0 4px!important}
  body>header.pj-topbar::after{content:"";order:7;flex:0 0 100%;height:0}
  body>header.pj-topbar::before{content:"";order:9;flex:0 0 100%;height:0}
@@ -5644,6 +5640,9 @@ body>header.pj-topbar>#menuBar{display:flex!important}
  body>header.pj-topbar>#pjQuickSave,body>header.pj-topbar>#pjCloudSync{width:34px!important;height:34px!important;min-height:34px!important}
  body>header.pj-topbar>#ws button{min-height:38px!important;height:38px!important;padding:0 10px!important}
 }
+@media (min-width:600px) and (max-width:1023px) and (min-height:541px){body>header.pj-topbar{--pj-top-h:96px}}
+/* the first row has no room for Export here; File, Export has the same choices */
+@media (max-width:387px) and (min-height:541px){body>header.pj-topbar>button.ib[aria-label=Export]{display:none!important}}
 /* short landscape phones: one slim row */
 @media (orientation:landscape) and (max-height:540px){
  body>header.pj-topbar{--pj-top-h:44px}
@@ -5745,6 +5744,9 @@ html body.pj-rail.pj-light.wide:not(.classic) #shell{grid-template-columns:var(-
 html body.pj-light:not(.classic) #shell>#vhead{grid-area:head!important}
 html body.pj-light:not(.classic) #shell>#viewArea{grid-area:view!important;min-width:0;min-height:0}
 html body.pj-light:not(.classic) #shell>#dock{grid-area:tools!important}
+/* Light and Render keep the tools at the side on every screen */
+html body.pj-light:not(.pj-rail):not(.classic) #shell>#dock{flex-direction:column!important;overflow-x:hidden!important;overflow-y:auto!important;touch-action:pan-y!important}
+html body.pj-light:not(.pj-rail):not(.classic) #shell>#dock>button{flex:none!important;width:100%!important;min-width:0!important}
 @media (max-width:760px){
  html body.pj-light:not(.pj-rail):not(.classic) #shell{grid-template-columns:50px minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) auto auto auto!important;grid-template-areas:"head head" "tools view" "light light" "extra extra" "tl tl"!important}
  html body.pj-rail.pj-light:not(.classic) #shell{grid-template-columns:var(--pj-rail-w) minmax(0,1fr)!important;grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto!important;grid-template-areas:"head head" "tools view" "rail view" "bset bset" "light light" "extra extra" "tl tl"!important}
@@ -5962,11 +5964,11 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
  let box=null,items=[],shown=[],idx=0;const RK='pjRecentCmds';
  function recent(){try{return JSON.parse(localStorage.getItem(RK)||'[]');}catch(e){return[];}}
  function remember(id){try{const r=recent().filter(x=>x!==id);r.unshift(id);localStorage.setItem(RK,JSON.stringify(r.slice(0,8)));}catch(e){}}
- function collect(){const L=[],add=(g,l,run)=>L.push({g,l,run,id:g+'|'+l});
+ function collect(){const L=[],add=(g,l,run,a='')=>L.push({g,l,run,a,id:g+'|'+l});
   MODES.forEach(([k,l])=>add('Mode',l+' Mode',()=>setMode(k)));
   if(window.PJRetopo)window.PJRetopo.commands().forEach(([l,run])=>add('Topology',l.replace(/^Topology: /,''),run));if(window.PJRefImages)window.PJRefImages.commands().forEach(([l,run])=>add('Topology',l,run));
   if(window.PJCursor)window.PJCursor.commands().forEach(([l,run])=>add('3D cursor',l,run));if(window.PJCastScans)window.PJCastScans.commands().forEach(([l,run])=>add('Cast scans',l,run));if(window.__pjMatcap){add('MatCap','MatCap library…',()=>window.PJMatcapGallery&&window.PJMatcapGallery.open());window.__pjMatcap.order.forEach(n=>add('MatCap',n,()=>window.PJMatcapGallery?window.PJMatcapGallery.pick(n):window.__pjMatcap.set(n)));}
-  if(window.PJMenus)window.PJMenus.commands().forEach(([g,l,run])=>add(g,l,run));
+  if(window.PJMenus)window.PJMenus.commands().forEach(([g,l,run,a])=>add(g,l,run,a));
   document.querySelectorAll('#ws button').forEach(b=>{const t=b.textContent.trim();if(t)add('Workspace',t,()=>b.click());});
   const K=window.__pjBrushKinds?window.__pjBrushKinds():{sculpt:[],paint:[]};
   K.sculpt.forEach(k=>add('Sculpt brush',k,()=>{setMode('sculpt');window.__pjBrush(k,'sculpt');}));
@@ -5993,7 +5995,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
   ul.addEventListener('click',e=>{const li=e.target.closest('li');if(li)run(shown[+li.dataset.i]);});}
  function render(){const ul=box.querySelector('ul'),q=box.querySelector('input').value.trim().toLowerCase();let list;
   if(!q){const r=recent();list=r.map(id=>items.find(x=>x.id===id)).filter(Boolean).concat(items.filter(x=>!r.includes(x.id)));}
-  else{const toks=q.split(/\s+/);list=items.map(x=>{const h=(x.g+' '+x.l).toLowerCase(),l=x.l.toLowerCase();if(!toks.every(t=>h.includes(t)))return null;return{x,s:(l.startsWith(q)?0:l.includes(q)?1:2)+x.l.length/200};}).filter(Boolean).sort((a,b)=>a.s-b.s).map(o=>o.x);}
+  else{const toks=q.split(/\s+/);list=items.map(x=>{const h=(x.g+' '+x.l+' '+x.a).toLowerCase(),l=x.l.toLowerCase();if(!toks.every(t=>h.includes(t)))return null;return{x,s:(l.startsWith(q)?0:l.includes(q)?1:2)+x.l.length/200};}).filter(Boolean).sort((a,b)=>a.s-b.s).map(o=>o.x);}
   shown=list.slice(0,80);ul.innerHTML='';shown.forEach((x,i)=>{const li=document.createElement('li');li.id='pjS'+i;li.setAttribute('role','option');li.dataset.i=i;const g=document.createElement('span');g.className='g';g.textContent=x.g;const t=document.createElement('span');t.textContent=x.l;li.append(g,t);ul.append(li);});
   if(!shown.length){const li=document.createElement('li');li.textContent='No match';li.setAttribute('aria-disabled','true');ul.append(li);}mark();}
  function mark(){const ul=box.querySelector('ul');ul.querySelectorAll('li').forEach((li,i)=>li.setAttribute('aria-selected',String(i===idx&&!!shown.length)));const a=ul.querySelector('#pjS'+idx);box.querySelector('input').setAttribute('aria-activedescendant',a?a.id:'');a&&a.scrollIntoView({block:'nearest'});}
@@ -6050,7 +6052,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script>(()=>{const m=()=>{const b=[...document.querySelectorAll('#ws button')].filter(x=>x.dataset.workspace==='Model');if(b.length>1)b.slice(1).forEach(x=>x.dataset.pjDup='1');};m();addEventListener('load',()=>setTimeout(m,200));})();</script>
 <script id="pj-version-js">
 /* PJ_BUILD must equal VERSION in sw.js. A tab left open for days, or one the browser brings back from its own copy, finds out here that it is old. */
-const PJ_BUILD='pjstudio-v49';
+const PJ_BUILD='pjstudio-v50';
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{}));
 (()=>{let last=0,shown=false;
  async function check(){if(shown||document.hidden||Date.now()-last<6e5)return;last=Date.now();try{const t=await(await fetch('./sw.js?now='+last,{cache:'no-store'})).text(),m=/VERSION = '([^']+)'/.exec(t);if(m&&m[1]!==PJ_BUILD)show();}catch(e){}}

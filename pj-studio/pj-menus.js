@@ -110,7 +110,7 @@
       var op = function (n) { return function () { P.maskOp(n); }; };
       return [
         it('Brush settings', cmd('brush')), it('Same on both sides', cmd('mirror'), { on: function () { return !!(core().brush && core().brush.sym); } }), GAP,
-        more('Mask', [it('Mask brush', function () { P.setBrush('Mask'); }, { k: 'M' }), GAP, it('Clear', op('clear'), { k: 'Alt M', no: needShape }), it('Opposite', op('invert'), { k: 'Ctrl I', no: needShape }), it('Grow', op('grow'), { no: needShape }), it('Shrink', op('shrink'), { no: needShape }), it('Soften', op('smooth'), { no: needShape })]),
+        more('Mask', [it('Mask brush', function () { window.__pjSetMode('sculpt'); P.setBrush('Mask'); }, { k: 'M' }), GAP, it('Clear', op('clear'), { k: 'Alt M', no: needShape }), it('Opposite', op('invert'), { k: 'Ctrl I', no: needShape }), it('Grow', op('grow'), { no: needShape }), it('Shrink', op('shrink'), { no: needShape }), it('Soften', op('smooth'), { no: needShape })]),
         more('Change the whole shape', P.filters.map(function (f) { return it(f, function () { P.meshFilter(f); }, { no: needShape }); })),
         more('Rebuild the clay', P.remeshLevels.map(function (f) { return it(f, function () { P.remesh(f, false); }, { no: needShape }); }).concat([GAP, it('Turn all shapes into one', function () { P.remesh('Medium', true); })])), GAP,
         more('When I sculpt many shapes', [m('Join them', 'join'), m('Fuse them', 'fuse'), m('Leave them apart', 'off')])
@@ -234,9 +234,17 @@
   function watch() { label(); new MutationObserver(label).observe(document.body, { attributes: true, attributeFilter: ['data-ws'] }); var m = $('#pjModeBtn'); if (m) new MutationObserver(label).observe(m, { childList: true, characterData: true, subtree: true }); }
   if (document.readyState === 'complete') watch(); else addEventListener('load', function () { setTimeout(watch, 300); });
 
-  /* every command, flat, for the search box and the tests: [menu, "Export › GLB (.glb)", run] */
+  /* the usual 3D words for entries that have a plainer name here, so search finds both */
+  var ALSO = {
+    'Rebuild the clay': 'voxel remesh', 'Turn all shapes into one': 'merge boolean union', 'Change the whole shape': 'mesh filter', 'Opposite': 'invert inverse', 'None': 'deselect', 'Soften': 'smooth blur', 'Mask brush': 'paint mask',
+    'Zoom to what I picked': 'frame selected focus fit', 'Go home': 'reset view', 'Look from': 'viewpoint camera angle', 'Flat (orthographic)': 'ortho', 'Split the screen': 'viewport layout quad', 'Display': 'shading', 'Soft shadows in corners': 'ambient occlusion ao', 'Corner shadow settings…': 'ambient occlusion ao',
+    'Lines on shapes': 'wireframe overlay', 'Ghosts of nearby frames': 'onion skin', 'Path of movement': 'motion path', 'Reference pictures': 'reference images refs', 'Scene list': 'outliner', 'Lights': 'lighting', 'Fuse into one skin': 'merge boolean union', 'Join (keeps every edge)': 'merge combine objects', 'When I sculpt many shapes': 'merge',
+    'Snap to steps': 'grid snapping', 'Move': 'translate grab', 'Points': 'vertex vertices vert', 'Whole piece': 'linked island', 'Merge': 'collapse', 'Weld close points': 'merge by distance remove doubles', 'Make round': 'to sphere', 'Flip faces': 'flip normals', 'Mirror': 'symmetry', 'Same on both sides': 'symmetry mirror',
+    'Edit points and faces': 'edit mode', 'Back to the whole shape': 'object mode', 'Mesh': 'primitive', 'Lens…': 'focal length fov', 'Scripting': 'python script', 'Picture': 'render image png photo', 'Video': 'render animation mp4', '3D print (.stl)': 'printing', 'Manual': 'help docs', 'Welcome screen': 'splash', 'Show it when I start': 'splash welcome'
+  };
+  /* every command, flat, for the search box and the tests: [menu, "Export › GLB (.glb)", run, other words] */
   function commands() {
-    var out = []; Object.keys(MENUS).forEach(function (m) { (function walk(L, path) { L.forEach(function (d) { if (!d) return; if (d.sub) walk(d.sub, path + d.l + ' › '); else out.push([m, path + d.l, function () { var no = d.no ? d.no() : ''; if (no) say(no); else d.run(); }]); }); })(MENUS[m](), ''); }); return out;
+    var out = []; Object.keys(MENUS).forEach(function (m) { (function walk(L, path, also) { L.forEach(function (d) { if (!d) return; var w = also + ' ' + (ALSO[d.l] || ''); if (d.sub) walk(d.sub, path + d.l + ' › ', w); else out.push([m, path + d.l, function () { var no = d.no ? d.no() : ''; if (no) say(no); else d.run(); }, w.trim()]); }); })(MENUS[m](), '', ''); }); return out;
   }
   window.PJMenus = { open: function (n) { var b = tops.filter(function (t) { return nameOf(t) === n || t.dataset.pjm === n; })[0]; if (b) open(b); }, close: function () { close(); }, commands: commands, get isOpen() { return !!cur; } };
 })();
