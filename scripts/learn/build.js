@@ -4,7 +4,7 @@ const courses=require('./courses.js');const root=path.resolve(__dirname,'../../'
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function html(c,sl,i,n){
  const acc=c.color;let body='';
- if(sl.k==='title')body=`<div class="tag">${esc(c.tag)} · ${c.minutes} min</div><h1>${esc(sl.h)}</h1><p class="sub">${esc(sl.s)}</p><div class="brand">PJ Studio</div>`;
+ if(sl.k==='title')body=`<div class="tag">${esc(c.tag)} · ${c.minutes} min</div><h1>${esc(sl.h)}</h1><p class="sub">${esc(sl.s)}</p><div class="brand">P &amp; J Studio</div>`;
  else if(sl.k==='steps')body=`<h2>${esc(sl.h)}</h2><ol>${sl.items.map((t,j)=>`<li><span class="n">${j+1}</span><span>${esc(t)}</span></li>`).join('')}</ol>`;
  else if(sl.k==='points')body=`<h2>${esc(sl.h)}</h2><div class="g g${sl.items.length}">${sl.items.map(([a,b])=>`<div class="c"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>`;
  else if(sl.k==='try')body=`<div class="tag">Exercise</div><h2>${esc(sl.h)}</h2><div class="try">${esc(sl.text)}</div>`;

@@ -35,7 +35,8 @@
   function arrive(ws, from) {
     var C = core(), TP = window.__pjTP;
     if (TP) { var paint = ws === 'Texture'; if (!paint) TP.on = false; else if (C.sel && C.sel.isMesh && window.__pjPaintOn) window.__pjPaintOn(); }
-    if (from && modeOf(from).id === 'render' && modeOf(ws).id !== 'render' && window.__pjSetLight) window.__pjSetLight(false);
+    if (from && modeOf(from).id === 'render' && ws !== 'Lighting' && window.__pjSetLight) window.__pjSetLight(false);
+    if (C && C.rig && window.__pjSkin && window.__pjSkin.mark) window.__pjSkin.mark();
     /* with a skeleton and no shape picked, Animate works on the joints, so their curves show */
     if ((ws === 'Rig' || (modeOf(ws).id === 'animate' && !C.sel)) && C.rig && C.mode !== 'pose') window.__pjSetMode('pose');
     else if (ws !== 'Rig' && modeOf(ws).id !== 'animate' && C.mode === 'pose') window.__pjSetMode('object');

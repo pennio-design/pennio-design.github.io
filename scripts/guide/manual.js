@@ -1,0 +1,4 @@
+/* node scripts/guide/manual.js : prints docs/manual to its PDF (server on :3000). Fails if a page overflows its A4 sheet. */
+const {chromium}=require('playwright'),path=require('path');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1000,height:1200}});await p.goto('http://localhost:3000/pj-studio/docs/manual/');await p.evaluate(()=>document.fonts.ready);
+await p.pdf({path:path.resolve(__dirname,'../../pj-studio/docs/PJ-Studio-Production-Pipeline-Manual.pdf'),preferCSSPageSize:true,printBackground:true});
+await p.emulateMedia({media:'print'});const o=await p.evaluate(()=>[...document.querySelectorAll('.page')].map((e,i)=>[i+1,e.scrollHeight-e.clientHeight]).filter(x=>x[1]>2));if(o.length)console.log('OVERFLOW page, px:',JSON.stringify(o));await b.close();process.exit(o.length?1:0)})();

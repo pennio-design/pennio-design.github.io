@@ -1,7 +1,7 @@
 [
  {
   "id": "studio",
-  "title": "PJ Studio Crash Course",
+  "title": "P & J Studio Crash Course",
   "tag": "Start here",
   "minutes": 20,
   "color": "#7cc4ff",
@@ -21,7 +21,7 @@
  },
  {
   "id": "sculpt",
-  "title": "Sculpt and Topology Crash Course",
+  "title": "Sculpt and Retopo Crash Course",
   "tag": "Sculpt",
   "minutes": 30,
   "color": "#e8b64a",
@@ -36,7 +36,7 @@
   "minutes": 35,
   "color": "#ff9f43",
   "blurb": "Rig a character, pose it, set keys and fix the timing on the curves.",
-  "pages": 9,
+  "pages": 10,
   "pdf": "animation.pdf"
  },
  {

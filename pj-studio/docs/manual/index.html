@@ -46,7 +46,7 @@ svg text{font-family:Inter,sans-serif}
 <section class="page cover">
  <div class="img"><img src="fig/hero.jpg" alt="Hero frame from the worked example"></div>
  <div class="t">
-  <div class="kick">Studio production manual · Edition 1</div>
+  <div class="kick">Studio production manual · Edition 2</div>
   <h1>Stylized 3D Animation Pipeline</h1>
   <p style="font-size:12pt;color:#d6dbf2;max-width:150mm">From first idea to final frame: roles, hand-offs, naming, review and delivery, taught on one worked example built in P &amp; J Studio.</p>
   <div class="meta"><span>Worked example: Meadow Village, shot SH010</span><span>Reference tool: P &amp; J Studio</span><span>December 2026</span></div>
@@ -76,7 +76,7 @@ svg text{font-family:Inter,sans-serif}
   <p>The examples are real: every picture is a frame rendered by P &amp; J Studio from the Meadow Village scene, and every setting, number and preset quoted from the tool was read from the tool. Where a stage needs something the tool does not do, the manual says so in the &ldquo;Limits&rdquo; boxes instead of implying it does.</p></div>
  <div class="box ok"><h3>The worked example</h3>
   <p><b>Meadow Village</b> is a 26-second sample film: a morning in a round-hut village. One scene, six shots, one character. The village is the tool&rsquo;s own <code>arch-village</code> script preset (82 objects). The character is the <code>Wax-print hero</code> preset. Both are lit and rendered with the stylized engine.</p></div>
- <div class="foot"><span>Stylized 3D Animation Pipeline · Edition 1</span><span>2</span></div>
+ <div class="foot"><span>Stylized 3D Animation Pipeline · Edition 2</span><span>2</span></div>
 </section>
 
 <!-- ============ 3 PIPELINE AT A GLANCE ============ -->
@@ -291,7 +291,7 @@ svg text{font-family:Inter,sans-serif}
     <li>Look is applied after the rig test, never before, so problems are seen in plain colour.</li></ol>
    <p>The Character tab&rsquo;s proportion sliders (height, head, build, legs, arms) are how a family of characters is made from one rig.</p></div>
   <div class="box warn"><h3>Limits: be honest in review</h3>
-   <p><b>Face.</b> Eyes, nose and mouth come from the tool&rsquo;s shared body kernel. Presets change colour and hair, not facial structure. Deeper facial design needs sculpting or a dedicated model.</p>
+   <p><b>Face.</b> Eyes, nose and mouth come from the tool&rsquo;s shared body kernel. Presets change colour and hair, not facial structure. Your own model can have face shapes (Rig mode): smile, blink, brows. Model the lips and eyelids first.</p>
    <p><b>Proportions.</b> The default torso is a stylised egg, not an anatomical model. Adjust Build before approving a design.</p>
    <p><b>Rebuild.</b> Changing a proportion slider rebuilds the rig and drops the look. Re-apply the preset afterwards.</p></div></div>
  <div class="foot"><span>04 · Assets · Character</span><span>8</span></div>
@@ -385,7 +385,7 @@ svg text{font-family:Inter,sans-serif}
   <tr><td>121</td><td>Passing pose, weight over the front foot</td><td>Hips lowest here; head follows one frame late</td></tr>
   <tr><td>169</td><td>Mid-frame, head turns toward the tree (frames 169 to 181)</td><td>12 frames, eased; eyes lead the head by 2 frames</td></tr>
   <tr><td>216</td><td>Exit contact pose, 1 m past the hut</td><td>Hold the last pose 12 frames for the cut</td></tr></table>
- <div class="box warn"><h3>Limits</h3><p>The rig has a joint skeleton, key poses and a walk-cycle starter. The graph editor plots object location, rotation and scale channels, not individual rig joints, and there is no motion-trail overlay, so joint spacing is judged by scrubbing. Plan polish time accordingly.</p></div>
+ <div class="box warn"><h3>Limits</h3><p>The rig has a joint skeleton, key poses and a walk-cycle starter. Curves plots objects and single joints. The Dope sheet has Onion (poses before and after) and Path. Curves edit one object or joint at a time, and there are no motion layers, so plan polish time accordingly.</p></div>
  <div class="foot"><span>06 · Animation</span><span>11</span></div>
 </section>
 
@@ -542,14 +542,14 @@ svg text{font-family:Inter,sans-serif}
  <div class="row c2"><div>
   <h2>Stage to tool</h2>
   <table><tr><th>Stage</th><th>In P &amp; J Studio</th></tr>
-   <tr><td>Modeling</td><td>Add menu, sculpt brushes, script presets (28)</td></tr>
-   <tr><td>Character</td><td>Character tab: rig, key poses, walk starter</td></tr>
+   <tr><td>Modeling</td><td>Model, Sculpt and Retopo modes; script presets (28)</td></tr>
+   <tr><td>Character</td><td>Rig mode: bones, skin weights, face shapes, poses, walk starter</td></tr>
    <tr><td>Look dev</td><td>Stylize panel: nine looks, character and environment presets</td></tr>
    <tr><td>Layout</td><td>Shot camera, camera paths, lens and roll keys</td></tr>
-   <tr><td>Animation</td><td>Timeline, key poses, graph editor (object channels)</td></tr>
+   <tr><td>Animation</td><td>Animate mode: timeline, key poses, Dope sheet, Curves (objects and joints)</td></tr>
    <tr><td>Lighting</td><td>Light presets, three global band sliders</td></tr>
    <tr><td>Render</td><td>Still, PNG sequence, MP4, passes, motion blur</td></tr></table>
-  <div class="box warn"><h3>Known limits</h3><ul style="margin-bottom:0"><li>Face features come from the shared body kernel; presets cannot reshape eyes, nose or mouth.</li><li>The torso is a stylised egg.</li><li>Graph editor plots object channels, not rig joints; no motion trails.</li><li>Ambient occlusion is a main-view post pass; secondary panes show none.</li><li>Not tested on Safari, Firefox or phones for this manual.</li><li>No node compositor; grade externally.</li></ul></div></div>
+  <div class="box warn"><h3>Known limits</h3><ul style="margin-bottom:0"><li>Face features come from the shared body kernel; presets cannot reshape eyes, nose or mouth.</li><li>The torso is a stylised egg.</li><li>Curves edit one object or joint at a time; no motion layers.</li><li>Ambient occlusion is a main-view post pass; secondary panes show none.</li><li>Not tested on Safari, Firefox or phones for this manual.</li><li>No node compositor; grade externally.</li></ul></div></div>
   <div><h2>Glossary</h2>
   <table><tr><td>Animatic</td><td>Boards cut to time with sound</td></tr><tr><td>AO</td><td>Ambient occlusion, contact shadowing</td></tr><tr><td>Blocking</td><td>First rough poses and timing</td></tr><tr><td>Colour script</td><td>One frame per sequence showing colour mood</td></tr><tr><td>Dailies</td><td>Short regular review of work in progress</td></tr><tr><td>Key pose</td><td>A pose that carries the story</td></tr><tr><td>Layout</td><td>Camera, staging and framing of a shot</td></tr><tr><td>Matte</td><td>Mask for selecting an object</td></tr><tr><td>Pass</td><td>One layer of data from a render</td></tr><tr><td>Rim light</td><td>Back light that outlines a subject</td></tr><tr><td>Style bible</td><td>Rules for shape, colour and finish</td></tr><tr><td>Triangle budget</td><td>Cap on polygons for speed</td></tr></table></div></div>
  <h2>Reading</h2>

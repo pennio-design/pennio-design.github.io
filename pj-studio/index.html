@@ -1013,7 +1013,7 @@ function rigBones(){if(!rig)return;
  for(const g of js){const pa=g.parent;if(!pa||!jl.has(pa)||g.userData.boneLine)continue;mkBone(g);}
  rig.bones.forEach(l=>{l.visible=showSkel;const g=l.userData.to,a=l.geometry.attributes.position;if(g&&(a.array[3]!==g.position.x||a.array[4]!==g.position.y||a.array[5]!==g.position.z)){a.setXYZ(1,g.position.x,g.position.y,g.position.z);a.needsUpdate=true;l.geometry.computeBoundingSphere();}});}
 function mkBone(g){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,g.position.x,g.position.y,g.position.z],3));const l=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xFFB38A,depthTest:false,transparent:true,opacity:.95}));l.renderOrder=8;l.userData.mk=1;l.userData.to=g;l.frustumCulled=false;g.userData.boneLine=l;g.parent.add(l);rig.bones.push(l);}
-function markers(){rigBones();for(const k in J)J[k].children.forEach(c=>{if(c.userData.mk){c.visible=showSkel;c.material.color.set(k===curJ?'#FFB38A':'#ffffff');c.scale.setScalar(c.isLine?1:(k===curJ?1.8:1)*(document.body.dataset.ws==='Weights'?.3:1)/* small while painting weights, so they do not hide the joint */);}});}
+function markers(){rigBones();for(const k in J)J[k].children.forEach(c=>{if(c.userData.mk){c.visible=showSkel&&document.body.dataset.ws!=='Face'/* bones would cover the face */;c.material.color.set(k===curJ?'#FFB38A':'#ffffff');c.scale.setScalar(c.isLine?1:(k===curJ?1.8:1)*(document.body.dataset.ws==='Weights'?.3:1)/* small while painting weights, so they do not hide the joint */);}});}
 let buildSeq=0;
 function buildChar(){
  const my=++buildSeq,old=rig,pose={},keys=old?old.keys:[];
@@ -2092,7 +2092,7 @@ if(!window.__pjPaintBound){window.__pjPaintBound=1;
  cv.addEventListener('pointermove',e=>{if(TP.down!==e.pointerId)return;e.stopImmediatePropagation();const h=pjHit(e);if(h&&h.uv)pjDab(sel,h.uv);else TP.last=null;},true);
  const pe=e=>{if(TP.down===e.pointerId){TP.down=false;TP.last=null;e.stopImmediatePropagation();}};cv.addEventListener('pointerup',pe,true);cv.addEventListener('pointercancel',pe,true);}
 function pjImportMap(slot,file){if(!selectedMesh()||!file)return;const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{const u=sel.userData;if(slot==='map'){pjMakePaint(sel,img);}else{const t=new THREE.Texture(img);t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;u.texMaps=Object.assign(u.texMaps||{},{[slot]:t});if(slot in sel.material){sel.material[slot]=t;sel.material.needsUpdate=true;}}URL.revokeObjectURL(url);toast((slot==='map'?'Albedo':slot==='roughnessMap'?'Roughness':'Bump')+' map applied. Switch to Rendered to see roughness'+(slot==='map'?'':' and bump')+'.');};img.onerror=()=>toast('Could not read that image');img.src=url;}
-function openWorkspacePanel(name){if(name==='Graph Editor'||(name==='Retopo'&&window.PJRetopo)){deck.hidden=true;return;}deck.hidden=false;deckBody.innerHTML='';deckTitle.textContent=name;const note=t=>{const p=el('p');p.className='note';p.textContent=t;deckBody.append(p);};
+function openWorkspacePanel(name){if(name==='Graph Editor'||name==='Materials'||(name==='Retopo'&&window.PJRetopo)){deck.hidden=true;return;}deck.hidden=false;deckBody.innerHTML='';deckTitle.textContent=name;const note=t=>{const p=el('p');p.className='note';p.textContent=t;deckBody.append(p);};
  if(name==='Retopo'){
   const stats=el('p');stats.id='pwsStats';stats.className='note';deckBody.append(stats);meshStats();
   const row=el('div','pws-actions');row.append(action('Wireframe overlay',()=>{if(!selectedMesh())return;pushHistory('Retopo wireframe');sel.material.wireframe=!sel.material.wireframe;toast('Wireframe '+(sel.material.wireframe?'on':'off'));}),action('Smooth ×2',()=>{if(selectedMesh())smoothMesh(sel,2,.28);meshStats();}),action('Subdivide',()=>{if(selectedMesh())subdivideMesh(sel,1);meshStats();}),action('Symmetrize +X → −X',()=>{if(selectedMesh())symmetrizeMesh(sel,1);meshStats();}));deckBody.append(row);
@@ -5025,7 +5025,10 @@ button,input,select{accent-color:var(--acc)}
 #pj-optics-pop .op-meta{padding-top:9px;border-top:1px solid var(--line);font-size:10px;color:var(--mut);display:flex;justify-content:space-between;gap:8px}
 #pj-optics-toggle{font-weight:650!important}
 #pj-optics-toggle[aria-expanded=true]{background:var(--acc)!important;color:#fff!important}
-#dope{height:clamp(170px,34%,420px);max-height:70%;resize:none}
+#dope{bottom:8px;height:clamp(190px,44%,420px);max-height:calc(100% - 12px);resize:none}
+/* the buttons stay on one row you can slide, so the keys always have room; the curve window steps aside while the sheet is open */
+#dope .dh{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:thin;touch-action:pan-x}#dope .dh>*{flex:none}#dope .dh>b{display:none}#dope #dsb{min-height:62px}
+body:has(#dope.on) #graph{display:none!important}
 #dope .pj-dope-grip{height:7px;flex:none;cursor:ns-resize;touch-action:none;background:linear-gradient(var(--line),var(--line)) center/36px 2px no-repeat}
 @media(max-width:760px){#pj-optics-pop{left:10px!important;right:10px!important;top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 68px)!important;width:auto}}
 @media(prefers-reduced-motion:no-preference){#pj-optics-pop{transition:opacity .14s ease,transform .14s ease}#pj-optics-pop:not(.on){opacity:0;transform:translateY(4px)}}
