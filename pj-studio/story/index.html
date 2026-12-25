@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pennio.agency/pj-studio/story/">
 <meta property="og:image" content="https://pennio.agency/pj-studio/story/img/ibadan-2.webp">
-<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
 <script>(function(){try{if(localStorage.getItem('pennio-theme')==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}})();</script>
 <style>
 @font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(/fonts/inter-400.woff2) format("woff2")}
@@ -40,13 +40,14 @@ h1{max-width:12ch;font-size:clamp(42px,10vw,84px);line-height:1;margin:0 0 20px}
 img{display:block;width:100%;height:auto;border-radius:20px}
 section{padding:26px 22px;border-radius:24px}h2{font-size:clamp(25px,4vw,34px);line-height:1.12;letter-spacing:-.02em;margin-bottom:12px}
 section p{max-width:58ch}.pics{display:grid;gap:14px;margin-top:20px}figcaption{color:var(--mut);font-size:15px;line-height:1.45;margin-top:8px}
-.marks{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}.marks .m{display:grid;place-items:center;aspect-ratio:19/28;border-radius:20px;background:var(--bg);color:var(--fg);padding:16%}.marks svg{width:100%;height:auto;max-height:100%}
+.marks{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}.marks .m{display:grid;place-items:center;aspect-ratio:19/28;border-radius:20px;background:#fff;padding:16%}.marks .m img{border-radius:0}
 main a.go{display:inline-flex;align-items:center;justify-content:center;min-height:54px;margin-top:20px;padding:0 28px;border-radius:27px;background:#F26522;color:#1a0a02;font-weight:700;text-decoration:none}
 @media(min-width:760px){.hero{grid-template-columns:1fr 1fr}section{padding:40px}.pics.even{grid-template-columns:1fr 1fr}.pics.two{grid-template-columns:565fr 435fr}.split{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}.split .pics,.split .marks{margin-top:0}}
+.logo{display:inline-flex;align-items:center;gap:10px}.logo svg{width:24px;height:25px}
 </style>
 </head>
 <body>
-<header><b>PJ Studio</b><a href="/pj-studio/">Open the app</a><a href="/">PENNIO</a></header>
+<header><b class="logo"><svg viewBox="0 0 194 204" aria-hidden="true"><g fill="currentColor"><path d="M42 40H86V154C86 186 68 204 38 204C20 204 8 197 0 183L18 170C23 179 30 184 39 184C56 184 64 173 64 154V60H42Z"/><path d="M64 40H132C171 40 194 62 194 96C194 130 171 152 132 152H108V132H130C157 132 171 119 171 96C171 73 157 60 130 60H64Z"/><circle cx="73" cy="14" r="14"/></g></svg>PJ Studio</b><a href="/pj-studio/">Open the app</a><a href="/">PENNIO</a></header>
 <main>
 <div class="hero"><div><h1>PJ stands for Paul and James.</h1><p class="lead">We are brothers. We built PJ Studio out of a passion we share for creating and discovering things.</p></div>
 <img src="img/ibadan-2.webp" width="1080" height="1080" alt="Finished 3D bust of a man with marks on his cheeks and a red bead necklace"></div>
@@ -54,14 +55,7 @@ main a.go{display:inline-flex;align-items:center;justify-content:center;min-heig
 <section><h2>One head, from rough to ready</h2><div class="pics even"><figure><img src="img/ibadan-1.webp" width="540" height="540" alt="Early version of the bust, with no necklace" loading="lazy"><figcaption>An early version of the head above.</figcaption></figure><figure><img src="img/ibadan-4.webp" width="540" height="540" alt="Finished bust with a red bead necklace, in front of dark mist" loading="lazy"><figcaption>Finished, with beads and a background.</figcaption></figure></div></section>
 <section><h2>More people we made</h2><div class="pics two"><figure><img src="img/dance.webp" width="718" height="694" alt="Man with cornrows and a purple shirt, arms out as if dancing" loading="lazy"></figure><figure><img src="img/rest.webp" width="1080" height="1352" alt="Woman with short hair and closed eyes in soft light" loading="lazy"></figure></div></section>
 <section><h2>Then 2020 came</h2><p>The economy changed, so I moved into design and branding. The love for characters stayed.</p></section>
-<section class="split"><div><h2>Now both sides meet</h2><p>PJ Studio puts the 3D and the design together. It is free, it runs in your browser, and it teaches you with short lessons and quests.</p><p>It is our way of giving back, so more African stories get told by the people who live them.</p></div><div class="marks"><img src="img/mark.webp" width="380" height="560" loading="lazy" alt="An early P and J mark, drawn by hand in red"><div class="m"><svg role="img" aria-label="The PJ Studio mark today" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 194 204">
-
-
-<g fill="currentColor">
-<path d="M42 40H86V154C86 186 68 204 38 204C20 204 8 197 0 183L18 170C23 179 30 184 39 184C56 184 64 173 64 154V60H42Z"/>
-<path fill-rule="evenodd" d="M64 40H132C171 40 194 62 194 96C194 130 171 152 132 152H108V132H130C157 132 171 119 171 96C171 73 157 60 130 60H64V40Z M108 80H130C146 80 152 86 152 96C152 106 146 112 130 112H108Z"/>
-<circle cx="73" cy="14" r="14"/>
-</g></svg></div></div></section>
+<section class="split"><div><h2>Now both sides meet</h2><p>PJ Studio puts the 3D and the design together. It is free, it runs in your browser, and it teaches you with short lessons and quests.</p><p>It is our way of giving back, so more African stories get told by the people who live them.</p></div><div class="marks"><img src="img/mark.webp" width="380" height="560" loading="lazy" alt="An early P and J mark, drawn by hand in red"><div class="m"><img src="../pennio-jp-mark.svg" width="194" height="204" alt="The PJ Studio logo today"></div></div></section>
 <section><h2>Your turn</h2><p>You have people and stories of your own. Come and make them.</p><a class="go" href="/pj-studio/">Open PJ Studio</a></section>
 </main>
 <footer><a href="/pj-studio/privacy/">Privacy policy</a><a href="/pj-studio/terms/">Terms</a><a href="mailto:contact@pennio.agency">contact@pennio.agency</a></footer>
