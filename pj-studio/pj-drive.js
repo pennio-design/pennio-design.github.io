@@ -1,8 +1,8 @@
 /* PJ Studio and Google Drive: sign-in, the one-time setup guide, and plain help for Google's error pages.
 
-   OWNER: put the site's Google client ID between the quotes. Then nobody else ever sees the setup guide,
-   they only tap "Continue with Google". A client ID is public by design. Never put a client secret here. */
-var PJ_GOOGLE_CLIENT = '';
+   OWNER: the site's Google client ID lives in /config.js (Google_client_ID). While it is there nobody sees the setup
+   guide, they only tap "Continue with Google". A client ID is public by design. Never put a client secret there. */
+var PJ_GOOGLE_CLIENT = typeof Google_client_ID === 'string' ? Google_client_ID.trim() : '';
 
 (function () {
   'use strict';
