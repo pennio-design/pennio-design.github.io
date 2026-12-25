@@ -8,8 +8,7 @@
    They are triangle meshes (about 3,400 to 4,400 triangles) with the face painted on
    the texture.
 
-   Adds File > Add cast scans and one entry per character, and the same in Search
-   (window.PJCastScans.commands()). */
+   Not loaded at the moment. window.PJCastScans.commands() gives one entry per character for a menu. */
 (() => {
   'use strict';
   const C = window.__pjCore;
@@ -50,15 +49,5 @@
   }
   const commands = () => [['Add cast scans (Tunde, Bola, Ada)', () => run(CAST)]].concat(CAST.map(c => ['Add ' + c[0] + ' scan', () => run([c])]));
 
-  // File menu: after Import 3D model
-  const imp = document.querySelector('#fileMenu [data-command="importGlb"]');
-  if (imp) {
-    let after = imp;
-    commands().forEach(([label, fn]) => {
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
-      b.addEventListener('click', () => { const pop = b.closest('.menu-pop'); if (pop) pop.hidden = true; fn(); });
-      after.after(b); after = b;
-    });
-  }
   window.PJCastScans = Object.freeze({ commands, add: name => { const c = CAST.find(x => x[0].toLowerCase() === String(name).toLowerCase()); return c ? run([c]) : run(CAST); } });
 })();

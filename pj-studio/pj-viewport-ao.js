@@ -301,10 +301,8 @@
   function syncUI() {
     const on = AO.on && !AO.failed;
     const vb = document.getElementById('pjAOToggle'); if (vb) vb.setAttribute('aria-pressed', String(on));
-    const mi = document.getElementById('pjAOMenu'); if (mi) { mi.setAttribute('aria-checked', String(on)); mi.lastChild.textContent = on ? 'On' : 'Off'; }
     document.querySelectorAll('[data-pj-ao-panel]').forEach(b => b.classList.toggle('on', on));
   }
-  function closeMenus() { document.querySelectorAll('.menu-pop').forEach(x => { x.hidden = true; }); document.querySelectorAll('[data-menu]').forEach(x => x.setAttribute('aria-expanded', 'false')); }
   function installUI() {
     const vc = document.getElementById('viewportControls');
     if (vc && !document.getElementById('pjAOToggle')) {
@@ -314,20 +312,13 @@
       b.onclick = () => setAO(!(AO.on && !AO.failed));
       g.appendChild(b); vc.appendChild(g);
     }
-    const vm = document.getElementById('viewMenu');
-    if (vm && !document.getElementById('pjAOMenu')) {
-      const b = document.createElement('button'); b.type = 'button'; b.id = 'pjAOMenu'; b.setAttribute('role', 'menuitemcheckbox');
-      b.append('Ambient occlusion '); const k = document.createElement('kbd'); b.appendChild(k);
-      b.onclick = () => { closeMenus(); setAO(!(AO.on && !AO.failed)); };
-      vm.appendChild(b);
-    }
     const lp = document.getElementById('lightPanel');
     if (lp && !lp.__pjAOObs) {
       lp.__pjAOObs = new MutationObserver(addPanelRow); lp.__pjAOObs.observe(lp, { childList: true, subtree: true }); addPanelRow();
     }
     if (!document.getElementById('pj-ao-css')) {
       const st = document.createElement('style'); st.id = 'pj-ao-css';
-      st.textContent = '#pjAOToggle{display:inline-flex;align-items:center;gap:5px}#pjAOToggle svg{flex:none}#pjAOMenu kbd{font:inherit;font-size:10px;opacity:.65;margin-left:6px}' +
+      st.textContent = '#pjAOToggle{display:inline-flex;align-items:center;gap:5px}#pjAOToggle svg{flex:none}' +
         '.pj-ao-strength{display:flex;align-items:center;gap:8px;font-size:11px}.pj-ao-strength input{flex:1;min-width:0}';
       document.head.appendChild(st);
     }

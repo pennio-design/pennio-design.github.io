@@ -88,37 +88,6 @@
   }
   function close() { if (win) win.hidden = true; }
 
-  /* ---------- Learn menu ---------- */
-  function menu() {
-    var trig = $('[data-menu="helpMenu"]'), sec = $('#helpMenu'); if (!trig || !sec) return;
-    trig.textContent = 'Learn';
-    if (sec.querySelector('[data-pj-learn]')) return;
-    trig.addEventListener('click', function () { setTimeout(function () { sec.style.transform = ''; var r = sec.getBoundingClientRect(); if (r.right > innerWidth - 8) sec.style.transform = 'translateX(' + (innerWidth - 8 - r.right) + 'px)'; }, 30); });
-    sec.classList.remove('pj-stepped'); sec.replaceChildren(); sec.style.maxHeight = '72dvh'; sec.style.overflowY = 'auto';
-    var add = function (label, fn, small) { var b = document.createElement('button'); b.type = 'button'; b.dataset.pjLearn = '1'; b.innerHTML = label + (small ? ' <small>' + small + '</small>' : ''); b.onclick = function () { sec.hidden = true; trig.setAttribute('aria-expanded', 'false'); fn(); }; sec.appendChild(b); return b; };
-    var h = function (t) { var p = document.createElement('p'); p.dataset.pjLearn = '1'; p.className = 'pj-menu-note'; p.style.cssText = 'margin:8px 12px 2px;font-size:11px;opacity:.6;text-transform:uppercase'; p.textContent = t; sec.appendChild(p); };
-    var cmd = function (label, c) { var b = document.createElement('button'); b.type = 'button'; b.dataset.pjLearn = '1'; b.dataset.command = c; b.textContent = label; sec.appendChild(b); };
-    h('In the app'); cmd('Manual and tutorials', 'guide'); cmd('Start guided tutorial', 'tutorial');
-    add('Quests and XP', function () { if (window.PJQuest && window.PJQuest.open) window.PJQuest.open(); }, 'learn by doing');
-    add('Google Drive help', function () { if (window.PJDrive) window.PJDrive.help(); });
-    add('Welcome screen', function () { if (window.PJSplash) window.PJSplash.open(); });
-    h('Crash courses');
-    [['studio', 'PJ Studio', '20 min'], ['modeling', '3D Modeling', '30 min'], ['sculpt', 'Sculpt and Retopo', '30 min'], ['animation', '3D Character Animation', '35 min'], ['film', '3D Filmmaking', '40 min']].forEach(function (c) { add(c[1] + ' crash course', function () { open(c[0]); }, c[2]); });
-    add('All courses and PDFs…', function () { open(); });
-    h('Guides');
-    var link = function (label, href) { add(label, function () { window.open(href, '_blank', 'noopener'); }); };
-    link('Workflow guide', './docs/guide/');
-    link('Our story', './story/');
-    link('Privacy policy', './privacy/'); link('Terms of service', './terms/');
-    link('Pipeline manual', './docs/manual/');
-    link('Reference images guide', './docs/references/');
-    link('Retopo guide', './docs/topology/');
-  }
-
   window.PJLearn = { open: open, close: close };
   if (window.__pjCmd) window.__pjCmd.learn = function () { open(); };
-  function init() {
-    menu();
-  }
-  if (document.readyState === 'complete') init(); else addEventListener('load', init);
 })();

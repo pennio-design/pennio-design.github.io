@@ -113,12 +113,6 @@ input[type=color]{width:52px;height:36px;border:1px solid var(--line);border-rad
 .menu-brand{font-weight:700;letter-spacing:-.06em;padding:0 8px 0 2px;color:var(--acc)}
 .menu-spacer{flex:1}
 #saveState{font-size:11px;color:var(--mut);white-space:nowrap}
-.menu-pop{position:absolute;top:calc(100% + 4px);left:8px;min-width:220px;max-width:min(300px,calc(100vw - 16px));padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:13px;box-shadow:0 12px 32px rgba(20,18,60,.25);z-index:12}
-.menu-pop[hidden]{display:none}
-.menu-pop button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:16px;min-height:42px;padding:7px 10px;border-radius:8px;text-align:left;font-size:13px}
-.menu-pop button:active,.menu-pop button:hover{background:var(--bg)}
-.menu-pop small{color:var(--mut);font-size:10px}
-.menu-pop hr{border:0;border-top:1px solid var(--line);margin:5px}
 #projectToolbar{display:flex;align-items:center;gap:5px;min-height:42px;padding:4px 8px;background:var(--bg);overflow-x:auto;scrollbar-width:none}
 #projectToolbar button{flex:none;min-height:34px;padding:0 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel);font-size:12px}
 #projectToolbar i{height:22px;border-left:1px solid var(--line);margin:0 3px}
@@ -160,7 +154,6 @@ body.menu-open #menuBar{display:flex}
 #menuBar .menu-brand{display:none}
 #menuBar>button{min-height:44px}
 #saveState{width:100%;font-size:12px;color:var(--mut);padding:4px 8px}
-.menu-pop{max-height:60vh;overflow:auto}
 main{border-radius:0}
 #projectToolbar{position:absolute;right:8px;top:8px;z-index:2;flex-direction:column;gap:2px;padding:4px;min-height:0;overflow:visible;border-radius:16px;background:var(--panel);box-shadow:0 2px 10px #0002}
 #projectToolbar button{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border:0;border-radius:12px;background:transparent}
@@ -370,23 +363,7 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
 </header>
 <nav id="menuBar" aria-label="Application menu">
   <div class="menu-brand">PJ</div>
-  <button data-menu="fileMenu">File</button><button data-menu="editMenu">Edit</button><button data-menu="viewMenu">View</button><button data-menu="objectMenu">Object</button><button data-menu="helpMenu">Help</button><span class="menu-spacer"></span><span id="saveState">All changes local</span>
-  <section class="menu-pop" id="fileMenu" hidden>
-    <button data-command="new">New project <small>Ctrl/⌘ N</small></button>
-    <button data-command="open">Open project <small>Ctrl/⌘ O</small></button>
-    <button data-command="save">Save <small>Ctrl/⌘ S</small></button>
-    <button data-command="saveAs">Save as…</button>
-    <hr><button data-command="importGlb">Import model (GLB, glTF, OBJ, STL, PLY)</button>
-    <button data-command="exportGlb">Export scene (.glb)</button><button data-command="exportObj">Export scene (.obj)</button><button data-command="exportStl">Export scene (.stl)</button><button data-command="exportPly">Export scene (.ply)</button><button data-command="exportGltf">Export scene (.gltf)</button>
-    <button data-command="exportProject">Export project (.pjs)</button>
-    <button data-command="share">Share project…</button><button data-command="drive">Google Drive <small>Sync</small></button>
-    <hr><button data-command="prefs">Preferences &amp; settings…</button><button data-command="splash" id="splashToggle">Splash screen at start: on</button>
-  </section>
-  <section class="menu-pop" id="editMenu" hidden><button data-command="undo">Undo</button><button data-command="redo">Redo</button><button data-command="duplicate">Duplicate selection</button><button data-command="delete">Delete selection</button><button data-command="join">Join selected objects</button><button data-command="separate">Separate faces to new object</button><button data-command="copyfaces">Copy faces to new object</button></section>
-  <section class="menu-pop" id="viewMenu" hidden><button data-command="home">Home view</button><button data-command="frame">Frame selection</button><button data-command="pan">Pan mode</button><button data-command="matcap">Cycle MatCap</button><button data-command="lighting">Lighting setup</button></section>
-  <section class="menu-pop" id="objectMenu" hidden><button data-command="newobj">New shape with sliders…</button><button data-command="sphere">Add sphere</button><button data-command="cube">Add cube</button><button data-command="jp">Add JP mark</button><button data-command="rename">Rename selection</button></section>
-  <section class="menu-pop" id="sculptMenu" hidden><button data-command="sculpt">Enter sculpt mode</button><button data-command="brush">Brush settings</button><button data-command="mirror">Toggle sculpt symmetry</button></section>
-  <section class="menu-pop" id="helpMenu" hidden><button data-command="guide">Manual &amp; tutorials</button><button data-command="tutorial">Start guided tutorial</button></section>
+  <button type="button" data-pjm="File">File</button><button type="button" data-pjm="Edit">Edit</button><button type="button" data-pjm="Add">Add</button><button type="button" data-pjm="View">View</button><button type="button" data-pjm="Object">Object</button><button type="button" data-pjm="Learn">Learn</button><span class="menu-spacer"></span><span id="saveState">All changes local</span>
 </nav>
 <div id="projectToolbar" role="toolbar" aria-label="Project and viewport tools">
   <button data-command="save" title="Save project">Save</button><button data-command="open" title="Open project">Open</button><i></i><button data-command="home" title="Home view">Home</button><button data-command="frame" title="Frame selection">Frame</button><button data-command="pan" title="Pan viewport">Pan</button><button data-command="share" title="Share project">Share</button>
@@ -433,9 +410,9 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
         <h2>PJ Studio Manual</h2>
         <p class="help-lead">A practical reference for building, editing and presenting a 3D scene.</p>
         <h3>1. Viewport navigation</h3>
-        <p><b>Orbit:</b> drag on the viewport to rotate around the scene. <b>Pan:</b> activate Pan from the top View menu or toolbar, then drag. <b>Zoom:</b> use a two-finger pinch. <b>Frame:</b> double-tap the viewport or use Frame to bring the selection into view. Home returns to the default view.</p>
+        <p><b>Orbit:</b> drag on the viewport to rotate around the scene. <b>Pan:</b> tap Pan above the view, then drag. <b>Zoom:</b> use a two-finger pinch. <b>Frame:</b> double-tap the viewport or use Frame to bring the selection into view. Home returns to the default view.</p>
         <h3>2. Create and select objects</h3>
-        <p>Choose <b>Add</b> in the bottom tool dock to create a primitive. The Object menu also provides Sphere, Cube and JP Mark. Tap an object to select it. Use the Select, Move, Rotate and Scale tools in the dock to work with the selection.</p>
+        <p>Choose <b>Add</b> in the bottom tool dock to create a primitive. The Add menu at the top has every shape, light and camera. Tap an object to select it. Use the Select, Move, Rotate and Scale tools in the dock to work with the selection.</p>
         <h3>3. Edit a scene</h3>
         <p>Open <b>Panels</b> for the Scene, Model, Character, Materials, Nodes, Properties and Pipeline workspaces. Scene is the object list. Use its visibility controls and selection actions to organise the scene. Use Undo and Redo to step through supported edits.</p>
         <h3>4. Sculpt and paint</h3>
@@ -2349,7 +2326,6 @@ window.__pjOnion=k=>{ON[k]=!ON[k];ON.sig='';onionTick();const has=sel&&(sel.user
 window.__pjOnionState=()=>({onion:ON.onion,path:ON.path,ghosts:onG.children.length});
 function setBrushPanel(on){bb.style.display=on?'flex':'none';brushToggle.setAttribute('aria-expanded',String(on));}
 function dismissPanels(e){const t=e&&e.target&&e.target.closest?e.target:null,inn=q=>t&&t.closest(q);if(e&&e.target===cv){['productionDeck','projectAssetLibrary'].forEach(id=>{const d=document.getElementById(id);if(d)d.hidden=true;});if(typeof hideContext==='function')hideContext();}
- if(!inn('.menu-pop,[data-menu]')){document.querySelectorAll('.menu-pop').forEach(x=>x.hidden=true);document.querySelectorAll('[data-menu]').forEach(x=>x.setAttribute('aria-expanded','false'));}
  if(addm.classList.contains('on')&&!(t&&(addm.contains(t)||inn('#addb'))))closeAdd();
  if(lightPanel.style.display==='flex'&&!inn('#lightPanel')&&!(e&&document.body.classList.contains('pj-light')))setLight(false);
  if(bb.style.display==='flex'&&!inn('#brush,#brushToggle,#brushShelf')&&!(t===cv&&tool==='sculpt')&&!(e&&document.body.classList.contains('pj-bset')))setBrushPanel(false);}
@@ -2373,11 +2349,9 @@ window.__pjBrushShelf={THUMB,refresh:()=>refreshShelf()};
 document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>setTimeout(syncShelf,0)));addEventListener('resize',placeShelf);addEventListener('orientationchange',()=>setTimeout(placeShelf,200));setTimeout(syncShelf,0);
 document.addEventListener('pointerdown',dismissPanels,true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){dismissPanels(null);setLight(false);setBrushPanel(false);}});
-document.querySelectorAll('[data-menu]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.menu,p=$('#'+id),open=p.hidden;document.querySelectorAll('.menu-pop').forEach(x=>x.hidden=true);document.querySelectorAll('[data-menu]').forEach(x=>x.setAttribute('aria-expanded','false'));p.hidden=!open;b.setAttribute('aria-expanded',String(open));}));
-document.querySelectorAll('.menu-pop [data-command],#projectToolbar [data-command]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.menu-pop').forEach(x=>x.hidden=true);document.querySelectorAll('[data-menu]').forEach(x=>x.setAttribute('aria-expanded','false'));const fn=menuCommands[b.dataset.command];if(fn)fn();}));
+document.querySelectorAll('#projectToolbar [data-command]').forEach(b=>b.addEventListener('click',()=>{const fn=menuCommands[b.dataset.command];if(fn)fn();}));
 $('#projectPicker').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)openProjectFile(f);e.target.value='';});
 $('#glbPicker').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)importModel(f);e.target.value='';});
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#menuBar')){document.querySelectorAll('.menu-pop').forEach(x=>x.hidden=true);document.querySelectorAll('[data-menu]').forEach(x=>x.setAttribute('aria-expanded','false'));}});
 document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;const mod=e.ctrlKey||e.metaKey;if(mod&&e.key.toLowerCase()==='s'){e.preventDefault();saveProject(false);}else if(mod&&e.key.toLowerCase()==='o'){e.preventDefault();openProject();}else if(mod&&e.key.toLowerCase()==='n'){e.preventDefault();newProject();}});
 
 const autosaveReady=restoreAutosave();
@@ -3454,11 +3428,8 @@ async function driveSettings(){const au=lsx(GK.auto)==='1',k=await gList('Google
  if(k==='out'){if(GD.tok&&window.google)try{google.accounts.oauth2.revoke(GD.tok);}catch(e){}GD.tok=null;driveLink(null);setProjectStatus('Drive disconnected');toast('Disconnected from Drive');}}
 {const sps=setProjectStatus;setProjectStatus=function(s){projectWhere=GD.fid?'Drive':null;sps(s);};
  const sp=scheduleProjectAutosave;scheduleProjectAutosave=function(){sp.apply(this,arguments);if(lsx(GK.auto)==='1'&&GD.fid&&GD.tok){clearTimeout(GD.t);GD.t=setTimeout(()=>{if(Date.now()<GD.exp-60000)driveSave(true);},25000);}};}
-menuCommands.drive=()=>driveSave();menuCommands.driveOpen=()=>driveOpen();menuCommands.driveShare=driveShare;
+menuCommands.drive=()=>driveSave();menuCommands.driveOpen=()=>driveOpen();menuCommands.driveShare=driveShare;menuCommands.driveSettings=driveSettings;
 addEventListener('load',()=>setTimeout(()=>{
- const fm=$('#fileMenu'),db=fm&&fm.querySelector('[data-command=drive]');
- if(db){db.innerHTML='Save to Google Drive <small>Sync</small>';[['Open from Google Drive',()=>driveOpen()],['Share via Google Drive…',driveShare],['Drive settings…',driveSettings]].forEach(([l,fn])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{document.querySelectorAll('.menu-pop').forEach(x=>x.hidden=true);fn();};db.after(b);db.after=db.after;});
-  const bs=[...fm.querySelectorAll('button')].filter(x=>/Open from Google|Share via Google|Drive settings/.test(x.textContent));bs.forEach(b=>db.parentNode.insertBefore(b,null));}
  /* docked board bay */
  const ex=$('#extra'),bay=document.createElement('section'),grip=document.createElement('div');bay.id='bay';grip.id='bayGrip';grip.innerHTML='<i></i>';bay.append(grip,bw);(ex||main).append(bay);
  const sp=[...bw.querySelectorAll('.bh button')].find(b=>b.textContent==='Split');if(sp)sp.textContent='Tall';
@@ -3659,22 +3630,12 @@ setViewportLayout(vpLayout);addEventListener('load',()=>setTimeout(()=>setViewpo
     #menuBar>button{display:inline-flex!important;align-items:center;justify-content:center;flex:none;min-height:34px!important;padding:0 12px!important;border-radius:8px;font-size:13px}
     #menuBar .menu-spacer{flex:1;min-width:8px}
     #saveState{display:block!important;flex:none;width:auto!important;padding:0 8px!important;font-size:11px}
-    #menuBar .menu-pop{position:fixed;top:90px;left:8px;z-index:100;max-height:min(65vh,520px);overflow:auto}
     header #menu{display:none!important}
     body.menu-open #menuBar{display:flex!important;position:relative!important;top:auto!important;left:auto!important;right:auto!important}
     @media(max-width:600px){#menuBar{gap:2px;padding-inline:5px!important;min-height:40px}#menuBar .menu-brand{font-size:13px;padding-inline:5px}#menuBar>button{min-height:34px!important;padding-inline:9px!important;font-size:12px}#saveState{display:none!important}}
     @media(max-width:360px){#menuBar>button{padding-inline:8px!important;font-size:11px}}
   `;
   document.head.appendChild(navStyle);document.body.classList.remove('menu-open');
-  document.querySelectorAll('#menuBar [data-menu]').forEach(btn=>btn.addEventListener('click',()=>{
-    const panel=document.getElementById(btn.dataset.menu);
-    requestAnimationFrame(()=>{
-      if(panel&&!panel.hidden){
-        const r=btn.getBoundingClientRect(),left=Math.max(8,Math.min(window.innerWidth-240,r.left));
-        panel.style.position='fixed';panel.style.top=Math.min(window.innerHeight-180,r.bottom+4)+'px';panel.style.left=left+'px';
-      }
-    });
-  }));
 
   /* Observe actual viewport dimensions after dock, workspace and orientation changes. */
   let lastViewportSize='';
@@ -4073,7 +4034,7 @@ window.__pjLookReg={defs:pbrDefs,groups:PBR_GROUPS,LPRE,get LS(){return LS;},get
   if(hex&&!o.geometry.attributes.color){o.userData.baseColor=hex;if(o.material&&o.material.color&&!(o.material.userData&&o.material.userData.pjLook))o.material.color.set(hex);}
   o.userData.look=n;lookCache.delete(o);lookSync(o);},
  setMode(m){const sel_=document.querySelector('#viewportLookControls select');if(sel_){sel_.value=m;sel_.dispatchEvent(new Event('change',{bubbles:true}));}}};
-window.__pjEnt={recentList:()=>recentList(),openRecent:id=>openRecent(id),openProject:()=>openProject(),newProject:()=>newProject(),THREE,get CV(){return CV;},get sel(){return sel;},get objs(){return objs;},scene,get cam(){return cam;},get orb(){return orb;},get rig(){return rig;},J,
+window.__pjEnt={recentList:()=>recentList(),keep:async()=>{if(projectDirty)await putLocalProject(projectDocument());projectDirty=false;},openRecent:id=>openRecent(id),openProject:()=>openProject(),newProject:()=>newProject(),THREE,get CV(){return CV;},get sel(){return sel;},get objs(){return objs;},scene,get cam(){return cam;},get orb(){return orb;},get rig(){return rig;},J,
  select:m=>select(m),cvApply:c=>cvApply(c),cvSnap:()=>cvSnap(),cvLook:on=>cvLook(on),updCam:()=>updCam(),toast:t=>toast(t),drawScene:()=>drawScene(),drawProps:()=>drawProps(),setTab:t=>setTab(t),pushHistory:l=>pushHistory(l),
  get tool(){return tool;},get mode(){return mode;},cv,box,drawChar:()=>drawChar(),frameSel:()=>frameSel(),get playing(){return playing;},viewTo:v=>{vt=Object.assign({},v);}};
 window.__pjCore=Object.freeze({
@@ -4106,7 +4067,7 @@ set(menu,'M4 7h16M4 12h16M4 17h16','Menu');head.prepend(menu);head.append(undo,r
 set(undo,'M9 7L4 12l5 5M4 12h10a6 6 0 016 6','Undo');set(redo,'M15 7l5 5-5 5M20 12H10a6 6 0 00-6 6','Redo');
 const open=on=>{document.body.classList.toggle('menu-open',on);menu.setAttribute('aria-expanded',on)};
 menu.onclick=()=>open(!document.body.classList.contains('menu-open'));
-document.addEventListener('click',e=>{if(e.target.closest('.menu-pop button')||!e.target.closest('#menuBar,header'))open(false)},true);
+document.addEventListener('click',e=>{if(!e.target.closest('#menuBar,header'))open(false)},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')open(false)});
 const bar=q('#projectToolbar');q('#main').append(bar);
 set(bar.querySelector('[data-command=home]'),'M4 11l8-7 8 7M6 10v10h12V10','Home view');
@@ -4309,7 +4270,7 @@ function classic(){if(B.classList.contains('classic'))return;let o=$('#classicOp
  [...document.querySelectorAll('#opts>*')].forEach(e=>mv(e,o));['#nav','#brush','#brushShelf','#lightPanel','#sheet'].forEach(s=>mv($(s),main));
  const tl=$('#tl'),dock=$('#dock');if(tl&&dock)mv(dock,tl.parentNode,tl.nextSibling);B.classList.add('classic');}
 function pro(){if(!B.classList.contains('classic'))return;while(moved.length){const[e,p,n]=moved.pop();p.insertBefore(e,n&&n.parentNode===p?n:null);}B.classList.remove('classic');}
-const vm=$('#viewMenu'),b1=document.createElement('button'),b2=document.createElement('button');b1.id='uiToggle';b2.id='splitToggle';if(vm)vm.append(b1,b2);
+window.__pjClassic=()=>b1.click();const b1=document.createElement('button'),b2=document.createElement('button');b1.id='uiToggle';b2.id='splitToggle';
 const lab=()=>{b1.textContent=B.classList.contains('classic')?'Switch to Pro layout':'Switch to Classic layout';b2.textContent=B.classList.contains('solo')?'Show split views':'Hide split views';};
 b1.onclick=()=>{B.classList.contains('classic')?pro():classic();try{localStorage.setItem('pj-ui5',B.classList.contains('classic')?'classic':'pro');}catch(e){}lab();dispatchEvent(new Event('resize'));};
 b2.onclick=()=>{B.classList.toggle('solo');lab();dispatchEvent(new Event('resize'));};
@@ -4437,7 +4398,6 @@ html body #ws button.on{background:linear-gradient(135deg,var(--acc),color-mix(i
 #shell>#dock button[aria-pressed=true]{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc);box-shadow:inset 0 -3px 0 var(--acc)}
 #shell>#main{box-shadow:0 10px 30px #0004}
 #toast{background:var(--acc);color:var(--accink);font-weight:700;box-shadow:0 6px 20px #0005}
-.menu-pop button{transition:background .12s}
 </style>
 
 <style id="viewport-layout-presets">
@@ -5031,7 +4991,6 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
 #shell>#vhead>header>#menuBar{display:contents!important;position:static!important}
 #shell>#vhead>header>#menuBar .menu-brand,#shell>#vhead>header>#menuBar .menu-spacer,#shell>#vhead>header>#menuBar #saveState{display:none!important}
 #shell>#vhead>header>#menuBar>button{display:inline-flex!important;align-items:center;justify-content:center;flex:none;min-width:30px!important;width:auto!important;height:28px!important;min-height:28px!important;padding:0 7px!important;border-radius:6px!important;font-size:10px!important;color:var(--mut)}
-#shell>#vhead>header>#menuBar .menu-pop{position:fixed!important;z-index:140!important;top:48px!important;left:8px!important;max-height:70vh;overflow:auto}
 #shell>#vhead>header>#opts,#shell>#vhead>header>#nav{display:flex!important;flex:0 0 auto!important;align-items:center;gap:2px!important;position:static!important;transform:none!important;min-width:0!important;min-height:30px!important;height:30px!important;max-height:30px!important;padding:0 4px!important;margin:0!important;border:0!important;border-left:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none;white-space:nowrap}
 #shell>#vhead>header>#opts::-webkit-scrollbar,#shell>#vhead>header>#nav::-webkit-scrollbar{display:none}
 #shell>#vhead>header>#opts button,#shell>#vhead>header>#nav button{height:27px!important;min-height:27px!important;min-width:30px!important;padding:0 7px!important;border-radius:6px!important;font-size:10px!important;flex:none!important}
@@ -5181,19 +5140,7 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden;padding:var(--pj-sa
 #cv{touch-action:none}
 #extra,#productionDeck,#dope,.workspace-window>.win-content,#sheet .pane{min-width:0;overscroll-behavior:contain;touch-action:pan-y}
 #menuBar{display:flex!important;flex-wrap:nowrap!important;min-width:0;max-width:100%;overflow:visible!important;white-space:nowrap;touch-action:pan-x}
-#menuBar>[data-menu]{flex:none;min-height:32px;padding-inline:9px}
 #menuBar .menu-spacer{flex:1 1 auto}
-.menu-pop.pj-stepped{display:flex!important;flex-direction:column!important;position:fixed!important;z-index:10020!important;}
-.menu-pop.pj-stepped[hidden]{display:none!important}left:8px;top:calc(var(--pj-safe-top) + 48px);right:auto!important;bottom:auto!important;width:min(320px,calc(100vw - 16px))!important;max-width:calc(100vw - 16px)!important;max-height:min(68dvh,560px)!important;overflow:auto!important;overscroll-behavior:contain;padding:7px!important;touch-action:pan-y}
-.menu-pop.pj-stepped .pj-step-root,.menu-pop.pj-stepped .pj-step-panel{display:flex;flex-direction:column;gap:3px;min-width:0}
-.menu-pop.pj-stepped .pj-step-root[hidden],.menu-pop.pj-stepped .pj-step-panel[hidden]{display:none!important}
-.menu-pop.pj-stepped button{min-height:40px!important;white-space:normal!important;text-align:left}
-.menu-pop.pj-stepped .pj-step-back{display:flex;align-items:center;gap:8px;position:sticky;top:-7px;z-index:2;margin:-7px -7px 5px;padding:7px;background:var(--panel);border-bottom:1px solid var(--line)}
-.menu-pop.pj-stepped .pj-step-back button{min-height:34px!important;flex:none;padding:0 10px}
-.menu-pop.pj-stepped .pj-step-back strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.menu-pop.pj-stepped button[data-pj-step]{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.menu-pop.pj-stepped button[data-pj-step]::after{content:"›";font-size:18px;opacity:.7}
-.menu-pop.pj-stepped .pj-menu-note{margin:4px;padding:8px;border-top:1px solid var(--line);font-size:11px;line-height:1.45;color:var(--mut);white-space:normal}
 .workspace-window.pj-docked-max{position:fixed!important;left:8px!important;right:8px!important;top:calc(var(--pj-safe-top) + 52px)!important;bottom:calc(var(--pj-safe-bottom) + 12px)!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;z-index:10010!important}
 .workspace-window.pj-docked-max>.win-content{min-height:0;overflow:auto}
 .workspace-window .winbar button[aria-pressed=true]{background:var(--acc);color:var(--accink);border-color:var(--acc)}
@@ -5257,7 +5204,6 @@ button:disabled,button[aria-disabled=true]{opacity:.62!important;cursor:not-allo
  body:not(.wide) #sheet.workspace-window:not(.floating-window),body.classic #sheet.workspace-window:not(.floating-window){position:fixed!important;left:8px!important;right:8px!important;top:auto!important;bottom:calc(var(--pj-safe-bottom) + 56px)!important;width:auto!important;height:min(56dvh,480px)!important;max-height:calc(100dvh - var(--pj-safe-top) - var(--pj-safe-bottom) - 72px)!important;z-index:90!important}
  #menuBar{gap:2px!important;overflow-x:auto!important;overflow-y:visible!important;scrollbar-width:none}
  #menuBar .menu-brand{display:none!important}
- #menuBar>[data-menu]{font-size:11px!important;padding:0 7px!important}
  #projectToolbar{max-width:100%;overflow-x:auto;touch-action:pan-x}
  #pjBottomBar>.pill{min-width:36px;padding:0 8px}
  #pj-local-pipeline{padding:9px}
@@ -5277,42 +5223,6 @@ body.classic #classicOpts{max-width:calc(100% - 70px);touch-action:pan-x;overflo
 (()=>{
  'use strict';
  const $=s=>document.querySelector(s), qsa=s=>Array.from(document.querySelectorAll(s));
- const menuBar=$('#menuBar');
- function shutMenus(){ qsa('.menu-pop').forEach(m=>{m.hidden=true;}); qsa('[data-menu]').forEach(b=>b.setAttribute('aria-expanded','false')); }
- function closeOne(section){if(!section)return;section.hidden=true;const trigger=$('[data-menu="'+section.id+'"]');if(trigger)trigger.setAttribute('aria-expanded','false');}
- function showRoot(section){if(!section)return;section.dataset.pjRoot='1';const root=section.querySelector('.pj-step-root');if(root)root.hidden=false;section.querySelectorAll('.pj-step-panel').forEach(p=>p.hidden=true);}
- function showPanel(section,name){const root=section.querySelector(':scope > .pj-step-root')||section.querySelector('.pj-step-root'),panel=section.querySelector('[data-pj-panel="'+name+'"]');if(root)root.hidden=true;section.querySelectorAll('.pj-step-panel').forEach(p=>p.hidden=p!==panel);if(panel){panel.hidden=false;const childRoot=panel.querySelector(':scope > .pj-step-root');if(childRoot){childRoot.hidden=false;panel.querySelectorAll(':scope > .pj-step-panel').forEach(p=>p.hidden=true);}panel.querySelector('.pj-step-back button')?.focus({preventScroll:true});}}
- function newPanel(section,title){const p=document.createElement('div');p.className='pj-step-panel';p.dataset.pjPanel=title;const head=document.createElement('div');head.className='pj-step-back';const back=document.createElement('button');back.type='button';back.textContent='← Back';back.setAttribute('aria-label','Back to '+section.id+' categories');const name=document.createElement('strong');name.textContent=title;head.append(back,name);back.onclick=()=>{p.hidden=true;section.querySelector('.pj-step-root').hidden=false;};p.append(head);section.append(p);return p;}
- function rootFor(section){let root=section.querySelector(':scope > .pj-step-root');if(!root){root=document.createElement('div');root.className='pj-step-root';const head=section.querySelector(':scope > .pj-step-back');if(head)head.after(root);else section.prepend(root);}return root;}
- function category(section,title){const root=rootFor(section),b=document.createElement('button');b.type='button';b.textContent=title;b.dataset.pjStep=title;const p=newPanel(section,title);b.setAttribute('aria-expanded','false');b.onclick=()=>{showPanel(section,title);section.querySelectorAll('[data-pj-step]').forEach(x=>x.setAttribute('aria-expanded',String(x===b)));};root.append(b);return p;}
- function moveCommandButtons(section,groups){
-  const existing=new Map(Array.from(section.querySelectorAll(':scope > button[data-command]')).map(b=>[b.dataset.command,b]));
-  const extras=Array.from(section.querySelectorAll(':scope > button[data-command]'));
-  Array.from(section.children).forEach(n=>{if(n.matches('button[data-command],hr'))n.remove();});
-  section.classList.add('pj-stepped');
-  const root=rootFor(section);root.replaceChildren();
-  const used=new Set();
-  groups.forEach(g=>{const p=category(section,g.title);g.commands.forEach(id=>{const b=existing.get(id);if(b){p.append(b);used.add(id);}});});
-  const remaining=extras.filter(b=>!used.has(b.dataset.command));
-  if(remaining.length){const p=category(section,'More');remaining.forEach(b=>p.append(b));}
-  showRoot(section);
- }
- function commandMenus(){
-  const specs={
-   fileMenu:[{title:'Project',commands:['new','open','save','saveAs']},{title:'Import & Export',commands:['importGlb','exportGlb','exportObj','exportStl','exportPly','exportGltf','exportProject','share','drive']},{title:'Preferences',commands:['prefs','splash']}],
-   editMenu:[{title:'History',commands:['undo','redo']},{title:'Selection',commands:['duplicate','delete']},{title:'Objects',commands:['join','separate','copyfaces']}],
-   objectMenu:[{title:'Add Objects',commands:['newobj','sphere','cube','jp']},{title:'Object',commands:['rename']}],
-   sculptMenu:[{title:'Sculpt',commands:['sculpt','brush','mirror']}],
-   helpMenu:[{title:'Help',commands:['guide','tutorial']}]
-  };
-  Object.keys(specs).forEach(id=>{const section=$('#'+id);if(section)moveCommandButtons(section,specs[id]);});
- }
- function actionButton(panel,label,fn,opts){
-  const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.pjAction='1';if(opts&&opts.disabled){b.disabled=true;b.title=opts.title||'Unavailable in the current context';}b.onclick=()=>{if(b.disabled)return;closeOne(panel);shutMenus();try{fn();}catch(e){console.error('[PJ menu action]',e);window.__PJToast?.('Could not run '+label);}};panel.append(b);return b;
- }
- function navButton(label){return qsa('#nav button').find(b=>b.textContent.trim().toLowerCase()===label.toLowerCase());}
- function wsButton(label){return qsa('#ws button').find(b=>(b.dataset.workspace||b.textContent||'').trim().toLowerCase()===label.toLowerCase());}
- function vpButton(selector){return $(selector);}
  function openSheet(tab){
   const sheet=$('#sheet'),button=$('#panels');if(!sheet)return;
   sheet.classList.remove('pj-closed','minimized','pj-docked-max');sheet.classList.add('pj-open');sheet.style.display='';sheet.hidden=false;
@@ -5330,61 +5240,6 @@ body.classic #classicOpts{max-width:calc(100% - 70px);touch-action:pan-x;overflo
   if(id==='lightPanel')el.style.display='flex';
   resizeViewport();
  }
- const view=$('#viewMenu');
- const legacyLayoutControls=[$('#uiToggle'),$('#splitToggle')].filter(Boolean);
- /* Built again each time View opens (December 2026): availability used to be fixed at page load, before the
-    workspace tabs existed, so every Workspaces item was disabled and silently did nothing. */
- function buildViewMenu(){
-  if(!view)return;
-  view.replaceChildren();view.classList.add('pj-stepped');
-  const work=category(view,'Workspaces');
-  qsa('#ws button').forEach(b=>{const label=(b.textContent||'').trim();if(label)actionButton(work,label,()=>b.click());});
-  const layout=category(view,'Layout & Camera');
-  const layoutSub=category(layout,'Layout');
-  [['Single','single'],['Split H','right'],['Split V','bottom'],['Quad','quad']].forEach(([l,v])=>actionButton(layoutSub,l,()=>vpButton('[data-vplayout="'+v+'"]')?.click(),{disabled:!vpButton('[data-vplayout="'+v+'"]')}));
-  const projSub=category(layout,'Projection');
-  [['Perspective','perspective'],['Orthographic','orthographic']].forEach(([l,v])=>actionButton(projSub,l,()=>{$('#pj-optics-toggle')?.click();vpButton('#pj-optics-pop [data-projection="'+v+'"]')?.click();},{disabled:!vpButton('#pj-optics-pop [data-projection="'+v+'"]')}));
-  const viewsSub=category(layout,'Viewpoints');
-  [['Front','front'],['Back','back'],['Left','left'],['Right','right'],['Top','top']].forEach(([l,v])=>actionButton(viewsSub,l,()=>vpButton('[data-vpcam="'+v+'"]')?.click(),{disabled:!vpButton('[data-vpcam="'+v+'"]')}));
-  const classicSub=category(layout,'Classic & Split Layout');legacyLayoutControls.forEach(b=>classicSub.append(b));
-  const nav=category(view,'Navigate');
-  const matcaps=qsa('#matcapBar button');
-  [['Home',()=>navButton('Home')?.click()],['Fit',()=>navButton('Fit')?.click()],['Pan',()=>navButton('Pan')?.click()],['Orbit',()=>{const pan=navButton('Pan'),orbit=navButton('Orbit');if(document.body.dataset.ws==='Sculpt'&&orbit)orbit.click();else if(pan?.getAttribute('aria-pressed')==='true')pan.click();else window.__PJToast?.('Orbit navigation active');}],['Snap',()=>navButton('Snap')?.click()],['Global',()=>navButton('Global')?.click()],['Wire',()=>navButton('Wire')?.click()],['MatCap',()=>{const sel=$('#displayMode');if(sel){sel.value='MatCap';sel.dispatchEvent(new Event('change',{bubbles:true}));}}]].forEach(([l,fn])=>actionButton(nav,l,fn,{disabled:!['Home','Fit','Pan','Orbit','Snap','Global','Wire'].includes(l)&&!matcaps.length}));
-  const context=category(view,'Scene & Context');
-  actionButton(context,'+ Scene',()=>{const p=window.PJ?.ProjectService;if(p?.createScene)p.createScene(false);else window.__PJToast?.('Scene creation is unavailable');},{disabled:!window.PJ?.ProjectService?.createScene});
-  const brushAvailable=!!$('#brushToggle');
-  actionButton(context,'Brush Settings',()=>{if(document.body.dataset.ws!=='Sculpt')wsButton('Sculpt')?.click();setTimeout(()=>{const t=$('#brushToggle');if(t&&t.getAttribute('aria-expanded')!=='true')t.click();},60);},{disabled:!brushAvailable});
-  actionButton(context,'Camera Optics',()=>$('#pj-optics-toggle')?.click(),{disabled:!$('#pj-optics-toggle')});
-  const panels=category(view,'Panels');
-  [['Scene','sheet','scene'],['Properties','sheet','props'],['Model','sheet','model'],['Modifiers','sheet','mods'],['Materials','sheet','materials'],['Nodes','sheet','nodes'],['Pipeline','sheet','pipe'],['Tool Settings','toolPanels'],['Graph Editor','graph'],['Dope Sheet','dope'],['Workspace Tools','productionDeck'],['Brush Shelf','brushShelf'],['Brush Settings','brush'],['Lighting','lightPanel']].forEach(([l,id,tab])=>actionButton(panels,l,()=>{if(id==='graph'){wsButton('Graph Editor')?.click();return;}if(id==='productionDeck'&&['Layout','Model','Sculpt','Rig','Animate','Nodes'].includes(document.body.dataset.ws||'Model')){window.__PJToast?.('Workspace tools open with UV Editing, Texture, Surface, Lighting, Camera, Render and Keyframes');return;}openPanel(id,tab);},{disabled:!$('#'+id)&&id!=='sheet'}));
-  const note=document.createElement('p');note.className='pj-menu-note';note.textContent='Viewport controls stay in the bottom bar. Menus step in place; Back returns to categories.';context.append(note);
-  const disp=category(view,'Display');
-  ['Material','Solid','Random','Wireframe','MatCap','Rendered'].forEach(m=>actionButton(disp,m,()=>{const s=$('#displayMode');if(s){s.value=m;s.dispatchEvent(new Event('change',{bubbles:true}));}}));
-  actionButton(disp,'Ambient occlusion: '+(window.PJAO&&window.PJAO.on?'on':'off'),()=>window.PJAO?.toggle());
-  actionButton(disp,'MatCap library…',()=>window.PJMatcapGallery?.open());
-  actionButton(disp,'Nerd stats',()=>window.PJNerd?.toggle());
-  actionButton(disp,'Ambient occlusion settings…',()=>window.PJWiring?.openAO());
-  showRoot(view);
- }
- buildViewMenu();
- commandMenus();
- /* Items other scripts append later (3D cursor, sculpt mask / filters / remesh) sat outside the steps,
-    so they showed in the category list and again inside every category. Group them on each open. */
- function groupOf(b){const t=(b.textContent||'').trim();if(b.dataset.pjGroup)return b.dataset.pjGroup;if(/cursor/i.test(t))return '3D cursor';if(/^Filter/i.test(t))return 'Filters';if(/^Remesh/i.test(t))return 'Remesh';if(/mask/i.test(t))return 'Mask';if(/scan/i.test(t))return 'Cast scans';if(/ambient/i.test(t))return 'Display';return 'More';}
- function adoptStrays(section){
-  if(!section||!section.classList.contains('pj-stepped'))return;
-  const strays=Array.from(section.children).filter(n=>n.matches('button,hr')&&!n.closest('.pj-step-root,.pj-step-panel'));
-  strays.forEach(n=>{if(n.tagName==='HR'){n.remove();return;}if(n.id==='pjAOMenu'){n.remove();return;}const g=groupOf(n);let panel=section.querySelector(':scope > [data-pj-panel="'+g+'"]');if(!panel)panel=category(section,g);panel.append(n);});
- }
- qsa('[data-menu]').forEach(trigger=>trigger.addEventListener('click',()=>{
-  const panel=$('#'+trigger.dataset.menu);
-  if(panel&&panel.id==='viewMenu'&&!panel.hidden)buildViewMenu();
-  adoptStrays(panel);
-  if(panel&&!panel.hidden)showRoot(panel);
-  if(panel){const r=trigger.getBoundingClientRect();panel.style.left=Math.max(8,Math.min(r.left,innerWidth-panel.offsetWidth-8))+'px';panel.style.top=Math.max(8,Math.min(r.bottom+4,innerHeight-panel.offsetHeight-8))+'px';}
- }));
- window.addEventListener('keydown',e=>{if(e.key==='Escape'){shutMenus();}});
- window.addEventListener('resize',()=>qsa('.menu-pop:not([hidden])').forEach(p=>{p.style.left=Math.max(8,Math.min(parseFloat(p.style.left)||8,innerWidth-p.offsetWidth-8))+'px';p.style.top=Math.max(8,Math.min(parseFloat(p.style.top)||8,innerHeight-p.offsetHeight-8))+'px';}));
  function resizeViewport(){
   requestAnimationFrame(()=>{
    const main=$('#main'),engine=window.__PJCameraEngine;if(!main||!engine)return;
@@ -6111,8 +5966,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
   MODES.forEach(([k,l])=>add('Mode',l+' Mode',()=>setMode(k)));
   if(window.PJRetopo)window.PJRetopo.commands().forEach(([l,run])=>add('Topology',l.replace(/^Topology: /,''),run));if(window.PJRefImages)window.PJRefImages.commands().forEach(([l,run])=>add('Topology',l,run));
   if(window.PJCursor)window.PJCursor.commands().forEach(([l,run])=>add('3D cursor',l,run));if(window.PJCastScans)window.PJCastScans.commands().forEach(([l,run])=>add('Cast scans',l,run));if(window.__pjMatcap){add('MatCap','MatCap library…',()=>window.PJMatcapGallery&&window.PJMatcapGallery.open());window.__pjMatcap.order.forEach(n=>add('MatCap',n,()=>window.PJMatcapGallery?window.PJMatcapGallery.pick(n):window.__pjMatcap.set(n)));}
-  const MN={fileMenu:'File',editMenu:'Edit',viewMenu:'View',objectMenu:'Object',sculptMenu:'Sculpt',helpMenu:'Help'};
-  document.querySelectorAll('.menu-pop').forEach(sec=>{const g=MN[sec.id]||(sec.id||'Menu').replace(/Menu$/,'').replace(/^./,c=>c.toUpperCase());sec.querySelectorAll('button').forEach(b=>{const t=b.textContent.trim();if(!t)return;const c=b.dataset.command;add(g,t,()=>{if(c&&window.__pjCmd&&window.__pjCmd[c])window.__pjCmd[c]();else b.click();});});});
+  if(window.PJMenus)window.PJMenus.commands().forEach(([g,l,run])=>add(g,l,run));
   document.querySelectorAll('#ws button').forEach(b=>{const t=b.textContent.trim();if(t)add('Workspace',t,()=>b.click());});
   const K=window.__pjBrushKinds?window.__pjBrushKinds():{sculpt:[],paint:[]};
   K.sculpt.forEach(k=>add('Sculpt brush',k,()=>{setMode('sculpt');window.__pjBrush(k,'sculpt');}));
@@ -6150,6 +6004,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
  window.PJSearch={open:openSearch,close:closeSearch,items:()=>collect().map(x=>x.g+': '+x.l)};
 })();
 </script>
+<script src="./pj-menus.js"></script>
 <script src="./pj-sculpt-plus.js"></script>
 <script src="./pj-viewport-ao.js"></script>
 <script src="./pj-slider-reset.js"></script>
@@ -6193,6 +6048,18 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
  input[type=range]{min-height:32px}}
 </style>
 <script>(()=>{const m=()=>{const b=[...document.querySelectorAll('#ws button')].filter(x=>x.dataset.workspace==='Model');if(b.length>1)b.slice(1).forEach(x=>x.dataset.pjDup='1');};m();addEventListener('load',()=>setTimeout(m,200));})();</script>
-<script>if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
+<script id="pj-version-js">
+/* PJ_BUILD must equal VERSION in sw.js. A tab left open for days, or one the browser brings back from its own copy, finds out here that it is old. */
+const PJ_BUILD='pjstudio-v49';
+if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{}));
+(()=>{let last=0,shown=false;
+ async function check(){if(shown||document.hidden||Date.now()-last<6e5)return;last=Date.now();try{const t=await(await fetch('./sw.js?now='+last,{cache:'no-store'})).text(),m=/VERSION = '([^']+)'/.exec(t);if(m&&m[1]!==PJ_BUILD)show();}catch(e){}}
+ function show(){shown=true;const d=document.createElement('div');d.id='pjNew';d.setAttribute('role','status');d.style.cssText='position:fixed;z-index:100010;left:50%;bottom:16px;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;box-sizing:border-box;width:max-content;max-width:calc(100vw - 20px);padding:10px 10px 10px 16px;border-radius:16px;background:#191b26;color:#fff;font:500 14px/1.4 Inter,system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.45)';
+  const s=document.createElement('span');s.textContent='There is a newer PJ Studio. Your work is kept.';s.style.cssText='flex:1 1 200px';
+  const b=(t,bg,c,f)=>{const x=document.createElement('button');x.type='button';x.textContent=t;x.style.cssText='min-height:44px;padding:0 16px;border:0;border-radius:12px;font:600 14px Inter,system-ui,sans-serif;background:'+bg+';color:'+c;x.onclick=f;return x;};
+  d.append(s,b('Update now','#ff7a45','#220d04',async()=>{try{await window.__pjEnt.keep();}catch(e){s.textContent='Your work could not be saved on this device. Save it with File, Export first.';return;}location.reload();}),b('Later','#272a3a','#eceefa',()=>d.remove()));document.body.append(d);}
+ addEventListener('load',()=>setTimeout(check,2500));document.addEventListener('visibilitychange',check);setInterval(check,18e5);
+})();
+</script>
 </body>
 </html>

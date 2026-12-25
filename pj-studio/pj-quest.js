@@ -19,7 +19,7 @@
   ];
   /* test keys: l = history label regex, m = mode entered, e = event (stroke, play, course, cmd:<name>), s = state predicate name, k = how many times */
   var QUESTS = [
-    { id: 'add', t: 'build', n: 'Add a shape', h: 'Object menu, then Add cube or Add sphere.', xp: 20, l: /^Add /, go: 'cube' },
+    { id: 'add', t: 'build', n: 'Add a shape', h: 'Add menu, then Mesh, then Cube or Sphere.', xp: 20, l: /^Add /, go: 'cube' },
     { id: 'move', t: 'build', n: 'Move something', h: 'Select a shape and drag an arrow on the gizmo.', xp: 20, l: /^(Transform object|Move )/ },
     { id: 'rename', t: 'build', n: 'Name your work', h: 'Object menu, then Rename. Named objects survive export.', xp: 20, l: /^Rename/ },
     { id: 'edit', t: 'build', n: 'Enter Edit mode', h: 'Select a shape, then press Tab.', xp: 25, m: 'edit', go: 'edit' },
@@ -250,7 +250,7 @@
     }
     function show(q) {
       close();
-      if (q.go === 'cube') { toast('Object menu, then Add cube'); return; }
+      if (q.go === 'cube') { toast('Add menu, then Mesh, then Cube'); return; }
       if (q.go && win.__pjSetMode) { try { win.__pjSetMode(q.go); } catch (e) { /* mode not available here */ } }
     }
     function build() {

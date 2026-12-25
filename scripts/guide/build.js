@@ -12,7 +12,7 @@ function helpers(){
   near:t=>{const e=[...document.querySelectorAll('button,label,span,b')].filter(vis).find(e=>e.innerText.trim()===t);return e&&(e.closest('button,label')||e.parentElement)},
   tap:async t=>{for(let i=0;i<30;i++){const b=H.text(t);if(b){b.click();return b}await H.wait(150)}throw Error('no button '+t)},
   obj:n=>C.objs.find(o=>o.name==='Ajoke_'+n||o.name===n||o.name.startsWith('Ajoke_'+n)),wait:m=>new Promise(r=>setTimeout(r,m)),
-  esc:()=>{['keydown','keyup'].forEach(k=>document.body.dispatchEvent(new KeyboardEvent(k,{key:'Escape',bubbles:true})));document.querySelectorAll('.menu-pop').forEach(m=>m.hidden=true);if(vis(document.querySelector('#pjModeList')))document.querySelector('#pjModeSel').click();if(document.querySelector('#dope.on'))document.querySelector('#dopeBtn').click();const d=[...document.querySelectorAll('button')].find(b=>vis(b)&&b.innerText.trim()==='Done');d&&d.click()},
+  esc:()=>{['keydown','keyup'].forEach(k=>document.body.dispatchEvent(new KeyboardEvent(k,{key:'Escape',bubbles:true})));window.PJMenus&&PJMenus.close();if(vis(document.querySelector('#pjModeList')))document.querySelector('#pjModeSel').click();if(document.querySelector('#dope.on'))document.querySelector('#dopeBtn').click();const d=[...document.querySelectorAll('button')].find(b=>vis(b)&&b.innerText.trim()==='Done');d&&d.click()},
   view:(y,r,th,ph)=>{C.orb.t.set(0,y,0);C.orb.r=r;C.orb.th=th;C.orb.ph=ph;C.updCam()},
   ball:()=>{C.select(H.obj('Ball'));C.orb.t.copy(H.obj('Ball').position);C.orb.r=1.1;C.orb.th=.4;C.orb.ph=1.2;C.updCam()},
   wide:()=>H.view(.8,3.6,.35,1.45),face:()=>H.view(1.33,1.15,.15,1.5),

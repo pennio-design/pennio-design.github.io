@@ -412,26 +412,6 @@
       b.innerHTML = '<svg viewBox="0 0 32 30" aria-hidden="true"><path d="' + ICON[k] + '"/></svg><span>' + k + '</span>';
       b.onclick = () => setBrush(k); shelf.appendChild(b);
     });
-    const menu = document.getElementById('sculptMenu');
-    if (menu && !menu.querySelector('[data-pj-sculpt]')) {
-      const head = t => { const p = document.createElement('p'); p.className = 'pj-menu-head'; p.textContent = t; p.setAttribute('aria-hidden', 'true'); menu.appendChild(p); };
-      const item = (label, run, key) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.pjSculpt = '1'; b.textContent = label; if (key) { const k = document.createElement('kbd'); k.textContent = key; b.append(' ', k); }
-        b.onclick = () => { document.querySelectorAll('.menu-pop').forEach(x => { x.hidden = true; }); document.querySelectorAll('[data-menu]').forEach(x => x.setAttribute('aria-expanded', 'false')); run(); }; menu.appendChild(b); };
-      head('Mask');
-      item('Mask brush', () => { C.setMode('sculpt'); setBrush('Mask'); }, 'M');
-      item('Clear mask', () => maskOp('clear'), 'Alt M'); item('Invert mask', () => maskOp('invert'), 'Ctrl I');
-      item('Grow mask', () => maskOp('grow')); item('Shrink mask', () => maskOp('shrink')); item('Smooth mask', () => maskOp('smooth'));
-      head('Mesh filter (uses brush strength)');
-      FILTERS.forEach(f => item('Filter: ' + f, () => meshFilter(f)));
-      head('Voxel remesh');
-      Object.keys(RES).forEach(l => item('Remesh selected: ' + l, () => remesh(l, false)));
-      item('Remesh visible objects into one', () => remesh('Medium', true));
-    }
-    if (!document.getElementById('pj-sculpt-plus-css')) {
-      const st = document.createElement('style'); st.id = 'pj-sculpt-plus-css';
-      st.textContent = '#sculptMenu .pj-menu-head{margin:6px 8px 2px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}#sculptMenu kbd{font:inherit;font-size:10px;opacity:.6;margin-left:6px}';
-      document.head.appendChild(st);
-    }
   }
   addEventListener('keydown', e => {
     if (C.tool !== 'sculpt' || e.defaultPrevented) return;

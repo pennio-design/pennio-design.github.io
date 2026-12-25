@@ -263,9 +263,7 @@
     const bb = $('#pjBoxSel'), mb = $('#pjMultiSel');
     if (bb) bb.setAttribute('aria-pressed', String(boxOn || boxOnce));
     if (mb) mb.setAttribute('aria-pressed', String(multiTap));
-    document.querySelectorAll('[data-pj-merge]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.pjMerge === mergeMode)));
   }
-  function closeMenus() { document.querySelectorAll('.menu-pop').forEach(x => { x.hidden = true; }); document.querySelectorAll('[data-menu]').forEach(x => x.setAttribute('aria-expanded', 'false')); }
   function installUI() {
     const nav = $('#nav');
     if (nav && !$('#pjBoxSel')) {
@@ -281,16 +279,6 @@
       chip.onclick = e => { e.stopPropagation(); openActions(chip); };
       nav.insertBefore(chip, multi.nextSibling);
     }
-    const om = $('#objectMenu');
-    if (om && !om.querySelector('[data-pj-sel]')) {
-      const item = (label, run, group, key, merge) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.pjSel = '1'; b.dataset.pjGroup = group; b.textContent = label; if (merge) { b.dataset.pjMerge = merge; b.setAttribute('role', 'menuitemradio'); } if (key) { const k = document.createElement('kbd'); k.textContent = key; b.append(' ', k); } b.onclick = () => { closeMenus(); run(); }; om.appendChild(b); };
-      item('Select all', selectAll, 'Selection', 'A'); item('Select none', selectNone, 'Selection', 'Alt A'); item('Invert selection', invert, 'Selection', 'Ctrl I');
-      item('Box select', () => { boxOnce = true; syncButtons(); C.toast('Box select: drag a rectangle'); }, 'Selection', 'B');
-      item('Multi-select taps on/off', () => $('#pjMultiSel')?.click(), 'Selection');
-      item('Duplicate selected', duplicateSet, 'Selection', 'Shift D'); item('Delete selected', deleteSet, 'Selection', 'X');
-      item('Join selected (keeps every edge)', () => join(), 'Merge', 'Ctrl J'); item('Fuse selected (one remeshed surface)', () => fuse(), 'Merge');
-      item('Merge as I sculpt: Join', () => setMergeMode('join'), 'Merge', '', 'join'); item('Merge as I sculpt: Fuse', () => setMergeMode('fuse'), 'Merge', '', 'fuse'); item('Merge as I sculpt: Off', () => setMergeMode('off'), 'Merge', '', 'off');
-    }
     if (!$('#pj-select-css')) {
       const st = document.createElement('style'); st.id = 'pj-select-css';
       st.textContent = `
@@ -300,7 +288,6 @@
 #pjSelChip[hidden]{display:none!important}
 #pjBoxRect{position:fixed;z-index:80;pointer-events:none;border:1.5px dashed var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:3px}
 #pjBoxRect[hidden]{display:none}
-#objectMenu [data-pj-merge][aria-checked=true]::after{content:" ✓";color:var(--acc);font-weight:700}
 #pjSelActions{position:fixed;z-index:72;display:flex;flex-direction:column;gap:2px;min-width:230px;padding:6px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
 #pjSelActions[hidden]{display:none}
 #pjSelActions button{min-height:44px;padding:0 10px;border:0;border-radius:8px;background:none;color:var(--ink);text-align:left;font-size:13px}

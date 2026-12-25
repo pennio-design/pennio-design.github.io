@@ -111,10 +111,6 @@
       if (pan) pan.after(btn); else nav.appendChild(btn);
       syncBtn();
     }
-    const om = document.getElementById('objectMenu');
-    if (om && !om.querySelector('[data-pj-cursor]')) {
-      COMMANDS.forEach(([l, run]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.dataset.pjCursor = '1'; b.onclick = () => { om.hidden = true; run(); }; om.appendChild(b); });
-    }
   }
   const COMMANDS = [
     ['Place 3D cursor', () => arm(true)],
