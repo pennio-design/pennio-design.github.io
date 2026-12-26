@@ -21,7 +21,9 @@ ol,ul{list-style:none;padding:0}li{display:flex;gap:28px;align-items:flex-start;
 .try{background:rgba(255,255,255,.07);border-radius:28px;padding:48px 56px;font-size:44px;line-height:1.35;max-width:1250px}
 .foot{position:absolute;right:110px;bottom:70px;font:600 26px Inter;opacity:.55}</style><body>${body}<div class="foot">${esc(c.title)} · ${i+1} / ${n}</div></body>`;
 }
-const info=c=>({id:c.id,title:c.title,tag:c.tag,minutes:c.minutes,color:c.color,blurb:c.blurb,pages:c.slides.length,pdf:c.id+'.pdf',slides:c.slides});
+/* clips.json: the second each step starts at, written by clips/record.js */
+const cf=path.join(__dirname,'clips/clips.json'),clips=fs.existsSync(cf)?JSON.parse(fs.readFileSync(cf)):{};
+const info=c=>({id:c.id,title:c.title,tag:c.tag,minutes:c.minutes,color:c.color,blurb:c.blurb,pages:c.slides.length,pdf:c.id+'.pdf',slides:c.slides.map((s,i)=>{const k=c.id+'-'+(i+1),f=path.join(out,'clips',k+'.mp4');return clips[k]&&fs.existsSync(f)?{...s,clip:{at:clips[k],kb:Math.round(fs.statSync(f).size/1024)}}:s})});
 const write=()=>fs.writeFileSync(path.join(out,'index.json'),JSON.stringify(courses.map(info)));
 if(process.argv[2]==='words'){write();console.log('words written, pictures left alone');process.exit(0);} /* the app shows the words; pictures are for the Board and the PDFs */
 (async()=>{const b=await chromium.launch();let made=0;

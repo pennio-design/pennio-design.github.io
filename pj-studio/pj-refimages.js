@@ -760,7 +760,7 @@
     const sig = views.map(R => R.rec.id + R.rec.kind).join('|');
     if (strip.dataset.sig !== sig) {
       strip.dataset.sig = sig;
-      strip.innerHTML = views.map(R => '<button type="button" data-look="' + R.rec.id + '" title="' + esc(KINDS[R.rec.kind][0]) + ' view">' + esc(KINDS[R.rec.kind][2]) + '</button>').join('') + '<button type="button" data-look="free" title="Free view">3D</button><button type="button" data-look="panel" title="Reference images" aria-label="Reference images">' + ic('img') + '</button>';
+      strip.innerHTML = views.map(R => '<button type="button" data-look="' + R.rec.id + '" title="' + esc(KINDS[R.rec.kind][0]) + ' view">' + esc(KINDS[R.rec.kind][0]) + '</button>').join('') + '<button type="button" data-look="free" title="Free view">3D view</button><button type="button" data-look="panel" title="Reference images" aria-label="Pictures: open reference images">' + ic('img') + '<span>Pictures</span></button>';
     }
     strip.querySelectorAll('[data-look]').forEach(b => { const R = views.find(x => x.rec.id === b.dataset.look); b.setAttribute('aria-pressed', String(!!R && Math.abs(ph - PI / 2) < .05 && sh(th, R.rec.th) < .05)); });
   }
