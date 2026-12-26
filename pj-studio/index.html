@@ -498,7 +498,12 @@ window.__PJCameraEngine={
 };
 scene.add(new THREE.HemisphereLight(0xffffff,0x6a68a0,.85));
 const sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(5,9,6);scene.add(sun);
-const grid=new THREE.GridHelper(24,24,0x8885b8,0xaaa8d0);grid.material.opacity=.45;grid.material.transparent=true;scene.add(grid);
+const grid=new THREE.GridHelper(24,24,0x8885b8,0xaaa8d0);
+/* Every line is cut into half-metre pieces. The camera stands inside the grid, and a whole line that starts behind it can be dropped
+   by the graphics driver instead of trimmed, which left lines in one direction only. Now only the piece behind the camera can go. */
+{const q=[],c=[],A=new THREE.Color(0x8885b8),B=new THREE.Color(0xaaa8d0);for(let k=-12;k<=12;k++){const m=k?B:A;for(let u=-12;u<12;u+=.5){q.push(u,0,k,u+.5,0,k,k,0,u,k,0,u+.5);for(let n=0;n<4;n++)c.push(m.r,m.g,m.b);}}
+ grid.geometry.dispose();grid.geometry=new THREE.BufferGeometry();grid.geometry.setAttribute('position',new THREE.Float32BufferAttribute(q,3));grid.geometry.setAttribute('color',new THREE.Float32BufferAttribute(c,3));}
+grid.material.opacity=.45;grid.material.transparent=true;scene.add(grid);
 const box=new THREE.BoxHelper(new THREE.Object3D(),0xFFB38A);box.visible=false;scene.add(box);
 function theme(){try{scene.background=new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--vp').trim()||'#15162E');}catch(e){}}
 theme();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>setTimeout(theme,30));
@@ -6053,7 +6058,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script>(()=>{const m=()=>{const b=[...document.querySelectorAll('#ws button')].filter(x=>x.dataset.workspace==='Model');if(b.length>1)b.slice(1).forEach(x=>x.dataset.pjDup='1');};m();addEventListener('load',()=>setTimeout(m,200));})();</script>
 <script id="pj-version-js">
 /* PJ_BUILD must equal VERSION in sw.js. A tab left open for days, or one the browser brings back from its own copy, finds out here that it is old. */
-const PJ_BUILD='pjstudio-v52';
+const PJ_BUILD='pjstudio-v53';
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{}));
 (()=>{let last=0,shown=false;
  async function check(){if(shown||document.hidden||Date.now()-last<6e5)return;last=Date.now();try{const t=await(await fetch('./sw.js?now='+last,{cache:'no-store'})).text(),m=/VERSION = '([^']+)'/.exec(t);if(m&&m[1]!==PJ_BUILD)show();}catch(e){}}
