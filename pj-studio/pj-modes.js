@@ -58,7 +58,7 @@
   function sheetFit() {
     var sh = document.getElementById('sheet'), va = document.getElementById('viewArea'), B = document.body; if (!sh || !va) return;
     var on = sh.classList.contains('on') && !B.classList.contains('wide'); if (B.classList.contains('pj-sheet') !== on) B.classList.toggle('pj-sheet', on);
-    var vh = document.getElementById('vhead'); if (vh) { if (on) vh.style.setProperty('display', 'flex', 'important'); else vh.style.removeProperty('display'); }
+    var vh = document.getElementById('vhead'); if (vh) { if (on && !document.body.classList.contains('pj-rec')) vh.style.setProperty('display', 'flex', 'important'); else vh.style.removeProperty('display'); }
     if (on) { var r = sh.getBoundingClientRect(), t = va.getBoundingClientRect().top, below = r.left < innerWidth * .25; B.style.setProperty('--pjViewH', Math.max(96, Math.round((below ? r.top : innerHeight) - t - 6)) + 'px'); }
   }
   function close() { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
