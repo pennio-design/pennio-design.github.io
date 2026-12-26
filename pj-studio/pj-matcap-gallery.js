@@ -1,6 +1,6 @@
 /* PJ Studio MatCap gallery (December 2026).
 
-   A visual picker for the 14 MatCaps: each card shows the sphere and the selected mesh
+   A visual picker for the MatCaps: each card shows the sphere and the selected mesh
    rendered with that MatCap (or a sphere when nothing is selected), numbered like the
    reference sheet. Choosing one switches the display to MatCap, because a preset does
    nothing in the lit displays. Thumbnails come from window.__pjMatcap (generated in the

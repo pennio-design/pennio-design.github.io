@@ -91,7 +91,7 @@
       t.append(el('button', b.inv && !fixed ? 'Carving in' : 'Building up', { 'aria-pressed': String(!!b.inv && !fixed), disabled: fixed, onclick: flip(function () { b.inv = !b.inv; S.redraw(); }) }),
         el('button', 'Mirror', { 'aria-pressed': String(!!b.sym), onclick: flip(function () { b.sym = !b.sym; S.redraw(); }) }));
       if (turn) t.append(el('button', 'Turn view', { 'aria-pressed': turn.getAttribute('aria-pressed') || 'false', onclick: flip(function () { turn.click(); }) }));
-      panel.append(top, g, slider('Size', 'r', .05, 2.5, .05, function (v) { return v.toFixed(2); }), slider('Strength', 's', .01, 1, .05, function (v) { return Math.round(v * 100) + '%'; }), t);
+      panel.append(top, g, slider('Size', 'r', .01, S.sizeMax(), .03, function (v) { return v.toFixed(2); }), slider('Strength', 's', .01, 1, .05, function (v) { return Math.round(v * 100) + '%'; }), t);
       if (matchMedia('(orientation:landscape) and (max-height:520px)').matches) panel.prepend(g);
     } else panel.append(top);
     undoState(); place();

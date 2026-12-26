@@ -141,13 +141,13 @@
     const l = Math.hypot(x, y, z); return l > 1e-9 ? new V3(x / l, y / l, z / l) : null;
   }
   function plusDab(k, wp, pressure) {
-    if (k === 'Reduce') { C.dynReduce(wp, C.brush.s * (C.brush.pressure ? Math.max(.08, Math.min(1, pressure)) : 1)); return; }
+    if (k === 'Reduce') { C.dynReduce(wp, C.brush.pow * (C.brush.pressure ? Math.max(.08, Math.min(1, pressure)) : 1)); return; }
     const m = C.sel; if (!m || !m.geometry) return;
     const s = m.userData.sc || C.prep(m), g = m.geometry, pos = g.attributes.position.array, nor = g.attributes.normal.array, br = C.brush;
-    const rl = C.rad(), strength = br.s * (br.pressure ? Math.min(1, Math.max(.08, pressure)) : 1), sign = br.inv ? -1 : 1, centres = C.ctr(wp);
+    const rl = C.rad(), strength = br.pow * (br.pressure ? Math.min(1, Math.max(.08, pressure)) : 1), G = br._g || 1, sign = br.inv ? -1 : 1, centres = C.ctr(wp);
     if (k === 'Mask') {
       const a = maskOf(m, true), A = a.array;
-      centres.forEach(([p]) => C.aff(p, rl, s).forEach(([c, f]) => { const v = clamp01(A[c] + sign * strength * f * .6); s.dups[c].forEach(i => { A[i] = v; }); }));
+      centres.forEach(([p]) => C.aff(p, rl, s).forEach(([c, f]) => { const t = clamp01(strength * 1.7 * f), v = sign > 0 ? Math.max(A[c], t) : Math.min(A[c], 1 - t); /* a stroke reaches its level and stops, so going over it again never hardens the soft edge into steps */ s.dups[c].forEach(i => { A[i] = v; }); }));
       a.needsUpdate = true; return;
     }
     const acc = new Map(), push = (c, x, y, z) => { const o = acc.get(c) || [0, 0, 0, 0]; o[0] += x; o[1] += y; o[2] += z; o[3]++; acc.set(c, o); };
@@ -159,11 +159,11 @@
         AL.forEach(([c, f]) => { const w = f * strength * sign * 1.4; push(c, dd.x * w, dd.y * w, dd.z * w); }); });
     } else if (k === 'Twist') {
       centres.forEach(([p, ms]) => { const AL = C.aff(p, rl, s), n = areaNormal(AL, nor); if (!n) return; const v = new V3();
-        AL.forEach(([c, f]) => { v.set(pos[3 * c] - p.x, pos[3 * c + 1] - p.y, pos[3 * c + 2] - p.z); const r = v.clone().applyAxisAngle(n, strength * f * .22 * sign * ms); push(c, r.x - v.x, r.y - v.y, r.z - v.z); }); });
+        AL.forEach(([c, f]) => { v.set(pos[3 * c] - p.x, pos[3 * c + 1] - p.y, pos[3 * c + 2] - p.z); const r = v.clone().applyAxisAngle(n, strength * f * .22 * G * sign * ms); push(c, r.x - v.x, r.y - v.y, r.z - v.z); }); });
     } else if (k === 'Planes') {
       centres.forEach(([p, ms]) => { const AL = C.aff(p, rl, s), an = areaNormal(AL, nor); if (!an) return; planeN = planeN ? planeN.clone().lerp(C.mirrorDelta(an, ms), .35).normalize() : C.mirrorDelta(an, ms);
         const n = C.mirrorDelta(planeN, ms), q = new V3(); let qw = 0; AL.forEach(([c, f]) => { q.x += pos[3 * c] * f; q.y += pos[3 * c + 1] * f; q.z += pos[3 * c + 2] * f; qw += f; }); if (qw > 0) q.multiplyScalar(1 / qw); else q.copy(p); q.addScaledVector(n, strength * .05 * rl * sign);
-        AL.forEach(([c, f]) => { const d = (pos[3 * c] - q.x) * n.x + (pos[3 * c + 1] - q.y) * n.y + (pos[3 * c + 2] - q.z) * n.z, w = Math.min(1, strength * .55 * f); push(c, -n.x * d * w, -n.y * d * w, -n.z * d * w); }); });
+        AL.forEach(([c, f]) => { const d = (pos[3 * c] - q.x) * n.x + (pos[3 * c + 1] - q.y) * n.y + (pos[3 * c + 2] - q.z) * n.z, w = Math.min(1, strength * .55 * f * G); push(c, -n.x * d * w, -n.y * d * w, -n.z * d * w); }); });
     }
     if (!acc.size) return;
     acc.forEach((d, c) => writeC(s, pos, c, pos[3 * c] + d[0] / d[3], pos[3 * c + 1] + d[1] / d[3], pos[3 * c + 2] + d[2] / d[3]));

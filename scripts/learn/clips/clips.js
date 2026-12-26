@@ -38,7 +38,7 @@ module.exports={
 'sculpt-3':{steps:4,bare:'ball',still:7,setup:"__pjCore.brush.r=.45;const D=document.querySelector('#displayMode');D.value=[...D.options].find(o=>o.text==='MatCap').value;D.dispatchEvent(new Event('change',{bubbles:true}));H.ball();C.orb.t.y=.22;C.orb.th=0;C.orb.ph=1.35;C.updCam()",async run(r){
   r.step(0);await r.mode('Sculpt');await r.js("H.ball();C.orb.th=0;C.orb.ph=1.35;C.orb.r=1;C.updCam()");await r.see(.3);
   r.step(1);await r.js("const b=H.text('Mirror');if(b&&b.getAttribute('aria-pressed')==='true')b.click()");await r.tap("H.text('Mirror')",{after:.6});
-  r.step(2);await r.slide('Size',.012,{w:700,n:6});await r.slide('Strength',.7,{w:700,n:6});
+  r.step(2);await r.slide('Size',.08,{w:700,n:6});await r.slide('Strength',.7,{w:700,n:6});
   /* a bump that faces you cannot be seen, so the view turns after each stroke */
   const turn=(a,b)=>r.film("C.orb.th="+a+"+("+(b-a)+")*(a<.5?2*a*a:1-2*(1-a)*(1-a));C.updCam()",16,1);
   const at=await r.js("return H.at(H.obj('Ball'))");await r.drag([at[0]+55,at[1]-60],[at[0]+80,at[1]+30],{w:820,n:14,after:.1});await turn(0,.95);await r.hold(.6);await turn(.95,0);

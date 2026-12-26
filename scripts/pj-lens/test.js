@@ -12,7 +12,7 @@ const { chromium } = require('playwright'); let bad = 0; const ok = (c, m, x) =>
     for (const v of [24, 85, 135, 50]) { await slide('#pj-lens', v); t = await size(); ok(same(s, t), n + ': ' + v + ' mm keeps the zoom', [s, t]); }
     await wheel(-dz / 3); s = await size(); await slide('#pj-lens', 70); t = await size(); ok(same(s, t), n + ': a second zoom is kept too', [s, t]);
     await slide('#pj-depth', 1.5); t = await size(); ok(same(s / 1.5, t), n + ': depth 1.5 stands 1.5 times further back', [s, t]); s = t;
-    for (const m of ['Sculpt', 'Animate', 'Rig', 'Model']) { await p.evaluate(m => PJModes.go(m), m); await p.waitForTimeout(700); t = await size(); ok(same(s, t), n + ': ' + m + ' keeps the size with depth set', [s, t]); }
+    for (const m of ['sculpt', 'animate', 'rig', 'render', 'model']) { await p.evaluate(m => PJModes.go(m), m); await p.waitForTimeout(700); t = await size(); const now = await p.evaluate(() => PJModes.current() + ' ' + document.querySelector('#pj-lens').value); ok(now.startsWith(m) && same(s, t), n + ': ' + now + ' mm keeps the size with depth set', [now, s, t]); }
     await slide('#pj-depth', 1); t = await size(); ok(same(s * 1.5, t), n + ': depth back to 1 comes back to the same size', [s, t]); ok(!errs.length, n + ': no page errors', errs); await p.context().close();
   })); await b.close(); console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('FAIL', e.message); process.exit(1); });

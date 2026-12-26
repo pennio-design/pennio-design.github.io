@@ -33,8 +33,8 @@ module.exports = [
   steps:[
   { id:'s1', title:'Pick a brush', body:'Choose <b>Sculpt</b> in the mode menu. The brushes sit beside the view. <b>Draw</b> raises, <b>Clay Strips</b> builds up, <b>Smooth</b> calms, <b>Grab</b> pulls.', tip:'One finger sculpts. Two fingers turn the view.',
     go:`H.esc();__pjLock(H.obj('Body'),false);H.ball();PJModes.tool('Sculpt')`, after:`H.ball()`, pin:`H.q('#shelf button[data-k=Draw]')||H.q('#shelf button')` },
-  { id:'s2', title:'Set size and strength', body:'Tap <b>Settings</b>. Radius is how big the brush is. Strength is how hard it pushes. Symmetry copies your work to the other side.', tip:'If the shape looks lumpy, lower the strength before you do anything else.',
-    go:`H.q('#brushToggle').click()`, pin:`H.near('Radius')` },
+  { id:'s2', title:'Set size and strength', body:'Tap <b>Settings</b>. Size is how big the brush is. Strength is how hard it pushes, and 50% is a good start for every brush. Symmetry copies your work to the other side.', tip:'If the shape looks lumpy, lower the strength before you do anything else.',
+    go:`H.q('#brushToggle').click()`, pin:`H.near('Size')` },
   { id:'s3', title:'Remesh when it stretches', body:'Press <b>Search</b> (F3) and type <b>remesh</b>. It rebuilds the surface with even faces so you can carry on sculpting.', tip:'Remesh softens small detail. Do it early.',
     go:`H.text('Close settings')?.click();H.q('#pjSearchBtn').click();H.type('remesh')`, pin:`H.q('#pjSearchBtn')` }]},
 { id:'retopo', name:'Retopo', role:'Retopology artist', icon:'M4 4h16v16H4zM12 4v16M4 12h16', color:'#1fa889',
