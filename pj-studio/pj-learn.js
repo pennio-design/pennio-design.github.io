@@ -121,9 +121,9 @@
         f.busy = false; if (f.dead) return; f.url = URL.createObjectURL(new Blob([d], { type: 'video/mp4' })); v.src = f.url; if (f.want) run(); else ready();
       }).catch(function () { f.busy = false; if (!f.dead) word('No clip offline. Try again'); });
     };
-    f.pause = function () { f.want = false; v.pause(); };
+    f.pause = function () { f.want = false; v.pause(); ready(); };
     b.onclick = function () { if (f.want && !v.paused) f.pause(); else f.play(); };
-    v.onplaying = function () { word('Pause'); }; v.onpause = function () { if (!f.dead) ready(); };
+    v.onplaying = function () { if (!v.paused) word('Pause'); }; v.onpause = function () { if (!f.dead) ready(); };
     /* the step being shown lights up; tapping a step jumps the clip there */
     var last = -1; v.ontimeupdate = function () { var n = -1; s.clip.at.forEach(function (t, j) { if (t != null && v.currentTime >= t - .05) n = j; }); if (n === last) return; last = n; li.forEach(function (e, j) { e.classList.toggle('on', j === n); }); };
     li.forEach(function (e, j) { var t = s.clip.at[j]; if (t == null) return; e.classList.add('go'); e.onclick = function () { if (String(getSelection())) return; var go = function () { v.currentTime = t; f.play(); }; if (f.url) go(); else { v.addEventListener('loadedmetadata', go, { once: true }); f.play(); } }; });
