@@ -643,7 +643,7 @@
   let DISC = null;
   function disc() {
     if (DISC) return DISC;
-    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d', { willReadFrequently: true });
     x.fillStyle = '#17162a'; x.beginPath(); x.arc(32, 32, 30, 0, 7); x.fill();
     x.fillStyle = '#ffffff'; x.beginPath(); x.arc(32, 32, 20, 0, 7); x.fill();
     DISC = new THREE.CanvasTexture(c); DISC.encoding = THREE.sRGBEncoding; DISC.minFilter = THREE.LinearFilter; DISC.generateMipmaps = false;

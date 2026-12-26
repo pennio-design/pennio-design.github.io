@@ -20,13 +20,19 @@
       faces: function (v) { var apex = (v.rt === 0 ? 1 : 0) + (v.rb === 0 ? 1 : 0), caps = v.cap ? 2 - apex : 0, side = v.seg * v.hs - apex * v.seg, fan = v.seg * (caps + apex);
         /* An even number of sides pairs each cap fan into quads (centre plus three rim points), so only odd counts leave a triangle behind. */
         return v.seg % 2 === 0 ? [side + fan / 2, 0] : [side + (fan - caps) / 2 | 0, fan % 2 + caps]; } },
+    'Cone': { p: [['rt', 'Top radius', 0, 3, .05, 0, 'n'], ['rb', 'Bottom radius', 0, 3, .05, .6, 'n'], ['h', 'Height', .1, 4, .05, 1.2, 'n'], ['seg', 'Sides', 3, 64, 1, 32, 'i'], ['hs', 'Height rows', 1, 32, 1, 1, 'i'], ['cap', 'Caps (0 open, 1 closed)', 0, 1, 1, 1, 'i']],
+      geo: function (v) { return new T.CylinderGeometry(v.rt, v.rb, v.h, v.seg, v.hs, !v.cap); },
+      faces: function (v) { return SHAPES.Cylinder.faces(v); } },
+    'Circle path': { kind: 'Curve', p: [['r', 'Radius', .1, 4, .05, 1, 'n'], ['n', 'Dots', 8, 24, 1, 12, 'i'], ['w', 'Thickness', .005, .5, .005, .025, 'n']],
+      pts: function (v) { var o = []; for (var i = 0; i < v.n; i++) { var a = i / v.n * Math.PI * 2; o.push([v.r * Math.cos(a), 0, v.r * Math.sin(a)]); } return o; },
+      faces: function (v) { return [v.n * 16 * 8, 0]; } },
     'Torus': { p: [['r', 'Ring radius', .1, 3, .05, .5, 'n'], ['t', 'Tube radius', .02, 1.5, .02, .2, 'n'], ['rs', 'Tube sides', 3, 48, 1, 16, 'i'], ['ts', 'Ring sides', 3, 96, 1, 40, 'i']],
       geo: function (v) { return new T.TorusGeometry(v.r, v.t, v.rs, v.ts); },
       faces: function (v) { return [v.rs * v.ts, 0]; } },
     'Plane': { p: [['w', 'Width', .1, 8, .05, 2, 'n'], ['h', 'Height', .1, 8, .05, 2, 'n'], ['sx', 'Divisions X', 1, 64, 1, 1, 'i'], ['sy', 'Divisions Y', 1, 64, 1, 1, 'i']],
       geo: function (v) { return new T.PlaneGeometry(v.w, v.h, v.sx, v.sy); },
       faces: function (v) { return [v.sx * v.sy, 0]; } },
-    'Icosphere': { p: [['r', 'Radius', .1, 3, .05, .65, 'n'], ['d', 'Subdivisions', 0, 4, 1, 2, 'i']],
+    'Icosphere': { p: [['r', 'Radius', .1, 3, .05, .65, 'n'], ['d', 'Subdivisions', 0, 4, 1, 3, 'i']],
       geo: function (v) { return new T.IcosahedronGeometry(v.r, v.d); },
       faces: function (v) { return [0, 20 * Math.pow(v.d + 1, 2)]; } }
   };
@@ -48,29 +54,49 @@
   }
   function rebuild() {
     if (!mesh) return;
-    var old = mesh.geometry; mesh.geometry = SHAPES[cur].geo(vals); old.dispose();
+    form(mesh, cur, vals);
     mesh.userData.pjParam = { shape: cur, vals: JSON.parse(JSON.stringify(vals)), verts: mesh.geometry.attributes.position.count };
-    C.drawScene(); show();
+    C.drawScene.lazy ? C.drawScene.lazy() : C.drawScene(); show();
+  }
+  /* give a mesh the form the sliders ask for */
+  function form(m, shape, v) {
+    var S = SHAPES[shape], old = m.geometry;
+    if (S.pts) { m.userData.curvePoints = S.pts(v); m.userData.curveClosed = true; m.userData.curveR = v.w; C.updateCurve(m); }
+    else { m.geometry = S.geo(v); old.dispose(); }
+    delete m.userData.sc;
+  }
+  /* The sliders are only offered while the mesh is exactly what they made: once a point has been moved by hand or by a brush, they would wipe that work. */
+  var seen = { k: '', v: null };
+  function read(m) {
+    if (!m || !m.isMesh || !m.userData || C.objs.indexOf(m) < 0 || m.userData.skin || m.userData.face || m.userData.faceRaw) return null;
+    var a = m.geometry.attributes.position, k = m.uuid + m.geometry.uuid + '|' + a.version + '|' + a.count + JSON.stringify(m.userData.pjParam || 0); if (seen.k === k) return seen.v;
+    seen.k = k; seen.v = null; if (a.count > 60000) return null;
+    var p = m.userData.pjParam, shape = p ? p.shape : m.userData.kind, S = SHAPES[shape]; if (!S || (S.pts && !p)) return null;
+    var v = {}; S.p.forEach(function (q) { v[q[0]] = p && p.vals[q[0]] != null ? p.vals[q[0]] : q[5]; });
+    if (S.pts) { var u = m.userData, w = S.pts(v); if (u.curvePoints && u.curveClosed && w.length === u.curvePoints.length && w.every(function (x, i) { return Math.hypot(x[0] - u.curvePoints[i][0], x[1] - u.curvePoints[i][1], x[2] - u.curvePoints[i][2]) < 1e-4; })) { v.w = u.curveR || v.w; seen.v = { shape: shape, vals: v }; } return seen.v; }
+    var g = S.geo(v), b = g.attributes.position, ok = b.count === a.count; for (var i = 0; ok && i < a.count; i++) ok = Math.abs(a.getX(i) - b.getX(i)) + Math.abs(a.getY(i) - b.getY(i)) + Math.abs(a.getZ(i) - b.getZ(i)) < 1e-4; g.dispose();
+    if (ok) seen.v = { shape: shape, vals: v }; return seen.v;
   }
   function startVals(shape, from) {
     vals = {}; SHAPES[shape].p.forEach(function (q) { vals[q[0]] = from && from[q[0]] != null ? from[q[0]] : q[5]; });
   }
   function create(shape) {
     cur = shape; startVals(shape);
-    mesh = C.add(shape === 'Icosphere' ? 'Icosphere' : shape, { geo: SHAPES[shape].geo(vals) });
+    if (SHAPES[shape].pts) { mesh = C.makeCurve(SHAPES[shape].pts(vals), true, shape); mesh.userData.curveR = vals.w; }
+    else mesh = C.add(shape, { geo: SHAPES[shape].geo(vals) });
     if (shape === 'Plane') mesh.position.y = .01;
     mesh.userData.pjParam = { shape: shape, vals: JSON.parse(JSON.stringify(vals)), verts: mesh.geometry.attributes.position.count };
-    if (panel) { fillSliders(); show(); }
+    if (panel && !panel.hidden) { fillSliders(); show(); }
+    return mesh;
   }
   function adopt(m) {
-    var p = m && m.userData && m.userData.pjParam;
-    /* only edit an object whose mesh is still the one the sliders made */
-    if (!p || !SHAPES[p.shape] || m.geometry.attributes.position.count !== p.verts) return false;
+    var p = read(m); if (!p) return false;
     C.pushHistory('Change shape'); cur = p.shape; startVals(cur, p.vals); mesh = m; return true;
   }
   function fillSliders() {
     var box = panel.querySelector('.pn-sl'); box.innerHTML = '';
     panel.querySelector('select').value = cur;
+    panel.querySelector('h3 span').textContent = cur;
     SHAPES[cur].p.forEach(function (q) {
       var l = document.createElement('label'), o = document.createElement('output'), r = document.createElement('input');
       r.type = 'range'; r.min = q[2]; r.max = q[3]; r.step = q[4]; r.value = vals[q[0]]; r.setAttribute('aria-label', q[1]);
@@ -99,7 +125,7 @@
       '<div class="pn-row"><button type="button" class="pn-more">Add another</button><button type="button" class="pn-pri pn-done">Done</button></div>' +
       '<p><small>Sliders change the object live. Double-tap a slider to reset it. Sculpting or editing the mesh later fixes its shape.</small></p>';
     document.body.appendChild(panel);
-    panel.querySelector('select').onchange = function (e) { var m = mesh; if (m) { cur = e.target.value; startVals(cur); fillSliders(); rebuild(); } else create(e.target.value); };
+    panel.querySelector('select').onchange = function (e) { var m = mesh; if (m && SHAPES[e.target.value].pts || m && SHAPES[cur].pts) { create(e.target.value); } else if (m) { m.userData.kind = e.target.value; cur = e.target.value; startVals(cur); fillSliders(); rebuild(); } else create(e.target.value); };
     panel.querySelector('.pn-x').onclick = close; panel.querySelector('.pn-done').onclick = close;
     panel.querySelector('.pn-more').onclick = function () { create(cur); };
   }
@@ -110,9 +136,37 @@
     if (!shape && adopt(s)) { fillSliders(); show(); return; }
     create(shape || 'Sphere');
   }
-  window.PJShapes = { open: open, close: close, shapes: Object.keys(SHAPES), state: function () { return { cur: cur, vals: vals, mesh: mesh }; }, set: function (k, v) { vals[k] = v; rebuild(); } };
+  /* the same sliders in Properties */
+  function props(p, m) {
+    if (m.userData.kind === 'Curve' && window.PJPaths) window.PJPaths.props(p, m);
+    var r = read(m), h; if (!r) {
+      if (SHAPES[m.userData.kind] && !SHAPES[m.userData.kind].pts) { h = document.createElement('div'); h.className = 'empty'; h.textContent = 'This ' + m.userData.kind.toLowerCase() + ' has been shaped by hand, so its size and sides sliders are off. Scale still works.'; p.appendChild(h); }
+      return;
+    }
+    h = document.createElement('div'); h.className = 'grp'; h.textContent = 'Size and sides'; p.appendChild(h);
+    SHAPES[r.shape].p.forEach(function (q) {
+      if (q[0] === 'w' && SHAPES[r.shape].pts) return;
+      var f = document.createElement('label'), s = document.createElement('span'), i = document.createElement('input'), o = document.createElement('output'); f.className = 'fld'; s.textContent = q[1];
+      i.type = 'range'; i.min = q[2]; i.max = q[3]; i.step = q[4]; i.value = r.vals[q[0]]; i.dataset.def = q[5]; o.textContent = fmt(r.vals[q[0]], q);
+      i.addEventListener('pointerdown', function () { C.pushHistory('Change shape'); });
+      i.oninput = function () { r.vals[q[0]] = +i.value; o.textContent = fmt(+i.value, q); form(m, r.shape, r.vals); m.userData.pjParam = { shape: r.shape, vals: JSON.parse(JSON.stringify(r.vals)), verts: m.geometry.attributes.position.count }; };
+      i.onchange = function () { C.select(m); };
+      f.append(s, i, o); p.appendChild(f);
+    });
+  }
+  /* A button over the view whenever the picked shape can still be resized this way, so nobody has to know where Properties is. */
+  var pill = null;
+  setInterval(function () {
+    if (!window.PJPaths) return;
+    if (!pill) { pill = document.createElement('div'); pill.className = 'pjBar'; pill.id = 'pjSizePill'; pill.hidden = true; var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Size and sides'; b.onclick = function () { open(); }; pill.appendChild(b); window.PJPaths.bars.insertBefore(pill, window.PJPaths.bars.firstChild); }
+    var on = C.mode === 'object' && C.tool !== 'sculpt' && !C.sculpting && (!panel || panel.hidden) && !document.body.classList.contains('pj-rec') && !window.PJPaths.state().drawing && !!read(C.sel);
+    if (pill.hidden === on) pill.hidden = !on;
+    if (on) { var t = C.sel.userData.kind === 'Curve' ? 'Size' : 'Size and sides'; if (pill.firstChild.textContent !== t) pill.firstChild.textContent = t; }
+    if (panel && !panel.hidden && mesh && C.sel !== mesh) close();
+  }, 250);
+  window.PJShapes = { create: create, read: read, props: props, open: open, close: close, shapes: Object.keys(SHAPES), state: function () { return { cur: cur, vals: vals, mesh: mesh }; }, set: function (k, v) { vals[k] = v; rebuild(); } };
   if (window.__pjCmd) window.__pjCmd.newobj = function () { open(); };
-  /* entry points: Add sheet, Object menu */
+  /* entry points: Add sheet, Object menu, the button over the view, Properties */
   function hook() {
     var add = $('#add');
     if (add && !add.querySelector('[data-pj-shape]')) {

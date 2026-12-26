@@ -20,7 +20,7 @@ async function items(b) {
     for (const m of src.matchAll(/tap\('([^']+)'\)/g)) if (!document.querySelector(m[1])) out.push('tap ' + m[1]);
     for (const m of src.matchAll(/press\('([^']+)', '([^']+)'\)/g)) if (![...document.querySelectorAll(m[1] + ' button')].some(b => b.textContent.trim() === m[2] || b.getAttribute('aria-label') === m[2])) out.push(m[1] + ' ' + m[2]);
     for (const m of src.matchAll(/cmd\('([^']+)'\)/g)) if (!window.__pjCmd[m[1]]) out.push('cmd ' + m[1]);
-    for (const n of ['Cube', 'Beveled Cube', 'Sphere', 'UV Sphere', 'Icosphere', 'Hemisphere', 'Cylinder', 'Cone', 'Capsule', 'Torus', 'Plane', 'Pyramid', 'Wedge', 'Hex Prism', 'Pipe', 'Torus Knot', 'Stairs', 'Arch', 'JP Mark', 'JP vector mark', 'Clay', 'Clay block', 'Point light', 'Sun light', 'Spot light', 'Curve', 'Camera']) if (![...document.querySelectorAll('#add button')].some(b => b.textContent.trim() === n || b.getAttribute('aria-label') === n)) out.push('add ' + n);
+    for (const n of ['Cube', 'Beveled Cube', 'Sphere', 'UV Sphere', 'Icosphere', 'Hemisphere', 'Cylinder', 'Cone', 'Capsule', 'Torus', 'Plane', 'Pyramid', 'Wedge', 'Hex Prism', 'Pipe', 'Torus Knot', 'Stairs', 'Arch', 'JP Mark', 'JP vector mark', 'Clay', 'Clay block', 'Point light', 'Sun light', 'Spot light', 'Path', 'Circle path', 'Line path', 'Draw a path', 'Camera']) if (![...document.querySelectorAll('#add button')].some(b => b.textContent.trim() === n || b.getAttribute('aria-label') === n)) out.push('add ' + n);
     await PJModes.tool('@edit'); await new Promise(r => setTimeout(r, 500));
     for (const m of src.matchAll(/pt\('([^']+)'(?:, '([^']+)')?/g)) { const n = m[2] || m[1]; if (/Mirror |Across /.test(n)) continue; if (![...document.querySelectorAll('#e8 button')].some(b => b.textContent.trim() === n)) out.push('edit ' + n); }
     PJModes.tool('@object'); return out;
@@ -28,7 +28,7 @@ async function items(b) {
   /* run the safe ones (nothing that opens a file box, leaves the page or starts a long render) */
   const skip = /New project|Open…|Open recent|Save as|3D model|Export › |Send the project|Google Drive|Picture|Video|Rebuild|one skin|Fuse|into one/;
   const adds = await p.evaluate(async s => { const re = new RegExp(s), out = []; let n = 0;
-    for (const m of ['Add']) for (const c of PJMenus.commands().filter(c => c[0] === m)) { if (re.test(c[1]) || /Custom|Scene/.test(c[1])) continue; const a = __pjCore.objs.length; c[2](); await new Promise(r => setTimeout(r, 60)); n++; if (__pjCore.objs.length <= a && !/Light|Camera/.test(c[1])) out.push(c[1]); } return { n, out }; }, skip.source);
+    for (const m of ['Add']) for (const c of PJMenus.commands().filter(c => c[0] === m)) { if (re.test(c[1]) || /Custom|Scene|Draw one/.test(c[1])) continue; const a = __pjCore.objs.length; c[2](); await new Promise(r => setTimeout(r, 60)); n++; if (__pjCore.objs.length <= a && !/Light|Camera/.test(c[1])) out.push(c[1]); } return { n, out }; }, skip.source);
   ok(!adds.out.length, adds.n + ' Add entries each add something', adds.out);
   const ran = await p.evaluate(async s => { const re = new RegExp(s), out = []; let n = 0;
     for (const c of PJMenus.commands()) { if (c[0] === 'Add' || c[0] === 'Mesh' || re.test(c[1]) || c[1] === 'Delete' || /Classic/.test(c[1])) continue; try { c[2](); n++; } catch (e) { out.push(c[0] + ' ' + c[1] + ': ' + e.message); } await new Promise(r => setTimeout(r, 40)); document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } return { n, out }; }, skip.source);

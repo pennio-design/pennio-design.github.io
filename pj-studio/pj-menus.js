@@ -62,7 +62,7 @@
       return [
         more('Mesh', shapes(['Cube', 'Beveled Cube', 'Sphere', 'UV Sphere', 'Icosphere', 'Hemisphere', 'Cylinder', 'Cone', 'Capsule', 'Torus', 'Plane'])),
         more('More shapes', shapes(['Pyramid', 'Wedge', 'Hex Prism', 'Pipe', 'Torus Knot', 'Stairs', 'Arch']).concat([GAP], shapes(['JP Mark', 'JP vector mark']))),
-        more('Clay', shapes([['Clay ball', 'Clay'], 'Clay block'])), it('Curve', press('#add', 'Curve')), it('Custom shape…', cmd('newobj')), GAP,
+        more('Clay', shapes([['Clay ball', 'Clay'], 'Clay block'])), more('Path', [it('Curve', function () { window.PJPaths.curve(); }), it('Circle', function () { window.PJPaths.circle(); }), it('Straight line', function () { window.PJPaths.line(); }), GAP, it('Draw one with a finger', function () { window.PJPaths.draw(); })]), it('Custom shape…', cmd('newobj')), GAP,
         more('Light', shapes([['Point', 'Point light'], ['Sun', 'Sun light'], ['Spot', 'Spot light']])), it('Camera', press('#add', 'Camera')), GAP,
         it('Scene', press('#sceneActions', '+ Scene'))
       ];
@@ -88,7 +88,7 @@
       var S = window.PJSelect || {}, U = window.PJCursor || {}, m = function (l, v) { return it(l, function () { S.setMergeMode(v); }, { radio: 1, on: function () { return S.mergeMode === v; } }); };
       return [
         more('Transform', [it('Move', tap('[data-tool=move]'), { k: 'G' }), it('Rotate', tap('[data-tool=rotate]'), { k: 'R' }), it('Scale', tap('[data-tool=scale]'), { k: 'S' }), GAP, it('Snap to steps', press('#nav', 'Snap'), { on: pressed(function () { return find('#nav', 'Snap'); }) })], { no: needShape }),
-        it('Rename…', cmd('rename'), { no: needShape }), GAP,
+        it('Size and sides…', function () { window.PJShapes.open(); }, { no: function () { return !sel() ? 'Pick a shape first' : window.PJShapes.read(sel()) ? '' : 'This one was shaped by hand'; } }), it('Rename…', cmd('rename'), { no: needShape }), GAP,
         it('Join (keeps every edge)', function () { S.join(); }, { k: 'Ctrl J', no: needTwo }), it('Fuse into one skin', function () { S.fuse(); }, { no: needTwo }),
         more('When I sculpt many shapes', [m('Join them', 'join'), m('Fuse them', 'fuse'), m('Leave them apart', 'off')]), GAP,
         more('3D cursor', [it('Place it', function () { U.arm(true); }), it('Move it to my shape', function () { U.toSelected(); }, { no: needShape }), it('Move it to the centre', function () { U.toOrigin(); }, { k: 'Shift C' }), GAP, it('Bring my shape to it', function () { U.selectionToCursor(); }, { no: needShape }), it('Turn the view around it', function () { U.viewCursor(); })]), GAP,

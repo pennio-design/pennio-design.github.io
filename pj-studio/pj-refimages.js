@@ -85,7 +85,7 @@
       im.src = u;
     });
   }
-  const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w | 0); c.height = Math.max(1, h | 0); return c; };
+  const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w | 0); c.height = Math.max(1, h | 0); c.getContext('2d', { willReadFrequently: true }); /* kept in memory: a phone empties the other kind while the app is away */ return c; };
   const toBlob = (cv, type, q) => new Promise(res => { try { cv.toBlob(b => res(b), type, q); } catch (e) { res(null); } });
   function pixels(src, w, h) { const c = canvasOf(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, w, h); return x.getImageData(0, 0, w, h); }
   const defaultMP = () => ({ tol: 34, clean: 2, holes: .004, line: 90, close: 3, sketch: 'auto' });

@@ -135,7 +135,7 @@
     sel.addEventListener('change', () => { display('MatCap'); sync(); });
     new MutationObserver(() => { if (sel.disabled) sel.disabled = false; }).observe(sel, { attributes: true, attributeFilter: ['disabled'] });
     sel.disabled = false;
-    sync();
+    sync(); addEventListener('pj:redraw', sync); /* the phone emptied the little picture while the app was away */
     if (!$('#pj-mcg-css')) {
       const st = document.createElement('style'); st.id = 'pj-mcg-css';
       st.textContent = `
