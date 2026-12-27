@@ -31,7 +31,7 @@ async function items(b) {
     for (const m of ['Add']) for (const c of PJMenus.commands().filter(c => c[0] === m)) { if (re.test(c[1]) || /Custom|Scene|Draw one/.test(c[1])) continue; const a = __pjCore.objs.length; c[2](); await new Promise(r => setTimeout(r, 60)); n++; if (__pjCore.objs.length <= a && !/Light|Camera/.test(c[1])) out.push(c[1]); } return { n, out }; }, skip.source);
   ok(!adds.out.length, adds.n + ' Add entries each add something', adds.out);
   const ran = await p.evaluate(async s => { const re = new RegExp(s), out = []; let n = 0;
-    for (const c of PJMenus.commands()) { if (c[0] === 'Add' || c[0] === 'Mesh' || re.test(c[1]) || c[1] === 'Delete' || /Classic/.test(c[1])) continue; try { c[2](); n++; } catch (e) { out.push(c[0] + ' ' + c[1] + ': ' + e.message); } await new Promise(r => setTimeout(r, 40)); document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } return { n, out }; }, skip.source);
+    for (const c of PJMenus.commands()) { if (c[0] === 'Add' || c[0] === 'Mesh' || re.test(c[1]) || c[1] === 'Delete') continue; try { c[2](); n++; } catch (e) { out.push(c[0] + ' ' + c[1] + ': ' + e.message); } await new Promise(r => setTimeout(r, 40)); document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } return { n, out }; }, skip.source);
   ok(!ran.out.length, ran.n + ' other entries run', ran.out); ok(!p.errs.length, 'no page errors', p.errs);
 }
 

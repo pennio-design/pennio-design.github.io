@@ -2272,7 +2272,7 @@ window.__pjGo=(n,b)=>go(n,b);function go(name,b){ws.querySelectorAll('button').f
   else tool('select');
   if(name==='Rig'){sec='rig';openSheet('char');}if(name==='Nodes')openSheet('nodes');if(name==='Animate'||name==='Graph Editor')draw();if(name==='Materials')openSheet('materials');dispatchEvent(new Event('resize'));}
 ['Model','Sculpt','Retopo','UV Editing','Texture','Surface','Materials','Lighting','Camera','Render','Rig','Animate','Keyframes','Graph Editor','Nodes'].forEach((n,i)=>{const b=btn(n==='Retopo'?'Topology':n,()=>go(n,b));b.dataset.workspace=n;if(!i)b.className='on';ws.append(b);});
-graph.hidden=true;stage.append(bench,graph,deck);{const o=$('#classicOpts')||$('#opts'),r=$('#rbOpen');if(o&&r)$('#opts').append(r);}document.body.dataset.ws='Model';sync();dispatchEvent(new Event('resize'));},0));
+graph.hidden=true;stage.append(bench,graph,deck);{const o=$('#opts'),r=$('#rbOpen');if(o&&r)o.append(r);}document.body.dataset.ws='Model';sync();dispatchEvent(new Event('resize'));},0));
 /* v19: scene manager, project asset library and collection workflows */
 (function(){
  const $=s=>document.querySelector(s), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -4366,41 +4366,12 @@ q('body>header').append(b,pop);dispatchEvent(new Event('resize'));})();
 }
 </style>
 
-<style id="classic-ui">
-/* Classic PJ layout: floating nav rail and brush bar over the viewport, bottom sheet, 7-column dock. Toggle in View menu. */
-#classicOpts{display:none}
-body.classic #stage{display:contents!important}
-body.classic #area{display:flex!important;flex-direction:column!important;padding:0!important;gap:0!important}
-body.classic #opts,body.classic #ws,body.classic #projectToolbar,body.classic #side,body.classic #toolPanels:empty{display:none!important}
-body.classic #main{flex:1 1 auto!important;min-height:0!important;border:0!important;border-radius:18px 18px 0 0!important;position:relative!important;overflow:hidden!important}
-body.classic #classicOpts{display:flex;position:absolute;left:8px;top:30px;right:62px;gap:6px;overflow-x:auto;z-index:2;scrollbar-width:none}
-body.classic #classicOpts>*{position:static!important;flex:none!important;height:34px!important;min-height:34px!important;font-size:12px!important}
-body.classic #nav{position:absolute!important;right:6px!important;top:50%!important;left:auto!important;bottom:auto!important;transform:translateY(-50%)!important;display:flex!important;flex-direction:column!important;gap:8px!important;width:auto!important;height:auto!important;max-height:none!important;background:none!important;border:0!important;padding:0!important;overflow:visible!important;z-index:2!important}
-body.classic #nav .nv{width:42px!important;height:42px!important;min-width:0!important;padding:0!important;border-radius:50%!important;flex:none!important}
-body.classic #dock{position:static!important;display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;flex-direction:row!important;width:auto!important;height:auto!important;max-height:none!important;gap:4px!important;padding:6px 6px max(8px,env(safe-area-inset-bottom))!important;background:var(--panel)!important;border:0!important;border-radius:0!important;overflow:visible!important}
-body.classic #dock button{width:auto!important;min-width:0!important;min-height:48px!important;flex:none!important;border-radius:14px!important}
-body.classic #brush,body.classic #brushShelf,body.classic #lightPanel{position:absolute!important;left:8px!important;right:58px!important;top:68px!important;bottom:auto!important;width:auto!important;height:auto!important;max-height:46%!important;overflow:auto!important;transform:none!important;margin:0!important;z-index:3!important}
-body.classic #sheet{position:absolute!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;width:auto!important;height:min(72%,680px)!important;max-height:calc(100% - 12px)!important;min-height:0!important;border-radius:20px 20px 0 0!important;box-shadow:0 -8px 30px rgba(20,18,60,.25)!important;transform:none!important;z-index:4!important;overflow:hidden!important}
-body.classic #sheet:not(.on){display:none!important}
-@media (min-width:820px){body.classic #sheet{left:auto!important;width:400px!important;height:100%!important;max-height:none!important;border-radius:20px 0 0 20px!important}}
+<style id="mod-cards">
 .mcard{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0;background:var(--bg)}
 .mh{display:flex;align-items:center;gap:6px;margin-bottom:4px}.mh b{flex:1;min-width:0}
 .mini{min-width:36px;min-height:34px;padding:0 8px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:12px}
 </style>
-<script id="classic-layout">
-(()=>{const $=s=>document.querySelector(s);let ui='pro';try{ui=localStorage.getItem('pj-ui5')||'pro';}catch(e){}
-const main=$('#main'),moved=[],B=document.body;
-const mv=(el,to,before)=>{if(!el||!to)return;moved.push([el,el.parentNode,el.nextSibling]);before?to.insertBefore(el,before):to.append(el);};
-function classic(){if(B.classList.contains('classic'))return;let o=$('#classicOpts');if(!o){o=document.createElement('div');o.id='classicOpts';main.append(o);}
- [...document.querySelectorAll('#opts>*')].forEach(e=>mv(e,o));['#nav','#brush','#brushShelf','#lightPanel','#sheet'].forEach(s=>mv($(s),main));
- const tl=$('#tl'),dock=$('#dock');if(tl&&dock)mv(dock,tl.parentNode,tl.nextSibling);B.classList.add('classic');}
-function pro(){if(!B.classList.contains('classic'))return;while(moved.length){const[e,p,n]=moved.pop();p.insertBefore(e,n&&n.parentNode===p?n:null);}B.classList.remove('classic');}
-window.__pjClassic=()=>b1.click();const b1=document.createElement('button'),b2=document.createElement('button');b1.id='uiToggle';b2.id='splitToggle';
-const lab=()=>{b1.textContent=B.classList.contains('classic')?'Switch to Pro layout':'Switch to Classic layout';b2.textContent=B.classList.contains('solo')?'Show split views':'Hide split views';};
-b1.onclick=()=>{B.classList.contains('classic')?pro():classic();try{localStorage.setItem('pj-ui5',B.classList.contains('classic')?'classic':'pro');}catch(e){}lab();dispatchEvent(new Event('resize'));};
-b2.onclick=()=>{B.classList.toggle('solo');lab();dispatchEvent(new Event('resize'));};
-if(ui==='classic'){classic();B.classList.add('solo');}lab();})();
-</script>
+<script>/* The old Classic layout is gone (v59). Forget the choice, so nobody is left in it. */try{localStorage.removeItem('pj-ui5');}catch(e){}</script>
 <style id="v5">
 html body nav#ws#ws{display:flex!important;visibility:visible;flex:none;gap:2px;padding:3px 4px;background:var(--panel);overflow-x:auto}
 #ws button{flex:1 0 58px;min-height:40px;border-radius:8px;font-size:13px;color:var(--mut)}
@@ -4580,7 +4551,6 @@ html body #ws button.on{background:linear-gradient(135deg,var(--acc),color-mix(i
  #area[data-viewport-layout="quad"] #side .view header{min-height:22px;padding:0 3px;font-size:10px}
 }
 @media (max-width:520px){#viewportControls button{min-height:28px;padding:0 7px;font-size:10px}#viewportControls .vp-group{gap:2px}}
-body.classic #viewportControls{display:none!important}
 </style>
 
 <style id="v14-flexible-viewport-fix">
@@ -4983,7 +4953,6 @@ body>header #pjQuickSave:active,body>header #pjCloudSync:active{background:var(-
 #shell #pjBottomBar #viewportControls button[aria-pressed=true]{background:var(--gc)!important;color:#08111f!important;font-weight:700}
 /* Mode menu opens above (or below) its button and is never covered. */
 #mm{position:fixed!important;z-index:70!important;max-height:min(60dvh,420px);overflow:auto}
-body.classic #pjBottomBar{display:none!important}
 </style>
 <script id="pj-bottom-bar-js">
 (()=>{
@@ -4998,9 +4967,7 @@ body.classic #pjBottomBar{display:none!important}
   else{mm.style.bottom='auto';mm.style.top=(r.bottom+6)+'px';}
  }
  function relocate(){
-  const classic=document.body.classList.contains('classic'),header=$('body>header');
-  if(classic&&mb.parentNode!==header)header.insertBefore(mb,$('#sub'));
-  else if(!classic&&mb.parentNode!==bar)bar.insertBefore(mb,bar.firstChild);
+  if(mb.parentNode!==bar)bar.insertBefore(mb,bar.firstChild);
  }
  function install(){
   const extra=$('#extra'),vp=$('#viewportControls');mm=$('#mm');mb=findMb();
@@ -5329,7 +5296,7 @@ button:disabled,button[aria-disabled=true]{opacity:.62!important;cursor:not-allo
  body:has(#sheet.on):not(.wide) #shell>#extra{display:flex!important}
  body:has(#sheet.on):not(.wide) #shell>#tl{display:flex!important}
  body:has(#sheet.on):not(.wide) #shell>#dock{display:flex!important}
- body:not(.wide) #sheet.workspace-window:not(.floating-window),body.classic #sheet.workspace-window:not(.floating-window){position:fixed!important;left:8px!important;right:8px!important;top:auto!important;bottom:calc(var(--pj-safe-bottom) + 56px)!important;width:auto!important;height:min(56dvh,480px)!important;max-height:calc(100dvh - var(--pj-safe-top) - var(--pj-safe-bottom) - 72px)!important;z-index:90!important}
+ body:not(.wide) #sheet.workspace-window:not(.floating-window){position:fixed!important;left:8px!important;right:8px!important;top:auto!important;bottom:calc(var(--pj-safe-bottom) + 56px)!important;width:auto!important;height:min(56dvh,480px)!important;max-height:calc(100dvh - var(--pj-safe-top) - var(--pj-safe-bottom) - 72px)!important;z-index:90!important}
  #menuBar{gap:2px!important;overflow-x:auto!important;overflow-y:visible!important;scrollbar-width:none}
  #menuBar .menu-brand{display:none!important}
  #projectToolbar{max-width:100%;overflow-x:auto;touch-action:pan-x}
@@ -5338,14 +5305,6 @@ button:disabled,button[aria-disabled=true]{opacity:.62!important;cursor:not-allo
 }
 @media(max-width:390px){#pj-local-pipeline .pj-pipe-grid{grid-template-columns:minmax(0,1fr)}#pj-local-pipeline .pj-architecture{grid-template-columns:minmax(0,1fr)}#sheet .window-groups{gap:3px}#sheet .tabs button{padding-inline:7px!important;font-size:10px}}
 @media(orientation:landscape) and (max-height:520px){#shell{grid-template-rows:auto minmax(110px,1fr) auto auto auto!important}#shell>#main{min-height:110px!important}#shell>#extra{max-height:22dvh}#shell>#tl{min-height:34px!important}}
-body.classic #shell{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(150px,1fr) auto auto auto!important;grid-template-areas:"head" "view" "extra" "tl" "tools"!important;height:100%;min-height:0;overflow:hidden}
-body.classic #shell>#vhead{grid-area:head;display:block!important;min-width:0;max-height:44px;overflow:visible!important}
-body.classic #shell>#main{grid-area:view;display:block!important;min-width:0!important;min-height:150px!important;width:100%!important;position:relative!important;overflow:hidden!important}
-body.classic #shell>#extra{grid-area:extra;min-height:0;max-height:16dvh;overflow:auto}
-body.classic #shell>#tl{grid-area:tl;display:flex!important;min-height:38px!important;padding-bottom:calc(4px + var(--pj-safe-bottom))!important}
-body.classic #shell>#dock{grid-area:tools;display:flex!important;flex-direction:row!important;width:100%!important;max-height:56px;overflow-x:auto;overflow-y:hidden}
-body.classic #classicOpts{max-width:calc(100% - 70px);touch-action:pan-x;overflow-x:auto}
-@media(max-width:760px){body.classic #shell{grid-template-rows:auto minmax(150px,1fr) auto auto auto!important}}
 </style>
 <script id="pj-stepped-menus-window-fixes">
 (()=>{
@@ -5956,7 +5915,7 @@ html body.pj-light:not(.pj-rail):not(.classic) #shell>#dock>button{flex:none!imp
    const sync=()=>{if(busy)return;busy=true;const d=el.style.display;
     if(d==='flex'&&el.classList.contains('pj-closed')){el.classList.remove('pj-closed');delete el.dataset.pjClosed;}
     if(d==='none'&&el.classList.contains('pj-open'))el.classList.remove('pj-open');
-    const open=(d==='flex'||el.classList.contains('pj-open'))&&d!=='none'&&!el.classList.contains('pj-closed')&&!el.classList.contains('floating-window')&&!el.classList.contains('pj-docked-max')&&!B.classList.contains('classic');
+    const open=(d==='flex'||el.classList.contains('pj-open'))&&d!=='none'&&!el.classList.contains('pj-closed')&&!el.classList.contains('floating-window')&&!el.classList.contains('pj-docked-max');
     if(B.classList.contains(cls)!==open){B.classList.toggle(cls,open);requestAnimationFrame(()=>dispatchEvent(new Event('resize')));}
     busy=false;};
    new MutationObserver(sync).observe(el,{attributes:true,attributeFilter:['style','class']});new MutationObserver(sync).observe(B,{attributes:true,attributeFilter:['class']});sync();
@@ -6178,7 +6137,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script>(()=>{const m=()=>{const b=[...document.querySelectorAll('#ws button')].filter(x=>x.dataset.workspace==='Model');if(b.length>1)b.slice(1).forEach(x=>x.dataset.pjDup='1');};m();addEventListener('load',()=>setTimeout(m,200));})();</script>
 <script id="pj-version-js">
 /* PJ_BUILD must equal VERSION in sw.js. A tab left open for days, or one the browser brings back from its own copy, finds out here that it is old. */
-const PJ_BUILD='pjstudio-v58';
+const PJ_BUILD='pjstudio-v59';
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{}));
 (()=>{let last=0,shown=false;
  async function check(){if(shown||document.hidden||Date.now()-last<6e5)return;last=Date.now();try{const t=await(await fetch('./sw.js?now='+last,{cache:'no-store'})).text(),m=/VERSION = '([^']+)'/.exec(t);if(m&&m[1]!==PJ_BUILD)show();}catch(e){}}
