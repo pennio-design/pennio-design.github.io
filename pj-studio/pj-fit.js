@@ -1,4 +1,4 @@
-/* PJ Studio, fit bones to a body (December 2026).
+/* Amọ̀Mesh, fit bones to a body (December 2026).
    Reads where a standing figure's arms, legs, neck and spine really are, so a ready-made skeleton can follow them.
    Pure maths, no scene and no DOM: run scripts/pj-fit/test.js in Node.
 

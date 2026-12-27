@@ -12,7 +12,7 @@ const T=p=>p.evaluate(()=>document.querySelector('#pjDrive[open] h2')?.textConte
 const fits=p=>p.evaluate(()=>{const d=document.querySelector('#pjDrive'),r=d.getBoundingClientRect(),i=d.querySelector('.in');return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&i.scrollWidth<=i.clientWidth+1&&[...d.querySelectorAll('button,a')].every(b=>b.offsetHeight>=44&&b.textContent.trim())});
 const guide=async(w,h)=>{const p=await open(w,h),N=`${w}: `;await p.evaluate(()=>PJDrive.setup());let all=true;const titles=[];
  for(let i=0;i<6;i++){titles.push(await T(p));all=all&&await fits(p);if(out)await p.screenshot({path:`${out}/dr-${w}-${i}.png`});
-  if(i===0){await tap(p,'Copy');ok(N+'copy fills the clipboard',await p.evaluate(()=>navigator.clipboard.readText())==='PJ Studio');}
+  if(i===0){await tap(p,'Copy');ok(N+'copy fills the clipboard',await p.evaluate(()=>navigator.clipboard.readText())==='Amọ̀Mesh');}
   if(i===3)ok(N+'site address is filled in',(await p.locator('#pjDrive .cp').innerText()).includes('http://localhost:3000'));
   if(i===4){const f=p.locator('#pjDrive input'),m=p.locator('#pjDrive .msg'),nx=p.locator('#pjDrive button',{hasText:'Done, next'});for(const [v,r] of [['GOCSPX-abcdef',/secret/],['AIzaSyabc',/API key/],['1234567890-abc123',/missing/],['hello',/not a Client ID/]]){await f.fill(v);ok(N+'catches '+v.slice(0,8),r.test(await m.innerText())&&await nx.isDisabled());}
    ok(N+'a secret is never stored',await p.evaluate(()=>!JSON.stringify(localStorage).includes('GOCSPX')));await f.fill(' '+GID+' ');ok(N+'takes a good Client ID',await nx.isEnabled());}

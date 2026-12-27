@@ -1,4 +1,4 @@
-/* PJ Studio: paths, and copies that follow them.
+/* Amọ̀Mesh: paths, and copies that follow them.
    A path is a smooth line through dots. Pick a path and its dots appear in the 3D view: drag one to bend it. Paths can be a circle, a
    straight line, a loose curve, or drawn with a finger, on the floor or right on top of a shape.
    Also here: the Array card (In a line, Around a circle, Along a path) and the dock that keeps the bars over the view from covering each other. */

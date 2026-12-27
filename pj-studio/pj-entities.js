@@ -1,4 +1,4 @@
-/* PJ Studio scene entities: the character, lights and the shot camera behave like objects.
+/* Amọ̀Mesh scene entities: the character, lights and the shot camera behave like objects.
    Tap to select, move/rotate with the gizmo, edit in Properties, list in the outliner, save with the project.
    Icons are viewport helpers (pjHelper): they never appear in a render. */
 (function () {

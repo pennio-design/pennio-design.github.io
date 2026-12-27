@@ -1,4 +1,4 @@
-/* PJ Studio mesh health (December 2026).
+/* Amọ̀Mesh mesh health (December 2026).
    Pure typed-array code with no THREE and no DOM, so it runs in the page, in a worker and in Node tests.
    One topology pass (welded points, edges with their two faces, components) feeds every check and every fix, and is the base
    that decimation, UV and baking tools reuse (PJHealth.topo).

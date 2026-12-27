@@ -1,4 +1,4 @@
-/* PJ Studio: Learn. A home page (carry on, level, courses) and lessons as real text.
+/* Amọ̀Mesh: Learn. A home page (carry on, level, courses) and lessons as real text.
    Words come from scripts/learn/courses.js through learn/index.json, so they fit any screen and follow the theme.
    The slide pictures and PDFs are still built by scripts/learn/build.js, for Pin to Board and for saving.
    Place reached, finished courses and ticks are kept on this device only (pj-learn-v1). */
@@ -94,7 +94,7 @@
     h += '</div><h3 class="ht">Lessons</h3><div class="l-cs">' + courses.map(function (c) {
       var m = mine(c), done = m.far >= c.pages;
       return '<button type="button" data-c="' + c.id + '">' + cover(c, true) + '<span class="l-ct"><b>' + esc(short(c)) + '</b><span>' + esc(c.blurb) + '</span><span class="l-st">' + (done ? 'Finished' : m.far ? m.far + ' of ' + c.pages + ' pages read' : c.minutes + ' minutes, ' + c.pages + ' pages') + '</span><span class="l-pg"><i style="width:' + Math.round(m.far / c.pages * 100) + '%"></i></span></span></button>';
-    }).join('') + '</div><h3 class="ht">Why now, why Africa</h3><div class="l-fx">' + FACTS.map(function (f) { return '<div><strong>' + f[0] + '</strong><p>' + f[1] + '</p>' + link(f[2], f[3]) + '</div>'; }).join('') + '</div><h3 class="ht">More help</h3><div class="l-row"><a class="bt" href="./docs/guide/" target="_blank" rel="noopener">Picture guide to every mode</a><a class="bt" href="./story/#why" target="_blank" rel="noopener">Why we built PJ Studio</a></div></div>';
+    }).join('') + '</div><h3 class="ht">Why now, why Africa</h3><div class="l-fx">' + FACTS.map(function (f) { return '<div><strong>' + f[0] + '</strong><p>' + f[1] + '</p>' + link(f[2], f[3]) + '</div>'; }).join('') + '</div><h3 class="ht">More help</h3><div class="l-row"><a class="bt" href="./docs/guide/" target="_blank" rel="noopener">Picture guide to every mode</a><a class="bt" href="./story/#why" target="_blank" rel="noopener">Why we built Amọ̀Mesh</a></div></div>';
     view(h, false);
   }
 

@@ -1,4 +1,4 @@
-/* PJ Studio box-modeling presets: Tunde, Ada and Bola built the way a modeler does it.
+/* Amọ̀Mesh box-modeling presets: Tunde, Ada and Bola built the way a modeler does it.
    One seed cube, then only the operations a poly modeler uses: cast to a sphere, taper,
    extrude a patch of faces, round a ring, inset, subdivide. Every face stays a quad, the body
    is one closed mesh, and the keyframes of the build are real meshes you can open

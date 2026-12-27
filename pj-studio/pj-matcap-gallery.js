@@ -1,4 +1,4 @@
-/* PJ Studio MatCap gallery (December 2026).
+/* Amọ̀Mesh MatCap gallery (December 2026).
 
    A visual picker for the MatCaps: each card shows the sphere and the selected mesh
    rendered with that MatCap (or a sphere when nothing is selected), numbered like the

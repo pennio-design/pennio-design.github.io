@@ -1,4 +1,4 @@
-/* PJ Studio: slider shortcuts.
+/* Amọ̀Mesh: slider shortcuts.
    - Double-tap (touch) or double-click (mouse, pen) a value slider:
        signed slider (range crosses zero: offsets, rotations)  -> zero;
        any other slider (size, strength, opacity, focal length) -> its default,

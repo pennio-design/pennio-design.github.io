@@ -1,4 +1,4 @@
-/* PJ Studio reference images (December 2026).
+/* Amọ̀Mesh reference images (December 2026).
 
    Model over turnaround sheets with a phone or a mouse.
 

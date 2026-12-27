@@ -1,4 +1,4 @@
-/* PJ Studio: animation export.
+/* Amọ̀Mesh: animation export.
    Renders the timeline frame by frame with the Render settings, then writes either
    - an MP4 (H.264, no audio), encoded in the browser with WebCodecs and wrapped by the small muxer below, or
    - a PNG sequence, in ZIP files (stored, not compressed: PNG is already compressed), split into parts so a long
@@ -56,12 +56,12 @@
       const asz = new Uint8Array(NA * 4), adv = new DataView(asz.buffer); A.forEach((f, i) => adv.setUint32(i * 4, f.length));
       const stbl = box('stbl', full('stsd', 0, 0, u32(1), mp4a), full('stts', 0, 0, u32(1), u32(NA), u32(1024)), full('stsc', 0, 0, u32(1), u32(1), u32(NA), u32(1)), full('stsz', 0, 0, u32(0), u32(NA), asz), full('stco', 0, 0, u32(1), u32(ca)));
       return box('trak', full('tkhd', 0, 3, u32(0), u32(0), u32(2), u32(0), u32(Math.round(adur / sr * TS)), zeros(8), u16(0), u16(0), u16(0x100), u16(0), mat, u32(0), u32(0)),
-        box('mdia', full('mdhd', 0, 0, u32(0), u32(0), u32(sr), u32(adur), u16(0x55C4), u16(0)), full('hdlr', 0, 0, u32(0), ch8('soun'), zeros(12), ch8('PJ Studio\0')),
+        box('mdia', full('mdhd', 0, 0, u32(0), u32(0), u32(sr), u32(adur), u16(0x55C4), u16(0)), full('hdlr', 0, 0, u32(0), ch8('soun'), zeros(12), ch8('AmoMesh\0')),
           box('minf', full('smhd', 0, 0, zeros(4)), box('dinf', full('dref', 0, 0, u32(1), full('url ', 0, 1))), stbl)));
     };
     const moov = (co, ca) => box('moov', full('mvhd', 0, 0, u32(0), u32(0), u32(TS), u32(total), u32(0x10000), u16(0x100), zeros(10), mat, zeros(24), u32(aud ? 3 : 2)),
       box('trak', full('tkhd', 0, 3, u32(0), u32(0), u32(1), u32(0), u32(total), zeros(8), u16(0), u16(0), u16(0), u16(0), mat, u32(W * 65536), u32(H * 65536)),
-        box('mdia', full('mdhd', 0, 0, u32(0), u32(0), u32(TS), u32(total), u16(0x55C4), u16(0)), full('hdlr', 0, 0, u32(0), [...'vide'].map(c => c.charCodeAt(0)), zeros(12), [...'PJ Studio\0'].map(c => c.charCodeAt(0))),
+        box('mdia', full('mdhd', 0, 0, u32(0), u32(0), u32(TS), u32(total), u16(0x55C4), u16(0)), full('hdlr', 0, 0, u32(0), [...'vide'].map(c => c.charCodeAt(0)), zeros(12), [...'Amọ̀Mesh\0'].map(c => c.charCodeAt(0))),
           box('minf', full('vmhd', 0, 1, zeros(8)), box('dinf', full('dref', 0, 0, u32(1), full('url ', 0, 1))), stblNoCo(co)))), ...(aud ? [audTrak(ca)] : []));
     const ftyp = box('ftyp', [...'isom'].map(c => c.charCodeAt(0)), u32(512), [...'isomiso2avc1mp41'].map(c => c.charCodeAt(0)));
     let dsz = 0; samples.forEach(s => dsz += s.data.length);

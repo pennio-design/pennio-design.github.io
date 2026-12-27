@@ -5,7 +5,7 @@
 // <refdir> holds front|side|back|q34.jpg (the sheets), the masks written by
 // measure_refs.py (<view>-mask.png) and ref_profiles.json. THREE_DIR is a three
 // r128 package (build/three.min.js, examples/js/loaders/GLTFLoader.js), the same
-// version PJ Studio loads. Rendering is at half the sheet resolution.
+// version Amọ̀Mesh loads. Rendering is at half the sheet resolution.
 //
 // For front, side and back the model is rendered orthographically at the sheet's
 // own scale (px per metre, floor row, centre column), so a pixel of the model sits

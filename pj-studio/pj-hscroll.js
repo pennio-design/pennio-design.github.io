@@ -1,4 +1,4 @@
-/* PJ Studio: horizontal scrolling for every bar and panel that scrolls sideways.
+/* Amọ̀Mesh: horizontal scrolling for every bar and panel that scrolls sideways.
 
    Mouse wheel: over a row that scrolls only sideways (top bar, workspace tabs,
    view bar, tool rows, option strips), the up/down wheel scrolls it left/right.

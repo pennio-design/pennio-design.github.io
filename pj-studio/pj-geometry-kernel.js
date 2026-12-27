@@ -1,7 +1,7 @@
 /*!
  * pj-geometry-kernel.js
  * ---------------------------------------------------------------------
- * A modular, zero-globals geometry/build layer for PJ Studio.
+ * A modular, zero-globals geometry/build layer for Amọ̀Mesh.
  *
  * WHY THIS FILE EXISTS
  * The original index.html builds geometry with one-off literals scattered

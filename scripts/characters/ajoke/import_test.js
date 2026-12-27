@@ -1,4 +1,4 @@
-// Import ajoke.glb into PJ Studio the way a person does (the GLB file picker,
+// Import ajoke.glb into Amọ̀Mesh the way a person does (the GLB file picker,
 // which calls importGLB) and check what arrives.
 //
 //   THREE_DIR=<three@0.128.0 package dir> node import_test.js <ajoke.glb> <outdir>

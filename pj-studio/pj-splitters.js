@@ -1,4 +1,4 @@
-/* PJ Studio: drag handles between the viewport and the panels around it.
+/* Amọ̀Mesh: drag handles between the viewport and the panels around it.
    The viewport takes whatever the panel gives up, so one drag resizes both. Double-tap a handle to reset. Sizes are remembered. */
 (function () {
   'use strict';

@@ -1,4 +1,4 @@
-/* PJ Studio multiple selection, box select and merge (December 2026).
+/* Amọ̀Mesh multiple selection, box select and merge (December 2026).
 
    Selection
    - The editor keeps one active object (sel); this adds a selection set around it.

@@ -1,4 +1,4 @@
-/* PJ Studio wiring pass (December 2026).
+/* Amọ̀Mesh wiring pass (December 2026).
 
    Controls that existed but did nothing on the current layout:
    1. Workspace panels (UV Editing, Texture, Surface, Camera, Render, Keyframes, Collections)

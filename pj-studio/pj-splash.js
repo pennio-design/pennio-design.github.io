@@ -1,9 +1,9 @@
-/* PJ Studio welcome screen.
+/* Amọ̀Mesh welcome screen.
    The name is written once, here. The picture is Ajoke, a real model from the studio (scripts/splash/render.js), over a sky drawn once in code: nothing runs while you read.
    It also asks the "carry on with your last work?" question, which used to open unseen behind this screen. */
 (function () {
   'use strict';
-  var NAME = 'PJ Studio', KEY = 'pj-splash-off', el = null, asked = null, again = false, css = null;
+  var NAME = 'Amọ̀Mesh', KEY = 'pj-splash-off', el = null, asked = null, again = false, css = null;
   var touch = window.matchMedia && matchMedia('(pointer:coarse)').matches;
   function skip() { try { if (localStorage.getItem(KEY) === '1' || sessionStorage.getItem('pj-splash-seen')) return true; } catch (e) { } return /[?&](test|nosplash)=1|[?&]drive=[\w-]{10}/.test(location.search); /* a shared project opens straight away */ }
   /* a phone browser set to "Desktop site" pretends to be about 980 wide, and everything comes out tiny */
@@ -69,7 +69,7 @@
     el = document.createElement('div'); el.id = 'pjSplash'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Welcome to ' + NAME);
     el.innerHTML = '<div class="pjs-card"><div class="pjs-art"><canvas class="pjs-sky"></canvas><div class="pjs-sun"></div><canvas class="pjs-hills"></canvas><img class="pjs-her" src="./art/splash-ajoke.webp" width="660" height="1000" alt="Ajoke, a character made in the studio"><div class="pjs-shade"></div><div class="pjs-logo"><h2></h2><p>Make 3D characters and films, ' + (touch ? 'right on your phone' : 'right in your browser') + '.</p></div></div>' +
       '<button type="button" class="pjs-x" data-a="close" aria-label="Close">&times;</button><p class="pjs-warn" hidden>Things look small because your browser is showing the computer version. Open the browser menu and turn off <b>Desktop site</b>.</p><div class="pjs-body"></div><p class="pjs-why">Most African animators taught themselves (UNESCO, 2021). We built a free place to learn and make films. <a href="./story/#why" target="_blank" rel="noopener">Read why</a></p><div class="pjs-foot"><label><input type="checkbox" id="pjsOff"> Do not show this again</label><button type="button" class="pjs-link" data-a="drive">Google Drive</button><a class="pjs-link" href="./story/" target="_blank" rel="noopener">Our story</a></div></div>';
-    var h = el.querySelector('h2'); [NAME.replace(/ Studio$/, ''), 'Studio'].forEach(function (t) { var s = document.createElement('span'); s.textContent = t; h.append(s, ' '); });
+    var h = el.querySelector('h2'); [NAME.replace(/Mesh$/, ''), 'Mesh'].forEach(function (t) { var s = document.createElement('span'); s.textContent = t; h.append(s); });
     var off = el.querySelector('#pjsOff'); try { off.checked = localStorage.getItem(KEY) === '1'; } catch (e) { }
     Array.prototype.forEach.call(document.body.children, function (n) { if (!n.inert && !/^(SCRIPT|STYLE)$/.test(n.tagName)) { n.inert = true; n.dataset.pjsInert = '1'; } });
     document.body.appendChild(el); fit(); fill(); addEventListener('resize', fit); document.addEventListener('keydown', key, true);

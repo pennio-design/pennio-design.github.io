@@ -1,4 +1,4 @@
-/* PJ Studio: custom shapes. A shape with sliders for its size and how finely it is divided.
+/* Amọ̀Mesh: custom shapes. A shape with sliders for its size and how finely it is divided.
    The object is real the moment the panel opens; moving a slider rebuilds its geometry in place. One undo step. */
 (function () {
   'use strict';

@@ -1,4 +1,4 @@
-/* PJ Studio retopology mode.
+/* Amọ̀Mesh retopology mode.
 
    Draw a clean quad mesh over a reference (a sculpt, a scan, a blockout).
    Tools: Draw (tap four points, get a quad), Extend (grow a quad from an open

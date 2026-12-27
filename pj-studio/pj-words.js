@@ -1,4 +1,4 @@
-/* PJ Studio words: every button a person can tap says what it does. A picture alone is a guess.
+/* Amọ̀Mesh words: every button a person can tap says what it does. A picture alone is a guess.
    The word is drawn by CSS from data-w, so a button's own text and the code that reads it do not change.
    New picture-only button? Add a line to WORDS. scripts/pj-words/test.js fails when one has no word. */
 (function () {

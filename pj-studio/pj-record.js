@@ -1,4 +1,4 @@
-/* PJ Studio: Recording view. A clean screen for filming lessons with the phone's own screen recorder.
+/* Amọ̀Mesh: Recording view. A clean screen for filming lessons with the phone's own screen recorder.
    View menu, Recording view. It hides the menu bar, the tool rows and the camera row, and gives that space to the 3D view.
    Two round buttons, about 1 cm across, stay in the corner: Undo and Tools. Tools opens and closes a small panel with a tap.
    Nothing in it is reached by swiping. It changes mode without leaving this view, and in Sculpt it holds the brushes, size,

@@ -1,4 +1,4 @@
-/* PJ Studio: stylized low-poly render engine, procedural PBR shaders and preset system.
+/* Amọ̀Mesh: stylized low-poly render engine, procedural PBR shaders and preset system.
    - Eight procedural looks (no image textures): flat facets with per-plane tone, banded light,
      a paper grain, a height gradient, rim light and a tinted shadow band. They are
      MeshStandardMaterial underneath, so lights, shadows, AO, environment and glTF export still work.

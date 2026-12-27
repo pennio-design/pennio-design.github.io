@@ -1,4 +1,4 @@
-/* PJ Studio: numeric transform, as in Blender. With Move, Rotate or Scale active and an object selected, a bar sits over the viewport:
+/* Amọ̀Mesh: numeric transform, as in Blender. With Move, Rotate or Scale active and an object selected, a bar sits over the viewport:
    tap the axis (X, Y, Z, or All for scale), type or pick the amount (distance, degrees or a factor), and it previews live.
    Apply commits it as one undo step; Cancel puts the object back. Move and Rotate work on the global axes, Scale on the object's own axes. */
 (function () {

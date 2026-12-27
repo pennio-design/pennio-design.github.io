@@ -3,7 +3,7 @@
 Headless:   python3 build_ajoke.py [outdir]          (needs `pip install bpy==5.3.1`)
 In Blender: open this file in the Text Editor, set AJOKE_DIR below, Run Script.
 
-Writes <outdir>/ajoke.glb (subdivided, what PJ Studio imports), ajoke-cage.glb
+Writes <outdir>/ajoke.glb (subdivided, what Amọ̀Mesh imports), ajoke-cage.glb
 (the unsubdivided cage) and ajoke.blend (the quad source, modifiers live).
 Default outdir: pj-studio/characters/ajoke in this repository.
 
@@ -14,7 +14,7 @@ Everything is built from numbers in landmarks.json; nothing is sculpted by hand.
 The body is one welded, all-quad mesh made by box modelling: a torso-neck-head
 loft with arm sockets and leg holes, limbs bridged into them, a palm with five
 finger tubes, and feet the legs drop into. Clothes are separate shells offset from
-that body; each object has one material, because PJ Studio keeps one per mesh.
+that body; each object has one material, because Amọ̀Mesh keeps one per mesh.
 """
 import json
 import math

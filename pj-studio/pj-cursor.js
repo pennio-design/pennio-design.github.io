@@ -1,4 +1,4 @@
-/* PJ Studio 3D cursor: a point in the scene that new objects appear at and
+/* Amọ̀Mesh 3D cursor: a point in the scene that new objects appear at and
    that selections, pivots and the view can be sent to.
 
    Place it: Shift + right-click on the viewport (mouse), or tap the Cursor

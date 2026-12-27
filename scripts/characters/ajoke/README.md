@@ -10,7 +10,7 @@ public; keep them locally.
 
 | File | What it is |
 |---|---|
-| `ajoke.glb` | What PJ Studio imports: 21 named meshes, one material each, subdivision applied, about 94k triangles, UVs on every mesh |
+| `ajoke.glb` | What Amọ̀Mesh imports: 21 named meshes, one material each, subdivision applied, about 94k triangles, UVs on every mesh |
 | `ajoke-cage.glb` | The same meshes before subdivision and solidify |
 | `ajoke.blend` | The quad source with live modifiers. glTF triangulates, so quads survive only here |
 
@@ -27,7 +27,7 @@ is 1.580 m to the top of the gele.
 | `ref_profiles.json` | Per-centimetre extents measured from the sheets (numbers only, no images) |
 | `build_ajoke.py` | The bpy generator. It runs headless or in Blender's Text Editor |
 | `check_glb.js` | Silhouette check: orthographic renders against each sheet, giving IoU, per-cm extents and overlays |
-| `import_test.js` | Imports the GLB through PJ Studio's own GLB picker (`importGLB`) and checks names, height and page errors |
+| `import_test.js` | Imports the GLB through Amọ̀Mesh's own GLB picker (`importGLB`) and checks names, height and page errors |
 | `roundtrip.py` | Re-imports the GLB with Blender's glTF importer and checks it |
 
 ## Run
@@ -49,7 +49,7 @@ same work directory, sheets included, to draw its overlays.
 
 - **Build:** every cage is 100% quads (9,553 faces). The body has 0 open edges and its mirror error is 2.4e-7 m.
 - **Silhouette IoU:** front 0.940, side 0.940, back 0.933. The 3/4 view scores 0.888 at a 25° yaw; it has no pass mark because its lens is unknown.
-- **PJ Studio import:** 21 meshes, height 1.5800 m, soles at 0.0000, no page errors.
+- **Amọ̀Mesh import:** 21 meshes, height 1.5800 m, soles at 0.0000, no page errors.
 - **Blender round trip:** 21 meshes, 1.5800 m, 0 images, cloth and skin matte (roughness 0.9), specular at the glTF default.
 
 ## Known departures

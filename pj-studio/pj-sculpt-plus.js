@@ -1,4 +1,4 @@
-/* PJ Studio sculpt additions: five brushes (Mask, Elastic, Nudge, Twist,
+/* Amọ̀Mesh sculpt additions: five brushes (Mask, Elastic, Nudge, Twist,
    Planes), a mask that every brush and filter respects, mask tools, mesh
    filters and voxel remesh. Plugs into the editor through window.__pjCore
    (defined at the end of the main script in index.html).

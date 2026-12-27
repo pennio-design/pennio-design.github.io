@@ -1,4 +1,4 @@
-/* PJ Studio: Quests. A learning path that rewards things you actually do in the editor.
+/* Amọ̀Mesh: Quests. A learning path that rewards things you actually do in the editor.
    Every quest is checked against something the app can see (a history label, a mode, a sculpt stroke,
    a rig, a keyframe, a course page), never against a self-reported tick box. XP, levels, a forgiving
    streak and badges are stored on this device only (localStorage "pjQuest"). No network, no accounts.

@@ -1,4 +1,4 @@
-/* PJ Studio script presets.
+/* Amọ̀Mesh script presets.
    Each preset is real code for the script worker (pj.createSphere, pj.createBox,
    pj.createCylinder, pj.group, pj.setMaterial, pj.writeVirtualFile, console).
    They are written as functions so the browser checks their syntax; the editor

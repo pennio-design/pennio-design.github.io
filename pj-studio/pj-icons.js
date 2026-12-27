@@ -1,4 +1,4 @@
-/* PJ Studio icons: a picture for every control that was only a word.
+/* Amọ̀Mesh icons: a picture for every control that was only a word.
 
    Each matching button gets an inline SVG before its label. The label stays
    (wrapped in span.pj-lbl, so textContent is unchanged and code that finds

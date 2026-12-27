@@ -1,4 +1,4 @@
-/* PJ Studio viewport ambient occlusion.
+/* Amọ̀Mesh viewport ambient occlusion.
 
    A screen-space pass multiplied over the finished frame, so the existing
    shading, antialiasing and colour handling stay exactly as they were:

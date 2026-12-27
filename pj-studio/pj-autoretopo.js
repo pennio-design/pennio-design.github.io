@@ -1,4 +1,4 @@
-/* PJ Studio auto retopology: "Flow quads".
+/* Amọ̀Mesh auto retopology: "Flow quads".
 
    build(T, opts) turns a triangle soup into an all-quad mesh laid on the same
    surface. Plain JavaScript with no THREE and no DOM, so it runs in the page

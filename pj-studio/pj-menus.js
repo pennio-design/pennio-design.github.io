@@ -1,4 +1,4 @@
-/* PJ Studio menu bar: File, Edit, Add, View, Object, Learn. The one place that says what is in the menus.
+/* Amọ̀Mesh menu bar: File, Edit, Add, View, Object, Learn. The one place that says what is in the menus.
    Works like the bar in any 3D program: press a name to open it, slide along to the others, submenus open beside
    their parent, ticks and dots show what is on, greyed items say why. On a narrow phone a submenu opens under its
    parent instead. "Object" becomes "Mesh" while editing points and "Sculpt" while sculpting.
@@ -43,7 +43,7 @@
         more('Import', [it('3D model (GLB, glTF, OBJ, STL, PLY)…', cmd('importGlb')), it('Reference pictures…', tap('[data-vpref]'))]),
         more('Export', [it('Picture', tap('#renderQuick')), it('Video', tap('#renderAnim')), GAP,
           it('GLB (.glb)', cmd('exportGlb')), it('glTF (.gltf)', cmd('exportGltf')), it('OBJ (.obj)', cmd('exportObj')), it('3D print (.stl)', cmd('exportStl')), it('Points and mesh (.ply)', cmd('exportPly')), it('Blender (.blend, by script)', press('header', 'Blender (.blend, via script)')), GAP,
-          it('PJ Studio project (.pjs)', cmd('exportProject'))]), GAP,
+          it('Amọ̀Mesh project (.pjs)', cmd('exportProject'))]), GAP,
         more('Google Drive', [it('Save to Google Drive', cmd('drive')), it('Open from Google Drive…', cmd('driveOpen')), it('Share via Google Drive…', cmd('driveShare')), GAP, it('Drive settings…', cmd('driveSettings')), it('Google showed an error', function () { window.PJDrive.help(); })]),
         it('Send the project file…', cmd('share'))
       ];
@@ -119,7 +119,7 @@
     Learn: function () {
       return [
         it('Quests and XP', function () { window.PJQuest.open(); }), it('Show me around', cmd('tutorial')), it('Manual', cmd('guide')), GAP,
-        it('All lessons', course()), more('Lessons', [it('PJ Studio', course('studio'), { k: '20 min' }), it('3D modeling', course('modeling'), { k: '30 min' }), it('Sculpt and retopo', course('sculpt'), { k: '30 min' }), it('Character animation', course('animation'), { k: '35 min' }), it('3D filmmaking', course('film'), { k: '40 min' })]),
+        it('All lessons', course()), more('Lessons', [it('Amọ̀Mesh', course('studio'), { k: '20 min' }), it('3D modeling', course('modeling'), { k: '30 min' }), it('Sculpt and retopo', course('sculpt'), { k: '30 min' }), it('Character animation', course('animation'), { k: '35 min' }), it('3D filmmaking', course('film'), { k: '40 min' })]),
         more('Guides', [it('Workflow guide', page('./docs/guide/')), it('Pipeline manual', page('./docs/manual/')), it('Reference pictures guide', page('./docs/references/')), it('Retopo guide', page('./docs/topology/')), it('Google Drive help', function () { window.PJDrive.help(); })]), GAP,
         it('Welcome screen', function () { window.PJSplash.open(); }), it('Show it when I start', cmd('splash'), { on: function () { try { return localStorage.getItem('pj-splash-off') !== '1'; } catch (e) { return true; } } }), GAP,
         more('About', [it('Our story', page('./story/')), it('Privacy policy', page('./privacy/')), it('Terms of service', page('./terms/'))])

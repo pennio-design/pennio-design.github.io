@@ -1,4 +1,4 @@
-/* PJ Studio: keep an accidental Back from taking the page away mid-sculpt.
+/* Amọ̀Mesh: keep an accidental Back from taking the page away mid-sculpt.
    The page never navigates by itself (nothing in it calls history.back or sets
    location), so a jump to the previous page is the browser's Back: the Android
    edge swipe, a Back-button tap, or Chrome's overscroll-to-go-back. The edge

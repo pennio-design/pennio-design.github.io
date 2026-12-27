@@ -1,4 +1,4 @@
-/* PJ Studio reference images: the pure part (December 2026).
+/* Amọ̀Mesh reference images: the pure part (December 2026).
 
    Plain arrays, no DOM and no THREE, so the same code runs in the page and in
    Node for tests (scripts/ref-images/).

@@ -1,4 +1,4 @@
-/* PJ Studio and Google Drive: sign-in, the one-time setup guide, and plain help for Google's error pages.
+/* Amọ̀Mesh and Google Drive: sign-in, the one-time setup guide, and plain help for Google's error pages.
 
    OWNER: the site's Google client ID lives in /config.js (Google_client_ID). While it is there nobody sees the setup
    guide, they only tap "Continue with Google". A client ID is public by design. Never put a client secret there. */
@@ -30,12 +30,12 @@ var PJ_GOOGLE_CLIENT = typeof Google_client_ID === 'string' ? Google_client_ID.t
 
   /* ---------- the one-time setup, one screen per step ---------- */
   var STEPS = [
-    { t: 'Make a project', open: '/projectcreate', go: 'Open Google Cloud', copy: [['Project name', 'PJ Studio']], li: ['Sign in with the Google account that will own this.', 'Paste the name, then tap <b>Create</b>.', 'Wait for Google to say it is ready. Then come back to this tab.'] },
-    { t: 'Turn on Google Drive', open: '/apis/library/drive.googleapis.com', go: 'Open the Drive page', open2: ['Open the Picker page', PICKER], li: ['Look at the top of the page. It must say <b>PJ Studio</b>. If not, tap the name there and pick it.', 'Tap <b>Enable</b>.', 'Do the same on the Picker page. People need it to open a project someone shared with them.'] },
-    { t: 'Say who the app is', open: '/auth/overview', go: 'Open the app page', copy: [['App name', 'PJ Studio']], li: ['Tap <b>Get started</b>.', 'Paste the app name and choose your email.', 'For Audience choose <b>External</b>. Internal only works inside one company.', 'Type your email again, agree, then tap <b>Create</b>.'] },
-    { t: 'Make the Client ID', open: '/auth/clients/create', go: 'Open the Client page', copy: [['This site', ORIGIN]], li: ['For Application type choose <b>Web application</b>.', 'Under <b>Authorized JavaScript origins</b> tap <b>Add URI</b> and paste this site.', 'Leave <b>redirect URIs</b> empty. PJ Studio does not use them.', 'Tap <b>Create</b>. Copy the <b>Client ID</b>. You do not need the secret.'] },
+    { t: 'Make a project', open: '/projectcreate', go: 'Open Google Cloud', copy: [['Project name', 'Amọ̀Mesh']], li: ['Sign in with the Google account that will own this.', 'Paste the name, then tap <b>Create</b>.', 'Wait for Google to say it is ready. Then come back to this tab.'] },
+    { t: 'Turn on Google Drive', open: '/apis/library/drive.googleapis.com', go: 'Open the Drive page', open2: ['Open the Picker page', PICKER], li: ['Look at the top of the page. It must say <b>Amọ̀Mesh</b>. If not, tap the name there and pick it.', 'Tap <b>Enable</b>.', 'Do the same on the Picker page. People need it to open a project someone shared with them.'] },
+    { t: 'Say who the app is', open: '/auth/overview', go: 'Open the app page', copy: [['App name', 'Amọ̀Mesh']], li: ['Tap <b>Get started</b>.', 'Paste the app name and choose your email.', 'For Audience choose <b>External</b>. Internal only works inside one company.', 'Type your email again, agree, then tap <b>Create</b>.'] },
+    { t: 'Make the Client ID', open: '/auth/clients/create', go: 'Open the Client page', copy: [['This site', ORIGIN]], li: ['For Application type choose <b>Web application</b>.', 'Under <b>Authorized JavaScript origins</b> tap <b>Add URI</b> and paste this site.', 'Leave <b>redirect URIs</b> empty. Amọ̀Mesh does not use them.', 'Tap <b>Create</b>. Copy the <b>Client ID</b>. You do not need the secret.'] },
     { t: 'Paste the Client ID', paste: true, li: [] },
-    { t: 'Let people in', open: '/auth/audience', go: 'Open the Audience page', li: ['Tap <b>Publish app</b>, then <b>Confirm</b>. Now anyone can sign in.', 'If you skip this, only people listed under <b>Test users</b> can sign in. Everyone else is blocked.', 'Do not add more permissions. PJ Studio only asks for the files it makes, and that keeps the warning page away.'] }
+    { t: 'Let people in', open: '/auth/audience', go: 'Open the Audience page', li: ['Tap <b>Publish app</b>, then <b>Confirm</b>. Now anyone can sign in.', 'If you skip this, only people listed under <b>Test users</b> can sign in. Everyone else is blocked.', 'Do not add more permissions. Amọ̀Mesh only asks for the files it makes, and that keeps the warning page away.'] }
   ];
 
   /* ---------- what Google's page said, and what to do ---------- */
@@ -45,15 +45,15 @@ var PJ_GOOGLE_CLIENT = typeof Google_client_ID === 'string' ? Google_client_ID.t
     client: { q: '“Error 401: invalid_client”', li: ['Google does not know this Client ID. It was copied wrongly, or deleted.', 'Copy it again from Google Cloud and paste it here.'], open: '/auth/clients', step: 4 },
     org: { q: '“org_internal” or “admin policy”', li: ['Your school or work account does not allow this app.', 'Try again with your own Gmail account.'], own: 'If your own Gmail is blocked too, open Audience and change Internal to External.', open: '/auth/audience' },
     inapp: { q: '“disallowed_useragent”', li: ['You are inside another app’s small browser. Google does not allow sign-in there.', 'Copy the address, open <b>Chrome</b> or <b>Safari</b>, and paste it.'], copy: [['Address', location.href.split('#')[0]]] },
-    unverified: { q: '“Google hasn’t verified this app”', li: ['First check that you opened PJ Studio yourself, at <b>' + location.host + '</b>. If a stranger sent you here, tap <b>Back to safety</b>.', 'Tap <b>Advanced</b>. It is small, near the bottom left.', 'Tap <b>Go to PJ Studio (unsafe)</b>.', 'Tap <b>Continue</b>.'], why: 'You should not normally see this page, because PJ Studio only asks for a permission Google calls non-sensitive. “Unsafe” is its word for every app it has not checked. PJ Studio can only see files it makes and files you pick, not the rest of your Drive. Some accounts only show <b>Continue</b>: tap that.', own: 'This page means a setting is off. Open Audience and tap Publish app. Under Data access, remove any extra permission.', open: '/auth/audience' },
-    picker: { q: '“API developer key is invalid”, or an empty box', li: ['Google’s file list is not turned on for this app yet.', 'The owner has to turn on <b>Google Picker</b>.', 'Until then, ask for the .pjs file itself and use File, <b>Open</b>.'], own: 'Open the page below, check that the top says PJ Studio, and tap Enable. Wait a few minutes.', open: PICKER },
+    unverified: { q: '“Google hasn’t verified this app”', li: ['First check that you opened Amọ̀Mesh yourself, at <b>' + location.host + '</b>. If a stranger sent you here, tap <b>Back to safety</b>.', 'Tap <b>Advanced</b>. It is small, near the bottom left.', 'Tap <b>Go to Amọ̀Mesh (unsafe)</b>.', 'Tap <b>Continue</b>.'], why: 'You should not normally see this page, because Amọ̀Mesh only asks for a permission Google calls non-sensitive. “Unsafe” is its word for every app it has not checked. Amọ̀Mesh can only see files it makes and files you pick, not the rest of your Drive. Some accounts only show <b>Continue</b>: tap that.', own: 'This page means a setting is off. Open Audience and tap Publish app. Under Data access, remove any extra permission.', open: '/auth/audience' },
+    picker: { q: '“API developer key is invalid”, or an empty box', li: ['Google’s file list is not turned on for this app yet.', 'The owner has to turn on <b>Google Picker</b>.', 'Until then, ask for the .pjs file itself and use File, <b>Open</b>.'], own: 'Open the page below, check that the top says Amọ̀Mesh, and tap Enable. Wait a few minutes.', open: PICKER },
     popup: { q: 'The Google window did not open', li: ['Your browser stopped it.', 'Look for a small “pop-up blocked” note near the address bar and choose <b>Allow</b>.', 'On iPhone: Settings, Safari, turn off <b>Block Pop-ups</b>.', 'Then tap Try again.'] }
   };
   /* problems the app can see for itself */
   var SEEN = {
     offline: { t: 'Could not reach Google', li: ['Check your data or Wi-Fi.', 'If you use an ad blocker, turn it off for this site.', 'Your work is still saved on this device.'] },
-    denied: { t: 'You did not give permission', li: ['Nothing was saved to Drive.', 'Tap Try again, then <b>Continue</b> or <b>Allow</b>. PJ Studio only sees the files it makes and the files you pick.'] },
-    scope: { t: 'One box was left empty', li: ['Google asked if PJ Studio may keep files in your Drive.', 'Tap Try again and tick that box. Then tap <b>Continue</b>.'] },
+    denied: { t: 'You did not give permission', li: ['Nothing was saved to Drive.', 'Tap Try again, then <b>Continue</b> or <b>Allow</b>. Amọ̀Mesh only sees the files it makes and the files you pick.'] },
+    scope: { t: 'One box was left empty', li: ['Google asked if Amọ̀Mesh may keep files in your Drive.', 'Tap Try again and tick that box. Then tap <b>Continue</b>.'] },
     api: { t: 'Google Drive is not turned on', li: ['The owner still has to turn on Drive for this app.', 'Open the page below, check the project name at the top, and tap <b>Enable</b>.', 'Wait a few minutes, then try again.'], open: '/apis/library/drive.googleapis.com' },
     full: { t: 'Your Google Drive is full', li: ['Delete some files, then empty the Bin in Google Drive.', 'Or use File, Save to keep the project on this device.'] }
   };
@@ -93,7 +93,7 @@ var PJ_GOOGLE_CLIENT = typeof Google_client_ID === 'string' ? Google_client_ID.t
     if (!id()) return view('Google Drive is not set up yet', ['The owner of this app has to connect it to Google once. After that, anyone signs in with one tap.', btn('Save on this device instead', device, 'pri'), btn('I am the owner: set it up', function () { step(+get(STEP) || 0); })]);
     if (inApp()) return trouble('inapp');
     var go = btn(ready ? 'Continue with Google' : 'Getting ready…', ask, 'pri'); go.disabled = !ready;
-    view(wait && wait.why === 'open' ? 'Sign in to open it' : wait && wait.why === 'other' ? 'Choose another account' : 'Save to your Google Drive', ['Google opens a small window. Pick your account, then tap <b>Continue</b>.', list(['PJ Studio only sees the files it makes and the files you pick.', 'It cannot read your other files, photos or email.'], 'ul'), go, btn('Google showed an error', help), el('<p class="legal"><a href="./privacy/" target="_blank" rel="noopener">Privacy policy</a><a href="./terms/" target="_blank" rel="noopener">Terms</a></p>'), PJ_GOOGLE_CLIENT ? null : btn('Setup', function () { step(4); })]);
+    view(wait && wait.why === 'open' ? 'Sign in to open it' : wait && wait.why === 'other' ? 'Choose another account' : 'Save to your Google Drive', ['Google opens a small window. Pick your account, then tap <b>Continue</b>.', list(['Amọ̀Mesh only sees the files it makes and the files you pick.', 'It cannot read your other files, photos or email.'], 'ul'), go, btn('Google showed an error', help), el('<p class="legal"><a href="./privacy/" target="_blank" rel="noopener">Privacy policy</a><a href="./terms/" target="_blank" rel="noopener">Terms</a></p>'), PJ_GOOGLE_CLIENT ? null : btn('Setup', function () { step(4); })]);
     /* loaded before the tap: a window opened later than the tap gets blocked */
     if (!ready) load().then(function () { go.disabled = false; go.textContent = 'Continue with Google'; }, function () { if (go.isConnected) seen('offline'); });
   }
@@ -144,13 +144,13 @@ var PJ_GOOGLE_CLIENT = typeof Google_client_ID === 'string' ? Google_client_ID.t
   /* a screen that ends in an answer; closing it counts as 'cancelled' */
   function hold(draw) { if (wait) { wait.no(new Error('cancelled')); wait = null; } return new Promise(function (ok, no) { var me = wait = { ok: ok, no: no }; draw(function (v) { if (wait !== me) return; wait = null; hide(); ok(v); }, me); }); }
   function invite() {
-    return hold(function (done) { view('Someone shared a project with you', ['It opens here, in PJ Studio.', 'The work you have open now is safe. To get it back, tap Learn, <b>Welcome screen</b>. It is under Recent.', btn('Open it', function () { done(true); }, 'pri'), btn('Not now', function () { done(false); })]); }).catch(function () { return false; });
+    return hold(function (done) { view('Someone shared a project with you', ['It opens here, in Amọ̀Mesh.', 'The work you have open now is safe. To get it back, tap Learn, <b>Welcome screen</b>. It is under Recent.', btn('Open it', function () { done(true); }, 'pri'), btn('Not now', function () { done(false); })]); }).catch(function () { return false; });
   }
   function loadPicker() {
     if (window.google && google.picker) return Promise.resolve();
     return new Promise(function (ok, no) { var fail = function () { no(new Error('offline')); }, go = function () { gapi.load('picker', { callback: ok, onerror: fail }); }; if (window.gapi) return go(); var s = document.createElement('script'); s.src = 'https://apis.google.com/js/api.js'; s.onload = go; s.onerror = function () { s.remove(); fail(); }; document.head.append(s); });
   }
-  /* Google's own file list. PJ Studio gets the one file the person picks and nothing else. */
+  /* Google's own file list. Amọ̀Mesh gets the one file the person picks and nothing else. */
   function picker(fid, token, end) {
     var P = google.picker, v = new P.DocsView(), box, over = false, bar = el('<div id="pjPickBar"><b>Tap the project, then Select</b></div>');
     function stop(r) { if (over) return; over = true; try { box.setVisible(false); if (box.dispose) box.dispose(); } catch (e) { } bar.remove(); end(r); }
@@ -166,7 +166,7 @@ var PJ_GOOGLE_CLIENT = typeof Google_client_ID === 'string' ? Google_client_ID.t
       function open() { hide(); picker(fid, token, function (got) { if (wait !== me) return; if (got) done({ id: got }); else none(); }); }
       function intro() {
         var go = btn('Getting ready…', open, 'pri'); go.disabled = true;
-        view('Point at the file', ['PJ Studio cannot look around in your Drive. So Google asks you to point at the project, one time.', list(['Tap the button. Google shows a list.', fid ? 'Tap the project in it.' : 'Find the project. Its name ends with <b>.pjs</b>', 'Tap <b>Select</b>.'], 'ol'), go, btn('Google showed an error', function () { trouble('picker'); })]);
+        view('Point at the file', ['Amọ̀Mesh cannot look around in your Drive. So Google asks you to point at the project, one time.', list(['Tap the button. Google shows a list.', fid ? 'Tap the project in it.' : 'Find the project. Its name ends with <b>.pjs</b>', 'Tap <b>Select</b>.'], 'ol'), go, btn('Google showed an error', function () { trouble('picker'); })]);
         loadPicker().then(function () { go.disabled = false; go.textContent = 'Show me the list'; }, function () { if (go.isConnected) seen('offline'); });
       }
       function none() {
@@ -183,7 +183,7 @@ var PJ_GOOGLE_CLIENT = typeof Google_client_ID === 'string' ? Google_client_ID.t
     });
   }
   function shareDone(url, s, name) {
-    var b = navigator.share ? btn('Send the link', function () { navigator.share({ title: name || 'PJ Studio project', text: 'Open my PJ Studio project', url: url }).catch(function () { }); }, 'pri') : null;
+    var b = navigator.share ? btn('Send the link', function () { navigator.share({ title: name || 'Amọ̀Mesh project', text: 'Open my Amọ̀Mesh project', url: url }).catch(function () { }); }, 'pri') : null;
     var p = el('<p></p>'); p.textContent = s.email ? 'Google is sending an email to ' + s.email + '. You can send this link too. It only works for that email.' : 'Anyone with this link can open a copy. They cannot change yours.';
     view('Shared', [p, copyBox(['Link', url]), b, btn('Done', close)]);
   }

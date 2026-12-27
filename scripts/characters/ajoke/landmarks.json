@@ -1,7 +1,7 @@
 {
  "_about": "Ajoke, measured from the four reference sheets (front A-pose, right profile, back, 3/4) against their 1.58 m bar. Every number build_ajoke.py uses lives here. Silhouettes per centimetre are in ref_profiles.json (written by measure_refs.py).",
  "units": "metres",
- "axes": "Blender: Z up, +X is her left, -Y is her front; origin on the floor midway between the ankles. glTF (and PJ Studio): Y up, she faces +Z.",
+ "axes": "Blender: Z up, +X is her left, -Y is her front; origin on the floor midway between the ankles. glTF (and Amọ̀Mesh): Y up, she faces +Z.",
  "sheet": {
   "px_per_m": 1225,
   "bar": "1.58 m runs from the top of the gele to the soles",

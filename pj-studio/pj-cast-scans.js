@@ -1,4 +1,4 @@
-/* PJ Studio cast scans: Tunde, Bola and Ada as their image-to-3D scans (made with Meshy,
+/* Amọ̀Mesh cast scans: Tunde, Bola and Ada as their image-to-3D scans (made with Meshy,
    meshy.ai), ready to use as they are or to retopologize over in Retopo mode.
 
    The files in ./cast/ are cleaned copies of the Meshy exports: the four lights Meshy

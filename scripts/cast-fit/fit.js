@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Fit the PJ Studio cast quad meshes (Tunde, Bola, Ada) to their image-to-3D scans and write
+/* Fit the Amọ̀Mesh cast quad meshes (Tunde, Bola, Ada) to their image-to-3D scans and write
    pj-studio/pj-cast-fit.js, which the cast presets read.
 
      node scripts/cast-fit/fit.js Tunde=/path/tunde.obj Bola=/path/bola.obj Ada=/path/ada.obj
@@ -103,6 +103,6 @@ function fit(name, scanFile) {
 
 const out = {};
 process.argv.slice(2).forEach(a => { const [name, file] = a.split("="); out[name] = fit(name, file); });
-const js = "/* Scan fits for the PJ Studio cast presets, made by scripts/cast-fit/fit.js. Do not edit by hand. */\nwindow.PJ_CAST_FIT = " + JSON.stringify(out) + ";\n";
+const js = "/* Scan fits for the Amọ̀Mesh cast presets, made by scripts/cast-fit/fit.js. Do not edit by hand. */\nwindow.PJ_CAST_FIT = " + JSON.stringify(out) + ";\n";
 fs.writeFileSync(ROOT + "/pj-studio/pj-cast-fit.js", js);
 console.error("wrote pj-studio/pj-cast-fit.js (" + js.length + " bytes)");
