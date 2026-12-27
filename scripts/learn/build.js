@@ -1,6 +1,6 @@
-/* node build.js : renders every course to pj-studio/learn/<id>/NN.png and pj-studio/learn/<id>.pdf, and writes learn/index.json */
+/* node build.js : renders every course to amomesh/learn/<id>/NN.png and amomesh/learn/<id>.pdf, and writes learn/index.json */
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
-const courses=require('./courses.js');const root=path.resolve(__dirname,'../../');const out=path.join(root,'pj-studio/learn');
+const courses=require('./courses.js');const root=path.resolve(__dirname,'../../');const out=path.join(root,'amomesh/learn');
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function html(c,sl,i,n){
  const acc=c.color;let body='';

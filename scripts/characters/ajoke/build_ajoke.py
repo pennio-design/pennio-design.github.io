@@ -5,7 +5,7 @@ In Blender: open this file in the Text Editor, set AJOKE_DIR below, Run Script.
 
 Writes <outdir>/ajoke.glb (subdivided, what Amọ̀Mesh imports), ajoke-cage.glb
 (the unsubdivided cage) and ajoke.blend (the quad source, modifiers live).
-Default outdir: pj-studio/characters/ajoke in this repository.
+Default outdir: amomesh/characters/ajoke in this repository.
 
 Axes: Blender Z up, +X her left, -Y her front, origin on the floor midway between
 the ankles. The glTF exporter turns this into Y up with her facing +Z.
@@ -30,7 +30,7 @@ from mathutils.kdtree import KDTree
 AJOKE_DIR = os.environ.get("AJOKE_DIR") or os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(AJOKE_DIR, "..", "..", ".."))
 OUT = (sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("-")
-       else os.path.join(REPO, "pj-studio", "characters", "ajoke"))
+       else os.path.join(REPO, "amomesh", "characters", "ajoke"))
 L = json.load(open(os.path.join(AJOKE_DIR, "landmarks.json")))
 B, G, C = L["body"], L["garments"], L["colors"]
 N = 32  # columns around the torso, neck and head; column 0 is the front centre

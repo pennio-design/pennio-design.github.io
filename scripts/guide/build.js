@@ -1,9 +1,9 @@
 /* node scripts/guide/build.js [stage ids] : takes the guide pictures from the live app, marks the controls, writes docs/guide and the PDF.
    Needs a server at the repo root on :3000 and Playwright. SHOTS=0 rebuilds words and PDF only. */
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
-const root=path.resolve(__dirname,'../..'),dir=path.join(root,'pj-studio/docs/guide'),S=require('./stages.js');
+const root=path.resolve(__dirname,'../..'),dir=path.join(root,'amomesh/docs/guide'),S=require('./stages.js');
 const rf=path.join(__dirname,'rects.json'),R=fs.existsSync(rf)?JSON.parse(fs.readFileSync(rf)):{};
-const base='http://localhost:3000/pj-studio/';
+const base='http://localhost:3000/amomesh/';
 function helpers(){
  const C=__pjCore,vis=e=>{if(!e)return false;const r=e.getBoundingClientRect();return r.width>3&&r.height>3&&r.top<innerHeight&&r.bottom>0&&r.left<innerWidth&&r.right>0};
  window.C=C;
@@ -22,7 +22,7 @@ function helpers(){
   marks:{corner:[.044,1.281,.099],mouth:[0,1.277,.112],chin:[0,1.238,.095],ear:[.1,1.31,-.02],lidTop:[.046,1.367,.083],lidLow:[.046,1.349,.083],eyeOut:[.064,1.357,.076],browIn:[.028,1.392,.09],browOut:[.083,1.383,.055]}};
 }
 const cast=async()=>{document.getElementById('pjSplash')?.remove();const T=C.THREE,first=C.objs[0];
-  const g=await(await fetch('/pj-studio/characters/ajoke/ajoke.glb')).arrayBuffer();
+  const g=await(await fetch('/amomesh/characters/ajoke/ajoke.glb')).arrayBuffer();
   await new Promise((ok,no)=>new T.GLTFLoader().parse(g,'',G=>{G.scene.updateMatrixWorld(true);G.scene.traverse(c=>{if(c.isMesh)C.add('Import',{geo:c.geometry.clone().applyMatrix4(c.matrixWorld),name:c.name,p:[0,0,0],quiet:true,color:'#'+c.material.color.getHexString()})});ok()},no));
   first.name='Ball';first.scale.setScalar(.22);first.position.set(.75,.22,.1);first.material=first.material.clone();first.updateMatrixWorld(true);H.wide()};
 async function open(b){
@@ -50,7 +50,7 @@ if(require.main===module)(async()=>{
  const keep=new Set(S.flatMap(s=>s.steps.map(x=>x.id+'.jpg')));for(const x of fs.readdirSync(path.join(dir,'shots')))if(!keep.has(x))console.log('unused picture',x);
  const p=await b.newPage({viewport:{width:1100,height:900}});await p.goto(base+'docs/guide/');await p.waitForTimeout(500);
  await p.evaluate(()=>Promise.all([...document.querySelectorAll('.print img')].map(i=>i.decode().catch(()=>{}))));
- await p.pdf({path:path.join(root,'pj-studio/docs/PJ-Studio-Workflow-Guide.pdf'),format:'A4',printBackground:true,margin:{top:'12mm',bottom:'12mm',left:'14mm',right:'14mm'}});
+ await p.pdf({path:path.join(root,'amomesh/docs/AmoMesh-Workflow-Guide.pdf'),format:'A4',printBackground:true,margin:{top:'12mm',bottom:'12mm',left:'14mm',right:'14mm'}});
  await b.close();console.log(D.length+' stages, '+D.reduce((a,s)=>a+s.steps.length,0)+' steps, '+bad+' problems');process.exit(bad?1:0);
 })();
 module.exports={helpers,open,cast};

@@ -1,12 +1,12 @@
 # Ajoké: GLB from the reference sheets
 
 Ajoké is built by a Blender Python script from measured numbers. It does not use
-the procedural box-model cage in `pj-studio/pj-box-model.js`. The four
+the procedural box-model cage in `amomesh/pj-box-model.js`. The four
 turnaround sheets (front A-pose, right profile, back, 3/4; 1728x2304, with a
 1.58 m bar) are the reference. They are **not in this repository**, which is
 public; keep them locally.
 
-## Outputs (`pj-studio/characters/ajoke/`)
+## Outputs (`amomesh/characters/ajoke/`)
 
 | File | What it is |
 |---|---|
@@ -35,10 +35,10 @@ is 1.580 m to the top of the gele.
 ```sh
 python3 -m venv bpyenv && bpyenv/bin/pip install bpy==5.3.1     # about 1 GB
 python3 -I measure_refs.py <sheets dir> <work dir>/ref_profiles.json <work dir>
-bpyenv/bin/python -I build_ajoke.py                              # writes pj-studio/characters/ajoke/
-THREE_DIR=<three@0.128.0 package> node check_glb.js ../../../pj-studio/characters/ajoke/ajoke.glb <work dir> <out dir>
-THREE_DIR=<three@0.128.0 package> node import_test.js ../../../pj-studio/characters/ajoke/ajoke.glb <out dir>
-bpyenv/bin/python -I roundtrip.py ../../../pj-studio/characters/ajoke/ajoke.glb
+bpyenv/bin/python -I build_ajoke.py                              # writes amomesh/characters/ajoke/
+THREE_DIR=<three@0.128.0 package> node check_glb.js ../../../amomesh/characters/ajoke/ajoke.glb <work dir> <out dir>
+THREE_DIR=<three@0.128.0 package> node import_test.js ../../../amomesh/characters/ajoke/ajoke.glb <out dir>
+bpyenv/bin/python -I roundtrip.py ../../../amomesh/characters/ajoke/ajoke.glb
 ```
 
 For `measure_refs.py`, the sheets directory must hold the four sheets as

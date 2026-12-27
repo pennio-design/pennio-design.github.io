@@ -51,7 +51,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     stubbed.push(u.href.slice(0, 100));  // outside request (web fonts): answered empty, no network
     return route.fulfill({ status: 200, body: '', contentType: u.hostname.includes('fonts') ? 'text/css' : 'text/plain' });
   });
-  await page.goto('http://pj.test/pj-studio/index.html?nosplash=1', { waitUntil: 'load' });
+  await page.goto('http://pj.test/amomesh/index.html?nosplash=1', { waitUntil: 'load' });
   // the editor keeps its state inside a closure; window.__pjEnt is its bridge for add-on modules
   await page.waitForFunction(() => window.__pjEnt && Array.isArray(window.__pjEnt.objs), null, { timeout: 30000 });
   await page.waitForTimeout(800);

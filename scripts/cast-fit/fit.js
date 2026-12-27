@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Fit the Amọ̀Mesh cast quad meshes (Tunde, Bola, Ada) to their image-to-3D scans and write
-   pj-studio/pj-cast-fit.js, which the cast presets read.
+   amomesh/pj-cast-fit.js, which the cast presets read.
 
      node scripts/cast-fit/fit.js Tunde=/path/tunde.obj Bola=/path/bola.obj Ada=/path/ada.obj
 
@@ -31,9 +31,9 @@ function loadObj(file) {
 }
 function buildCast(name) {
   global.window = global.window || {};
-  delete require.cache[require.resolve(ROOT + "/pj-studio/pj-script-presets.js")];
+  delete require.cache[require.resolve(ROOT + "/amomesh/pj-script-presets.js")];
   window.PJ_CAST_FIT = {};
-  require(ROOT + "/pj-studio/pj-script-presets.js");
+  require(ROOT + "/amomesh/pj-script-presets.js");
   const P = window.PJ_SCRIPT_PRESETS.find(p => p.id === "cast-" + name.toLowerCase());
   let body = null; const pj = { __fit: {}, createMesh(n, o) { if (/ body$/.test(n)) body = o; return "m"; }, setMaterial() {}, group() {} };
   new Function("pj", "console", P.code)(pj, { log() {}, warn() {} });
@@ -104,5 +104,5 @@ function fit(name, scanFile) {
 const out = {};
 process.argv.slice(2).forEach(a => { const [name, file] = a.split("="); out[name] = fit(name, file); });
 const js = "/* Scan fits for the Amọ̀Mesh cast presets, made by scripts/cast-fit/fit.js. Do not edit by hand. */\nwindow.PJ_CAST_FIT = " + JSON.stringify(out) + ";\n";
-fs.writeFileSync(ROOT + "/pj-studio/pj-cast-fit.js", js);
-console.error("wrote pj-studio/pj-cast-fit.js (" + js.length + " bytes)");
+fs.writeFileSync(ROOT + "/amomesh/pj-cast-fit.js", js);
+console.error("wrote amomesh/pj-cast-fit.js (" + js.length + " bytes)");

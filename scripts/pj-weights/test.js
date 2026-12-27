@@ -1,5 +1,5 @@
 // node scripts/pj-weights/test.js
-const W=require('../../pj-studio/pj-weights.js');let n=0;const ok=(c,m)=>{n++;if(!c){console.error('FAIL',m);process.exitCode=1;}};
+const W=require('../../amomesh/pj-weights.js');let n=0;const ok=(c,m)=>{n++;if(!c){console.error('FAIL',m);process.exitCode=1;}};
 const mk=(rows,nJ)=>{const s={nJ,idx:new Uint8Array(4*rows.length),w:new Uint8Array(4*rows.length)};rows.forEach((r,i)=>W.put(s,i,Float32Array.from(r)));return s;};
 const sum=(s,i)=>s.w[4*i]+s.w[4*i+1]+s.w[4*i+2]+s.w[4*i+3],d=new Float32Array(6),near=(a,b,t=.006)=>Math.abs(a-b)<t;
 let s=mk([[1,0,0],[.5,.5,0]],3);

@@ -1,4 +1,4 @@
-/* Source of the Amọ̀Mesh crash courses. `node build.js` renders learn/<id>/NN.png and learn/<id>.pdf into pj-studio/learn/.
+/* Source of the Amọ̀Mesh crash courses. `node build.js` renders learn/<id>/NN.png and learn/<id>.pdf into amomesh/learn/.
    Slide kinds: title, steps (numbered), points (cards), try (an exercise), done (checklist).
    Only features that exist in the app are named; if a label changes in the app, change it here and rebuild. */
 module.exports = [

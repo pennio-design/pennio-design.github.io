@@ -16,7 +16,7 @@ const start=async(w,h,files={})=>{const c=await b.newContext({viewport:{width:w,
   if(m==='GET')return J(u.searchParams.get('alt')?f.doc:meta(id,f));
   const parts=q.postData().split('\r\n\r\n'),d=JSON.parse(parts[2].split('\r\n--')[0]);D.log.push(m+' '+(id||'new')+' '+d.name);
   if(id){f.doc=d;f.v++;return J(meta(id,f));}const n='made'+(++D.n)+'xxxxxxxx';D.f[n]={doc:d,v:1,seen:1};return J(meta(n,D.f[n]));});
- const p=await c.newPage();p.setDefaultTimeout(9000);p.err=[];p.on('pageerror',e=>{if(!/createRadial/.test(e))p.err.push(e.message)});p.D=D;p.go=async q=>{await p.goto('http://localhost:3000/pj-studio/'+q);await p.waitForTimeout(2600);};return p;};
+ const p=await c.newPage();p.setDefaultTimeout(9000);p.err=[];p.on('pageerror',e=>{if(!/createRadial/.test(e))p.err.push(e.message)});p.D=D;p.go=async q=>{await p.goto('http://localhost:3000/amomesh/'+q);await p.waitForTimeout(2600);};return p;};
 const T=p=>p.evaluate(()=>document.querySelector('#pjDrive[open] h2')?.textContent||''),tap=async(p,t)=>{await p.locator('#pjDrive button:not([disabled])',{hasText:t}).first().click();await p.waitForTimeout(450);},objs=p=>p.evaluate(()=>__pjEnt.objs.map(o=>o.name).join()),save=async p=>{await p.evaluate(()=>{__pjCmd.drive()});await p.waitForTimeout(500);if(await T(p))await tap(p,'Continue with Google');await p.waitForTimeout(700);},shot=(p,n)=>out&&p.screenshot({path:`${out}/sh-${n}.png`});
 const fits=p=>p.evaluate(()=>{const d=document.querySelector('#pjDrive'),r=d.getBoundingClientRect(),i=d.querySelector('.in');return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&i.scrollWidth<=i.clientWidth+1&&[...d.querySelectorAll('button,a')].every(b=>b.offsetHeight>=44)});
 const G={

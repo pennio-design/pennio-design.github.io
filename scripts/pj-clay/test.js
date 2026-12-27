@@ -20,7 +20,7 @@ const lib = () => {
 async function open(o) {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext(Object.assign({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' }, o))).newPage();
   p.on('pageerror', e => /createRadialGradient/.test(e.message) || ok(false, 'page error', e.message)); p.on('console', m => /sculptStart|strokeFinish|sculptEnd/.test(m.text()) && ok(false, 'console', m.text()));
-  await p.goto('http://localhost:3000/pj-studio/?test=1'); await p.waitForFunction(() => window.__pjCore && window.PJModes && window.__pjBrushShelf); await p.waitForTimeout(1200); await p.evaluate(() => PJModes.go('sculpt')); await p.waitForTimeout(700); await p.evaluate(lib); return { b, p };
+  await p.goto('http://localhost:3000/amomesh/?test=1'); await p.waitForFunction(() => window.__pjCore && window.PJModes && window.__pjBrushShelf); await p.waitForTimeout(1200); await p.evaluate(() => PJModes.go('sculpt')); await p.waitForTimeout(700); await p.evaluate(lib); return { b, p };
 }
 const PART = {
   async stroke() {

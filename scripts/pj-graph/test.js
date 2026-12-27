@@ -1,5 +1,5 @@
 // node scripts/pj-graph/test.js
-const M=require('../../pj-studio/pj-graph.js');let n=0;const ok=(c,m)=>{n++;if(!c){console.error('FAIL',m);process.exitCode=1;}};const near=(a,b)=>Math.abs(a-b)<1e-9;
+const M=require('../../amomesh/pj-graph.js');let n=0;const ok=(c,m)=>{n++;if(!c){console.error('FAIL',m);process.exitCode=1;}};const near=(a,b)=>Math.abs(a-b)<1e-9;
 const v={f0:0,f1:100,v0:-2,v1:3};
 ok(near(M.F(v,640,M.X(v,640,37)),37),'frame round trip');ok(near(M.V(v,200,M.Y(v,200,1.25)),1.25),'value round trip');ok(near(M.Y(v,200,3),M.RULER),'top value sits under the ruler');
 const K=[{f:10,p:[0,5,0]},{f:50,p:[1,9,0]}],g=k=>k.p;

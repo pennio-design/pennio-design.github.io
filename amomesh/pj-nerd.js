@@ -63,10 +63,10 @@
     if (C.toast) C.toast('Saved ' + name);
   }
   function stamp() { return new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-'); }
-  function dlJSON() { save('pj-studio-report-' + stamp() + '.json', JSON.stringify(snapshot(), null, 2), 'application/json'); }
+  function dlJSON() { save('amomesh-report-' + stamp() + '.json', JSON.stringify(snapshot(), null, 2), 'application/json'); }
   function dlCSV() {
     var s = snapshot(), q = function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; };
-    save('pj-studio-objects-' + stamp() + '.csv', ['name,vertices,triangles,memory_kb,vertex_colors,selected'].concat(s.objectsDetail.map(function (r) { return [q(r.name), r.vertices, r.triangles, r.memoryKB, r.vertexColors, r.selected].join(','); })).join('\n'), 'text/csv');
+    save('amomesh-objects-' + stamp() + '.csv', ['name,vertices,triangles,memory_kb,vertex_colors,selected'].concat(s.objectsDetail.map(function (r) { return [q(r.name), r.vertices, r.triangles, r.memoryKB, r.vertexColors, r.selected].join(','); })).join('\n'), 'text/csv');
   }
   function tick(now) {
     frames++;

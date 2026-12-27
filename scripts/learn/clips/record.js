@@ -1,10 +1,10 @@
 /* Looping clips for the "how to" pages of the lessons, recorded from the real app.
    node scripts/learn/clips/record.js [clip ids, such as studio-3]     (repo served on :3000, needs Playwright and ffmpeg)
    Each clip in clips.js drives the app with a real mouse. Here every change on screen is photographed once; compose.py then
-   moves the view, draws the finger and writes pj-studio/learn/clips/<id>.mp4 and .webp (the still), and clips.json gets the
+   moves the view, draws the finger and writes amomesh/learn/clips/<id>.mp4 and .webp (the still), and clips.json gets the
    second at which each step of the page starts. */
 const {chromium}=require('playwright'),fs=require('fs'),os=require('os'),path=require('path'),{execFile}=require('child_process');
-const G=require('../../guide/build.js'),CLIPS=require('./clips.js'),root=path.resolve(__dirname,'../../..'),out=path.join(root,'pj-studio/learn/clips'),FPS=15;
+const G=require('../../guide/build.js'),CLIPS=require('./clips.js'),root=path.resolve(__dirname,'../../..'),out=path.join(root,'amomesh/learn/clips'),FPS=15;
 const ids=Object.keys(CLIPS).filter(k=>process.argv.length<3||process.argv.slice(2).some(a=>k===a||k.startsWith(a+'-')));
 /* saved after every clip, so a stopped run keeps what it finished */
 function save(id,t){const f=path.join(__dirname,'clips.json'),J=fs.existsSync(f)?JSON.parse(fs.readFileSync(f)):{};J[id]=t;fs.writeFileSync(f,JSON.stringify(Object.fromEntries(Object.keys(CLIPS).filter(k=>J[k]).map(k=>[k,J[k]])),null,1))}
@@ -12,7 +12,7 @@ async function record(b,id){
  const c=CLIPS[id],tmp=fs.mkdtempSync(path.join(os.tmpdir(),'clip-'));
  const p=await(await b.newContext({viewport:{width:1280,height:800},deviceScaleFactor:1.25,serviceWorkers:'block'})).newPage();p.setDefaultTimeout(30000);
  p.on('pageerror',e=>/createRadial/.test(e.message)||console.log(id,'page error',e.message));
- await p.goto('http://localhost:3000/pj-studio/?test=1');await p.waitForFunction(()=>window.PJModes&&window.PJQuest&&PJQuest.open&&window.PJLearn);await p.waitForTimeout(1500);
+ await p.goto('http://localhost:3000/amomesh/?test=1');await p.waitForFunction(()=>window.PJModes&&window.PJQuest&&PJQuest.open&&window.PJLearn);await p.waitForTimeout(1500);
  await p.evaluate(G.helpers);if(!c.bare)await p.evaluate(G.cast);
  if(c.bare==='ball')await p.evaluate(n=>{const o=C.objs[0];o.name='Ball';const old=new C.THREE.Box3().setFromObject(o).getSize(new C.THREE.Vector3()).y/2/o.scale.y;o.geometry=__pjQuadSphere(old,n);delete o.userData.sc;o.scale.setScalar(.22);o.position.set(.75,.22,.1);o.updateMatrixWorld(true)},c.n||24); /* the ball alone: much quicker to draw here than the full character */
  await p.evaluate(()=>{/* nothing pops up over the lesson, and the frame rate of the recording computer is not shown as if it were the learner's */

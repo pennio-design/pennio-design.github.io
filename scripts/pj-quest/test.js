@@ -1,4 +1,4 @@
-const Q=require('../../pj-studio/pj-quest.js');let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++;};
+const Q=require('../../amomesh/pj-quest.js');let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++;};
 // content sanity
 const ids=Q.QUESTS.map(q=>q.id);ok(new Set(ids).size===ids.length,'quest ids are unique ('+ids.length+')');
 ok(Q.QUESTS.every(q=>Q.TRACKS.some(t=>t.id===q.t)&&q.xp>0&&q.n&&q.h),'every quest has a track, XP, name and hint');

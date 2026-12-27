@@ -5,7 +5,7 @@
 <title>Amọ̀Mesh | PENNIO</title>
 <meta name="description" content="Amọ̀Mesh, a mobile-first 3D scene editor by PENNIO. Phase 1 shared Project/Scene façades.">
 <meta name="robots" content="noindex,nofollow">
-<link rel="canonical" href="https://pennio.agency/pj-studio/">
+<link rel="canonical" href="https://pennio.agency/amomesh/">
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml"><link rel="icon" href="./icons/icon-32.png" sizes="32x32" type="image/png">
 <meta name="claude:search" content="A mobile-first 3D scene editor for animation, inspired by Blender. Orbit and zoom with touch, add primitive shapes, move, rotate and scale them, change colors, and set keyframes on a timeline to play back a short animation. Works like a pocket version of Blender's object mode, with Object, Edit, Sculpt and Pose modes, sculpting brushes, 3D move, rotate and scale handles, view snapping, blocking rigs for human, dog and cat, and a character toolkit for proportions, rigging, hair grooming, look development, lighting, posing, walk cycles and still renders.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -361,7 +361,7 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
 </head>
 <body>
 <header>
-  <img class="studio-mark" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTQgMjA0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlBKIFN0dWRpbyI+CjxnIGZpbGw9IiM4RjNGNDMiPgo8cGF0aCBkPSJNNDIgNDBIODZWMTU0Qzg2IDE4NiA2OCAyMDQgMzggMjA0QzIwIDIwNCA4IDE5NyAwIDE4M0wxOCAxNzBDMjMgMTc5IDMwIDE4NCAzOSAxODRDNTYgMTg0IDY0IDE3MyA2NCAxNTRWNjBINDJaIi8+CjxwYXRoIGQ9Ik02NCA0MEgxMzJDMTcxIDQwIDE5NCA2MiAxOTQgOTZDMTk0IDEzMCAxNzEgMTUyIDEzMiAxNTJIMTA4VjEzMkgxMzBDMTU3IDEzMiAxNzEgMTE5IDE3MSA5NkMxNzEgNzMgMTU3IDYwIDEzMCA2MEg2NFoiLz4KPGNpcmNsZSBjeD0iNzMiIGN5PSIxNCIgcj0iMTQiLz4KPC9nPjwvc3ZnPgo=" alt="PENNIO JP mark" width="36" height="40">
+  <img class="studio-mark" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMjAwIj48ZyBmaWxsPSIjOEYzRjQzIj48cGF0aCBkPSJNNjEuODAgMEgxMDBBMTAwIDEwMCAwIDAgMSAyMDAgMTAwVjIwMEgxNzYuMzlWMTY0LjUzQTEwMCAxMDAgMCAwIDEgMCAxMDBIMjMuNjFBNzYuMzkgNzYuMzkgMCAwIDAgMTc2LjM5IDEwMEE3Ni4zOSA3Ni4zOSAwIDAgMCAxMDAgMjMuNjFINjEuODBaIi8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTAwIiByPSI2MS44MCIvPjwvZz48L3N2Zz4K" alt="PENNIO JP mark" width="36" height="40">
   <h1>Amọ̀Mesh</h1>
   <div id="sub">Untitled.pjs · Local</div><button id="undo" class="pill" aria-label="Undo last move">Undo</button>
 </header>
@@ -540,23 +540,15 @@ function openPrefs(){const old=document.getElementById('pjPrefs');if(old){old.re
 function quadSphereGeo(r,n){const g=new THREE.BoxGeometry(2,2,2,n,n,n),p=g.attributes.position,nm=g.attributes.normal;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),x2=x*x,y2=y*y,z2=z*z,a=x*Math.sqrt(Math.max(0,1-y2/2-z2/2+y2*z2/3)),b=y*Math.sqrt(Math.max(0,1-z2/2-x2/2+z2*x2/3)),c=z*Math.sqrt(Math.max(0,1-x2/2-y2/2+x2*y2/3));p.setXYZ(i,a*r,b*r,c*r);nm.setXYZ(i,a,b,c);}g.computeBoundingSphere();return g;}
 window.__pjQuadSphere=quadSphereGeo;
 const geos={Curve:()=>curveGeo(curveDefault),'Beveled Cube':()=>roundedCubeGeo(.08,4),Cube:()=>new THREE.BoxGeometry(1,1,1),Sphere:()=>quadSphereGeo(.6,8),'UV Sphere':()=>new THREE.SphereGeometry(.6,32,20),Cylinder:()=>new THREE.CylinderGeometry(.5,.5,1.2,32),Cone:()=>new THREE.ConeGeometry(.6,1.2,32),Torus:()=>new THREE.TorusGeometry(.5,.2,16,40),Plane:()=>new THREE.PlaneGeometry(2,2)};
-function jpMarkGeo(){
- const j=new THREE.Shape();j.moveTo(-.55,.66);j.lineTo(-.11,.66);j.lineTo(-.11,-.48);
- j.bezierCurveTo(-.11,-.80,-.29,-.98,-.59,-.98);
- j.bezierCurveTo(-.77,-.98,-.89,-.91,-.97,-.77);
- j.lineTo(-.79,-.64);j.bezierCurveTo(-.74,-.73,-.67,-.78,-.58,-.78);
- j.bezierCurveTo(-.41,-.78,-.33,-.67,-.33,-.48);j.lineTo(-.33,.46);j.lineTo(-.55,.46);j.closePath();
- const p=new THREE.Shape();p.moveTo(-.33,.66);p.lineTo(.35,.66);
- p.bezierCurveTo(.74,.66,.97,.44,.97,.10);
- p.bezierCurveTo(.97,-.24,.74,-.46,.35,-.46);
- p.lineTo(.11,-.46);p.lineTo(.11,-.26);p.lineTo(.33,-.26);
- p.bezierCurveTo(.60,-.26,.74,-.13,.74,.10);
- p.bezierCurveTo(.74,.33,.60,.46,.33,.46);p.lineTo(-.33,.46);p.closePath();
- const dot=new THREE.Shape();dot.absellipse(-.24,.92,.14,.14,0,Math.PI*2,false,0);
- const g=new THREE.ShapeGeometry([j,p,dot],32);g.computeVertexNormals();g.computeBoundingBox();return g;
+/* The logo as a solid shape: one outline for the letter, one ball. Radius 1; the line is .236, the gap .146, the ball .618 (steps of the golden ratio). */
+function markGeo(){
+ const l=new THREE.Shape(),q=.7639,h=Math.PI/2;l.moveTo(-.382,1);l.lineTo(0,1);l.absarc(0,0,1,h,0,true);l.lineTo(1,-1);l.lineTo(q,-1);l.lineTo(q,-Math.sqrt(1-q*q));
+ l.absarc(0,0,1,-Math.asin(Math.sqrt(1-q*q)),-Math.PI,true);l.lineTo(-q,0);l.absarc(0,0,q,Math.PI,2.5*Math.PI,false);l.lineTo(-.382,q);l.closePath();
+ const b=new THREE.Shape();b.absarc(0,0,.618,0,Math.PI*2,false);
+ const g=new THREE.ExtrudeGeometry([l,b],{depth:.236,bevelEnabled:false,curveSegments:40});g.translate(0,0,-.118);g.computeVertexNormals();g.computeBoundingBox();return g;
 }
 
-geos['JP Mark']=jpMarkGeo;
+geos['Logo mark']=markGeo;
 const DEFCOL='c9c4bd',palette=['#'+DEFCOL];
 function newSpot(kind){const n=objs.length,a=n*2.399963,r=n?1.3*Math.sqrt(n):0;return [Math.cos(a)*r,kind==='Plane'?.01:.6,Math.sin(a)*r];}
 const objs=[];let sel=null,count=0,tool='select';
@@ -1128,7 +1120,7 @@ function drawChar(){if(sec!=='rig'&&!showBody){showBody=true;markers();}
   [['Height','h',.6,1.6],['Head','head',.7,1.6],['Build','build',.7,1.6],['Legs','legs',.7,1.4],['Arms','arms',.7,1.4]].forEach(([l,k,a,z])=>S(l,a,z,.01,()=>P[k],v=>{P[k]=v;buildChar();}));
   H('Ear style');row(...Object.keys(EAR_STYLES).map(n=>B(n,()=>{ears.style=n;buildEars();drawChar();},n===ears.style?'pri':'')));
   if(ears.style!=='None'){S('Ear size',.5,1.8,.01,()=>ears.size,v=>{ears.size=v;buildEars();});S('Stick out',0,2,.01,()=>ears.out,v=>{ears.out=v;buildEars();});S('Ear height',-.5,.5,.01,()=>ears.up,v=>{ears.up=v;buildEars();});}
-  H('Views');row(B('Export JP SVG',()=>{const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 194 204" role="img" aria-label="Amọ̀Mesh"><g fill="#8F3F43"><path d="M42 40H86V154C86 186 68 204 38 204C20 204 8 197 0 183L18 170C23 179 30 184 39 184C56 184 64 173 64 154V60H42Z"/><path d="M64 40H132C171 40 194 62 194 96C194 130 171 152 132 152H108V132H130C157 132 171 119 171 96C171 73 157 60 130 60H64Z"/><circle cx="73" cy="14" r="14"/></g></svg>';outFile('pennio-jp-mark.svg',svg);}),T('Head-count guide',guide,()=>{guide=!guide;rig.guide.visible=guide;}),T('Edge view',wire,()=>{wire=!wire;flags();}),T('Mirror posing',sym,()=>sym=!sym));
+  H('Views');row(B('Export logo SVG',()=>{const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Amọ̀Mesh"><g fill="#8F3F43"><path d="M61.80 0H100A100 100 0 0 1 200 100V200H176.39V164.53A100 100 0 0 1 0 100H23.61A76.39 76.39 0 0 0 176.39 100A76.39 76.39 0 0 0 100 23.61H61.80Z"/><circle cx="100" cy="100" r="61.80"/></g></svg>';outFile('amomesh-mark.svg',svg);}),T('Head-count guide',guide,()=>{guide=!guide;rig.guide.visible=guide;}),T('Edge view',wire,()=>{wire=!wire;flags();}),T('Mirror posing',sym,()=>sym=!sym));
   row(B('Reset proportions',()=>{Object.assign(P,{h:1,head:1,build:1,legs:1,arms:1});Object.assign(ears,{style:'Round',size:1,out:1,up:0});buildChar();drawChar();}));}
  if(sec==='rig'){H('Joints');const d=document.createElement('div');d.className='btns';
   Object.keys(J).forEach(n=>{const l=n.replace(/([LR])$/,' $1').replace(/^(.*) ([LR])$/,'$2 $1');d.appendChild(B(l,()=>{curJ=n;markers();drawChar();},n===curJ?'pri':''));});p.appendChild(d);
@@ -1365,11 +1357,10 @@ geos.Clay=()=>new THREE.SphereGeometry(.7,48,32);geos['Clay block']=()=>new THRE
  geos.Stairs=()=>ext(poly([[-.5,-.5],[.5,-.5],[.5,-.3],[.3,-.3],[.3,-.1],[.1,-.1],[.1,.1],[-.1,.1],[-.1,.3],[-.3,.3],[-.3,.5],[-.5,.5]]),1);
  geos.Arch=()=>{const s=new THREE.Shape();s.moveTo(-.6,-.5);s.lineTo(.6,-.5);s.lineTo(.6,.2);s.absarc(0,.2,.6,0,Math.PI,false);s.lineTo(-.6,-.5);const h=new THREE.Path();h.moveTo(-.34,-.5);h.lineTo(-.34,.2);h.absarc(0,.2,.34,Math.PI,0,true);h.lineTo(.34,-.5);h.lineTo(-.34,-.5);s.holes.push(h);return ext(s,.6);};
  ['Capsule','Icosphere','Hemisphere','Pyramid','Wedge','Hex Prism','Pipe','Torus Knot','Stairs','Arch'].forEach(k=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>{add(k);closeAdd();};addm.appendChild(b);});}
-{const b=document.createElement('button');b.textContent='JP vector mark';b.onclick=()=>{const m=add('JP mark',{geo:jpMarkGeo(),name:'JP mark',color:'#8f3f43',p:[0,1,0]});m.rotation.x=0;closeAdd();};addm.appendChild(b);}
 /* Add menu thumbnails: each object is drawn once, lazily, by a small throwaway renderer, then cached. */
 {const TH=new Map();let busy=false;
  const sheetCss=document.createElement('style');sheetCss.textContent='#add button.th{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;padding:6px 4px 6px;min-height:84px;font-size:12px;line-height:1.15}#add button.th img{width:52px;height:52px;object-fit:contain;pointer-events:none}#add button.th .ph{width:52px;height:52px;border-radius:10px;background:rgba(127,127,160,.15)}';document.head.appendChild(sheetCss);
- function geoFor(k){try{if(k==='JP vector mark')return jpMarkGeo();const f=geos[k];return f?f():null;}catch(e){return null;}}
+ function geoFor(k){try{const f=geos[k];return f?f():null;}catch(e){return null;}}
  async function makeThumbs(){if(busy)return;const todo=[...addm.querySelectorAll('button')].filter(b=>!b.classList.contains('th'));if(!todo.length)return;busy=true;
   let rd=null;try{const c=document.createElement('canvas');c.width=c.height=120;rd=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true,preserveDrawingBuffer:true});rd.setPixelRatio(1);rd.setSize(120,120,false);rd.outputEncoding=THREE.sRGBEncoding;
    const sc=new THREE.Scene(),cm=new THREE.PerspectiveCamera(30,1,.1,100),mat=new THREE.MeshStandardMaterial({color:0xe6ddd2,roughness:.55,metalness:0,side:THREE.DoubleSide});
@@ -2367,7 +2358,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave()
 const menuCommands={
  new:newProject,open:openProject,save:saveProject,saveAs:()=>saveProject(true),guide:()=>openSheet("help"),tutorial:()=>{openSheet("help");setHelpMode("tutorial");},exportProject:()=>outFile((projectName||'Untitled')+'.pjs',new Blob([JSON.stringify(projectDocument())],{type:'application/vnd.pjstudio+json'})),share:shareProject,drive:()=>toast('Google Drive needs a Google OAuth web client ID and Drive API configuration for this site.'),
  undo,redo,home:homeView,frame:frameSel,pan:()=>{panMode=!panMode;const b=document.querySelector('#projectToolbar [data-command="pan"]');if(b)b.setAttribute('aria-pressed',String(panMode));setProjectStatus(panMode?'Pan mode active':'Orbit mode active');$('#hint').textContent=panMode?'Pan mode: drag to move the view. Tap Pan again to orbit.':'Orbit mode: drag to rotate the view.';},exportGlb:exportGLB,exportObj:()=>exportScene('obj'),exportStl:()=>exportScene('stl'),exportPly:()=>exportScene('ply'),exportGltf:()=>exportScene('gltf'),importGlb:()=>$('#glbPicker').click(),
- sphere:()=>add('Sphere',{name:'Sphere'}),cube:()=>add('Cube',{name:'Cube'}),jp:()=>add('JP Mark',{name:'JP Mark',color:'#8F3F43'}),delete:()=>sel&&remove(sel),
+ sphere:()=>add('Sphere',{name:'Sphere'}),cube:()=>add('Cube',{name:'Cube'}),mark:()=>add('Logo mark',{name:'Logo mark',color:'#8F3F43'}),delete:()=>sel&&remove(sel),
  duplicate:()=>{if(sel)duplicateObject(sel);},
  prefs:()=>openPrefs(),splash:()=>toggleSplash(),
  join:()=>window.__pjEditOps&&window.__pjEditOps.join(),separate:()=>window.__pjEditOps&&window.__pjEditOps.faces(true),copyfaces:()=>window.__pjEditOps&&window.__pjEditOps.faces(false),
@@ -3085,7 +3076,7 @@ function showShot(b,W,H,ss){const url=URL.createObjectURL(b),d=document.createEl
  const dl=document.createElement('a');dl.className='pill pri';dl.href=url;dl.download=((projectName||'Render')+'-'+W+'x'+H+'.png').replace(/[^\w.-]+/g,'_');dl.textContent='Save image (PNG)';dl.style.cssText='display:inline-flex;align-items:center;text-decoration:none';r.append(dl);
  try{const f=new File([b],'render.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){const s=document.createElement('button');s.className='pill';s.textContent='Share';s.onclick=()=>navigator.share({files:[f]}).catch(()=>{});r.append(s);}}catch(e){}
  const cl=document.createElement('button');cl.className='pill';cl.textContent='Close';cl.onclick=()=>{d.remove();URL.revokeObjectURL(url);};r.append(cl);d.append(img,info,r);main.append(d);}
-window.__pjExportBridge={range:()=>exportRange(),confirm:m=>dlg(m),SO:()=>SO,setFrame:f=>setFrame(f),getFrame:()=>frame,stopPlay:()=>{playing=false;const b=$('#play');if(b)b.textContent='Play';},render:o=>renderHQ(Object.assign({quiet:true,ret:true},o)),RP,rpShow,rpSet,rpHide,toast:m=>toast(m),name:()=>projectName||'PJ-Studio',busy:()=>RP.busy,toBoard:(b,c,W,H)=>renderToBoard(b,c,W,H,0,1),depthRange:()=>sceneDepthRange(),CAMP,campKey,campDel,orb,doc:()=>projectDocument(),CV,cvLook,cvDirector,cvToView,cvToCamera,cvLookAround,cvTick};
+window.__pjExportBridge={range:()=>exportRange(),confirm:m=>dlg(m),SO:()=>SO,setFrame:f=>setFrame(f),getFrame:()=>frame,stopPlay:()=>{playing=false;const b=$('#play');if(b)b.textContent='Play';},render:o=>renderHQ(Object.assign({quiet:true,ret:true},o)),RP,rpShow,rpSet,rpHide,toast:m=>toast(m),name:()=>projectName||'AmoMesh',busy:()=>RP.busy,toBoard:(b,c,W,H)=>renderToBoard(b,c,W,H,0,1),depthRange:()=>sceneDepthRange(),CAMP,campKey,campDel,orb,doc:()=>projectDocument(),CV,cvLook,cvDirector,cvToView,cvToCamera,cvLookAround,cvTick};
 applySO();
 /* Amọ̀Mesh Core Recovery: visible, lit startup with soft shadows and filmic exposure. */
 try{if(!localStorage.getItem('pj-look-v2')){SO.cmv=1;SO.look='Filmic';SO.expo=1;localStorage.setItem('pj-look-v2','1');}}catch(e){}
@@ -6137,7 +6128,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script>(()=>{const m=()=>{const b=[...document.querySelectorAll('#ws button')].filter(x=>x.dataset.workspace==='Model');if(b.length>1)b.slice(1).forEach(x=>x.dataset.pjDup='1');};m();addEventListener('load',()=>setTimeout(m,200));})();</script>
 <script id="pj-version-js">
 /* PJ_BUILD must equal VERSION in sw.js. A tab left open for days, or one the browser brings back from its own copy, finds out here that it is old. */
-const PJ_BUILD='pjstudio-v60';
+const PJ_BUILD='amomesh-v61';
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{}));
 (()=>{let last=0,shown=false;
  async function check(){if(shown||document.hidden||Date.now()-last<6e5)return;last=Date.now();try{const t=await(await fetch('./sw.js?now='+last,{cache:'no-store'})).text(),m=/VERSION = '([^']+)'/.exec(t);if(m&&m[1]!==PJ_BUILD)show();}catch(e){}}

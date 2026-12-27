@@ -14,7 +14,7 @@ module.exports={
   r.step(2);await r.tap('Split ↔',{away:1280,after:1});await r.tap('Quad',{away:1280,after:1.2});await r.tap('Single',{away:1280,after:.6});
   r.step(3);await r.tap('View',{after:.2});await r.tap('Panels',{after:.3});await r.tap('Nerd monitor',{away:1000,after:1.6,wait:900});}},
 'studio-6':{steps:4,bare:1,still:4,setup:"C.select(C.objs[0]);H.run('Delete');H.view(.8,3.4,.35,1.4)",async run(r){
-  r.p.on('filechooser',f=>f.setFiles(require('path').resolve(__dirname,'../../../pj-studio/characters/ajoke/ajoke.glb')));
+  r.p.on('filechooser',f=>f.setFiles(require('path').resolve(__dirname,'../../../amomesh/characters/ajoke/ajoke.glb')));
   r.step(0);await r.tap('File',{after:.3});await r.tap('Import',{after:.5});await r.tap('3D model',{away:1100,wait:3500,after:.3});await r.js("H.view(.8,3.4,.35,1.4)");await r.see(1.4);
   r.step(1);await r.tap('File',{after:.3});await r.tap('Export',{after:1.8});}},
 'modeling-3':{steps:4,bare:1,still:6,setup:"C.select(C.objs[0]);H.run('Delete');H.view(.8,4.2,.1,1.45)",async run(r){

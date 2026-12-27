@@ -165,7 +165,7 @@
     function banner(up) {
       var b = doc.createElement('div'); b.setAttribute('aria-hidden', 'true');
       b.style.cssText = 'position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:95;background:#0b0f19;color:#eef1f7;padding:16px 26px;border-radius:18px;box-shadow:0 10px 50px rgba(0,0,0,.6);text-align:center;font:700 22px system-ui,sans-serif;pointer-events:none;border:2px solid #ffb38a';
-      b.innerHTML = 'Level ' + up.level + '<small style="display:block;font:600 13px system-ui;opacity:.75;margin-top:2px">' + up.rank + '</small>';
+      b.innerHTML = '<img src="./logo/mascot.svg" width="72" height="71" alt="" style="display:block;margin:0 auto 8px">Level ' + up.level + '<small style="display:block;font:600 13px system-ui;opacity:.75;margin-top:2px">' + up.rank + '</small>';
       var calm = win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (!calm && b.animate) b.animate([{ transform: 'translate(-50%,14px) scale(.9)', opacity: 0 }, { transform: 'translate(-50%,0) scale(1)', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1.2)' });
       doc.body.appendChild(b); setTimeout(function () { b.remove(); }, 2400);

@@ -1,4 +1,4 @@
-const A=require('../../pj-studio/pj-areas.js');let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++;};
+const A=require('../../amomesh/pj-areas.js');let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++;};
 const overlap=(a,b)=>a&&b&&a.x<b.x+b.w-.01&&b.x<a.x+a.w-.01&&a.y<b.y+b.h-.01&&b.y<a.y+a.h-.01;
 const cells=R=>[R.main,...R.views].filter(Boolean);
 for(const [W,H] of [[1054,620],[800,300],[326,450],[390,260],[1400,900]]){

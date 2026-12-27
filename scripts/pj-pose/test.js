@@ -1,4 +1,4 @@
-const P=require('../../pj-studio/pj-pose.js');let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++;};
+const P=require('../../amomesh/pj-pose.js');let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++;};
 const near=(a,b,e=1e-6)=>Math.abs(a-b)<e;const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 // mirror
 const j={shoulderL:[.1,.2,.3],shoulderR:[.4,-.5,.6],head:[.1,.2,.3]};const m=P.mirrorPose(j);

@@ -146,7 +146,7 @@
   function save(blob, name) { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(u); }, 4000); }
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const pad = (n, w) => String(n).padStart(w, '0');
-  const safe = s => String(s || 'PJ-Studio').replace(/[^\w.-]+/g, '_');
+  const safe = s => String(s || 'AmoMesh').replace(/[^\w.-]+/g, '_');
   const toBlob = c => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('image too large for this device')), 'image/png'));
 
   async function pickCodec(W, H, fps, bitrate) {

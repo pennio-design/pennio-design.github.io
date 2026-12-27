@@ -16,7 +16,7 @@ const lib = () => {
 async function open(o) {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext(Object.assign({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' }, o))).newPage();
   p.on('pageerror', e => /createRadialGradient/.test(e.message) || ok(false, 'page error', e.message));
-  await p.goto('http://localhost:3000/pj-studio/?test=1'); await p.waitForFunction(() => window.__pjCore && window.PJModes && window.PJPaths && window.PJTransform); await p.waitForTimeout(1200); await p.evaluate(lib);
+  await p.goto('http://localhost:3000/amomesh/?test=1'); await p.waitForFunction(() => window.__pjCore && window.PJModes && window.PJPaths && window.PJTransform); await p.waitForTimeout(1200); await p.evaluate(lib);
   p.shot = n => dir ? p.screenshot({ path: dir + '/' + n + '.png' }) : null; return { b, p };
 }
 /* a talking drum: two rims lying flat, and one string at the edge */

@@ -1,6 +1,6 @@
 /* Words of the workflow guide. One stage per mode in the app's mode menu.
    Each step: id (picture name), title, body, tip, go (runs in the page before the picture), pin (the control to mark).
-   `node scripts/guide/build.js` takes the pictures, finds the pins and writes pj-studio/docs/guide/. */
+   `node scripts/guide/build.js` takes the pictures, finds the pins and writes amomesh/docs/guide/. */
 const pick = t => `H.text(${JSON.stringify(t)})`;
 module.exports = [
 { id:'model', name:'Model', role:'Modeler', icon:'M4 18l8-14 8 14z', color:'#3b6fe0',

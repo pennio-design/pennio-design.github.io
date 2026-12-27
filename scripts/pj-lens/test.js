@@ -4,7 +4,7 @@ const { chromium } = require('playwright'); let bad = 0; const ok = (c, m, x) =>
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   await Promise.all([['zoomed out', 900, 1280, 800], ['zoomed in', -300, 390, 844]].map(async ([n, dz, w, h]) => {
     const p = await (await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block' })).newPage(); const errs = []; p.on('pageerror', e => /createRadial/.test(e.message) || errs.push(e.message));
-    await p.goto('http://localhost:3000/pj-studio/?test=1'); await p.waitForFunction(() => window.__pjCore && window.PJModes && document.querySelector('#pj-lens')); await p.waitForTimeout(1500);
+    await p.goto('http://localhost:3000/amomesh/?test=1'); await p.waitForFunction(() => window.__pjCore && window.PJModes && document.querySelector('#pj-lens')); await p.waitForTimeout(1500);
     const size = () => p.evaluate(() => 1 / (__pjCore.orb.r * Math.tan(__pjCore.cam.fov * Math.PI / 360))), same = (a, b) => Math.abs(a / b - 1) < .01;
     const slide = async (id, v) => { await p.evaluate(async ([id, v]) => { const l = document.querySelector(id), a = +l.value; for (let i = 1; i <= 6; i++) { l.value = a + (v - a) * i / 6; l.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(q => setTimeout(q, 15)); } l.dispatchEvent(new Event('change', { bubbles: true })); }, [id, v]); await p.waitForTimeout(300); };
     const wheel = async d => { await p.mouse.move(w / 2, h * .4); await p.mouse.wheel(0, d); await p.waitForTimeout(800); };

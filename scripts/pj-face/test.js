@@ -1,5 +1,5 @@
 // node scripts/pj-face/test.js : a synthetic head (ellipsoid + two eyeballs), checked against how a face really moves
-const F=require('../../pj-studio/pj-face.js');let n=0;const ok=(c,m)=>{n++;if(!c){console.error('FAIL',m);process.exitCode=1;}},near=(a,b,t)=>Math.abs(a-b)<=t;
+const F=require('../../amomesh/pj-face.js');let n=0;const ok=(c,m)=>{n++;if(!c){console.error('FAIL',m);process.exitCode=1;}},near=(a,b,t)=>Math.abs(a-b)<=t;
 const P=[],N=[],ix=[];const ball=(cx,cy,cz,rx,ry,rz,u,v)=>{const s=P.length/3;for(let j=0;j<=v;j++)for(let i=0;i<=u;i++){const a=i/u*2*Math.PI,b=j/v*Math.PI,x=Math.sin(b)*Math.sin(a),y=Math.cos(b),z=Math.sin(b)*Math.cos(a);P.push(cx+rx*x,cy+ry*y,cz+rz*z);const l=Math.hypot(x/rx,y/ry,z/rz);N.push(x/rx/l,y/ry/l,z/rz/l);}for(let j=0;j<v;j++)for(let i=0;i<u;i++){const a=s+j*(u+1)+i,b=a+u+1;ix.push(a,b,a+1,b,b+1,a+1);}return s;};
 ball(0,0,0,.75,1,.85,240,160);const nh=P.length/3;const eR=.13,ez=.6;const e1=ball(.3,.12,ez,eR,eR,eR,16,12);ball(-.3,.12,ez,eR,eR,eR,16,12);const nT=P.length/3;
 const S=(x,y)=>[x,y,.85*Math.sqrt(1-x*x/.5625-y*y)];

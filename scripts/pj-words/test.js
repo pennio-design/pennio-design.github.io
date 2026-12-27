@@ -3,7 +3,7 @@
 const {chromium}=require('playwright');let bad=0;
 const SIZES=(process.argv[2]||'390x844 800x380 1400x850 340x640').split(' ').map(s=>s.split('x').map(Number));
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
-for(const [w,h] of SIZES){const p=await(await b.newContext({viewport:{width:w,height:h},hasTouch:w<1000,isMobile:w<1000,serviceWorkers:'block'})).newPage(),miss=new Set(),clip=new Set();await p.goto('http://localhost:3000/pj-studio/?test=1');await p.waitForTimeout(2600);
+for(const [w,h] of SIZES){const p=await(await b.newContext({viewport:{width:w,height:h},hasTouch:w<1000,isMobile:w<1000,serviceWorkers:'block'})).newPage(),miss=new Set(),clip=new Set();await p.goto('http://localhost:3000/amomesh/?test=1');await p.waitForTimeout(2600);
  const tools=await p.evaluate(()=>PJModes.modes.flatMap(m=>(m.tools||[]).map(t=>Array.isArray(t)?t[0]:t.id||t.k||t)).filter(t=>typeof t==='string'));
  for(const t of tools){await p.evaluate(t=>{const o=__pjCore.objs[0];o&&__pjCore.select(o);PJModes.tool(t)},t).catch(()=>{});await p.waitForTimeout(260);
   const r=await p.evaluate(()=>{const m=[],c=[];document.querySelectorAll('button').forEach(e=>{const q=e.getBoundingClientRect(),cs=getComputedStyle(e);if(q.width<2||q.height<2||cs.visibility!=='visible'||e.closest('.nd .nr')||e.matches('.pt'))return;let s='';if(parseFloat(cs.fontSize)>6){const k=document.createTreeWalker(e,4);while(k.nextNode()){const n=k.currentNode,y=n.parentElement;const z=y.getBoundingClientRect();if(z.width>2&&z.height>2&&getComputedStyle(y).display!=='none')s+=n.data;}}

@@ -7,7 +7,7 @@ async function run(b, [n, w, h, m]) {
   const ok = (c, t, x) => { console.log((c ? 'ok   ' : 'FAIL ') + n + ': ' + t + (x == null ? '' : '  ' + JSON.stringify(x))); if (!c) bad++; };
   const c = await b.newContext({ viewport: { width: w, height: h }, isMobile: !!m, hasTouch: !!m, serviceWorkers: 'block' }), p = await c.newPage(), errs = [];
   p.on('pageerror', e => /createRadialGradient/.test(e.message) || errs.push(e.message));
-  await p.goto('http://localhost:3000/pj-studio/?test=1'); await p.waitForFunction(() => window.PJRecord && window.PJMenus && document.querySelector('#undo'));
+  await p.goto('http://localhost:3000/amomesh/?test=1'); await p.waitForFunction(() => window.PJRecord && window.PJMenus && document.querySelector('#undo'));
   await p.waitForTimeout(2500); const nw = p.getByText('Start with one simple shape'); if (await nw.isVisible().catch(() => false)) await nw.click(); await p.waitForTimeout(700);
   const box = () => p.evaluate(() => { const r = document.querySelector('#cv').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, share: +(r.width * r.height / innerWidth / innerHeight).toFixed(2) }; });
   const seen = q => p.evaluate(q => q.split(',').filter(s => { const e = document.querySelector(s); return e && e.getClientRects().length > 0 && e.getBoundingClientRect().height > 0; }), q);
