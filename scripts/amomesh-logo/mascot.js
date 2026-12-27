@@ -12,10 +12,10 @@ const V = { a: [104, 48], b: [140, 48], c: [176, 52], g: [177, 91], d: [199, 86]
 const C = ['#F0A678', '#E58D5E', '#DB7E50', '#C8643C', '#B9572F', '#9A4428'];
 const FULL = [['abj', 0], ['bqj', 1], ['bcq', 0], ['cgq', 2], ['jqrs', 1], ['gde', 2], ['qger', 3], ['ref', 4], ['srn', 3], ['rfn', 5], ['nfh', 4], ['sni', 4], ['nhi', 5]], SMALL = [['acqj', 0], ['jqrs', 1], ['cdeq', 2], ['qer', 3], ['refh', 4], ['srhi', 5]];
 const mesh = (F, g) => F.map(([s, c]) => `<path fill="${C[c]}" d="M${inset([...s].map(k => V[k]), g).map(p => p.join(' ')).join('L')}Z"/>`).join('');
-const EDGE = '#FBE9DC', base = `<path fill="${EDGE}" d="M${[...'acdefhi'].map(k => V[k].join(' ')).join('L')}L91 203L96 56Z"/>`;
-const clay = '<path fill="#DB7E50" d="M14 74C40 58 70 50 102 48L101 96L98 174L95 205C38 203 3 169 4 126C4 106 7 88 14 74Z"/>';
-const cap = '<path fill="#BD5254" d="M126 3C178 7 208 32 208 63C208 86 197 100 185 97C174 94 174 80 163 66Z"/><path fill="#8F3F43" d="M2 88C0 35 43 0 100 0C111 0 121 1 130 3C151 19 162 39 166 69C117 55 54 60 2 88Z"/>';
-const face = k => `<g transform="translate(97 127) scale(${k})"><path fill="#3a1719" d="M-24-16C-19-17-15.5-12-15.5-5C-15.5 1-19 6-24 6C-29 6-32-1-31.5-6C-31-12-28.5-16-24-16ZM24-17C29-17 32-12 32-6C32 1 28.500 5.500 24 5.500C19 5.500 15.500 0 15.500-6C15.500-12 19-17 24-17Z"/><circle cx="-20.500" cy="-9.500" r="3.800" fill="#fff"/><circle cx="27.500" cy="-10" r="3.800" fill="#fff"/><path d="M-15.500 15C-11 25.500 10 26.500 15.500 14.500" fill="none" stroke="#3a1719" stroke-width="7" stroke-linecap="round"/></g>`;
+const EDGE = '#FBE9DC', base = `<path fill="${EDGE}" d="M${[...'acdefhi'].map(k => V[k].join(' ')).join('L')}L95 205L91 203L96 56Z"/>`;
+const clay = '<path fill="#DB7E50" d="M2 88L14 74C40 58 70 50 102 48L101 96L98 174L95 205C40 203 2 156 2 88Z"/>';
+const cap = '<path fill="#BD5254" d="M124 8L130 3C175 13 208 32 208 63C208 86 197 100 185 97C174 94 174 80 163 66Z"/><path fill="#8F3F43" d="M2 88C0 35 43 0 100 0C111 0 121 1 130 3C151 19 162 39 166 69C117 55 54 60 2 88Z"/>';
+const face = k => `<g transform="translate(97 127) scale(${k})"><path fill="#3a1719" d="M-24-16C-19-16-15.5-12-15.5-5C-15.5 1-19 6-24 6C-29 6-32-1-31.5-6C-31-12-28.5-16-24-16ZM24-17C29-17 32-12 32-6C32 1 28.500 5.500 24 5.500C19 5.500 15.500 0 15.500-6C15.500-12 19-17 24-17Z"/><circle cx="-20.500" cy="-9.500" r="3.800" fill="#fff"/><circle cx="27.500" cy="-10" r="3.800" fill="#fff"/><path d="M-15.500 15C-11 25.500 10 26.500 15.500 14.500" fill="none" stroke="#3a1719" stroke-width="7" stroke-linecap="round"/></g>`;
 const svg = g => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 212 208" role="img" aria-label="Amọ̀Mesh">${g}</svg>\n`;
 fs.writeFileSync(L + 'mascot.svg', svg(base + clay + mesh(FULL, 2) + cap + face(1.32)));
 fs.writeFileSync(L + 'mascot-small.svg', svg(base + clay + mesh(SMALL, 2.6) + cap + face(1.45)));
