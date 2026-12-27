@@ -6,7 +6,7 @@ const T = (p, s) => p.$eval(s, e => e.textContent);
 async function use(b) {
   const p = await page(b, 1366, 768); await p.evaluate(() => PJLearn.open()); await p.waitForSelector('#pjLearn .l-cs button');
   ok(await p.$$eval('#pjLearn .l-cs button', e => e.length) === 5, 'five lessons on the home page'); ok(!(await p.isVisible('#pjLearn [data-home]')), 'no All lessons button on the home page');
-  ok(await p.$$eval('#pjLearn .l-fx a,#pjLearn .l-say a', a => a.length === 4 && a.every(x => /^https:/.test(x.href) && x.rel.includes('noopener') && /20\d\d/.test(x.textContent))), 'every fact links to its source and gives a year');
+  ok(await p.$$eval('#pjLearn .l-fx a,#pjLearn .l-say a', a => a.length === 7 && a.every(x => /^https:/.test(x.href) && x.rel.includes('noopener') && /20\d\d/.test(x.textContent))), 'every fact links to its source and gives a year');
   await p.click('#pjLearn .l-say .pri'); ok(await T(p, '#pjLearn [data-n]') === '1 of 9', 'Start opens page 1');
   await p.click('#pjLearn [data-nx]'); await p.keyboard.press('ArrowRight'); ok(await T(p, '#pjLearn [data-n]') === '3 of 9', 'Next and the arrow key turn pages'); await p.keyboard.press('ArrowLeft'); await p.click('#pjLearn [data-nx]');
   const m0 = await p.evaluate(() => __pjCore.mode + __pjCore.objs.length + __pjCore.tool); await p.keyboard.press('x'); await p.keyboard.press('g'); ok(await p.evaluate(() => __pjCore.mode + __pjCore.objs.length + __pjCore.tool) === m0, 'reading does not press tool shortcuts');

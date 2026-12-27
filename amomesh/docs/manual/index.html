@@ -41,6 +41,8 @@ code,.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:8.2pt;bac
 .cover .meta{display:flex;gap:6mm;font-size:8pt;color:#b9c0dd;margin-top:6mm}
 .toc td:first-child{width:11mm;font-weight:700;color:var(--acc)}
 svg text{font-family:Inter,sans-serif}
+/* on a phone or small tablet the pages open out and read top to bottom; print keeps A4 */
+@media screen and (max-width:820px){.page{width:100%;height:auto;min-height:0;padding:28px 18px 56px;font-size:15px;line-height:1.55}.page *{max-width:100%}.page .row,.page [class*="grid"]{grid-template-columns:1fr!important}.page table{display:block;overflow-x:auto;font-size:14px}.page p,.page li{font-size:15px;line-height:1.55}.page img{height:auto}}
 </style></head><body>
 
 <!-- ============ 1 COVER ============ -->
@@ -186,7 +188,7 @@ svg text{font-family:Inter,sans-serif}
   <div>
    <h2>Frames, seconds and why 24</h2>
    <p>Cinema animation runs at <b>24 frames per second</b>, and the studio keeps one number for everything: <code>frames = seconds × 24</code>. A 5-second shot is 120 frames. Amọ̀Mesh&rsquo;s timeline holds up to 120 frames per scene, so <b>every shot here is five seconds or shorter on purpose</b>; longer moves are split at a cut and each shot is its own scene file.</p>
-   <p>The tool&rsquo;s frame-rate options are 12, 24, 30 and 60 fps. Pick one at greenlight and never change it mid-production.</p>
+   <p>The tool&rsquo;s frame-rate options are 12, 24, 30 and 60 fps. Pick one at greenlight and never change it during production.</p>
    <h2>Boards to animatic</h2>
    <ol><li>Thumbnail the whole film on one sheet. Fix the story before drawing well.</li>
     <li>Draw one board per camera move or action change.</li>
@@ -558,4 +560,5 @@ svg text{font-family:Inter,sans-serif}
  <div class="box"><h3>Edition note</h3><p>This manual describes a generic feature-animation workflow, scaled to one artist and one browser-based tool. It is not the internal process of any studio, and no studio-confidential material was used.</p></div>
  <div class="foot"><span>Appendix</span><span>17</span></div>
 </section>
+<script src="/typography.js" defer></script>
 </body></html>

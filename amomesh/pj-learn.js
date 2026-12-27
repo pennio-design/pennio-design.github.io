@@ -11,7 +11,10 @@
   var FACTS = [
     ['19', 'Half of the people in Africa are about 19 or younger. No other region is this young.', 'Pew Research, 2025', 'https://www.pewresearch.org/short-reads/2025/07/09/5-facts-about-how-the-worlds-population-is-expected-to-change-by-2100/'],
     ['5 million', 'People who work in film and TV across Africa. With more investment it could pass 20 million.', 'UNESCO, 2021', 'https://www.unesco.org/en/articles/new-unesco-publication-highlights-growth-potential-africas-film-industry'],
-    ['Iw\u00e1j\u00fa', 'A series set in a future Lagos, made by Disney Animation with the African company Kugali.', 'Disney+, 2024', 'https://press.disneyplus.com/news/disney-plus-now-streaming-iwaju-world-premiere-in-lagos-nigeria']
+    ['Iw\u00e1j\u00fa', 'A series set in a future Lagos, made by Disney Animation with the African company Kugali.', 'Disney+, 2024', 'https://press.disneyplus.com/news/disney-plus-now-streaming-iwaju-world-premiere-in-lagos-nigeria'],
+    ['YouTube', 'One of the main ways African animators train. Here, each lesson sits beside the tool it teaches.', 'UNESCO, 2021', 'https://www.unesco.org/creativity/sites/default/files/medias/fichiers/2023/01/379165eng.pdf'],
+    ['42%', 'of people in Africa use the internet. Open Amọ̀Mesh once and you can keep working when the network goes.', 'ITU, 2026', 'https://www.itu.int/itu-d/reports/statistics/wp-content/uploads/sites/5/2026/11/ITUFactsAndFigures2026.pdf'],
+    ['8 GB', 'The least memory Blender asks for. It is free and very good, so check your laptop before you install it.', 'Blender, 2026', 'https://www.blender.org/download/requirements/']
   ];
   var SELF = 'https://www.unesco.org/creativity/sites/default/files/medias/fichiers/2023/01/379165eng.pdf';
   var courses = null, cur = null, page = 0, win = null, S = {};

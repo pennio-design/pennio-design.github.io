@@ -29,13 +29,13 @@ if(process.argv[2]==='words'){write();console.log('words written, pictures left 
 (async()=>{const b=await chromium.launch();let made=0;
 for(const c of courses){const dir=path.join(out,c.id);fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir,{recursive:true});
  const p=await b.newPage({viewport:{width:1600,height:900}});const pages=[];
- for(let i=0;i<c.slides.length;i++){const h=html(c,c.slides[i],i,c.slides.length);await p.setContent(h,{waitUntil:'load'});await p.evaluate(()=>document.fonts.ready);
+ for(let i=0;i<c.slides.length;i++){const h=html(c,c.slides[i],i,c.slides.length);await p.setContent(h,{waitUntil:'load'});await p.addScriptTag({path:path.join(root,'typography.js')});await p.evaluate(()=>document.fonts.ready);
   const over=await p.evaluate(()=>document.documentElement.scrollHeight>900||document.body.scrollHeight>900||[...document.querySelectorAll('li,.c,.try')].some(e=>e.getBoundingClientRect().bottom>830));
   if(over)console.log('OVERFLOW',c.id,i+1);
   await p.screenshot({path:path.join(dir,String(i+1).padStart(2,'0')+'.png')});pages.push(h);}
  const all=pages.map(h=>h.replace(/<!doctype html><meta charset=utf-8>/,'')).map(h=>h.replace(/<style>[\s\S]*?<\/style>/,'')).map(h=>`<section>${h.replace(/<body>/,'').replace(/<\/body>/,'')}</section>`);
  const style=pages[0].match(/<style>[\s\S]*?<\/style>/)[0].replace(/html,body\{width:1600px;height:900px\}body\{/,'@page{size:1600px 900px;margin:0}html,body{margin:0}section:not(:last-child){break-after:page}section{width:1600px;height:897px;break-inside:avoid;position:relative;overflow:hidden;background:#0f1420;color:#eef1f7;font:400 34px/1.35 Inter,sans-serif;padding:84px 110px}section:before{content:"";position:absolute;right:-220px;top:-220px;width:640px;height:640px;border-radius:50%;background:'+c.color+';opacity:.16}body{').replace('body:before{','x:before{');
- await p.setContent('<!doctype html><meta charset=utf-8>'+style+'<body>'+all.join('')+'</body>',{waitUntil:'load'});await p.evaluate(()=>document.fonts.ready);
+ await p.setContent('<!doctype html><meta charset=utf-8>'+style+'<body>'+all.join('')+'</body>',{waitUntil:'load'});await p.addScriptTag({path:path.join(root,'typography.js')});await p.evaluate(()=>document.fonts.ready);
  await p.pdf({path:path.join(out,c.id+'.pdf'),preferCSSPageSize:true,printBackground:true});
  {const {execFileSync}=require('child_process');const f=path.join(out,c.id+'.pdf');execFileSync('python3',['-c',`
 import sys,subprocess,glob,os,tempfile

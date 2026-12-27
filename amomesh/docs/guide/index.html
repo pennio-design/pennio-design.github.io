@@ -178,4 +178,5 @@ function fr(){const s=+$('#sec').value||0,f=+$('#fps').value,n=Math.round(s*f);$
 $('#sec').oninput=fr;$('#fps').onchange=fr;fr();
 function tri(){const t=+$('#tri').value;$('#triv').textContent=t.toLocaleString();const b=$('#trib');b.style.width=Math.min(100,t/20000*100)+'%';b.style.background=t<10000?'#1fa889':t<20000?'#f2b63d':'#ff6a3d';$('#trin').textContent=t<10000?'Light: safe to preview on a phone.':t<20000?'Fine for a hero character; heavy for a whole set.':'Heavy: decimate or retopologise.';}
 $('#tri').oninput=tri;tri();
-</script></body></html>
+</script><script src="/typography.js" defer></script>
+</body></html>

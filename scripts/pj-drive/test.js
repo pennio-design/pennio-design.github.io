@@ -8,7 +8,7 @@ const open=async(w,h,o={})=>{const c=await b.newContext({viewport:{width:w,heigh
  await p.route('**/config.js',r=>o.built?r.continue():r.fulfill({contentType:'text/javascript',body:''}));
  await p.route('https://www.googleapis.com/**',r=>o.api?r.fulfill({status:403,contentType:'application/json',body:JSON.stringify({error:{message:'Google Drive API has not been used in project 1 before or it is disabled.'}})}):r.fulfill({contentType:'application/json',body:'{"id":"f1","files":[],"name":"x.pjs"}'}));
  if(o.id)await p.addInitScript(g=>localStorage.setItem('pj-gcid',g),GID);await p.goto('http://localhost:3000/amomesh/'+(o.q??'?test=1'));await p.waitForTimeout(2600);return p;};
-const T=p=>p.evaluate(()=>document.querySelector('#pjDrive[open] h2')?.textContent||''),tap=(p,t)=>p.locator('#pjDrive button',{hasText:t}).first().click();
+const T=p=>p.evaluate(()=>document.querySelector('#pjDrive[open] h2')?.textContent.replace(/\u00a0/g,' ')||''),tap=(p,t)=>p.locator('#pjDrive button',{hasText:t}).first().click();
 const fits=p=>p.evaluate(()=>{const d=document.querySelector('#pjDrive'),r=d.getBoundingClientRect(),i=d.querySelector('.in');return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&i.scrollWidth<=i.clientWidth+1&&[...d.querySelectorAll('button,a')].every(b=>b.offsetHeight>=44&&b.textContent.trim())});
 const guide=async(w,h)=>{const p=await open(w,h),N=`${w}: `;await p.evaluate(()=>PJDrive.setup());let all=true;const titles=[];
  for(let i=0;i<6;i++){titles.push(await T(p));all=all&&await fits(p);if(out)await p.screenshot({path:`${out}/dr-${w}-${i}.png`});
