@@ -9,7 +9,8 @@
   /* a phone browser set to "Desktop site" pretends to be about 980 wide, and everything comes out tiny */
   function faked() { var w = innerWidth, h = innerHeight, s = Math.min(screen.width, screen.height); return (touch || navigator.maxTouchPoints > 0) && w >= 900 && (h / w > 1.6 || (s < 600 && w > 1.9 * Math.max(s, w > h ? screen.width : s))); }
 
-  var CSS = '#pjSplash{position:fixed;inset:0;z-index:99999;display:flex;padding:12px;overflow:auto;background:rgba(8,9,16,.86);font-family:Inter,system-ui,sans-serif;color:#eceefa;opacity:0;transition:opacity .2s ease-out}' +
+  var CSS = '@font-face{font-family:Grandstander;font-weight:800;font-display:swap;src:url(./fonts/grandstander-800.woff2) format("woff2")}' +
+    '#pjSplash{position:fixed;inset:0;z-index:99999;display:flex;padding:12px;overflow:auto;background:rgba(8,9,16,.86);font-family:Inter,system-ui,sans-serif;color:#eceefa;opacity:0;transition:opacity .2s ease-out}' +
     '#pjSplash.on{opacity:1}#pjSplash.off{opacity:0;pointer-events:none}' +
     '#pjSplash *{box-sizing:border-box}' +
     '.pjs-card{position:relative;width:100%;max-width:760px;margin:auto;background:#191b26;border-radius:20px;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.55)}' +
@@ -17,7 +18,7 @@
     '.pjs-sun{background:radial-gradient(circle at 74% 46%,#fff4cf 0,#ffe0a0 11%,rgba(255,196,128,.55) 24%,rgba(255,170,120,0) 52%)}' +
     '.pjs-her{position:absolute;right:7%;top:14px;height:150%;width:auto;pointer-events:none;-webkit-user-select:none;user-select:none}' +
     '.pjs-logo{position:absolute;left:28px;top:50%;transform:translateY(-50%);max-width:54%}' +
-    '.pjs-logo h2{margin:0;font-size:58px;line-height:.98;font-weight:700;letter-spacing:-.035em;color:#fff}.pjs-logo h2{white-space:nowrap}' +
+    '.pjs-logo h2{margin:0;font-family:Grandstander,Inter,system-ui,sans-serif;font-size:58px;line-height:1.1;font-weight:800;letter-spacing:-.02em;color:#fff}.pjs-logo h2{white-space:nowrap}' +
     '.pjs-logo p{margin:12px 0 0;font-size:16px;line-height:1.4;font-weight:600;color:#fff;max-width:21em}' +
     '.pjs-x{position:absolute;right:10px;top:10px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(20,14,34,.55);color:#fff;font:600 20px/1 Inter,system-ui,sans-serif;cursor:pointer;z-index:2}' +
     '.pjs-body{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:20px 22px 12px}' +
