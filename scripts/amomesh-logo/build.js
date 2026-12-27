@@ -17,6 +17,16 @@ const tile = (n, k, bg, g, rx = 0) => head(`0 0 ${n} ${n}`) + `<rect width="${n}
 (async () => {
   fs.writeFileSync(A + 'logo/awake.svg', head('-10 -17 224 224') + art(...LIGHT) + '</svg>\n');
   fs.writeFileSync(A + 'logo/awake-on-dark.svg', head('-10 -17 224 224') + art(...DARK) + '</svg>\n');
+  /* one colour, for print and stamps */
+  const V = '0 -14.59 200 214.59', mono = c => head(V) + `<g fill="${c}"><path d="${letter}"/><path d="${cap}"/><circle cx="100" cy="100" r="61.80"/></g></svg>\n`;
+  fs.writeFileSync(A + 'logo/mark.svg', mono('#8F3F43')); fs.writeFileSync(A + 'logo/mark-white.svg', mono('#fff'));
+  /* the header, 22 to 36 px: cap and ball in colour, no face. Written into the pages between their own quotes */
+  const uri = c => 'data:image/svg+xml;base64,' + Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${V}">${art(...c, false)}</svg>`).toString('base64');
+  const swap = (file, re, to) => { const t = fs.readFileSync(A + file, 'utf8'); if ((t.match(new RegExp(re.source, 'g')) || []).length !== 1) throw Error(file + ': ' + re); fs.writeFileSync(A + file, t.replace(re, () => to)); };
+  swap('index.html', /<img class="studio-mark" src="[^"]*" alt="[^"]*"/, `<img class="studio-mark" src="${uri(LIGHT)}" alt="Amọ̀Mesh"`);
+  swap('index.html', /body\.darkskin header \.studio-mark\{[^}]*\}/, `body.darkskin header .studio-mark{content:url(${uri(DARK)})}`);
+  swap('index.html', /'Export logo SVG',\(\)=>\{const svg='[^']*'/, `'Export logo SVG',()=>{const svg='${mono('#8F3F43').trim()}'`);
+  for (const f of ['story', 'privacy', 'terms']) swap(f + '/index.html', /<b class="logo"><svg.*?<\/svg>/, `<b class="logo"><svg viewBox="${V}" aria-hidden="true">${art('currentColor', '#BD5254', false)}</svg>`);
   /* tabs are 16 to 32 px, where a face is only a smudge: same letter, ball and cap, no face */
   const tab = tile(512, 1.92, CREAM, art(...LIGHT, false), 96);
   fs.writeFileSync(A + 'icons/icon.svg', tab + '\n');
