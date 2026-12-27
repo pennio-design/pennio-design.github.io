@@ -27,7 +27,7 @@
     { id: 'mod', t: 'build', n: 'Add a modifier', h: 'Modifiers rebuild a shape without changing the original.', xp: 30, l: /^Add modifier/ },
     { id: 'mirror', t: 'build', n: 'Mirror a shape', h: 'Build one side, mirror the other.', xp: 30, l: /^Mirror (object|mesh|axis)/ },
     { id: 'health', t: 'build', n: 'Check mesh health', h: 'Model panel, then Check mesh, then fix what it finds.', xp: 40, l: /^Mesh health: / },
-    { id: 'save', t: 'build', n: 'Save a project', h: 'File, then Save. Projects are .pjs files.', xp: 25, e: 'cmd:save|cmd:saveAs|cmd:exportProject' },
+    { id: 'save', t: 'build', n: 'Save a project', h: 'File, then Save. Projects are .amo files.', xp: 25, e: 'cmd:save|cmd:saveAs|cmd:exportProject' },
 
     { id: 'sc-on', t: 'sculpt', n: 'Enter Sculpt mode', h: 'Open the mode menu and pick Sculpt.', xp: 20, m: 'sculpt', go: 'sculpt' },
     { id: 'sc-1', t: 'sculpt', n: 'Make a stroke', h: 'Drag across a shape. It moves like clay.', xp: 25, e: 'stroke' },

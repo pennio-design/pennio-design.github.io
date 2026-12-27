@@ -43,7 +43,7 @@
         more('Import', [it('3D model (GLB, glTF, OBJ, STL, PLY)…', cmd('importGlb')), it('Reference pictures…', tap('[data-vpref]'))]),
         more('Export', [it('Picture', tap('#renderQuick')), it('Video', tap('#renderAnim')), GAP,
           it('GLB (.glb)', cmd('exportGlb')), it('glTF (.gltf)', cmd('exportGltf')), it('OBJ (.obj)', cmd('exportObj')), it('3D print (.stl)', cmd('exportStl')), it('Points and mesh (.ply)', cmd('exportPly')), it('Blender (.blend, by script)', press('header', 'Blender (.blend, via script)')), GAP,
-          it('Amọ̀Mesh project (.pjs)', cmd('exportProject'))]), GAP,
+          it('Amọ̀Mesh project (.amo)', cmd('exportProject'))]), GAP,
         more('Google Drive', [it('Save to Google Drive', cmd('drive')), it('Open from Google Drive…', cmd('driveOpen')), it('Share via Google Drive…', cmd('driveShare')), GAP, it('Drive settings…', cmd('driveSettings')), it('Google showed an error', function () { window.PJDrive.help(); })]),
         it('Send the project file…', cmd('share'))
       ];

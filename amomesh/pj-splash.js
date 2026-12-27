@@ -56,7 +56,7 @@
     if (!el) return; var box = el.querySelector('.pjs-body'), B = window.__pjEnt, L = (B && B.recentList ? B.recentList() : []).slice(0, 3); box.textContent = '';
     if (asked) { var d = asked.doc, n = (d.objects || []).length; box.append(btn('carry', 'Carry on: ' + (d.name || 'Untitled'), [n ? n + (n === 1 ? ' object' : ' objects') : '', ago(Date.parse(d.updatedAt))].filter(Boolean).join(', '), 'pri'), btn('new', 'New scene', 'Keeps your last work')); }
     else box.append(btn('new', 'New scene', 'Start with one simple shape', 'pri'));
-    box.append(btn('open', 'Open a file', 'A .pjs file'), btn('learn', 'Learn', 'Short lessons'), btn('village', 'See a sample', asked ? 'A small village' : 'A small village, ready to explore'));
+    box.append(btn('open', 'Open a file', 'A .amo file'), btn('learn', 'Learn', 'Short lessons'), btn('village', 'See a sample', asked ? 'A small village' : 'A small village, ready to explore'));
     if (asked) { /* four small ones make two neat rows */ } else box.lastChild.style.gridColumn = '1/-1';
     if (L.length) { var r = document.createElement('div'); r.className = 'pjs-rec'; r.append('Recent'); L.forEach(function (f) { var b = document.createElement('button'); b.type = 'button'; b.dataset.rid = f.id; b.textContent = f.name; b.title = f.name + ', ' + ago(f.t); r.append(b); }); box.append(r); }
     var p = box.querySelector('.pri'); if (p && !touch) p.focus({ preventScroll: true });

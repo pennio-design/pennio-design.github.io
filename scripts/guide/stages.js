@@ -97,10 +97,10 @@ module.exports = [
 { id:'render', name:'Light & Render', role:'Lighting and delivery', icon:'M12 3a6 6 0 00-3 11v3h6v-3a6 6 0 00-3-11zM9 21h6', color:'#e8493a',
   goal:'Light it, frame it, and send out the finished picture.', hand:'Delivered: a file you have opened and checked.',
   tricks:['Start with one main light and one soft light. Add more only if you need them.','The camera is an object. Place it once, then look through it.',
-    'Check with a low-quality picture. Use the best quality only at the end.','Files are saved as <b>.pjs</b>. Older .pjstudio files still open.',
+    'Check with a low-quality picture. Use the best quality only at the end.','Files are saved as <b>.amo</b>. Older .pjs files still open.',
     'GLB files take the bones, skin weights, face shapes and movement with them.'],
   mistakes:['Lighting before the camera is in place.','Saving over the version you already sent.'],
-  done:['Lit and framed through the camera','First and last frames checked','Project saved as .pjs'],
+  done:['Lit and framed through the camera','First and last frames checked','Project saved as .amo'],
   steps:[
   { id:'c1', title:'Choose the light', body:'Tap a ready-made light such as <b>Golden hour</b> or <b>Stylized day</b>. Then change the brightness and colour below it.', tip:'If the shadows look muddy, raise the soft light, not the main one.',
     go:`H.esc();C.select(null);H.wide();PJModes.tool('Lighting');await H.tap('Stylized day')`, after:`H.wide()`, pin:pick('Stylized day') },
@@ -108,6 +108,6 @@ module.exports = [
     go:`PJModes.tool('Camera')`, after:`H.wide()`, pin:pick('Look through camera') },
   { id:'e1', title:'Make the picture', body:'Tap <b>Render</b>, then <b>Render still</b>. Open the render settings for size and quality.', tip:'<b>Video</b> makes a video or a set of PNG pictures.',
     go:`PJModes.tool('Render')`, after:`H.view(.8,2.2,.35,1.45)`, pin:pick('Render still') },
-  { id:'e2', title:'Save and share', body:'Open <b>File</b>. Save writes a .pjs project file. Import &amp; Export sends the model to other 3D programs. <b>Drive</b> keeps a copy in your own Google Drive.', tip:'Save before a big change. Add a number to the name: Hero_v02.',
+  { id:'e2', title:'Save and share', body:'Open <b>File</b>. Save writes a .amo project file. Import &amp; Export sends the model to other 3D programs. <b>Drive</b> keeps a copy in your own Google Drive.', tip:'Save before a big change. Add a number to the name: Hero_v02.',
     go:`H.text('File').click()`, pin:pick('File') }]}
 ];
