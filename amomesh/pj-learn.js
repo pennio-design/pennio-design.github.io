@@ -70,6 +70,7 @@
       else if ('full' in d) { win.classList.toggle('full'); b.textContent = win.classList.contains('full') ? 'Smaller' : 'Full screen'; }
       else if (d.c) pick(d.c, d.at == null ? null : +d.at); else if ('pin' in d) pin();
       else if ('go' in d) { var m = MODE[cur.id]; close(); if (window.PJModes) PJModes.go(m[0]); toast('Learn keeps your place. Open it again when you are done.'); }
+      else if ('guides' in d) { close(); window.__pjCmd.tutorial(); }
       else if ('quests' in d) { close(); if (window.PJQuest && PJQuest.open) PJQuest.open(); }
       else if (d.show) { close(); PJQuest.show(d.show); }
     });
@@ -97,7 +98,7 @@
     h += '</div><h3 class="ht">Lessons</h3><div class="l-cs">' + courses.map(function (c) {
       var m = mine(c), done = m.far >= c.pages;
       return '<button type="button" data-c="' + c.id + '">' + cover(c, true) + '<span class="l-ct"><b>' + esc(short(c)) + '</b><span>' + esc(c.blurb) + '</span><span class="l-st">' + (done ? 'Finished' : m.far ? m.far + ' of ' + c.pages + ' pages read' : c.minutes + ' minutes, ' + c.pages + ' pages') + '</span><span class="l-pg"><i style="width:' + Math.round(m.far / c.pages * 100) + '%"></i></span></span></button>';
-    }).join('') + '</div><h3 class="ht">Why now, why Africa</h3><div class="l-fx">' + FACTS.map(function (f) { return '<div><strong>' + f[0] + '</strong><p>' + f[1] + '</p>' + link(f[2], f[3]) + '</div>'; }).join('') + '</div><h3 class="ht">More help</h3><div class="l-row"><a class="bt" href="./docs/guide/" target="_blank" rel="noopener">Picture guide to every mode</a><a class="bt" href="./story/#why" target="_blank" rel="noopener">Why I built Amọ̀Mesh</a></div></div>';
+    }).join('') + '</div><h3 class="ht">Why now, why Africa</h3><div class="l-fx">' + FACTS.map(function (f) { return '<div><strong>' + f[0] + '</strong><p>' + f[1] + '</p>' + link(f[2], f[3]) + '</div>'; }).join('') + '</div><h3 class="ht">More help</h3><div class="l-row"><button type="button" data-guides>Step by step guides</button><a class="bt" href="./docs/guide/" target="_blank" rel="noopener">Picture guide to every mode</a><a class="bt" href="./story/#why" target="_blank" rel="noopener">Why I built Amọ̀Mesh</a></div></div>';
     view(h, false);
   }
 

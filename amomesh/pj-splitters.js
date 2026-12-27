@@ -17,6 +17,16 @@
     'body:has(#sheet.on):not(.wide) #shell>:not(#viewArea):not(#main){display:none!important}' +
     /* In-flow panels (Lighting, Camera, Animate...) may not take more than their share: they scroll, the viewport keeps the rest */
     'html body.pj-light:not(.classic):not(.wide) #shell>#lightPanel:not(.floating-window):not(.pj-docked-max){max-height:24dvh!important;overflow:auto!important}body:not(.wide) #shell>#extra{max-height:16dvh!important;overflow:auto}}' +
+    /* The panel stays open while you work, so it must not hide the tools. Portrait: the tool row stays under it. Landscape: the tool column stays
+       beside the view. Wide: it takes the Inspector's place and nothing else. --hdh and --sh* are measured in place(). */
+    'html body:not(.wide) #sheet.workspace-window.on:not(.floating-window):not(.pj-docked-max){z-index:69!important}' +
+    '@media not all and (min-aspect-ratio:1/1){html body:not(.wide) #sheet#sheet.workspace-window.on:not(.floating-window):not(.pj-docked-max):not(.minimized){height:var(--sheeth)!important;bottom:calc(var(--pj-safe-bottom,0px) + 62px)!important}body:has(#sheet.on):not(.wide) #shell{margin-bottom:calc(var(--sheeth) + 66px)!important}html body:has(#sheet.on):not(.wide) #shell#shell#shell#shell>#dock{display:flex!important;position:fixed!important;left:4px;right:4px;bottom:calc(var(--pj-safe-bottom,0px) + 4px);width:auto!important;height:54px;z-index:60;flex-direction:row!important;max-width:none;overflow:auto hidden}}' +
+    '@media (min-aspect-ratio:1/1){html body:not(.wide) #sheet#sheet.workspace-window.on:not(.floating-window):not(.pj-docked-max){top:var(--hdh,44px)!important;height:calc(100dvh - var(--hdh,44px))!important}html body:has(#sheet.on):not(.wide) #shell#shell#shell#shell>#dock{display:flex!important}html body:has(#sheet.on):not(.wide) #shell#shell#shell{display:grid!important;margin:0!important;box-sizing:border-box!important;padding-right:calc(var(--sheetw) + 4px)!important;grid-template-columns:60px minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important;grid-template-areas:"head head" "tools view"!important}html body:has(#sheet.on):not(.wide) #shell#shell#shell#shell>#vhead{grid-area:head;min-width:0}}' +
+    'body.wide:has(#sheet.on:not(.floating-window):not(.minimized)) #shell{--rpw:var(--sheetw);margin:0!important}body.wide:has(#sheet.on:not(.floating-window):not(.minimized)) #rpanel{visibility:hidden}html body.wide #sheet#sheet.workspace-window.on:not(.floating-window):not(.pj-docked-max):not(.minimized){left:var(--shx)!important;top:var(--shy)!important;width:var(--shw)!important;height:var(--shh)!important;right:auto!important;bottom:auto!important;max-height:none!important}' +
+    'body.wide #sheet [data-tab=props]{display:block!important}' +
+    /* One quiet header: a title, the window buttons, then the tabs. Close is the one way out, so Done (the same thing twice) is gone. */
+    'html body #sheet#sheet.workspace-window>.winbar{flex:none;min-height:52px!important;padding:4px 6px 4px 20px!important;border:0!important;background:none!important}html body #sheet#sheet>.winbar strong{font:700 16px/1.2 Inter,system-ui,sans-serif}html body #sheet#sheet>.winbar button{min-width:44px!important;min-height:44px!important;border:0!important;background:transparent!important}html body #sheet#sheet>.winbar button[aria-pressed=true]{background:color-mix(in srgb,var(--ink) 12%,transparent)!important;color:var(--ink)!important}' +
+    'html body #sheet#sheet #close{display:none!important}html body #sheet#sheet .window-groups{border:0!important;padding:0 8px 4px}html body #sheet#sheet .tabs button[data-tab]{font-size:14px!important;min-height:44px;padding-inline:12px!important}' +
     'body.wide #shell{grid-template-columns:60px minmax(0,1fr) var(--rpw,270px)!important}' +
     'body.wide[data-ws=Sculpt] #shell,body.wide[data-ws=Paint] #shell{grid-template-columns:minmax(0,1fr) var(--rpw,270px)!important}' +
     '.pj-split{position:fixed;z-index:70;touch-action:none;display:grid;place-items:center;background:transparent}' +
@@ -34,7 +44,9 @@
   }
   var land = function () { return matchMedia('(min-aspect-ratio:1/1)').matches; };
   function place() {
-    var sh = $('#sheet'), on = sh && sh.classList.contains('on'), r;
+    var sh = $('#sheet'), on = sh && sh.classList.contains('on'), r, hd = $('body>header'), ip = $('#rpanel'), gd = $('#pjGuide');
+    if (hd) B.style.setProperty('--hdh', Math.round((gd && !gd.hidden ? gd : hd).getBoundingClientRect().bottom) + 'px');
+    if (on && ip && B.classList.contains('wide')) { r = ip.getBoundingClientRect(); if (r.width) { B.style.setProperty('--shx', r.left + 'px'); B.style.setProperty('--shy', r.top + 'px'); B.style.setProperty('--shw', r.width + 'px'); B.style.setProperty('--shh', r.height + 'px'); } }
     if (on) {
       r = sh.getBoundingClientRect();
       if (land()) { hSheet.className = 'pj-split v'; hSheet.style.cssText = 'left:' + (r.left - 11) + 'px;top:' + (r.top + r.height / 2 - 40) + 'px;height:80px'; hSheet.setAttribute('aria-orientation', 'vertical'); }

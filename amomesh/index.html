@@ -406,41 +406,25 @@ body>#sheet.workspace-window.floating-window,body>#bay.workspace-window.floating
  <div><strong>Generated files</strong><div class="pj-script-files" id="pj-script-files"><span class="pj-script-note">No virtual files yet.</span></div></div>
 </section></div>
     <div id="help" class="pane" hidden>
-      <div class="help-switch" role="tablist" aria-label="Help resources">
-        <button type="button" class="help-mode on" data-help-mode="manual">Manual</button>
-        <button type="button" class="help-mode" data-help-mode="tutorial">Guided tutorial</button>
-      </div>
-      <section id="helpManual" class="help-content">
-        <h2>Amọ̀Mesh Manual</h2>
-        <p class="help-lead">A practical reference for building, editing and presenting a 3D scene.</p>
-        <h3>1. Viewport navigation</h3>
-        <p><b>Orbit:</b> drag on the viewport to rotate around the scene. <b>Pan:</b> tap Pan above the view, then drag. <b>Zoom:</b> use a two-finger pinch. <b>Frame:</b> double-tap the viewport or use Frame to bring the selection into view. Home returns to the default view.</p>
-        <h3>2. Create and select objects</h3>
-        <p>Choose <b>Add</b> in the bottom tool dock to create a primitive. The Add menu at the top has every shape, light and camera. Tap an object to select it. Use the Select, Move, Rotate and Scale tools in the dock to work with the selection.</p>
-        <h3>3. Edit a scene</h3>
-        <p>Open <b>Panels</b> for the Scene, Model, Character, Materials, Nodes, Properties and Pipeline workspaces. Scene is the object list. Use its visibility controls and selection actions to organise the scene. Use Undo and Redo to step through supported edits.</p>
-        <h3>4. Sculpt and paint</h3>
-        <p>Choose <b>Sculpt</b> in the dock to enter sculpt mode. Select a brush from the brush shelf, then adjust its settings in Brush Settings. The shelf also includes Texture Paint and Material sections. Brush presets and symmetry controls are available from the Sculpt menu.</p>
-        <h3>5. Materials and lighting</h3>
-        <p>Open Panels → Materials to edit material properties, or Panels → Nodes to inspect the node workspace. The lighting controls are available from View → Lighting setup and the sculpt material shelf.</p>
-        <h3>6. Save, open and export</h3>
-        <p>Use File → Save or Ctrl/⌘ S to save the current project locally. Open loads a .pjs project. Import accepts GLB models. Export options include the project file and supported 3D formats such as GLB, glTF, OBJ, STL and PLY. Share creates a shareable project output where supported by the browser.</p>
-        <h3>7. Mouse, touch and context actions</h3>
-        <p>Right-click the viewport for context actions on desktop. On touchscreens, press and hold the viewport to open the same menu. Escape dismisses transient menus and tool panels.</p>
-        <h3>8. Timeline and animation</h3>
-        <p>Use the timeline at the bottom to choose a frame. Set key records a keyframe for the current selection at the current frame. Play previews the timeline animation.</p>
-        <h3>Keyboard shortcuts</h3>
-        <p><kbd>Ctrl/⌘ S</kbd> Save · <kbd>Ctrl/⌘ O</kbd> Open · <kbd>Ctrl/⌘ N</kbd> New project · <kbd>Esc</kbd> Close transient menus.</p>
-        <p class="help-note">The available tools depend on the active mode and selected object. Some cloud services require external account and API configuration.</p>
-      </section>
-      <section id="helpTutorial" class="help-content" hidden>
-        <div class="tutorial-top"><span id="tutorialCount">Step 1 of 6</span><span class="tutorial-track"><i id="tutorialProgress"></i></span></div>
-        <h2 id="tutorialTitle">Create your first scene</h2>
-        <p id="tutorialBody">Start with a primitive object. You will add it, frame it, transform it, inspect its material and save your project.</p>
-        <div class="tutorial-action" id="tutorialAction">Use Add in the bottom dock, then choose Cube.</div>
-        <div class="tutorial-controls"><button type="button" class="pill" id="tutorialBack" disabled>Back</button><button type="button" class="pill pri" id="tutorialNext">Next step</button></div>
-        <p class="help-note">You can move between steps at any time. The guide stays inside the Panels area so the 3D viewport remains visible.</p>
-      </section>
+      <h2>Guides</h2>
+      <p class="help-lead">Learn by doing. Each step waits for you, and moves on when you have done it.</p>
+      <div id="helpGuides"></div>
+      <h2 id="helpManual" tabindex="-1">Manual</h2>
+      <h3>Look around</h3>
+      <dl><div><dt>Turn</dt><dd>Drag on empty space.</dd></div><div><dt>Slide</dt><dd>Two fingers, or hold Shift and drag.</dd></div><div><dt>Closer</dt><dd>Pinch, or turn the mouse wheel.</dd></div><div><dt>Find it</dt><dd>Fit brings the shape back to the middle. Home resets the view.</dd></div></dl>
+      <h3>Make and move</h3>
+      <dl><div><dt>Add</dt><dd>Add button, then pick a shape.</dd></div><div><dt>Select</dt><dd>Tap the shape.</dd></div><div><dt>Change</dt><dd>Move, Rotate or Scale, then drag an arrow, ring or box.</dd></div><div><dt>Points</dt><dd>Points and faces shows the corners. Whole shape goes back.</dd></div><div><dt>Mistake</dt><dd>Undo. On a touch screen, tap with two fingers.</dd></div></dl>
+      <h3>Sculpt</h3>
+      <dl><div><dt>Start</dt><dd>Blue mode button, then Sculpt.</dd></div><div><dt>Brush</dt><dd>Drag on the shape. Drag beside it to turn the view.</dd></div><div><dt>Size</dt><dd>Slide Size. Slide Strength for a softer or harder push.</dd></div><div><dt>Carve</dt><dd>Subtract pushes in.</dd></div></dl>
+      <h3>Colour and light</h3>
+      <dl><div><dt>Colour</dt><dd>Panels, then Materials.</dd></div><div><dt>Light</dt><dd>Blue mode button, then Light &amp; Render.</dd></div></dl>
+      <h3>Animate</h3>
+      <dl><div><dt>Key</dt><dd>Set key remembers where the shape is at that frame.</dd></div><div><dt>Move</dt><dd>Go to another frame, move the shape, Set key again.</dd></div><div><dt>Watch</dt><dd>Play.</dd></div></dl>
+      <h3>Save and share</h3>
+      <dl><div><dt>Save</dt><dd>You get a .pjs file. Open it again on any device.</dd></div><div><dt>Drive</dt><dd>Saves to your own Google Drive.</dd></div><div><dt>Export</dt><dd>GLB, OBJ, STL and more, for other apps and printers.</dd></div></dl>
+      <h3>Keys on a keyboard</h3>
+      <dl><div><dt>Ctrl S</dt><dd>Save. On a Mac, Cmd S.</dd></div><div><dt>Ctrl Z</dt><dd>Undo.</dd></div><div><dt>Tab</dt><dd>Whole shape, or points and faces.</dd></div><div><dt>F3</dt><dd>Search for any tool.</dd></div><div><dt>Esc</dt><dd>Close menus and panels.</dd></div></dl>
+      <p class="help-lead">Want pictures? <a href="./docs/guide/" target="_blank" rel="noopener">Open the workflow guide</a></p>
     </div>
   </section>
 </main>
@@ -676,12 +660,13 @@ $('#addb').onclick=()=>{const o=addm.classList.toggle('on');$('#addb').setAttrib
 const sheet=$('#sheet');
 function openSheet(tab){sheet.classList.add('on');$('#panels').setAttribute('aria-expanded','true');if(tab)setTab(tab);closeAdd();}
 function setTab(t){document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));['scene','model','props','char','pipe','materials','nodes','help','mods','world','refs','script'].forEach(id=>$('#'+id).hidden=t!==id);if(t==='mods')drawMods();if(t==='refs')drawRefs();if(t==='world')drawWorld();if(t==='model')drawModel();if(t==='pipe')drawPipe();if(t==='char')drawChar();if(t==='materials')drawMaterials();if(t==='nodes')drawNodes();}
-document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+/* on a wide screen Properties lives in the Inspector, which the panel is covering: go back to it */
+document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>b.dataset.tab==='props'&&document.body.classList.contains('wide')?$('#close').click():setTab(b.dataset.tab));
 function closeSheet(){sheet.classList.remove('on');$('#panels').setAttribute('aria-expanded','false');}
-$('#panels').setAttribute('aria-expanded','false');$('#panels').onclick=()=>sheet.classList.contains('on')?closeSheet():openSheet(sel?'props':'scene');
+$('#panels').setAttribute('aria-expanded','false');$('#panels').onclick=()=>sheet.classList.contains('on')?closeSheet():openSheet(document.body.classList.contains('wide')?(document.querySelector('.tabs .on')?.dataset.tab||'scene').replace('props',sel?'model':'scene'):sel?'props':'scene');
 $('#close').onclick=closeSheet;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();closeAdd();mm.style.display='none';}});
-document.addEventListener('pointerdown',e=>{if(!sheet.contains(e.target)&&e.target!==$('#panels')&&sheet.classList.contains('on'))closeSheet();if(!addm.contains(e.target)&&e.target!==$('#addb'))closeAdd();if(!mm.contains(e.target)&&e.target!==mb)mm.style.display='none';});
+document.addEventListener('pointerdown',e=>{/* the panel stays open while you work in the view: only Close, Done, Panels or Esc closes it */if(!addm.contains(e.target)&&e.target!==$('#addb'))closeAdd();if(!mm.contains(e.target)&&e.target!==mb)mm.style.display='none';});
 $('#renderQuick').onclick=()=>shot(q);
 /* The camcorder is the one animation button: it opens a small choice, video or PNG sequence. */
 (()=>{const btn=$('#renderAnim');let pop=null;const close=()=>{if(pop){pop.remove();pop=null;}};
@@ -2356,7 +2341,7 @@ const flushSave=()=>{if(projectDirty&&history.ready){clearTimeout(projectSaveTim
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave();});addEventListener('pagehide',flushSave);
 /* Application menus and project commands */
 const menuCommands={
- new:newProject,open:openProject,save:saveProject,saveAs:()=>saveProject(true),guide:()=>openSheet("help"),tutorial:()=>{openSheet("help");setHelpMode("tutorial");},exportProject:()=>outFile((projectName||'Untitled')+'.pjs',new Blob([JSON.stringify(projectDocument())],{type:'application/vnd.pjstudio+json'})),share:shareProject,drive:()=>toast('Google Drive needs a Google OAuth web client ID and Drive API configuration for this site.'),
+ new:newProject,open:openProject,save:saveProject,saveAs:()=>saveProject(true),guide:()=>{openSheet("help");$("#helpManual").scrollIntoView({block:"start"});},tutorial:()=>{openSheet("help");$("#help").scrollTop=0;},exportProject:()=>outFile((projectName||'Untitled')+'.pjs',new Blob([JSON.stringify(projectDocument())],{type:'application/vnd.pjstudio+json'})),share:shareProject,drive:()=>toast('Google Drive needs a Google OAuth web client ID and Drive API configuration for this site.'),
  undo,redo,home:homeView,frame:frameSel,pan:()=>{panMode=!panMode;const b=document.querySelector('#projectToolbar [data-command="pan"]');if(b)b.setAttribute('aria-pressed',String(panMode));setProjectStatus(panMode?'Pan mode active':'Orbit mode active');$('#hint').textContent=panMode?'Pan mode: drag to move the view. Tap Pan again to orbit.':'Orbit mode: drag to rotate the view.';},exportGlb:exportGLB,exportObj:()=>exportScene('obj'),exportStl:()=>exportScene('stl'),exportPly:()=>exportScene('ply'),exportGltf:()=>exportScene('gltf'),importGlb:()=>$('#glbPicker').click(),
  sphere:()=>add('Sphere',{name:'Sphere'}),cube:()=>add('Cube',{name:'Cube'}),mark:()=>add('Logo mark',{name:'Logo mark',color:'#8F3F43'}),delete:()=>sel&&remove(sel),
  duplicate:()=>{if(sel)duplicateObject(sel);},
@@ -4219,60 +4204,26 @@ q('body>header').append(b,pop);dispatchEvent(new Event('resize'));})();
 
 
 
-<script id="studio-help-behaviour">
-(()=>{
- const $=s=>document.querySelector(s);
- const steps=[
-  {title:'Create your first scene',body:'Start with a primitive object. Add a cube to give the scene something to work with.',action:'Use Add in the bottom dock, then choose Cube.',task:'Add a cube'},
-  {title:'Navigate the viewport',body:'Explore the scene from different angles. Orbit by dragging, pan with the Pan tool, and zoom with a two-finger pinch.',action:'Drag across the viewport to orbit. Try Pan from the top View menu, then drag again.',task:'Explore the view'},
-  {title:'Transform the object',body:'Select the cube, then use Move, Rotate or Scale from the bottom dock. These tools operate on the active selection.',action:'Select the cube and try Move, Rotate and Scale.',task:'Transform the cube'},
-  {title:'Inspect the scene',body:'Open Panels and switch between Scene and Properties. Scene gives you the object list; Properties exposes settings for the active selection.',action:'Open Panels → Scene, then switch to Properties.',task:'Inspect the object'},
-  {title:'Explore materials and sculpting',body:'Open Materials to adjust the surface. You can also enter Sculpt mode from the bottom dock and choose a brush from the brush shelf.',action:'Open Panels → Materials. Then try Sculpt from the bottom dock.',task:'Explore materials'},
-  {title:'Save your project',body:'Save a local project file so you can reopen your work later. Use File → Save or the Ctrl/⌘ S shortcut.',action:'Choose File → Save, or press Ctrl/⌘ S.',task:'Save the project'}
- ];
- let index=0;
- window.setHelpMode=(mode)=>{
-  const tutorial=mode==='tutorial';
-  $('#helpManual').hidden=tutorial;$('#helpTutorial').hidden=!tutorial;
-  document.querySelectorAll('[data-help-mode]').forEach(b=>b.classList.toggle('on',b.dataset.helpMode===mode));
-  if(tutorial)renderStep();
- };
- function renderStep(){
-  const s=steps[index];
-  $('#tutorialCount').textContent=`Step ${index+1} of ${steps.length}`;
-  $('#tutorialProgress').style.width=((index+1)/steps.length*100)+'%';
-  $('#tutorialTitle').textContent=s.title;$('#tutorialBody').textContent=s.body;
-  $('#tutorialAction').textContent=s.action;
-  $('#tutorialBack').disabled=index===0;
-  $('#tutorialNext').textContent=index===steps.length-1?'Finish guide':'Next step';
- }
- document.querySelectorAll('[data-help-mode]').forEach(b=>b.addEventListener('click',()=>setHelpMode(b.dataset.helpMode)));
- $('#tutorialBack').addEventListener('click',()=>{index=Math.max(0,index-1);renderStep();});
- $('#tutorialNext').addEventListener('click',()=>{
-  if(index<steps.length-1){index++;renderStep();}
-  else{index=0;renderStep();setHelpMode('manual');}
- });
- renderStep();
-})();
-</script>
+
 
 <style id="studio-help">
-#help .help-switch{display:flex;gap:7px;position:sticky;top:-10px;padding:2px 0 10px;background:var(--panel);z-index:1}
-#help .help-mode{min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:99px;color:var(--mut)}
-#help .help-mode.on{background:var(--acc);border-color:transparent;color:var(--accink);font-weight:700}
-#help .help-content{max-width:900px;padding-bottom:18px}
-#help h2{font-size:20px;letter-spacing:-.03em;margin:8px 0}
-#help h3{font-size:14px;margin:20px 0 5px}
-#help p{font-size:13px;line-height:1.6;margin:5px 0;color:var(--ink)}
-#help .help-lead,#help .help-note{color:var(--mut)}
-#help kbd{display:inline-block;padding:2px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);font:inherit;font-size:11px}
-#help .tutorial-top{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--mut);margin:8px 0 16px}
-#help .tutorial-track{height:5px;flex:1;background:var(--bg);border-radius:99px;overflow:hidden}
-#help .tutorial-track i{display:block;width:16.666%;height:100%;background:var(--acc);transition:width .2s}
-#help .tutorial-action{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:13px;line-height:1.5;margin:14px 0}
-#help .tutorial-controls{display:flex;justify-content:space-between;gap:8px;margin:16px 0}
-#help .tutorial-controls button{min-width:100px}
-@media(max-width:700px){#help h2{font-size:18px}#help .help-content{max-width:none}}
+/* Help: one typeface, three sizes, one left edge. Space and size carry the order, not lines or boxes. */
+#help{padding:20px!important;font:400 16px/1.45 Inter,system-ui,sans-serif;letter-spacing:0}
+#help h2{margin:0;font-size:32px;line-height:1.05;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
+#help #helpManual{margin-top:48px;outline:0}
+#help h3{margin:32px 0 10px;font-size:18px;line-height:1.2;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+#help .help-lead{margin:10px 0 20px;color:var(--mut);max-width:44ch}
+#help .help-lead a{color:var(--ink);display:inline-flex;align-items:center;min-height:44px;text-underline-offset:3px}
+#help dl,#help dd{margin:0}#help dl{display:grid;gap:10px}
+#help dl div{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px}
+#help dt{font-weight:700}
+#helpGuides{display:grid;gap:4px;margin:0 -12px}
+#helpGuides button{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:baseline;width:100%;min-height:64px;margin:0;padding:12px;border:0;border-radius:10px;background:transparent;box-shadow:none;color:var(--ink);text-align:left;white-space:normal;font:400 16px/1.35 Inter,system-ui,sans-serif;cursor:pointer}
+@media(hover:hover){#helpGuides button:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}}
+#helpGuides i{font-style:normal;font-weight:700;font-size:24px;letter-spacing:-.03em;color:var(--acc)}
+#helpGuides b{display:block;font-size:18px;font-weight:700;letter-spacing:-.01em}
+#helpGuides small{display:block;font-size:14px;color:var(--mut)}
+#helpGuides em{font-style:normal;font-size:14px;color:var(--mut);white-space:nowrap}
 </style>
 
 <style id="viewport-first-layout">
@@ -6101,6 +6052,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script src="./pj-nerd.js"></script>
 <script src="./pj-learn.js"></script>
 <script src="./pj-quest.js"></script>
+<script src="./pj-guide.js"></script>
 <script src="./pj-areas.js"></script>
 <script src="./pj-graph.js"></script>
 <script src="./pj-weights.js"></script>
@@ -6128,7 +6080,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script>(()=>{const m=()=>{const b=[...document.querySelectorAll('#ws button')].filter(x=>x.dataset.workspace==='Model');if(b.length>1)b.slice(1).forEach(x=>x.dataset.pjDup='1');};m();addEventListener('load',()=>setTimeout(m,200));})();</script>
 <script id="pj-version-js">
 /* PJ_BUILD must equal VERSION in sw.js. A tab left open for days, or one the browser brings back from its own copy, finds out here that it is old. */
-const PJ_BUILD='amomesh-v62';
+const PJ_BUILD='amomesh-v63';
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{}));
 (()=>{let last=0,shown=false;
  async function check(){if(shown||document.hidden||Date.now()-last<6e5)return;last=Date.now();try{const t=await(await fetch('./sw.js?now='+last,{cache:'no-store'})).text(),m=/VERSION = '([^']+)'/.exec(t);if(m&&m[1]!==PJ_BUILD)show();}catch(e){}}

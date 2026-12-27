@@ -157,8 +157,8 @@
       var lines = [], up = null;
       res.forEach(function (r) { if (r.quest) lines.push(r.quest.n + ' +' + r.gained + ' XP'); r.badges.forEach(function (b) { lines.push('Badge: ' + (BADGE[b] || b)); }); if (r.levelUp) up = r.levelUp; });
       if (live) live.textContent = lines.join('. ') + (up ? '. Level ' + up.level + ', ' + up.rank + '.' : '');
-      /* while a lesson is being filmed the progress counts, but nothing pops up over the picture */
-      if (win.PJRecord && win.PJRecord.on) return;
+      /* while a lesson is being filmed, or a guide is talking, the progress counts, but nothing pops up over the picture */
+      if (win.PJRecord && win.PJRecord.on || doc.body.classList.contains('pj-guide')) return;
       if (lines.length) toast('Quest done: ' + lines[0] + (lines.length > 1 ? ' (+' + (lines.length - 1) + ' more)' : ''));
       if (up) banner(up);
     }
@@ -258,6 +258,8 @@
     function nextQuest() { return QUESTS.filter(function (q) { return !S.done[q.id]; })[0] || null; }
     function show(q) {
       close();
+      var G = { add: ['first', 0], move: ['first', 3], save: ['first', 4], edit: ['points', 0], verts: ['points', 1], 'sc-on': ['clay', 0], 'sc-1': ['clay', 1], mat: ['colour', 0], 'key-1': ['move', 0], 'key-2': ['move', 0], play: ['move', 0] }[q.id];
+      if (G && win.PJGuide) { win.PJGuide.start(G[0], G[1]); return; }
       if (q.go === 'cube') { toast('Add menu, then Mesh, then Cube'); return; }
       if (q.go && win.__pjSetMode) { try { win.__pjSetMode(q.go); } catch (e) { /* mode not available here */ } }
     }
