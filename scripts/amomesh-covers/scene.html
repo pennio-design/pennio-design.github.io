@@ -1,4 +1,4 @@
-<!-- The X cover and YouTube banner for Amọ̀Mesh, one scene in two sizes. Drawn by build.js, with the site on :3000.
+<!-- The X, YouTube, Facebook and LinkedIn covers for Amọ̀Mesh, one scene in every size. Drawn by build.js, with the site on :3000.
      Ajoké is the real model: her left half is the finished mesh, her right half the low-poly cage with white edges, like the mascot. -->
 <!doctype html><meta charset="utf-8"><style>
 @font-face{font-family:Grandstander;src:url(/amomesh/fonts/grandstander-800.woff2);font-weight:800}
@@ -9,12 +9,16 @@ h1{margin:0;font:800 10px/1.04 Grandstander;letter-spacing:-.015em;color:#fff;wh
 const Q = new URLSearchParams(location.search), EDGE = '#FBE9DC';
 const K = {
   x: { w: 1500, h: 500, seam: 1210, head: 52, body: 960, hill: 392, sun: [1222, 196, 320], text: [84, 104, 92], zones: [[40, 335, 335, 165]] },
-  youtube: { w: 2560, h: 1440, seam: 1840, head: 524, body: 1150, hill: 892, sun: [1850, 700, 500], text: [548, 606, 102], zones: [[507, 508, 1546, 423], [0, 508, 2560, 423], [352, 508, 1855, 423]] }
+  youtube: { w: 2560, h: 1440, seam: 1840, head: 524, body: 1150, hill: 892, sun: [1850, 700, 500], text: [548, 606, 102], zones: [[507, 508, 1546, 423], [0, 508, 2560, 423], [352, 508, 1855, 423]] },
+  /* Facebook crops to different shapes: drawn 16:9, everything that matters inside the 2.7:1 middle band */
+  facebook: { w: 1640, h: 924, U: 1.25, line: 1.3, seam: 1300, head: 196, body: 1200, hill: 585, sun: [1308, 395, 400], text: [112, 288, 96], zones: [[0, 158, 1640, 608], [0, 120, 1640, 683]] },
+  'linkedin-page': { w: 4200, h: 700, U: 1.7, line: 2.4, seam: 3260, head: 62, body: 1640, hill: 590, sun: [3280, 300, 520], text: [1130, 142, 168], zones: [[90, 400, 480, 300]] },
+  'linkedin-profile': { w: 1584, h: 396, U: .9, line: 1.1, seam: 1360, head: 38, body: 860, hill: 322, sun: [1370, 170, 290], text: [470, 86, 72], zones: [[48, 190, 310, 206]] }
 }[Q.get('k')], { w: W, h: H } = K, el = document.getElementById('s'); el.style.cssText = `width:${W}px;height:${H}px`;
 /* land: smooth cut clay left of her, mesh right of her */
 let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const mixc = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, '0')).join('');
-const U = H < 600 ? 1 : 1.55, lay = [[0, 40, 520, '#8A4A8E', '#B9608C', 1.1], [62, 34, 390, '#5E3A82', '#8A4A8E', 3.4], [128, 26, 610, '#33285F', '#5A3A80', 5.2]];
+const U = K.U || (H < 600 ? 1 : 1.55), lay = [[0, 40, 520, '#8A4A8E', '#B9608C', 1.1], [62, 34, 390, '#5E3A82', '#8A4A8E', 3.4], [128, 26, 610, '#33285F', '#5A3A80', 5.2]];
 let svg = '';
 lay.forEach(([dy, amp, len, c0, c1, ph], n) => {
   const f = x => K.hill + dy * U + Math.sin(x / (len * U) * 6.283 + ph) * amp * U + Math.sin(x / (len * U) * 14.1 + ph * 2) * amp * .35 * U, X = K.seam, end = n < 2 ? K.hill + lay[n + 1][0] * U + 60 * U : H + 60;
@@ -44,7 +48,7 @@ function quads(g) {
   for (let t = 0; t < n; t += 3) for (let v = 0; v < 3; v++) for (let i = 0; i < 3; i++) e[(t + v) * 3 + i] = hide.has(t + ':' + i) ? 1 : (v === i ? 1 : 0);
   p.setAttribute('edge', new T.BufferAttribute(e, 3)); p.computeVertexNormals(); return p;
 }
-const LINE = Q.get('k') === 'x' ? 1.15 : 1.5;
+const LINE = K.line || (Q.get('k') === 'x' ? 1.15 : 1.5);
 function half(o, mesh) {
   const LW = /Body|Gele/.test(o.name) ? LINE * .72 : LINE; /* small faces of the head: thinner edges, or it turns white */
   o.castShadow = o.receiveShadow = true; const m = o.material = o.material.clone(); m.metalness = Math.min(m.metalness, .35); m.side = T.DoubleSide;
