@@ -1309,16 +1309,17 @@ const BRUSH_PROFILE={Draw:{p:.4,curve:'Smooth',as:.2,rim:.3},'Draw Sharp':{p:.35
 const powOf=(k,s)=>{const p=(BRUSH_PROFILE[k]||{}).p||.5;return s<=.5?s*2*p:p+(s-.5)*2*(1-p);},dialOf=(k,v)=>{const p=(BRUSH_PROFILE[k]||{}).p||.5;return +(v<=p?v/p/2:.5+(v-p)/(1-p)/2).toFixed(2);};
 Object.defineProperty(brush,'pow',{get(){return powOf(this.k,this.s);}});
 /* Until a person picks a size, the brush fits the object: about a third of its middle half-width, which on a ball covers one cheek and not the whole face. */
-function autoR(m){if(!m||!m.isMesh||!m.geometry)return .35;const g=m.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,d=[(b.max.x-b.min.x)*Math.abs(m.scale.x),(b.max.y-b.min.y)*Math.abs(m.scale.y),(b.max.z-b.min.z)*Math.abs(m.scale.z)].sort((x,y)=>x-y);return clamp(+(d[1]*.16).toFixed(2),.02,2);}
+function autoR(m){if(!m||!m.isMesh||!m.geometry)return .35;const g=m.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,d=[(b.max.x-b.min.x)*Math.abs(m.scale.x),(b.max.y-b.min.y)*Math.abs(m.scale.y),(b.max.z-b.min.z)*Math.abs(m.scale.z)].sort((x,y)=>x-y);/* the pulling brushes move a whole area, so they open twice as wide: a small one only makes dents */return clamp(+(d[1]*(PULLERS.includes(brush.k)?.32:.16)).toFixed(2),.02,2);}
 function sizeMax(){return +Math.max(.5,5*autoR(sel),brush.r).toFixed(2);}
 function fitBrush(){if(!sel||!sel.isMesh||brush._ao===sel||sculpting)return false;brush._ao=sel;if(brush._ar!==undefined?brush.r!==brush._ar:brush.r!==BRUSH0.r)return false;const a=autoR(sel);brush._ar=a;if(brush.r===a)return false;brush.r=a;return true;}
+const PULLERS=['Grab','Elastic'];
 const PROF_KEYS=['s','curve','as','rim','sp'],NO_INVERT=['Smooth','Relax','Grab','Elastic','Snake Hook','Nudge'],RIM_KINDS=['Draw','Draw Sharp','Clay','Clay Strips','Thumb'];
 const brushProf=(()=>{try{const n=localStorage.getItem('pj-brush-prof2');if(n)return JSON.parse(n)||{};/* strengths saved before 50% became every brush's starting point are on another scale */const o=JSON.parse(localStorage.getItem('pj-brush-prof')||'{}')||{};Object.entries(o).forEach(([k,v])=>{if(v&&v.s!=null)v.s=dialOf(k,v.s);});return o;}catch(e){return {};}})();
 function profDefault(k){return Object.assign({s:.5,curve:'Smooth',as:0,rim:0,sp:.1},BRUSH_PROFILE[k]||{});}
 function profOf(k){return Object.assign(profDefault(k),brushProf[k]||{});}
 function saveProf(){const k=brush.k;if(!k)return;const d=profDefault(k),o={};PROF_KEYS.forEach(q=>{if(brush[q]!==d[q])o[q]=brush[q];});if(Object.keys(o).length)brushProf[k]=o;else delete brushProf[k];try{localStorage.setItem('pj-brush-prof2',JSON.stringify(brushProf));}catch(e){}}
 function resetBrushProfile(){delete brushProf[brush.k];Object.assign(brush,profDefault(brush.k));saveProf();}
-{let K=brush.k;Object.defineProperty(brush,'k',{enumerable:true,configurable:true,get(){return K;},set(v){if(v===K)return;if(K)saveProf();K=v;const p=profOf(v);PROF_KEYS.forEach(q=>{brush[q]=p[q];});}});const p0=profOf(K);PROF_KEYS.forEach(q=>{brush[q]=p0[q];});}
+{let K=brush.k;Object.defineProperty(brush,'k',{enumerable:true,configurable:true,get(){return K;},set(v){if(v===K)return;if(K)saveProf();K=v;const p=profOf(v);PROF_KEYS.forEach(q=>{brush[q]=p[q];});if(brush._ar!==undefined&&brush.r===brush._ar&&sel)brush._ar=brush.r=autoR(sel);}});const p0=profOf(K);PROF_KEYS.forEach(q=>{brush[q]=p0[q];});}
 function curveAt(t){return (CURVES[brush.curve]||CURVES.Smooth)(t);}
 const brushRing=new THREE.Mesh(new THREE.TorusGeometry(1,.009,8,72),new THREE.MeshBasicMaterial({color:0xffb38a,depthTest:true,depthWrite:false,transparent:true,opacity:.98}));brushRing.visible=false;brushRing.renderOrder=8;scene.add(brushRing);
 const brushContact=new THREE.Mesh(new THREE.SphereGeometry(.012,12,8),new THREE.MeshBasicMaterial({color:0xffd4b8,depthTest:true,depthWrite:false}));brushContact.visible=false;brushContact.renderOrder=9;scene.add(brushContact);
@@ -1344,7 +1345,7 @@ geos.Clay=()=>new THREE.SphereGeometry(.7,48,32);geos['Clay block']=()=>new THRE
  ['Capsule','Icosphere','Hemisphere','Pyramid','Wedge','Hex Prism','Pipe','Torus Knot','Stairs','Arch'].forEach(k=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>{add(k);closeAdd();};addm.appendChild(b);});}
 /* Add menu thumbnails: each object is drawn once, lazily, by a small throwaway renderer, then cached. */
 {const TH=new Map();let busy=false;
- const sheetCss=document.createElement('style');sheetCss.textContent='#add button.th{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;padding:6px 4px 6px;min-height:84px;font-size:12px;line-height:1.15}#add button.th img{width:52px;height:52px;object-fit:contain;pointer-events:none}#add button.th .ph{width:52px;height:52px;border-radius:10px;background:rgba(127,127,160,.15)}';document.head.appendChild(sheetCss);
+ const sheetCss=document.createElement('style');sheetCss.textContent='#add button{min-height:84px}/* full height from the start, so nothing slides under a finger while the pictures load */#add button.th{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;padding:6px 4px 6px;min-height:84px;font-size:12px;line-height:1.15}#add button.th img{width:52px;height:52px;object-fit:contain;pointer-events:none}#add button.th .ph{width:52px;height:52px;border-radius:10px;background:rgba(127,127,160,.15)}';document.head.appendChild(sheetCss);
  function geoFor(k){try{const f=geos[k];return f?f():null;}catch(e){return null;}}
  async function makeThumbs(){if(busy)return;const todo=[...addm.querySelectorAll('button')].filter(b=>!b.classList.contains('th'));if(!todo.length)return;busy=true;
   let rd=null;try{const c=document.createElement('canvas');c.width=c.height=120;rd=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true,preserveDrawingBuffer:true});rd.setPixelRatio(1);rd.setSize(120,120,false);rd.outputEncoding=THREE.sRGBEncoding;
@@ -4995,7 +4996,7 @@ html body:has(#sheet.on):not(.wide) #viewArea>#side{display:none!important}
 <script id="pj-header-stack-fix-js">
 (()=>{let n=0;const t=setInterval(()=>{const o=document.querySelector('#opts'),b=document.querySelector('#rbOpen');if(o&&b&&b.parentNode!==o)o.append(b);if(++n>40)clearInterval(t);},250);})();
 </script>
-<style id="pj-add-scroll">#add{max-height:min(60dvh,440px);overflow-y:auto;overscroll-behavior:contain}</style>
+<style id="pj-add-scroll">#add{max-height:min(60dvh,440px,calc(100% - 16px));overflow-y:auto;overscroll-behavior:contain}</style>
 
 
 <!-- Amọ̀Mesh engineering upgrade: coherent tokens, shared state and camera optics -->
@@ -6080,7 +6081,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script>(()=>{const m=()=>{const b=[...document.querySelectorAll('#ws button')].filter(x=>x.dataset.workspace==='Model');if(b.length>1)b.slice(1).forEach(x=>x.dataset.pjDup='1');};m();addEventListener('load',()=>setTimeout(m,200));})();</script>
 <script id="pj-version-js">
 /* PJ_BUILD must equal VERSION in sw.js. A tab left open for days, or one the browser brings back from its own copy, finds out here that it is old. */
-const PJ_BUILD='amomesh-v74';
+const PJ_BUILD='amomesh-v75';
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{}));
 (()=>{let last=0,shown=false;
  async function check(){if(shown||document.hidden||Date.now()-last<6e5)return;last=Date.now();try{const t=await(await fetch('./sw.js?now='+last,{cache:'no-store'})).text(),m=/VERSION = '([^']+)'/.exec(t);if(m&&m[1]!==PJ_BUILD)show();}catch(e){}}

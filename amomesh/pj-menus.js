@@ -63,6 +63,7 @@
         more('Mesh', shapes(['Cube', 'Beveled Cube', 'Sphere', 'UV Sphere', 'Icosphere', 'Hemisphere', 'Cylinder', 'Cone', 'Capsule', 'Torus', 'Plane'])),
         more('More shapes', shapes(['Pyramid', 'Wedge', 'Hex Prism', 'Pipe', 'Torus Knot', 'Stairs', 'Arch']).concat([GAP], shapes(['Logo mark']))),
         more('Clay', shapes([['Clay ball', 'Clay'], 'Clay block'])), more('Path', [it('Curve', function () { window.PJPaths.curve(); }), it('Circle', function () { window.PJPaths.circle(); }), it('Straight line', function () { window.PJPaths.line(); }), GAP, it('Draw one with a finger', function () { window.PJPaths.draw(); })]), it('Custom shape…', cmd('newobj')), GAP,
+        it('My drawing…', function () { window.PJRefImages.pickDrawing(); }), GAP,
         more('Light', shapes([['Point', 'Point light'], ['Sun', 'Sun light'], ['Spot', 'Spot light']])), it('Camera', press('#add', 'Camera')), GAP,
         it('Scene', press('#sceneActions', '+ Scene'))
       ];

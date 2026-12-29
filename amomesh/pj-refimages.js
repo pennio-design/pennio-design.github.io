@@ -158,10 +158,12 @@
     }
     return out;
   }
-  async function addImage(srcCanvas, name) {
+  async function addImage(srcCanvas, name, one) {
     const W = srcCanvas.width, H = srcCanvas.height, sps = Math.min(1, 1600 / Math.max(W, H)), sw = Math.max(8, Math.round(W * sps)), sh = Math.max(8, Math.round(H * sps));
     const d = pixels(srcCanvas, sw, sh), m = segment(d.data, sw, sh, defaultMP()), f = figures(m, sw, sh);
     let rects = [];
+    /* one drawing of one thing: loose marks beside it do not make it a sheet of views */
+    if (one && f.groups.length > 1) f.groups = [f.groups.reduce((a, b) => (b.area > a.area ? b : a))];
     if (f.groups.length >= 2) {
       const gs = f.groups.slice().sort((a, b) => a.x0 - b.x0);
       rects = gs.map((g, i) => {
@@ -296,6 +298,80 @@
     }
     return out;
   }
+
+  /* ---------- one drawing to sculpt over (Add, My drawing) ---------- */
+  let drawing = null, drawings = 0, drawIn = null;
+  async function addDrawing(file) {
+    if (!file || (file.type && !/^image\//.test(file.type))) { toast('Choose a picture'); return null; }
+    toast('Reading your drawing…');
+    try {
+      const made = await addImage(await fileCanvas(file), (file.name || 'My drawing').replace(/\.[a-z0-9]+$/i, '').slice(0, 40), true), R = made[0];
+      if (!R) throw new Error('That picture could not be read');
+      /* it is the front now: an earlier front picture is hidden, not removed */
+      views.forEach(v => { if (v !== R && v.rec.kind === 'front' && v.rec.show) { v.rec.show = false; save(v); } });
+      setKind(R, 'front'); R.rec.over = true; R.rec.opacity = 1; /* lines in one colour that reads on the pale ball and on the dark view */ paintTexture(R); save(R); drawing = R; drawings++; paint(); scheduleMatch(); look(R);
+      toast(R.ready ? 'Your drawing is in. It stays on this device.' : 'Your drawing is in, but I could not find its outline. A plain background helps.'); return R;
+    } catch (e) { console.warn('pj-refimages drawing', e); toast(e && e.message ? e.message : 'That picture could not be read'); return null; }
+  }
+  function pickDrawing() {
+    if (!drawIn) { drawIn = document.createElement('input'); drawIn.type = 'file'; drawIn.accept = 'image/*'; drawIn.id = 'pjDrawingFile'; drawIn.hidden = true; drawIn.onchange = () => { const f = drawIn.files[0]; drawIn.value = ''; if (f) addDrawing(f); }; document.body.append(drawIn); }
+    drawIn.click();
+  }
+  /* a face to practise on, drawn here in code: eyes half way down the head, ears from brow to nose */
+  function sampleDrawing() {
+    const c = canvasOf(900, 1080), x = c.getContext('2d'); x.fillStyle = '#f6f1e6'; x.fillRect(0, 0, 900, 1080);
+    x.strokeStyle = '#33303a'; x.lineCap = x.lineJoin = 'round'; x.lineWidth = 9;
+    const p = (fill, f) => { x.beginPath(); f(); if (fill) { x.fillStyle = fill; x.fill(); } x.stroke(); };
+    [-1, 1].forEach(s => p('#ece3d2', () => { x.moveTo(450 + s * 318, 500); x.bezierCurveTo(450 + s * 392, 455, 450 + s * 400, 560, 450 + s * 372, 625); x.bezierCurveTo(450 + s * 352, 672, 450 + s * 318, 668, 450 + s * 300, 640); }));
+    p('#ece3d2', () => { x.moveTo(450, 100); x.bezierCurveTo(660, 100, 775, 270, 770, 500); x.bezierCurveTo(766, 740, 610, 960, 450, 960); x.bezierCurveTo(290, 960, 134, 740, 130, 500); x.bezierCurveTo(125, 270, 240, 100, 450, 100); });
+    [-1, 1].forEach(s => { const X = 450 + s * 140;
+      p('#fffdf8', () => { x.moveTo(X - 62, 545); x.quadraticCurveTo(X, 480, X + 62, 545); x.quadraticCurveTo(X, 590, X - 62, 545); });
+      x.fillStyle = '#33303a'; x.beginPath(); x.arc(X, 538, 24, 0, 2 * PI); x.fill();
+      p(null, () => { x.moveTo(X - 72, 452 - s * 6); x.quadraticCurveTo(X, 412, X + 72, 452 + s * 6); }); });
+    p(null, () => { x.moveTo(394, 672); x.quadraticCurveTo(384, 712, 424, 710); x.quadraticCurveTo(450, 730, 476, 710); x.quadraticCurveTo(516, 712, 506, 672); });
+    p(null, () => { x.moveTo(352, 806); x.quadraticCurveTo(450, 872, 548, 806); }); p(null, () => { x.moveTo(400, 806); x.quadraticCurveTo(450, 790, 500, 806); });
+    return c;
+  }
+  async function addSample() { const b = await toBlob(sampleDrawing(), 'image/png'); return addDrawing(new File([b], 'Practice face.png', { type: 'image/png' })); }
+  const theDrawing = () => (drawing && views.includes(drawing) ? drawing : views.filter(v => v.rec.kind === 'front' && v.rec.show).pop()) || null;
+  /* where the drawing stands in the scene, in metres; lined = the view is looking straight at it */
+  function drawingInfo() {
+    const R = theDrawing(); if (!R || !R.bb || !R.rec.calib) return null;
+    const c = R.rec.calib, k = mppOf(R), b = R.bb, X = v => (v / R.ps - c.cx) * k, Y = v => (c.floor - v / R.ps) * k;
+    /* width of the head itself: ears and hair stick out on a few levels only, so the middle value of all levels leaves them out (an oval's middle value is .866 of its width) */
+    if (!R.wide || R.wideOf !== R.runs) { const L = []; for (let y = b.y0; y <= b.y1; y++) { const a = R.runs.st[y], z = R.runs.st[y + 1] - 1; if (z >= a) L.push(R.runs.xs[2 * z + 1] + 1 - R.runs.xs[2 * a]); } L.sort((p, q) => p - q); R.wide = Math.min((L[L.length >> 1] || 1) / .866, b.x1 + 1 - b.x0); R.wideOf = R.runs; }
+    return { n: drawings, w: R.wide / R.ps * k, x0: X(b.x0), x1: X(b.x1 + 1), y0: Y(b.y1 + 1), y1: Y(b.y0), lined: Math.abs(C.orb.ph - PI / 2) < .03 && Math.abs(Math.sin((C.orb.th - R.rec.th) / 2)) < .015 };
+  }
+  /* fit a round shape to the outline of the drawing: each level of the ball takes the width the drawing has there */
+  function fitToDrawing(m) {
+    const R = theDrawing(), d = drawingInfo(); if (!R || !d || !m || !m.isMesh) return false;
+    const g = m.geometry, P = g.attributes.position, N = 64, half = [], mid = [], c = R.rec.calib, k = mppOf(R);
+    for (let j = 0; j <= N; j++) {
+      const y = clamp(Math.round(R.bb.y0 + j / N * (R.bb.y1 - R.bb.y0)), R.bb.y0, R.bb.y1), a = R.runs.st[y], z = R.runs.st[y + 1] - 1;
+      const x0 = z >= a ? R.runs.xs[2 * a] : c.cx * R.ps, x1 = z >= a ? R.runs.xs[2 * z + 1] + 1 : c.cx * R.ps;
+      const w = (x1 - x0) / 2 / R.ps * k, top = d.w / 2 * 1.02, out = w > top; /* ears stick out past the head: they are added later, not smeared round it */
+      half.push(out ? top : w); mid.push(out ? 0 : ((x0 + x1) / 2 / R.ps - c.cx) * k);
+    }
+    /* even out the step where an ear begins and ends; the crown and the chin keep their place */
+    for (let q = 0; q < 24; q++) [half, mid].forEach(L => { let last = L[0]; for (let j = 1; j < N; j++) { const v = (last + 2 * L[j] + L[j + 1]) / 4; last = L[j]; L[j] = v; } });
+    /* the depth of a head changes slowly from top to bottom, so ears and hair do not become a shelf at the back */
+    const sorted = half.slice().sort((a, b) => a - b), deep = Math.min(sorted[N >> 1], (d.y1 - d.y0) / 2) * 1.05;
+    C.pushHistory('Fit to drawing'); g.computeBoundingBox();
+    const b = g.boundingBox, cy = (b.max.y + b.min.y) / 2, hy = (b.max.y - b.min.y) / 2 || 1, hx = (b.max.x - b.min.x) / 2 || 1, hz = (b.max.z - b.min.z) / 2 || 1, cx = (b.max.x + b.min.x) / 2, cz = (b.max.z + b.min.z) / 2;
+    m.rotation.set(0, 0, 0); m.position.set(0, (d.y0 + d.y1) / 2, 0); m.scale.set(1, 1, 1);
+    for (let i = 0; i < P.count; i++) {
+      const y = clamp((P.getY(i) - cy) / hy, -1, 1), x = (P.getX(i) - cx) / hx, z = (P.getZ(i) - cz) / hz, r = Math.sqrt(Math.max(0, 1 - y * y)), t = (1 - y) / 2 * N, a = Math.min(N - 1, Math.floor(t)), f = t - a;
+      const w = half[a] * (1 - f) + half[a + 1] * f, o = mid[a] * (1 - f) + mid[a + 1] * f, u = r > 1e-3 ? 1 / r : 0;
+      P.setXYZ(i, o + x * u * w, y * (d.y1 - d.y0) / 2, z * deep);
+    }
+    P.needsUpdate = true; delete m.userData.sc; g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere(); C.select(m); C.drawScene(); return true;
+  }
+  function addDrawingButton() {
+    const add = $('#add'); if (!add || add.querySelector('[data-pj-drawing]')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.pjDrawing = '1'; b.className = 'th'; b.innerHTML = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin:auto"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3M12 20h8"/></svg><span>My drawing</span>'; b.setAttribute('aria-label', 'My drawing'); b.title = 'A photo of your drawing, to sculpt over'; b.style.cssText = 'grid-column:1/-1;order:-1';
+    b.onclick = () => { add.classList.remove('on'); const a = $('#addb'); if (a) a.setAttribute('aria-expanded', 'false'); pickDrawing(); }; add.insertBefore(b, add.firstChild);
+  }
+  addDrawingButton(); addEventListener('load', () => setTimeout(addDrawingButton, 300));
   function setKind(R, k, quiet) {
     if (!KINDS[k]) return;
     R.rec.kind = k; if (k !== 'q34' && k !== 'other') R.rec.th = KINDS[k][1]; else if (!quiet && !Number.isFinite(R.rec.th)) R.rec.th = KINDS[k][1];
@@ -398,7 +474,7 @@
   let inkTheme = null;
   function drawInk(R, x, cw, ch) {
     const t = canvasOf(cw, ch), tx = t.getContext('2d', { willReadFrequently: true }); tx.drawImage(R.img, 0, 0, cw, ch);
-    const im = tx.getImageData(0, 0, cw, ch), d = im.data, bg = R.bgLum || 235, light = lightViewport(), ink = light ? [38, 36, 70] : [232, 238, 255], k = 1 / (bg * .6);
+    const im = tx.getImageData(0, 0, cw, ch), d = im.data, bg = R.bgLum || 235, light = lightViewport(), ink = R.rec.over ? [226, 78, 24] : light ? [38, 36, 70] : [232, 238, 255], k = 1 / (bg * .6);
     inkTheme = light;
     for (let i = 0; i < d.length; i += 4) {
       const L = d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114, a = clamp((bg - L) * k, 0, 1);
@@ -425,7 +501,7 @@
   }
   function lookFree() {
     orthoOn(false);
-    const o = C.orb, H = ST.height, v = { t: new V3(0, H / 2, 0), th: o.th + .55, ph: 1.25, roll: 0, r: H * 2.6 };
+    const o = C.orb, H = ST.height, half = THREE.MathUtils.degToRad(C.cam.fov || 27) / 2, side = Math.atan(Math.tan(half) * Math.min(1, C.cam.aspect || 1)), v = { t: new V3(0, H / 2, 0), th: o.th + .55, ph: 1.25, roll: 0, r: Math.max(H * 2.6, H * .68 / Math.sin(side)) }; /* the narrower side of the view decides, so it fits an upright phone too */
     if (E.viewTo) E.viewTo(v); else { o.th = v.th; o.ph = v.ph; C.updCam(); }
     paintStrip();
   }
@@ -1003,7 +1079,7 @@
   }
 
   window.PJRefImages = Object.freeze({
-    open, close, toggle, addFiles, preset: loadPreset, presets: () => PRESETS.map(P => ({ id: P.id, name: P.name, height: P.height })), buildHull, matchAll, look: k => look(typeof k === 'string' ? views.find(R => R.rec.kind === k || R.rec.id === k) : k), lookFree, commands,
+    open, close, toggle, addFiles, addDrawing, pickDrawing, addSample, drawing: drawingInfo, lookDrawing: () => look(theDrawing()), fitToDrawing, preset: loadPreset, presets: () => PRESETS.map(P => ({ id: P.id, name: P.name, height: P.height })), buildHull, matchAll, look: k => look(typeof k === 'string' ? views.find(R => R.rec.kind === k || R.rec.id === k) : k), lookFree, commands,
     ready: () => ready,
     count: () => views.length,
     settings: () => Object.assign({}, ST),
