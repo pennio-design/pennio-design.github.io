@@ -85,6 +85,8 @@ PJOffers.read().then(function(o){
     $("pay").href=o.pay;b.hidden=false;$("jh").textContent="Not this one? Join the list";$("lead").textContent="I am Paul, and I built Amọ̀Mesh. This class is open now.";
   }else if(o.state==="full"||o.state==="past"){$("lead").textContent=(o.state==="full"?"The last class is full. ":"The last class has started. ")+"Join the list, and I will write to you when the next one has a date.";}
 });
+/* the name given on the app's welcome screen, if any: filled in here, sent only with this form */
+try{if(!$("n").value)$("n").value=localStorage.getItem("pj-name")||"";}catch(e){}
 $("f").addEventListener("change",function(){var y=young()==="Under 18";$("sb").hidden=$("as").value!=="My school, hub or club";$("nl").textContent=y?"Your first name only":"Your name";$("pl").textContent=y?"Your parent or guardian’s WhatsApp number":"WhatsApp number";$("ph").autocomplete=y?"off":"tel";$("el").textContent=y?"Your parent or guardian’s email":"Email";$("es").textContent=y?"I write to them, not to you. Ask them first.":"I use it only to write about classes.";$("e").autocomplete=y?"off":"email";$("okt").textContent=y?"My parent or guardian agrees that Paul may write to them about Amọ̀Mesh classes. They can stop it any time.":"Paul may write to me about Amọ̀Mesh classes. I can stop it any time.";});
 $("f").onsubmit=function(ev){
   ev.preventDefault();var v=function(i){return $(i).value.trim();},er=$("er"),bad=function(t,i){er.textContent=t;var x=$(i)||document.querySelector("[name=age]");x.focus();};

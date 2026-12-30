@@ -3,7 +3,7 @@
    It also asks the "carry on with your last work?" question, which used to open unseen behind this screen. */
 (function () {
   'use strict';
-  var NAME = 'Amọ̀Mesh', KEY = 'pj-splash-off', el = null, asked = null, again = false, css = null;
+  var NAME = 'Amọ̀Mesh', KEY = 'pj-splash-off', WHO = 'pj-name', el = null, asked = null, again = false, css = null;
   var touch = window.matchMedia && matchMedia('(pointer:coarse)').matches;
   function skip() { try { if (localStorage.getItem(KEY) === '1' || sessionStorage.getItem('pj-splash-seen')) return true; } catch (e) { } return /[?&](test|nosplash)=1|[?&]drive=[\w-]{10}|[?&](guide|open|learn)=\w/.test(location.search); /* a shared project opens straight away */ }
   /* a phone browser set to "Desktop site" pretends to be about 980 wide, and everything comes out tiny */
@@ -35,6 +35,9 @@
     '.pjs-warn{margin:14px 22px 0;padding:11px 14px;border-radius:12px;background:#3a2f1d;color:#ffe2ad;font-size:14px;line-height:1.45}' +
     '.small .pjs-art{height:228px}.small .pjs-logo{left:20px;max-width:60%}.small .pjs-logo h2{font-size:min(42px,10.5vw)}.small .pjs-logo p{font-size:14px;margin-top:10px;max-width:10.6em}.small .pjs-her{right:-7%;height:138%;top:40px}.small .pjs-sun{background-position:0 0}.small .pjs-body{padding:14px 14px 6px;gap:8px}.small .pjs-foot{padding:0 16px 8px}.small:not(.side) .pjs-foot label{flex:1 0 100%}.small:not(.side) .pjs-link{flex:1;justify-content:center}.small .pjs-warn{margin:12px 14px 0}' +
     '.side .pjs-card{display:grid;grid-template-columns:38% 1fr;max-width:900px}.side .pjs-art{height:auto;grid-row:1/9;min-height:300px}.side .pjs-logo{top:auto;bottom:16px;left:18px;transform:none;max-width:none}.side .pjs-logo h2{font-size:34px}.side .pjs-logo p{display:none}.side .pjs-her{right:2%;height:112%;top:12px}.side .pjs-x{background:#272a3a}.side .pjs-body{padding:14px 62px 4px 14px;gap:8px;align-content:center}.side .pjs-btn{min-height:50px;padding:6px 14px}.side .pjs-foot{padding:0 14px 6px}' +
+    '.pjs-name{display:flex;align-items:center;gap:14px;min-height:52px;margin:16px 22px -8px;color:#fff;font-weight:600;font-size:16px}.pjs-name label{flex:none;line-height:1.25}.pjs-name small{display:block;font:400 13px/1.35 Inter,system-ui,sans-serif;color:#aab0cc}.pjs-name b{flex:1;min-width:0;font-size:18px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '#pjSplash #pjsName{flex:1;min-width:0;width:100%;min-height:48px;margin:0;padding:0 16px;border:1.5px solid #6b7294;border-radius:12px;background:#10121b;color:#fff;font:600 16px Inter,system-ui,sans-serif}.pjs-name button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:#272a3a;color:#eceefa;font:600 13px Inter,system-ui,sans-serif;cursor:pointer}' +
+    '.small .pjs-name{margin:12px 16px -4px}.side .pjs-name{margin:10px 62px -4px 14px;min-height:48px}@media(max-height:760px){.pjs-art{height:212px}.small .pjs-art{height:178px}.small .pjs-her{top:50px}.side .pjs-her{top:12px}.side .pjs-art{height:auto}}' +
     '.pjs-shade{display:none}.side .pjs-shade{display:block;position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(rgba(25,14,36,0),rgba(25,14,36,.82))}' +
     '@media(prefers-reduced-motion:no-preference){.pjs-sun{animation:pjsSun .9s cubic-bezier(.22,.8,.3,1) both}.pjs-her{animation:pjsHer .5s .08s cubic-bezier(.22,.8,.3,1) both}@keyframes pjsSun{from{transform:translateY(26%);opacity:.3}}@keyframes pjsHer{from{transform:translateY(16px);opacity:0}}}' +
     '@media(prefers-reduced-motion:reduce){#pjSplash,.pjs-btn{transition:none}}';
@@ -51,6 +54,19 @@
   }
   function ago(t) { var m = Math.round((Date.now() - t) / 60000); return !isFinite(m) ? '' : m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : m < 2880 ? 'yesterday' : Math.round(m / 1440) + ' days ago'; }
   function btn(a, title, small, cls) { var b = document.createElement('button'); b.type = 'button'; b.className = 'pjs-btn' + (cls ? ' ' + cls : ''); b.dataset.a = a; b.append(title); if (small) { var s = document.createElement('small'); s.textContent = small; b.append(s); } return b; }
+
+  /* what to call the person: optional, typed once, kept on this device. The class form fills it in, and nothing sends it but that form */
+  function who(v) {
+    try { if (v !== undefined) { v = String(v).replace(/\s+/g, ' ').trim().slice(0, 30); if (v) localStorage.setItem(WHO, v); else localStorage.removeItem(WHO); } return localStorage.getItem(WHO) || ''; } catch (e) { return ''; }
+  }
+  function greet(hello, edit) {
+    var box = el.querySelector('.pjs-name'), n = who(); box.textContent = '';
+    if (n && !edit) { var t = document.createElement('b'), c = document.createElement('button'); t.textContent = hello + ', ' + n; c.type = 'button'; c.textContent = 'Change name'; c.onclick = function () { greet(hello, true); box.querySelector('input').focus(); }; box.append(t, c); return; }
+    box.innerHTML = '<label for="pjsName">Your name<small>Stays on this device</small></label><input id="pjsName" type="text" maxlength="30" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="done">';
+    var i = box.querySelector('input'); i.value = n;
+    i.oninput = function () { who(i.value); }; /* saved as it is typed, and nothing moves: the next tap may already be on its way to a button */
+    i.onkeydown = function (e) { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); i.blur(); greet('Hello'); var p = el.querySelector('.pri'); if (p && !touch) p.focus({ preventScroll: true }); } };
+  }
 
   function fill() {
     if (!el) return; var box = el.querySelector('.pjs-body'), B = window.__pjEnt, L = (B && B.recentList ? B.recentList() : []).slice(0, 3); box.textContent = '';
@@ -69,12 +85,12 @@
     if (el) return; again = !!second; if (!css) { css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css); }
     el = document.createElement('div'); el.id = 'pjSplash'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Welcome to ' + NAME);
     el.innerHTML = '<div class="pjs-card"><div class="pjs-art"><canvas class="pjs-sky"></canvas><div class="pjs-sun"></div><canvas class="pjs-hills"></canvas><img class="pjs-her" src="./art/splash-ajoke.webp" width="660" height="1000" alt="Ajoke, a character made in the studio"><div class="pjs-shade"></div><div class="pjs-logo"><h2></h2><p>Make 3D characters and films, right in your browser.</p></div></div>' +
-      '<button type="button" class="pjs-x" data-a="close" aria-label="Close">&times;</button><p class="pjs-warn" hidden>Things look small because your browser is showing the computer version. Open the browser menu and turn off <b>Desktop site</b>.</p><div class="pjs-body"></div><p class="pjs-why"><img src="./logo/mascot-small.svg" width="52" height="51" alt="">Most African animators taught themselves (UNESCO, 2021). I built a free place to learn and make films. <a href="./story/#why" target="_blank" rel="noopener">Read why</a></p><div class="pjs-foot"><label><input type="checkbox" id="pjsOff"> Do not show this again</label><button type="button" class="pjs-link" data-a="install">Install</button><button type="button" class="pjs-link" data-a="drive">Google Drive</button><a class="pjs-link" href="./story/" target="_blank" rel="noopener">My story</a></div></div>';
+      '<button type="button" class="pjs-x" data-a="close" aria-label="Close">&times;</button><p class="pjs-warn" hidden>Things look small because your browser is showing the computer version. Open the browser menu and turn off <b>Desktop site</b>.</p><div class="pjs-name"></div><div class="pjs-body"></div><p class="pjs-why"><img src="./logo/mascot-small.svg" width="52" height="51" alt="">Most African animators taught themselves (UNESCO, 2021). I built a free place to learn and make films. <a href="./story/#why" target="_blank" rel="noopener">Read why</a></p><div class="pjs-foot"><label><input type="checkbox" id="pjsOff"> Do not show this again</label><button type="button" class="pjs-link" data-a="install">Install</button><button type="button" class="pjs-link" data-a="drive">Google Drive</button><a class="pjs-link" href="./story/" target="_blank" rel="noopener">My story</a></div></div>';
     if (!window.PJInstall || PJInstall.installed()) el.querySelector('[data-a=install]').remove();
     el.querySelector('h2').textContent = NAME; /* one word, one line */
     var off = el.querySelector('#pjsOff'); try { off.checked = localStorage.getItem(KEY) === '1'; } catch (e) { }
     Array.prototype.forEach.call(document.body.children, function (n) { if (!n.inert && !/^(SCRIPT|STYLE)$/.test(n.tagName)) { n.inert = true; n.dataset.pjsInert = '1'; } });
-    document.body.appendChild(el); fit(); fill(); addEventListener('resize', fit); document.addEventListener('keydown', key, true);
+    document.body.appendChild(el); greet('Welcome back'); fit(); fill(); addEventListener('resize', fit); document.addEventListener('keydown', key, true);
     el.addEventListener('click', function (e) { var r = e.target.closest('[data-rid]'), b = e.target.closest('[data-a]'); if (r) { answer(false); close(); later(function () { window.__pjEnt.openRecent(r.dataset.rid); }); } else if (b) run(b.dataset.a); else if (e.target === el) run('close'); });
     requestAnimationFrame(function () { if (el) el.classList.add('on'); });
   }
@@ -98,7 +114,7 @@
       if (a === 'village') { var s = document.getElementById('pj-script-preset'), go = document.getElementById('pj-script-loadrun'); if (s && go) { s.value = 'arch-village'; s.dispatchEvent(new Event('change', { bubbles: true })); go.click(); } }
     });
   }
-  window.PJSplash = { name: NAME, open: function () { open(true); }, close: close,
+  window.PJSplash = { name: NAME, who: who, open: function () { open(true); }, close: close,
     /* the app asks here whether to bring back unsaved work; null = this screen is not up, ask the usual way */
     ask: function (doc) { if (!el) return null; return new Promise(function (ok) { asked = { doc: doc, done: ok }; fill(); }); } };
   if (skip()) return;
