@@ -1,16 +1,102 @@
 {
+  "id": "/amomesh/",
   "name": "Amọ̀Mesh",
   "short_name": "Amọ̀Mesh",
-  "description": "A 3D modelling and animation studio that runs on your phone.",
+  "description": "A free 3D studio. Make characters and films on your phone or laptop, even without internet.",
+  "lang": "en",
+  "categories": [
+    "education",
+    "graphics",
+    "entertainment"
+  ],
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#1B1C3A",
   "theme_color": "#1B1C3A",
+  "launch_handler": {
+    "client_mode": [
+      "focus-existing",
+      "auto"
+    ]
+  },
   "icons": [
-    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "./icons/mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/mask-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "./icons/shot-phone-1.webp",
+      "sizes": "786x1704",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "The studio on a phone"
+    },
+    {
+      "src": "./icons/shot-phone-2.webp",
+      "sizes": "786x1704",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Free lessons inside the app"
+    },
+    {
+      "src": "./icons/shot-wide.webp",
+      "sizes": "1366x768",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "The studio on a laptop"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Turn a drawing into 3D",
+      "url": "./?guide=draw",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Lessons",
+      "url": "./?learn=1",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "./?open=1",
+      "accept": {
+        "application/vnd.pjstudio+json": [
+          ".amo",
+          ".pjs",
+          ".pjstudio"
+        ]
+      },
+      "launch_type": "single-client"
+    }
   ]
 }

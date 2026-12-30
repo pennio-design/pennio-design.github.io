@@ -63,6 +63,33 @@
         return a;
       }
     },
+    /* Amọ̀Mesh class list. No reply promise here: the date is not set, and the page says so. */
+    amomesh: {
+      code: "AMO",
+      label: "Amọ̀Mesh class list",
+      page: "pennio.agency/amomesh/classes",
+      subject: function (f) { return f.joining_as + ", " + f.name; },
+      ack: function (f, ref) {
+        return [
+          "Hello " + first(f.name) + ".",
+          "",
+          (f.age === "Under 18" ? "Someone under 18 gave me this email as their parent or guardian's, so they can hear about my Amọ̀Mesh classes." : "You are on the list for my Amọ̀Mesh classes."),
+          "",
+          "Reference: " + ref,
+          "",
+          "I will write here when a class has a date and a price. You have not paid anything, and being on the list does not mean you must join.",
+          "",
+          "The app and every lesson inside it are free: https://pennio.agency/amomesh/",
+          "",
+          "To come off the list, or if this was not you, write to " + CONTACT + " and I will delete your details.",
+          "",
+          "Paul Oyatowo, Amọ̀Mesh"
+        ].join("\n");
+      },
+      lines: function (f) {
+        return ["Name: " + f.name, "Age: " + f.age, "Email: " + f.email, "WhatsApp: " + f.whatsapp, "Lives in: " + f.lives_in, "Joining as: " + f.joining_as, "School: " + f.school, "Works on: " + f.works_on, "Wants to make: " + f.wants_to_make, "Could pay: " + f.could_pay];
+      }
+    },
     faajiplace: {
       code: "FAA",
       label: "Ilé Eré story",

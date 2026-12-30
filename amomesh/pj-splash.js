@@ -5,7 +5,7 @@
   'use strict';
   var NAME = 'Amọ̀Mesh', KEY = 'pj-splash-off', el = null, asked = null, again = false, css = null;
   var touch = window.matchMedia && matchMedia('(pointer:coarse)').matches;
-  function skip() { try { if (localStorage.getItem(KEY) === '1' || sessionStorage.getItem('pj-splash-seen')) return true; } catch (e) { } return /[?&](test|nosplash)=1|[?&]drive=[\w-]{10}|[?&]guide=\w/.test(location.search); /* a shared project opens straight away */ }
+  function skip() { try { if (localStorage.getItem(KEY) === '1' || sessionStorage.getItem('pj-splash-seen')) return true; } catch (e) { } return /[?&](test|nosplash)=1|[?&]drive=[\w-]{10}|[?&](guide|open|learn)=\w/.test(location.search); /* a shared project opens straight away */ }
   /* a phone browser set to "Desktop site" pretends to be about 980 wide, and everything comes out tiny */
   function faked() { var w = innerWidth, h = innerHeight, s = Math.min(screen.width, screen.height); return (touch || navigator.maxTouchPoints > 0) && w >= 900 && (h / w > 1.6 || (s < 600 && w > 1.9 * Math.max(s, w > h ? screen.width : s))); }
 
@@ -69,7 +69,8 @@
     if (el) return; again = !!second; if (!css) { css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css); }
     el = document.createElement('div'); el.id = 'pjSplash'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Welcome to ' + NAME);
     el.innerHTML = '<div class="pjs-card"><div class="pjs-art"><canvas class="pjs-sky"></canvas><div class="pjs-sun"></div><canvas class="pjs-hills"></canvas><img class="pjs-her" src="./art/splash-ajoke.webp" width="660" height="1000" alt="Ajoke, a character made in the studio"><div class="pjs-shade"></div><div class="pjs-logo"><h2></h2><p>Make 3D characters and films, right in your browser.</p></div></div>' +
-      '<button type="button" class="pjs-x" data-a="close" aria-label="Close">&times;</button><p class="pjs-warn" hidden>Things look small because your browser is showing the computer version. Open the browser menu and turn off <b>Desktop site</b>.</p><div class="pjs-body"></div><p class="pjs-why"><img src="./logo/mascot-small.svg" width="52" height="51" alt="">Most African animators taught themselves (UNESCO, 2021). I built a free place to learn and make films. <a href="./story/#why" target="_blank" rel="noopener">Read why</a></p><div class="pjs-foot"><label><input type="checkbox" id="pjsOff"> Do not show this again</label><button type="button" class="pjs-link" data-a="drive">Google Drive</button><a class="pjs-link" href="./story/" target="_blank" rel="noopener">My story</a></div></div>';
+      '<button type="button" class="pjs-x" data-a="close" aria-label="Close">&times;</button><p class="pjs-warn" hidden>Things look small because your browser is showing the computer version. Open the browser menu and turn off <b>Desktop site</b>.</p><div class="pjs-body"></div><p class="pjs-why"><img src="./logo/mascot-small.svg" width="52" height="51" alt="">Most African animators taught themselves (UNESCO, 2021). I built a free place to learn and make films. <a href="./story/#why" target="_blank" rel="noopener">Read why</a></p><div class="pjs-foot"><label><input type="checkbox" id="pjsOff"> Do not show this again</label><button type="button" class="pjs-link" data-a="install">Install</button><button type="button" class="pjs-link" data-a="drive">Google Drive</button><a class="pjs-link" href="./story/" target="_blank" rel="noopener">My story</a></div></div>';
+    if (!window.PJInstall || PJInstall.installed()) el.querySelector('[data-a=install]').remove();
     el.querySelector('h2').textContent = NAME; /* one word, one line */
     var off = el.querySelector('#pjsOff'); try { off.checked = localStorage.getItem(KEY) === '1'; } catch (e) { }
     Array.prototype.forEach.call(document.body.children, function (n) { if (!n.inert && !/^(SCRIPT|STYLE)$/.test(n.tagName)) { n.inert = true; n.dataset.pjsInert = '1'; } });
@@ -87,10 +88,11 @@
   }
   function key(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); run('close'); } else if (e.key !== 'Tab' && e.key !== 'Enter' && e.key !== ' ') e.stopPropagation(); /* no app shortcuts behind this screen */ }
   function run(a) {
-    var fresh = !!asked || again; answer(a === 'carry' || a === 'close' || a === 'learn' || a === 'drive'); close(); /* closing never throws work away */
+    var fresh = !!asked || again; answer(a === 'carry' || a === 'close' || a === 'learn' || a === 'drive' || a === 'install'); close(); /* closing never throws work away */
     later(function () {
       if (a === 'new' && fresh) __pjEnt.newProject();
       if (a === 'open') __pjEnt.openProject();
+      if (a === 'install') PJInstall.open();
       if (a === 'drive') PJDrive.ready() ? PJDrive.home() : PJDrive.setup();
       if (a === 'learn' && window.PJLearn) PJLearn.open();
       if (a === 'village') { var s = document.getElementById('pj-script-preset'), go = document.getElementById('pj-script-loadrun'); if (s && go) { s.value = 'arch-village'; s.dispatchEvent(new Event('change', { bubbles: true })); go.click(); } }

@@ -87,6 +87,11 @@
   }
   function cover(c, tag) { return '<span class="l-cv" style="--c:' + c.color + ';background-image:url(' + BASE + 'covers/' + c.id + '.webp)">' + (tag ? '<em>' + esc(c.tag) + '</em>' : '') + '</span>'; }
 
+  /* the paid side, said plainly and only here and at the end of a lesson: the lessons themselves stay free */
+  function room() {
+    var o = window.PJOffers && PJOffers.now, c = o && o.state === 'open' ? o.cls : null;
+    return '<div class="l-end"><b>' + (c ? esc(c.title) + ', a class with me' : 'Want me to teach you?') + '<small class="l-mut" style="display:block;font-weight:400;margin-top:4px">' + (c ? 'Paid. See the date, the price and what you will make.' : 'I am planning a paid class. Everything here stays free.') + '</small></b><a class="bt pri" href="./classes/?ref=app-learn" target="_blank" rel="noopener">' + (c ? 'See the class' : 'Join the list') + '</a></div>';
+  }
   function home() {
     stopFilm();
     cur = null; win.setAttribute('aria-label', 'Learn'); $('.lh b', win).textContent = 'Learn';
@@ -98,7 +103,7 @@
     h += '</div><h3 class="ht">Lessons</h3><div class="l-cs">' + courses.map(function (c) {
       var m = mine(c), done = m.far >= c.pages;
       return '<button type="button" data-c="' + c.id + '">' + cover(c, true) + '<span class="l-ct"><b>' + esc(short(c)) + '</b><span>' + esc(c.blurb) + '</span><span class="l-st">' + (done ? 'Finished' : m.far ? m.far + ' of ' + c.pages + ' pages read' : c.minutes + ' minutes, ' + c.pages + ' pages') + '</span><span class="l-pg"><i style="width:' + Math.round(m.far / c.pages * 100) + '%"></i></span></span></button>';
-    }).join('') + '</div><h3 class="ht">Why now, why Africa</h3><div class="l-fx">' + FACTS.map(function (f) { return '<div><strong>' + f[0] + '</strong><p>' + f[1] + '</p>' + link(f[2], f[3]) + '</div>'; }).join('') + '</div><h3 class="ht">More help</h3><div class="l-row"><button type="button" data-guides>Step by step guides</button><a class="bt" href="./docs/guide/" target="_blank" rel="noopener">Picture guide to every mode</a><a class="bt" href="./story/#why" target="_blank" rel="noopener">Why I built Amọ̀Mesh</a></div></div>';
+    }).join('') + '</div>' + room() + '<h3 class="ht">Why now, why Africa</h3><div class="l-fx">' + FACTS.map(function (f) { return '<div><strong>' + f[0] + '</strong><p>' + f[1] + '</p>' + link(f[2], f[3]) + '</div>'; }).join('') + '</div><h3 class="ht">More help</h3><div class="l-row"><button type="button" data-guides>Step by step guides</button><a class="bt" href="./docs/guide/" target="_blank" rel="noopener">Picture guide to every mode</a><a class="bt" href="./story/#why" target="_blank" rel="noopener">Why I built Amọ̀Mesh</a></div></div>';
     view(h, false);
   }
 
@@ -142,7 +147,7 @@
     if (s.k === 'points') return h + '<div class="l-pt">' + s.items.map(function (p) { return '<div><b>' + esc(p[0]) + '</b><span>' + esc(p[1]) + '</span></div>'; }).join('') + '</div>';
     if (s.k === 'try') return h + '<p class="l-try">' + esc(s.text) + '</p><button type="button" class="pri" data-go>Try it in ' + esc(MODE[c.id][1]) + ' mode</button>';
     var t = mine(c).tick, n = courses[courses.indexOf(c) + 1];
-    return h + '<ul>' + s.items.map(function (x, j) { var k = i + '-' + j; return '<li style="padding:0;background:none"><label style="flex:1"><input type="checkbox" data-t="' + k + '"' + (t[k] ? ' checked' : '') + '><span>' + esc(x) + '</span></label></li>'; }).join('') + '</ul>' + (n ? '<div class="l-end"><b>Next lesson: ' + esc(short(n)) + '</b><button type="button" class="pri" data-c="' + n.id + '">Start it</button></div>' : '');
+    return h + '<ul>' + s.items.map(function (x, j) { var k = i + '-' + j; return '<li style="padding:0;background:none"><label style="flex:1"><input type="checkbox" data-t="' + k + '"' + (t[k] ? ' checked' : '') + '><span>' + esc(x) + '</span></label></li>'; }).join('') + '</ul>' + (n ? '<div class="l-end"><b>Next lesson: ' + esc(short(n)) + '</b><button type="button" class="pri" data-c="' + n.id + '">Start it</button></div>' : '') + room();
   }
   function go(i) {
     if (!cur) return; page = Math.max(0, Math.min(cur.pages - 1, i));
@@ -171,7 +176,9 @@
     })(i);
     chain.then(function () { toast(c.pages + ' slides pinned to the Board'); close(); return B.show(); }).catch(function (e) { toast('Could not pin: ' + (e && e.message || 'error')); });
   }
+  if (/[?&]learn=1/.test(location.search)) addEventListener('load', function () { setTimeout(function () { open(); }, 700); }); /* the Learn shortcut on the app icon */
   function open(id) {
+    if (window.PJOffers) PJOffers.read();
     if (!win) build();
     return load().then(function () { win.hidden = false; if (id) pick(id); else home(); win.focus({ preventScroll: true }); })
       .catch(function (e) { console.warn('learn', e); toast('Lessons could not load. Check your connection and try again.'); });

@@ -45,7 +45,8 @@
           it('GLB (.glb)', cmd('exportGlb')), it('glTF (.gltf)', cmd('exportGltf')), it('OBJ (.obj)', cmd('exportObj')), it('3D print (.stl)', cmd('exportStl')), it('Points and mesh (.ply)', cmd('exportPly')), it('Blender (.blend, by script)', press('header', 'Blender (.blend, via script)')), GAP,
           it('Amọ̀Mesh project (.amo)', cmd('exportProject'))]), GAP,
         more('Google Drive', [it('Save to Google Drive', cmd('drive')), it('Open from Google Drive…', cmd('driveOpen')), it('Share via Google Drive…', cmd('driveShare')), GAP, it('Drive settings…', cmd('driveSettings')), it('Google showed an error', function () { window.PJDrive.help(); })]),
-        it('Send the project file…', cmd('share'))
+        it('Send the project file…', cmd('share')), it('Save a copy of all my work', function () { window.PJInstall.backup(); }), GAP,
+        it(window.PJInstall && PJInstall.installed() ? 'This device and offline…' : 'Install on this device…', function () { window.PJInstall.open(); })
       ];
     },
     Edit: function () {
@@ -121,9 +122,9 @@
       return [
         it('Quests and XP', function () { window.PJQuest.open(); }), it('Step by step guides', cmd('tutorial')), it('Manual', cmd('guide')), GAP,
         it('All lessons', course()), more('Lessons', [it('Amọ̀Mesh', course('studio'), { k: '20 min' }), it('3D modeling', course('modeling'), { k: '30 min' }), it('Sculpt and retopo', course('sculpt'), { k: '30 min' }), it('Character animation', course('animation'), { k: '35 min' }), it('3D filmmaking', course('film'), { k: '40 min' })]),
-        more('Guides', [it('Workflow guide', page('./docs/guide/')), it('Pipeline manual', page('./docs/manual/')), it('Reference pictures guide', page('./docs/references/')), it('Retopo guide', page('./docs/topology/')), it('Google Drive help', function () { window.PJDrive.help(); })]), GAP,
+        more('Guides', [it('Workflow guide', page('./docs/guide/')), it('Pipeline manual', page('./docs/manual/')), it('Reference pictures guide', page('./docs/references/')), it('Retopo guide', page('./docs/topology/')), it('Google Drive help', function () { window.PJDrive.help(); })]), it('Classes with me', page('./classes/')), GAP,
         it('Welcome screen', function () { window.PJSplash.open(); }), it('Show it when I start', cmd('splash'), { on: function () { try { return localStorage.getItem('pj-splash-off') !== '1'; } catch (e) { return true; } } }), GAP,
-        more('About', [it('My story', page('./story/')), it('Privacy policy', page('./privacy/')), it('Terms of service', page('./terms/'))])
+        more('About', [it('My story', page('./story/')), it('Privacy policy', page('./privacy/')), it('Terms of service', page('./terms/'))].concat(window.PJOffers && PJOffers.now && PJOffers.now.support ? [GAP, it('Support Amọ̀Mesh', page('./classes/#support'))] : []))
       ];
     }
   };

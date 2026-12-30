@@ -860,6 +860,8 @@ const lsx=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v==null?lo
 const GD={tok:null,exp:0,fid:lsx(GK.file),ver:lsx(GK.ver),link:null,t:0};
 function driveLink(f){GD.fid=f?f.id:null;GD.ver=f&&f.md5Checksum||null;GD.link=f&&f.webViewLink||null;lsx(GK.file,GD.fid);lsx(GK.ver,GD.ver);if(!f)clearTimeout(GD.t);}
 const driveTie=()=>GD.fid?{id:GD.fid,md5Checksum:GD.ver,webViewLink:GD.link}:null;
+/* started from the app icon's shortcuts, a guide link or a .amo file (manifest, pj-install.js): the last work comes back without a question */
+const fileLaunch=/[?&](open|learn|guide)=\w/.test(location.search);
 const sharedLink=(()=>{const q=new URLSearchParams(location.search),id=q.get('drive')||'';return /^[\w-]{10,}$/.test(id)?{id,edit:q.get('edit')==='1'}:null;})();
 let activeProjectHandle=null,projectName='Untitled',projectDirty=false,projectSaveTimer=0;
 /* Filename bar: #sub always shows the project file, where it lives and whether the last change is saved. Click it to rename the project. */
@@ -893,7 +895,7 @@ async function readAutosave(){const db=await openProjectDB(),doc=await new Promi
 async function keepCurrent(){try{const doc=projectDirty?projectDocument():await readAutosave();if(!doc)return;const base=(doc.name||'Untitled').replace(/ unsaved( \d+)?$/,'')+' unsaved',has=n=>recentList().some(r=>r.id==='recent:'+n);let name=base,i=2;while(has(name))name=base+' '+i++;await rememberRecent(Object.assign({},doc,{name}));}catch(e){console.warn('Could not keep the open project',e);}}
 async function restoreAutosave(){try{const doc=await readAutosave(),tie=driveTie();if(!doc){driveLink(null);return;}if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));
  const asked=window.PJSplash&&PJSplash.ask(doc);if(asked&&!await asked){/* they started something else: the old work goes to Recent, never lost */await rememberRecent(Object.assign({},doc,{name:(doc.name||'Untitled').replace(/ unsaved$/,'')+' unsaved'}));driveLink(null);return;}
- if(asked||sharedLink||await dlg('A local Amọ̀Mesh autosave was found. Restore it?')){await applyProjectDocument(doc);driveLink(tie);setProjectStatus('Recovered local autosave');}else driveLink(null);}catch(e){console.warn('Autosave recovery unavailable',e);}}
+ if(asked||sharedLink||fileLaunch||await dlg('A local Amọ̀Mesh autosave was found. Restore it?')){await applyProjectDocument(doc);driveLink(tie);setProjectStatus('Recovered local autosave');}else driveLink(null);}catch(e){console.warn('Autosave recovery unavailable',e);}}
 async function shareProject(){const doc=projectDocument(),file=new File([JSON.stringify(doc)],(projectName||'Untitled')+'.amo',{type:'application/vnd.pjstudio+json'});if(navigator.canShare?.({files:[file]})&&navigator.share){try{await navigator.share({title:projectName,text:'Amọ̀Mesh project',files:[file]});toast('Share sheet opened');}catch(e){if(e.name!=='AbortError')toast('Sharing failed');}}else{await outFile(file.name,file);toast('Project exported. Attach it to your preferred cloud drive.');}}
 async function newProject(){if(projectDirty&&!await dlg('Discard unsaved changes and start a new project?'))return;objs.slice().forEach(o=>{scene.remove(o);o.geometry?.dispose();});objs.length=0;sel=null;if(window.PJEnt)PJEnt.load([]);history.undo.forEach(disposeState);history.redo.forEach(disposeState);history.undo=[];history.redo=[];history.ready=false;projectName='Untitled';activeProjectHandle=null;driveLink(null);applyCharacter(null);const s=add('Sphere',{name:'Sphere',color:'#'+DEFCOL,p:[0,.6,0],quiet:true});select(s);history.ready=true;projectDirty=false;scheduleProjectAutosave();toast('New project');}
 async function save(){scheduleProjectAutosave();await saveProject(false);}
@@ -4136,7 +4138,9 @@ window.__pjLookReg={defs:pbrDefs,groups:PBR_GROUPS,LPRE,get LS(){return LS;},get
   if(hex&&!o.geometry.attributes.color){o.userData.baseColor=hex;if(o.material&&o.material.color&&!(o.material.userData&&o.material.userData.pjLook))o.material.color.set(hex);}
   o.userData.look=n;lookCache.delete(o);lookSync(o);},
  setMode(m){const sel_=document.querySelector('#viewportLookControls select');if(sel_){sel_.value=m;sel_.dispatchEvent(new Event('change',{bubbles:true}));}}};
-window.__pjEnt={recentList:()=>recentList(),keep:async()=>{if(projectDirty)await putLocalProject(projectDocument());projectDirty=false;},openRecent:id=>openRecent(id),openProject:()=>openProject(),newProject:()=>newProject(),THREE,get CV(){return CV;},get sel(){return sel;},get objs(){return objs;},scene,get cam(){return cam;},get orb(){return orb;},get rig(){return rig;},J,
+window.__pjEnt={recentList:()=>recentList(),outFile:(n,b)=>outFile(n,b),openFile:async f=>{await autosaveReady;await keepCurrent();await openProjectFile(f);},
+ /* every project kept on this device, the open one first; one at a time, so a phone does not hold the database open */
+ allWork:async()=>{if(projectDirty)try{await putLocalProject(projectDocument());projectDirty=false;}catch(e){}const db=await openProjectDB(),all=await new Promise((ok,no)=>{const l=[],q=db.transaction(PROJECT_STORE).objectStore(PROJECT_STORE).openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return ok(l);if(c.value.document)l.push({id:c.value.id,name:c.value.name||c.value.document.name,t:c.value.updatedAt,doc:c.value.document});c.continue();};q.onerror=()=>no(q.error);});db.close();const a=all.find(x=>x.id==='autosave'),same=a&&all.some(x=>x!==a&&x.doc.updatedAt===a.doc.updatedAt);return all.filter(x=>x!==a||!same).sort((x,y)=>y.t-x.t);},keep:async()=>{if(projectDirty)await putLocalProject(projectDocument());projectDirty=false;},openRecent:id=>openRecent(id),openProject:()=>openProject(),newProject:()=>newProject(),THREE,get CV(){return CV;},get sel(){return sel;},get objs(){return objs;},scene,get cam(){return cam;},get orb(){return orb;},get rig(){return rig;},J,
  select:m=>select(m),cvApply:c=>cvApply(c),cvSnap:()=>cvSnap(),cvLook:on=>cvLook(on),updCam:()=>updCam(),toast:t=>toast(t),drawScene:()=>drawScene(),drawProps:()=>drawProps(),setTab:t=>setTab(t),pushHistory:l=>pushHistory(l),
  get tool(){return tool;},get mode(){return mode;},cv,box,drawChar:()=>drawChar(),frameSel:()=>frameSel(),get playing(){return playing;},viewTo:v=>{vt=Object.assign({},v);}};
 window.__pjCore=Object.freeze({
@@ -6052,6 +6056,8 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script src="./pj-transform.js"></script>
 <script src="./pj-nerd.js"></script>
 <script src="./pj-learn.js"></script>
+<script src="./pj-install.js"></script>
+<script src="./classes/offers.js"></script>
 <script src="./pj-quest.js"></script>
 <script src="./pj-guide.js"></script>
 <script src="./pj-areas.js"></script>
@@ -6081,7 +6087,7 @@ html body.pj-edit.edit8 #shell>#e8.min .r:first-child{display:flex}
 <script>(()=>{const m=()=>{const b=[...document.querySelectorAll('#ws button')].filter(x=>x.dataset.workspace==='Model');if(b.length>1)b.slice(1).forEach(x=>x.dataset.pjDup='1');};m();addEventListener('load',()=>setTimeout(m,200));})();</script>
 <script id="pj-version-js">
 /* PJ_BUILD must equal VERSION in sw.js. A tab left open for days, or one the browser brings back from its own copy, finds out here that it is old. */
-const PJ_BUILD='amomesh-v75';
+const PJ_BUILD='amomesh-v76';
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{}));
 (()=>{let last=0,shown=false;
  async function check(){if(shown||document.hidden||Date.now()-last<6e5)return;last=Date.now();try{const t=await(await fetch('./sw.js?now='+last,{cache:'no-store'})).text(),m=/VERSION = '([^']+)'/.exec(t);if(m&&m[1]!==PJ_BUILD)show();}catch(e){}}
