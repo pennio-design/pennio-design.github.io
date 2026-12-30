@@ -100,9 +100,9 @@
     var w = how(navigator.userAgent, navigator.maxTouchPoints > 1); s.dataset.how = w.id; h.textContent = w.t; s.append(el('<ol>' + w.li.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>')); if (w.note) s.append(el('<p class="nt">' + w.note + '</p>'));
     if (w.copy) s.append(btn('Copy the link', function (b) { var ok = function () { b.textContent = 'Copied'; }, no = function () { b.textContent = 'pennio.agency/amomesh'; }; try { navigator.clipboard.writeText(HOME).then(ok, no); } catch (e) { no(); } }, 'pri'));
   }
-  /* asked once the app is theirs, and never needed: there is no account and nothing is held back */
+  /* asked once the app is theirs, as an invitation */
   function hello(box) {
-    if (!inApp() && !done) return; var s = el('<section><h3>Tell me who you are</h3><p>Your name, where you live and what you want to make. I use it to plan classes. You can skip it, and the app works the same.</p></section>');
+    if (!inApp() && !done) return; var s = el('<section><h3>Tell me who you are</h3><p>Your name, where you live and what you want to make. I use it to plan classes. You can skip it.</p></section>');
     s.append(btn('Say hello', function () { window.open('./classes/?ref=app-install#join', '_blank', 'noopener'); }, 'pri')); box.append(s);
   }
   function core(r, d) {
