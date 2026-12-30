@@ -47,7 +47,7 @@
         more('Google Drive', [it('Save to Google Drive', cmd('drive')), it('Open from Google Drive…', cmd('driveOpen')), it('Share via Google Drive…', cmd('driveShare')), GAP, it('Drive settings…', cmd('driveSettings')), it('Google showed an error', function () { window.PJDrive.help(); })]),
         it('Send the project file…', cmd('share')), it('Save a copy of all my work', function () { window.PJInstall.backup(); }), GAP,
         it(window.PJInstall && PJInstall.installed() ? 'This device and offline…' : 'Install on this device…', function () { window.PJInstall.open(); })
-      ];
+      ].concat(window.PJAccount ? [it(PJAccount.me() ? 'Your account…' : 'Sign in…', function () { PJAccount.open(); })] : []);
     },
     Edit: function () {
       var S = window.PJSelect || {};

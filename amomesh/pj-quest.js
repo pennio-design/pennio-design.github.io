@@ -1,7 +1,7 @@
 /* Amọ̀Mesh: Quests. A learning path that rewards things you actually do in the editor.
    Every quest is checked against something the app can see (a history label, a mode, a sculpt stroke,
    a rig, a keyframe, a course page), never against a self-reported tick box. XP, levels, a forgiving
-   streak and badges are stored on this device only (localStorage "pjQuest"). No network, no accounts.
+   streak and badges are stored on this device (localStorage "pjQuest"). pj-account.js also keeps them in the person's account, if they have one.
    Cost: one passive observer on the Undo button, a sculpt-end hook, one click listener, and a 1.2 s
    state read while the tab is visible. The rules and numbers (top half) are pure and tested in Node;
    the panel and the observers (bottom half) only run in a browser. */
@@ -76,6 +76,7 @@
     o.free = s.free === 0 ? 0 : 1;
     if (s.count && typeof s.count === 'object') for (var c in s.count) if (/^[a-z0-9:-]{1,24}$/.test(c) && Number.isFinite(s.count[c])) o.count[c] = Math.min(1e6, s.count[c] | 0);
     if (s.courses && typeof s.courses === 'object') for (var cc in s.courses) if (/^[a-z]{1,16}$/.test(cc) && s.courses[cc] === 1) o.courses[cc] = 1;
+    if (Number.isFinite(s.r)) o.r = s.r;                              /* when it was last reset: an older copy in an account must not bring it back */
     o.xp = Object.keys(o.done).reduce(function (a, id) { return a + xpOf(id); }, 0);   /* XP is always derived from what is done, so it cannot drift */
     return o;
   }
@@ -142,7 +143,8 @@
     var doc = win.document, S, panel, chip, live, armed = false, base = null, timer = 0, lastLabel = null, strokeHooked = false;
     var today = function () { return new Date().toLocaleDateString('en-CA'); };
     function load() { try { return clean(JSON.parse(win.localStorage.getItem(KEY) || 'null')); } catch (e) { return fresh(); } }
-    function save() { try { win.localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked: progress lasts this visit only */ } }
+    function save() { try { win.localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked: progress lasts this visit only */ } win.dispatchEvent(new Event('pj-saved')); }
+    win.addEventListener('pj-progress', function () { S = load(); paint(); });
     S = load();
     var $ = function (s, r) { return (r || doc).querySelector(s); };
     var toast = function (t) { var C = win.__pjCore; if (C && C.toast) C.toast(t); };
@@ -252,7 +254,7 @@
       });
       var bd = Object.keys(S.badges), bs = doc.createElement('details'); bs.className = 'qt'; bs.dataset.t = 'badges'; bs.open = 'badges' in was ? was.badges : bd.length > 0; bs.innerHTML = '<summary>Badges<span style="margin-left:auto">' + bd.length + '</span></summary>';
       var row = doc.createElement('div'); row.className = 'bd'; if (!bd.length) row.textContent = 'Finish a quest to earn the first one.'; bd.forEach(function (b) { var s = doc.createElement('span'); s.textContent = BADGE[b] || b; row.appendChild(s); }); bs.appendChild(row); body.appendChild(bs);
-      var f = part('qf', '<small>Saved on this device only.</small><button type="button">Reset</button>'); $('button', f).onclick = function () { if (win.confirm('Reset all quest progress on this device?')) { S = fresh(); save(); paint(); } };
+      var f = part('qf', '<small>' + (win.PJAccount && win.PJAccount.me() ? 'Saved in your account.' : 'Saved on this device only.') + '</small><button type="button">Reset</button>'); if (win.PJAccount && !win.PJAccount.me()) { var kb = doc.createElement('button'); kb.type = 'button'; kb.textContent = 'Keep it on every device'; kb.onclick = function () { win.PJAccount.open(); }; f.insertBefore(kb, f.lastChild); } $('button:last-child', f).onclick = function () { if (win.confirm(win.PJAccount && win.PJAccount.me() ? 'Reset all quest progress in your account?' : 'Reset all quest progress on this device?')) { S = fresh(); S.r = Date.now(); save(); paint(); } };
       body.scrollTop = top;
     }
     function nextQuest() { return QUESTS.filter(function (q) { return !S.done[q.id]; })[0] || null; }

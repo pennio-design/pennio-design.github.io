@@ -21,7 +21,7 @@
 body{background:var(--bg);color:var(--fg);font:400 17px/1.65 Inter,system-ui,sans-serif}
 header,main,footer{max-width:720px;margin:0 auto;padding:0 20px}
 header,footer{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;padding-top:12px;padding-bottom:12px}
-header b{margin-right:auto;font-weight:700}
+header b{margin-right:auto;font-weight:700}@media(max-width:380px){header{column-gap:14px}header a{font-size:14px}}
 header a,footer a{display:inline-flex;align-items:center;min-height:44px;color:var(--fg);font-weight:600;font-size:15px}
 h1{font-size:clamp(34px,8vw,52px);line-height:1.08;letter-spacing:-.03em;margin:32px 0 12px}
 .date{color:var(--mut);font-size:15px}.lead{font-size:19px;line-height:1.55;margin:18px 0 28px}

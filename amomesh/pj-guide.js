@@ -152,7 +152,7 @@
     bar.classList.add('ok'); $('h2', bar).textContent = 'Done'; $('p', bar).textContent = s.t; live.textContent = 'Done.'; wait = setTimeout(function () { if (g) go(i + 1); }, 900);
   }
   function finish() {
-    S.done[g.id] = 1; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private window */ } list();
+    S.done[g.id] = 1; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private window */ } window.dispatchEvent(new Event('pj-saved')); list();
     ring.hidden = true; var nx = GUIDES.filter(function (x) { return !S.done[x.id]; })[0], q = function (x) { return $(x, bar); };
     q('.n').textContent = g.steps.length; q('.k').textContent = g.n; q('h2').textContent = 'You finished this guide'; q('p').textContent = nx ? 'Next: ' + nx.n + '. ' + nx.s : 'That was the last one. Now make something of your own.';
     q('[data-g=back]').disabled = true; q('[data-g=skip]').hidden = true; q('[data-g=end]').textContent = 'Close'; var a = q('[data-g=act]'); a.hidden = !nx; a.textContent = 'Start next guide'; a.dataset.next = nx ? nx.id : ''; live.textContent = 'Guide finished.'; fit();
@@ -197,5 +197,6 @@
   list();
   /* a link straight into a guide, for a video description: /amomesh/?guide=draw */
   var q = /[?&]guide=(\w+)/.exec(location.search); if (q && GUIDES.some(function (x) { return x.id === q[1]; })) addEventListener('load', function () { setTimeout(function () { start(q[1]); }, 700); });
+  window.addEventListener('pj-progress', function () { try { S.done = JSON.parse(localStorage.getItem(KEY)).done || {}; } catch (e) { S.done = {}; } list(); });
   window.PJGuide = { start: start, stop: stop, list: GUIDES.map(function (x) { return { id: x.id, n: x.n, steps: x.steps.length }; }), state: function () { return { id: g && g.id, step: i, passed: passed, done: Object.keys(S.done) }; } };
 })();

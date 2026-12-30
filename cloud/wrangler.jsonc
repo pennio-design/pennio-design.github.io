@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "amomesh",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  /* every page and app file is served straight from dist/ (free, not counted). Only /api/* runs code. */
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"], "html_handling": "auto-trailing-slash", "not_found_handling": "404-page" },
+  /* no id on purpose: Cloudflare makes the database on the first deploy and remembers which one it is */
+  "d1_databases": [{ "binding": "DB", "database_name": "amomesh" }],
+  /* public by design, the same one as in /config.js. A client secret is never needed and never goes here. */
+  "vars": { "GOOGLE_CLIENT_ID": "381222525882-7dhjc2cgf08c51sk8o4tp0jqtgpppcdd.apps.googleusercontent.com" },
+  /* errors only. Nothing about who visited is written down. */
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } }
+}

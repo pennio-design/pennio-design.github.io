@@ -1,7 +1,7 @@
 /* Amọ̀Mesh: Learn. A home page (carry on, level, courses) and lessons as real text.
    Words come from scripts/learn/courses.js through learn/index.json, so they fit any screen and follow the theme.
    The slide pictures and PDFs are still built by scripts/learn/build.js, for Pin to Board and for saving.
-   Place reached, finished courses and ticks are kept on this device only (pj-learn-v1). */
+   Place reached, finished courses and ticks are kept on this device (pj-learn-v1); pj-account.js also keeps them in the person's account, if they have one. */
 (function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -20,7 +20,8 @@
   var courses = null, cur = null, page = 0, win = null, S = {};
   try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
   function mine(c) { var o = S[c.id]; if (!o || typeof o !== 'object') o = S[c.id] = {}; o.at = Math.max(0, Math.min(c.pages - 1, o.at | 0)); o.far = Math.max(0, Math.min(c.pages, o.far | 0)); if (!o.tick || typeof o.tick !== 'object') o.tick = {}; return o; }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* full or private: lessons still work */ } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* full or private: lessons still work */ } window.dispatchEvent(new Event('pj-saved')); }
+  window.addEventListener('pj-progress', function () { try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; } });
 
   function load() { return courses ? Promise.resolve(courses) : fetch(BASE + 'index.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { courses = j; return j; }); }
   function toast(t) { var C = window.__pjCore; if (C && C.toast) C.toast(t); }
@@ -74,7 +75,7 @@
       else if ('quests' in d) { close(); if (window.PJQuest && PJQuest.open) PJQuest.open(); }
       else if (d.show) { close(); PJQuest.show(d.show); }
     });
-    win.addEventListener('change', function (e) { if (e.target.dataset.t == null || !cur) return; var t = mine(cur).tick; if (e.target.checked) t[e.target.dataset.t] = 1; else delete t[e.target.dataset.t]; save(); });
+    win.addEventListener('change', function (e) { if (e.target.dataset.t == null || !cur) return; var t = mine(cur).tick; if (e.target.checked) t[e.target.dataset.t] = 1; else delete t[e.target.dataset.t]; mine(cur).t = Date.now(); save(); });
     win.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { if (cur) home(); else close(); e.stopPropagation(); return; }
       if (cur && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { if (e.key === 'ArrowRight' || e.key === 'PageDown') { go(page + 1); e.preventDefault(); } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { go(page - 1); e.preventDefault(); } }

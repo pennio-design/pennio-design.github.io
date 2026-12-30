@@ -10,6 +10,7 @@ exclude:
   - README.md
   - scripts
   - supabase
+  - cloud
   - skills-lock.json
   - skills
   - portfolio-src

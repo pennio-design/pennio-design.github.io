@@ -57,12 +57,12 @@
 
   /* what to call the person: optional, typed once, kept on this device. The class form fills it in, and nothing sends it but that form */
   function who(v) {
-    try { if (v !== undefined) { v = String(v).replace(/\s+/g, ' ').trim().slice(0, 30); if (v) localStorage.setItem(WHO, v); else localStorage.removeItem(WHO); } return localStorage.getItem(WHO) || ''; } catch (e) { return ''; }
+    try { if (v !== undefined) { v = String(v).replace(/\s+/g, ' ').trim().slice(0, 30); if (v) localStorage.setItem(WHO, v); else localStorage.removeItem(WHO); window.dispatchEvent(new Event('pj-saved')); } return localStorage.getItem(WHO) || ''; } catch (e) { return ''; }
   }
   function greet(hello, edit) {
     var box = el.querySelector('.pjs-name'), n = who(); box.textContent = '';
     if (n && !edit) { var t = document.createElement('b'), c = document.createElement('button'); t.textContent = hello + ', ' + n; c.type = 'button'; c.textContent = 'Change name'; c.onclick = function () { greet(hello, true); box.querySelector('input').focus(); }; box.append(t, c); return; }
-    box.innerHTML = '<label for="pjsName">Your name<small>Stays on this device</small></label><input id="pjsName" type="text" maxlength="30" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="done">';
+    box.innerHTML = '<label for="pjsName">Your name<small>' + (window.PJAccount && PJAccount.me() ? 'Saved in your account' : 'Stays on this device') + '</small></label><input id="pjsName" type="text" maxlength="30" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="done">';
     var i = box.querySelector('input'); i.value = n;
     i.oninput = function () { who(i.value); }; /* saved as it is typed, and nothing moves: the next tap may already be on its way to a button */
     i.onkeydown = function (e) { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); i.blur(); greet('Hello'); var p = el.querySelector('.pri'); if (p && !touch) p.focus({ preventScroll: true }); } };
@@ -87,6 +87,7 @@
     el.innerHTML = '<div class="pjs-card"><div class="pjs-art"><canvas class="pjs-sky"></canvas><div class="pjs-sun"></div><canvas class="pjs-hills"></canvas><img class="pjs-her" src="./art/splash-ajoke.webp" width="660" height="1000" alt="Ajoke, a character made in the studio"><div class="pjs-shade"></div><div class="pjs-logo"><h2></h2><p>Make 3D characters and films, right in your browser.</p></div></div>' +
       '<button type="button" class="pjs-x" data-a="close" aria-label="Close">&times;</button><p class="pjs-warn" hidden>Things look small because your browser is showing the computer version. Open the browser menu and turn off <b>Desktop site</b>.</p><div class="pjs-name"></div><div class="pjs-body"></div><p class="pjs-why"><img src="./logo/mascot-small.svg" width="52" height="51" alt="">Most African animators taught themselves (UNESCO, 2021). I built a free place to learn and make films. <a href="./story/#why" target="_blank" rel="noopener">Read why</a></p><div class="pjs-foot"><label><input type="checkbox" id="pjsOff"> Do not show this again</label><button type="button" class="pjs-link" data-a="install">Install</button><button type="button" class="pjs-link" data-a="drive">Google Drive</button><a class="pjs-link" href="./story/" target="_blank" rel="noopener">My story</a></div></div>';
     if (!window.PJInstall || PJInstall.installed()) el.querySelector('[data-a=install]').remove();
+    if (window.PJAccount) { var ac = el.querySelector('[data-a=drive]'); ac.dataset.a = 'account'; ac.textContent = PJAccount.me() ? 'Your account' : 'Sign in'; } /* Drive keeps its own button in the bar at the top */
     el.querySelector('h2').textContent = NAME; /* one word, one line */
     var off = el.querySelector('#pjsOff'); try { off.checked = localStorage.getItem(KEY) === '1'; } catch (e) { }
     Array.prototype.forEach.call(document.body.children, function (n) { if (!n.inert && !/^(SCRIPT|STYLE)$/.test(n.tagName)) { n.inert = true; n.dataset.pjsInert = '1'; } });
@@ -104,11 +105,12 @@
   }
   function key(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); run('close'); } else if (e.key !== 'Tab' && e.key !== 'Enter' && e.key !== ' ') e.stopPropagation(); /* no app shortcuts behind this screen */ }
   function run(a) {
-    var fresh = !!asked || again; answer(a === 'carry' || a === 'close' || a === 'learn' || a === 'drive' || a === 'install'); close(); /* closing never throws work away */
+    var fresh = !!asked || again; answer(a === 'carry' || a === 'close' || a === 'learn' || a === 'drive' || a === 'account' || a === 'install'); close(); /* closing never throws work away */
     later(function () {
       if (a === 'new' && fresh) __pjEnt.newProject();
       if (a === 'open') __pjEnt.openProject();
       if (a === 'install') PJInstall.open();
+      if (a === 'account') PJAccount.open();
       if (a === 'drive') PJDrive.ready() ? PJDrive.home() : PJDrive.setup();
       if (a === 'learn' && window.PJLearn) PJLearn.open();
       if (a === 'village') { var s = document.getElementById('pj-script-preset'), go = document.getElementById('pj-script-loadrun'); if (s && go) { s.value = 'arch-village'; s.dispatchEvent(new Event('change', { bubbles: true })); go.click(); } }
@@ -117,6 +119,7 @@
   window.PJSplash = { name: NAME, who: who, open: function () { open(true); }, close: close,
     /* the app asks here whether to bring back unsaved work; null = this screen is not up, ask the usual way */
     ask: function (doc) { if (!el) return null; return new Promise(function (ok) { asked = { doc: doc, done: ok }; fill(); }); } };
+  addEventListener('pj-account', function () { if (!el) return; var b = el.querySelector('[data-a=account]'), i = el.querySelector('#pjsName'); if (b) b.textContent = PJAccount.me() ? 'Your account' : 'Sign in'; if (i !== document.activeElement || !i) greet('Welcome back'); });
   if (skip()) return;
   if (document.body) open(); else document.addEventListener('DOMContentLoaded', function () { open(); });
 })();
